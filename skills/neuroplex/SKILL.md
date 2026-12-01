@@ -38,7 +38,7 @@ Repeat until `phase` is `null`:
 $NP tasks --brain <brain> --limit 3
 ```
 
-The output is compact JSON: `phase`, `tasks`, `pending` (counts per phase), `sourcePath` (where the code lives) and `resultFormat`. (`--brief` prints just the task list if you want an overview first.) For **each task**:
+The output is compact JSON: `phase`, `tasks`, `pending` (counts per phase), `sourcePath` (where the code lives), `resultFormat` and `writeIn` (the language to write in). (`--brief` prints just the task list if you want an overview first.) For **each task**:
 
 1. Read `instructions`, `targets` and `context`.
 2. **Read the actual source files** listed in the context (paths are relative to `sourcePath`). Never write summaries from names alone.
@@ -57,7 +57,7 @@ Phases run in order: **modules → project → concepts → flows**. A big modul
 ### Writing good knowledge
 
 - **Every ID must be copied exactly** from the task (`symbol:src/auth/login.ts#login`, `module:src/auth`, `file:src/a.ts`).
-- **Summaries** explain *what it does and why it exists*, plus anything non-obvious: side effects, important constraints, surprising behavior. Don't restate the name ("`parseConfig` parses the config" is useless). Length: symbols and files 1-2 sentences; modules 2-4 sentences; project 3-6 sentences. Write in English unless the user asks otherwise.
+- **Summaries** explain *what it does and why it exists*, plus anything non-obvious: side effects, important constraints, surprising behavior. Don't restate the name ("`parseConfig` parses the config" is useless). Length: symbols and files 1-2 sentences; modules 2-4 sentences; project 3-6 sentences. Write in the language given by `writeIn`: by default the project's own language (a Portuguese codebase gets Portuguese summaries). If the user asks for another language, set it once with `$NP config set enrich.language "English" --brain <brain>`.
 - **Notes** (markdown) are for modules and the project: responsibilities, how the parts fit together, key decisions, gotchas. Aim for 5-20 lines; skip boilerplate headings.
 - **Tags**: optional, a few lowercase words that help search (`auth`, `persistence`, `cli`).
 - **Concepts**: 5-15 *domain* ideas (what the software is about), not technical layers like "utils" or "tests". Members implement each concept, most important first, at most 15; they can be IDs, paths or unique symbol names.
@@ -90,6 +90,9 @@ Registering the MCP server changes the user's Claude Code configuration, so **as
 Tell the user in a few lines:
 
 - where the brain is and what it contains: `$NP status --brain <brain>`;
+- that they can **see it in Obsidian**: open `<brain>/vault` as a vault and use the graph view;
+- that they can query it from the terminal too: `$NP search …`, `$NP explain …`, `$NP impact …` (with `--brain <brain>`);
+- that the whole team can share one brain over HTTP (`$NP serve --http`, see docs/DEPLOY.md in the Neuroplex repository);
 - how to refresh it after code changes: run `/neuroplex-update`, or `$NP update` followed by the enrichment loop for stale nodes;
 - that **auto-sync** can keep it current with `main` automatically while the MCP server runs (`$NP config set sync.autoSync true --brain <brain>`, off by default). Offer it, but don't turn it on without a yes;
 - that pushing the brain to its own remote lets teammates use it too.

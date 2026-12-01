@@ -10,6 +10,7 @@ export const EDITABLE_KEYS = [
   'scan.include',
   'scan.exclude',
   'scan.languages',
+  'enrich.language',
   'sync.autoSync',
   'sync.intervalMinutes',
   'sync.autoCommit',

@@ -28,6 +28,7 @@ describe('defaults', () => {
       version: 1,
       source: { name: 'my-app', branch: 'main' },
       scan: { include: ['**/*'], exclude: [], languages: 'auto' },
+      enrich: { language: 'auto' },
       sync: { autoSync: false, intervalMinutes: 5, autoCommit: true, autoPush: false },
     });
   });

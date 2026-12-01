@@ -34,14 +34,41 @@ Keeping it smart: \`pending_tasks\` lists missing or stale knowledge; when you h
 
 Freshness: every response includes \`indexedCommit\`, the source commit the brain reflects. Nodes marked \`stale: true\` have AI-written summaries that may be outdated: verify against the source code before relying on them.`;
 
-/** Holds the current brain and reloads it when its files change on disk. */
-class BrainHandle {
+/**
+ * Holds the current brain and reloads it when its files change on disk. One
+ * handle can be shared by many servers (e.g. one per HTTP request); concurrent
+ * callers share a single in-flight refresh.
+ */
+export class BrainHandle {
+  private pending: Promise<Brain> | undefined;
+
   constructor(private brain: Brain) {}
 
-  async get(): Promise<Brain> {
-    this.brain = await this.brain.refresh();
+  static async load(brainDir: string): Promise<BrainHandle> {
+    return new BrainHandle(await Brain.load(brainDir));
+  }
+
+  get dir(): string {
+    return this.brain.dir;
+  }
+
+  /** The brain as last loaded, without checking the disk. */
+  get current(): Brain {
     return this.brain;
   }
+
+  async get(): Promise<Brain> {
+    this.pending ??= this.brain
+      .refresh()
+      .then((brain) => (this.brain = brain))
+      .finally(() => (this.pending = undefined));
+    return this.pending;
+  }
+}
+
+export interface ServerOptions {
+  /** Leave out the only writing tool (`submit_task`), e.g. on a shared team server. */
+  readOnly?: boolean;
 }
 
 const json = (value: unknown): CallToolResult => ({
@@ -59,11 +86,12 @@ const nodeInput = z
   .describe('Node ID, file or module path, or symbol name (e.g. "src/auth/login.ts", "Session.refresh").');
 
 /**
- * Creates the Neuroplex MCP server for a brain directory. The caller connects
- * a transport (stdio for `neuroplex serve`, in-memory in tests).
+ * Creates the Neuroplex MCP server for a brain directory, or for a loaded
+ * handle shared between servers. The caller connects a transport (stdio for
+ * `neuroplex serve`, Streamable HTTP in `http.ts`, in-memory in tests).
  */
-export async function createServer(brainDir: string): Promise<McpServer> {
-  const handle = new BrainHandle(await Brain.load(brainDir));
+export async function createServer(brain: string | BrainHandle, options: ServerOptions = {}): Promise<McpServer> {
+  const handle = typeof brain === 'string' ? await BrainHandle.load(brain) : brain;
   const server = new McpServer(
     { name: 'neuroplex', version: VERSION },
     { instructions: SERVER_INSTRUCTIONS },
@@ -264,7 +292,7 @@ export async function createServer(brainDir: string): Promise<McpServer> {
       tool((brain) => brainTasks(brain.dir, { limit: limit ?? 3, ...(phase && { phase }) }))(),
   );
 
-  server.registerTool(
+  if (!options.readOnly) server.registerTool(
     'submit_task',
     {
       title: 'Submit an enrichment result',

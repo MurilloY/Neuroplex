@@ -115,7 +115,9 @@ describe('scanProject → buildBrain → brainStatus', () => {
   it('builds README, .gitignore and the overview, preserving text outside the markers', async () => {
     await scanProject({ projectDir: project, brainDir: brain });
     const first = await buildBrain({ brainDir: brain });
-    expect(first.written).toEqual(['README.md', '.gitignore', '.mcp.json', 'notes/overview.md']);
+    expect(first.written).toEqual(['README.md', '.gitignore', '.mcp.json', 'notes/overview.md', 'vault/']);
+    expect(first.vaultNotes).toBeGreaterThan(0);
+    expect(await readFile(join(brain, 'vault/Home.md'), 'utf8')).toContain('demo');
     expect(JSON.parse(await readFile(join(brain, '.mcp.json'), 'utf8'))).toEqual({
       mcpServers: { neuroplex: { command: 'npx', args: ['-y', 'neuroplex', 'serve', '--brain', '.'] } },
     });
@@ -128,11 +130,13 @@ describe('scanProject → buildBrain → brainStatus', () => {
     await writeFile(overviewPath, `${overview}\n## Notes from the AI\n\nKeep me.\n`);
 
     const second = await buildBrain({ brainDir: brain });
-    expect(second.written).toEqual(['notes/overview.md']); // README, .gitignore and .mcp.json already exist
+    // README, .gitignore and .mcp.json already exist; the overview and the vault are regenerated.
+    expect(second.written).toEqual(['notes/overview.md', 'vault/']);
     expect(await readFile(overviewPath, 'utf8')).toContain('Keep me.');
     expect(await readFile(join(brain, '.gitignore'), 'utf8')).toBe(
-      '# Local Neuroplex state (machine-specific)\n.neuroplex/\n',
+      "# Local Neuroplex state (machine-specific)\n.neuroplex/\n# Obsidian's per-user layout\nvault/.obsidian/workspace*.json\n",
     );
+    expect((await buildBrain({ brainDir: brain, obsidian: false })).written).toEqual(['notes/overview.md']);
   });
 
   it('refuses to build a brain without a graph', async () => {

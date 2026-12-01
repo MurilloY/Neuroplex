@@ -44,6 +44,11 @@ const ALWAYS_EXCLUDE = [
   '**/node_modules/**',
   '**/.git/**',
   '**/.neuroplex/**',
+  // Assistant/editor tooling (e.g. the Neuroplex skills installed into .claude/skills) is not project content.
+  '**/.claude/**',
+  '**/.cursor/**',
+  '**/.vscode/**',
+  '**/.idea/**',
   '**/*.d.ts',
   '**/*.d.mts',
   '**/*.d.cts',

@@ -7,16 +7,21 @@ import { git } from '../scan/git.js';
 import { claudeAddCommand, mcpJson } from '../mcp/config.js';
 import { VERSION } from '../version.js';
 import { LOCAL_DIR } from './local.js';
+import { VAULT_DIR, writeObsidianVault } from './obsidian.js';
 import { graphStats, type GraphStats, type Ranked } from './stats.js';
 
 export interface BuildOptions {
   brainDir: string;
   /** Initialize the brain as a git repository (if needed) and commit the result. */
   git?: boolean;
+  /** Generate the Obsidian vault in `vault/` (default true). */
+  obsidian?: boolean;
 }
 
 export interface BuildResult {
   written: string[];
+  /** Notes written to the Obsidian vault, when generated. */
+  vaultNotes?: number;
   /** `claude mcp add …` command that plugs this brain into Claude Code on this machine. */
   mcpCommand: string;
   /** Commit created in the brain repository, if any. */
@@ -55,6 +60,10 @@ export async function buildBrain(options: BuildOptions): Promise<BuildResult> {
   written.push(OVERVIEW_PATH);
 
   const result: BuildResult = { written, mcpCommand: claudeAddCommand(brainDir, config.source.name) };
+  if (options.obsidian ?? true) {
+    result.vaultNotes = (await writeObsidianVault(brainDir, graph, config)).notes;
+    written.push(`${VAULT_DIR}/`);
+  }
   if (options.git) Object.assign(result, await commitBrain(brainDir, config));
   return result;
 }
@@ -72,17 +81,23 @@ async function writeIfMissing(path: string, content: string): Promise<boolean> {
 async function ensureGitignore(brainDir: string): Promise<boolean> {
   const path = join(brainDir, '.gitignore');
   const current = await readFile(path, 'utf8').catch(() => '');
-  const entry = `${LOCAL_DIR}/`;
-  if (current.split(/\r?\n/).some((l) => l.trim() === entry)) return false;
-  const prefix = current && !current.endsWith('\n') ? '\n' : '';
-  await writeFile(path, `${current}${prefix}# Local Neuroplex state (machine-specific)\n${entry}\n`, 'utf8');
+  const lines = current.split(/\r?\n/).map((l) => l.trim());
+  const wanted: [entry: string, comment: string][] = [
+    [`${LOCAL_DIR}/`, 'Local Neuroplex state (machine-specific)'],
+    [`${VAULT_DIR}/.obsidian/workspace*.json`, "Obsidian's per-user layout"],
+  ];
+  const missing = wanted.filter(([entry]) => !lines.includes(entry));
+  if (!missing.length) return false;
+  let text = current && !current.endsWith('\n') ? `${current}\n` : current;
+  for (const [entry, comment] of missing) text += `# ${comment}\n${entry}\n`;
+  await writeFile(path, text, 'utf8');
   return true;
 }
 
 async function commitBrain(
   brainDir: string,
   config: NeuroplexConfig,
-): Promise<Omit<BuildResult, 'written' | 'mcpCommand'>> {
+): Promise<Omit<BuildResult, 'written' | 'mcpCommand' | 'vaultNotes'>> {
   const isRepo = (await git(brainDir, 'rev-parse', '--is-inside-work-tree')) === 'true';
   const root = isRepo ? await git(brainDir, 'rev-parse', '--show-toplevel') : undefined;
   if (isRepo && root && resolve(root) !== brainDir) {
