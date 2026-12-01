@@ -55,10 +55,13 @@ export function packageId(name: string): string {
 export const conceptId = (name: string): string => `concept:${slugify(name)}`;
 export const flowId = (name: string): string => `flow:${slugify(name)}`;
 
+/**
+ * The path ends at the first `#`; the name may contain `#` itself
+ * (JS private members: `symbol:src/a.ts#Queue.#drain`).
+ */
 export function symbolId(path: string, qualifiedName: string): string {
-  if (!qualifiedName || qualifiedName.includes('#')) {
-    throw new Error(`Invalid symbol name "${qualifiedName}"`);
-  }
+  if (!qualifiedName) throw new Error('Symbol name must not be empty');
+  if (path.includes('#')) throw new Error(`Symbol paths must not contain "#", got "${path}"`);
   return `symbol:${normalizePath(path)}#${qualifiedName}`;
 }
 

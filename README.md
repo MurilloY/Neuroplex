@@ -43,8 +43,9 @@ Neuroplex gives your AI a **persistent, structured memory of your project**: a s
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design.
 
 - [x] Graph schema (nodes, edges, metadata)
-- [ ] Main skill: project scanning and graph generation
-- [ ] Brain repository generator
+- [x] Structural scan: TypeScript, JavaScript and Python into a knowledge graph
+- [x] Brain repository generator (`scan`, `build`, `status`)
+- [ ] Main skill: AI enrichment (summaries, concepts, flows)
 - [ ] MCP server for querying the graph
 - [ ] One-link installation flow for AI assistants
 - [ ] Incremental updates when the source project changes
@@ -69,6 +70,14 @@ cd packages/npm
 npm install
 npm run check    # typecheck + tests + build
 npm run schema   # regenerate schema/neuroplex.schema.json after changing the config schema
+```
+
+Try the structural scan on any project (the brain goes to `../<project>-brain` by default):
+
+```bash
+node dist/cli/index.js scan /path/to/project
+node dist/cli/index.js build --brain /path/to/project-brain --git
+node dist/cli/index.js status --brain /path/to/project-brain
 ```
 
 ## Contributing

@@ -1,0 +1,394 @@
+import { describe, expect, it } from 'vitest';
+import { extractSource } from '../src/scan/extract.js';
+
+const extract = (source: string) => extractSource(source, 'python');
+
+const py = (lines: string[]): string => lines.join('\n') + '\n';
+
+describe('extractPython symbols', () => {
+  it('reports module functions, classes and methods, skipping dunders and nested functions', async () => {
+    const { symbols } = await extract(
+      py([
+        'def login(user):',
+        '    def helper():',
+        '        pass',
+        '    return helper()',
+        '',
+        'async def fetch():',
+        '    pass',
+        '',
+        'class Session:',
+        '    def __init__(self):',
+        '        self.x = 1',
+        '    def __repr__(self):',
+        '        return ""',
+        '    def refresh(self):',
+        '        pass',
+        '    async def close(self):',
+        '        pass',
+      ]),
+    );
+    expect(symbols).toEqual([
+      { name: 'login', kind: 'function', range: { start: 1, end: 4 }, exported: true },
+      { name: 'fetch', kind: 'function', range: { start: 6, end: 7 }, exported: true },
+      { name: 'Session', kind: 'class', range: { start: 9, end: 17 }, exported: true },
+      { name: 'Session.refresh', kind: 'method', range: { start: 14, end: 15 }, exported: true },
+      { name: 'Session.close', kind: 'method', range: { start: 16, end: 17 }, exported: true },
+    ]);
+  });
+
+  it('qualifies nested classes and their methods', async () => {
+    const { symbols } = await extract(
+      py(['class Outer:', '    class Inner:', '        def m(self):', '            pass', '    def n(self):', '        pass']),
+    );
+    expect(symbols.map((s) => [s.name, s.kind])).toEqual([
+      ['Outer', 'class'],
+      ['Outer.Inner', 'class'],
+      ['Outer.Inner.m', 'method'],
+      ['Outer.n', 'method'],
+    ]);
+  });
+
+  it('unwraps decorators, includes them in the range and detects routes', async () => {
+    const { symbols } = await extract(
+      py([
+        '@app.route("/")',
+        'def index():',
+        '    pass',
+        '',
+        '@router.post("/items")',
+        'async def create():',
+        '    pass',
+        '',
+        '@functools.lru_cache()',
+        '@staticmethod',
+        'def cached():',
+        '    pass',
+        '',
+        '@get',
+        'def bare():',
+        '    pass',
+        '',
+        '@dataclass',
+        'class Point:',
+        '    @bp.delete("/p")',
+        '    def remove(self):',
+        '        pass',
+        '    @property',
+        '    def x(self):',
+        '        pass',
+      ]),
+    );
+    expect(symbols.map((s) => [s.name, s.kind, s.range.start, s.range.end])).toEqual([
+      ['index', 'route', 1, 3],
+      ['create', 'route', 5, 7],
+      ['cached', 'function', 9, 12],
+      ['bare', 'function', 14, 16],
+      ['Point', 'class', 18, 25],
+      ['Point.remove', 'route', 20, 22],
+      ['Point.x', 'method', 23, 25],
+    ]);
+  });
+
+  it('recognises every route verb', async () => {
+    const verbs = ['route', 'get', 'post', 'put', 'patch', 'delete'];
+    const source = verbs.map((v) => `@app.${v}("/")\ndef h_${v}():\n    pass\n`).join('');
+    const { symbols } = await extract(source);
+    expect(symbols.every((s) => s.kind === 'route')).toBe(true);
+    expect(symbols).toHaveLength(verbs.length);
+  });
+
+  it('reports Protocol and ABC subclasses as interfaces', async () => {
+    const { symbols } = await extract(
+      py([
+        'class A(Protocol): ...',
+        'class B(typing.Protocol): ...',
+        'class C(ABC): ...',
+        'class D(abc.ABC): ...',
+        'class E(Protocol[T]): ...',
+        'class F(Base): ...',
+      ]),
+    );
+    expect(symbols.map((s) => [s.name, s.kind])).toEqual([
+      ['A', 'interface'],
+      ['B', 'interface'],
+      ['C', 'interface'],
+      ['D', 'interface'],
+      ['E', 'interface'],
+      ['F', 'class'],
+    ]);
+  });
+
+  it('reports only UPPER_CASE module-level assignments as variables', async () => {
+    const { symbols } = await extract(
+      py([
+        'MAX_RETRIES = 3',
+        'TIMEOUT: float = 1.5',
+        '_SECRET = "x"',
+        'logger = get_logger()',
+        'a, B = 1, 2',
+        'class K:',
+        '    LIMIT = 10',
+        'def f():',
+        '    LOCAL = 1',
+      ]),
+    );
+    expect(symbols.map((s) => [s.name, s.kind, s.exported])).toEqual([
+      ['MAX_RETRIES', 'variable', true],
+      ['TIMEOUT', 'variable', true],
+      ['_SECRET', 'variable', false],
+      ['K', 'class', true],
+      ['f', 'function', true],
+    ]);
+  });
+
+  it('marks _private names as not exported', async () => {
+    const { symbols } = await extract(
+      py([
+        'def _helper(): pass',
+        'def public(): pass',
+        'class _Hidden:',
+        '    def visible(self): pass',
+        'class Shown:',
+        '    def _internal(self): pass',
+        '    def api(self): pass',
+      ]),
+    );
+    expect(Object.fromEntries(symbols.map((s) => [s.name, s.exported]))).toEqual({
+      _helper: false,
+      public: true,
+      _Hidden: false,
+      '_Hidden.visible': false,
+      Shown: true,
+      'Shown._internal': false,
+      'Shown.api': true,
+    });
+  });
+
+  it('restricts exports to __all__ when present', async () => {
+    const { symbols } = await extract(
+      py([
+        '__all__ = ["listed", \'Model\']',
+        'def listed(): pass',
+        'def unlisted(): pass',
+        'class Model:',
+        '    def save(self): pass',
+        'class Other:',
+        '    def save(self): pass',
+        'MAX = 1',
+      ]),
+    );
+    expect(Object.fromEntries(symbols.map((s) => [s.name, s.exported]))).toEqual({
+      listed: true,
+      unlisted: false,
+      Model: true,
+      'Model.save': true,
+      Other: false,
+      'Other.save': false,
+      MAX: false,
+    });
+  });
+
+  it('keeps the first occurrence of a repeated name', async () => {
+    const { symbols } = await extract(
+      py(['try:', '    def load(): return 1', 'except ImportError:', '    def load(): return 2', 'if X:', '    def extra(): pass']),
+    );
+    expect(symbols.map((s) => [s.name, s.range.start])).toEqual([
+      ['load', 2],
+      ['extra', 6],
+    ]);
+  });
+});
+
+describe('extractPython imports', () => {
+  it('handles plain imports', async () => {
+    const { imports } = await extract(py(['import os', 'import os.path', 'import numpy as np', 'import a, b as c']));
+    expect(imports).toEqual([
+      { specifier: 'os', bindings: [{ local: 'os', imported: '*' }], line: 1 },
+      { specifier: 'os.path', bindings: [], line: 2 },
+      { specifier: 'numpy', bindings: [{ local: 'np', imported: '*' }], line: 3 },
+      { specifier: 'a', bindings: [{ local: 'a', imported: '*' }], line: 4 },
+      { specifier: 'b', bindings: [{ local: 'c', imported: '*' }], line: 4 },
+    ]);
+  });
+
+  it('handles from-imports, relative imports and wildcards', async () => {
+    const { imports } = await extract(
+      py([
+        'from x.y import a, b as c',
+        'from .models import User',
+        'from .. import utils',
+        'from . import x',
+        'from ..core.db import (',
+        '    Session,',
+        ')',
+        'from x import *',
+      ]),
+    );
+    expect(imports).toEqual([
+      {
+        specifier: 'x.y',
+        bindings: [
+          { local: 'a', imported: 'a' },
+          { local: 'c', imported: 'b' },
+        ],
+        line: 1,
+      },
+      { specifier: '.models', bindings: [{ local: 'User', imported: 'User' }], line: 2 },
+      { specifier: '..', bindings: [{ local: 'utils', imported: 'utils' }], line: 3 },
+      { specifier: '.', bindings: [{ local: 'x', imported: 'x' }], line: 4 },
+      { specifier: '..core.db', bindings: [{ local: 'Session', imported: 'Session' }], line: 5 },
+      { specifier: 'x', bindings: [{ local: '*', imported: '*' }], line: 8 },
+    ]);
+  });
+
+  it('includes nested imports and marks TYPE_CHECKING ones as type-only', async () => {
+    const { imports } = await extract(
+      py([
+        'from typing import TYPE_CHECKING',
+        'if TYPE_CHECKING:',
+        '    from .models import User',
+        '    import typing_extensions',
+        'else:',
+        '    import runtime_dep',
+        'if typing.TYPE_CHECKING:',
+        '    import other',
+        'def f():',
+        '    import json',
+      ]),
+    );
+    expect(imports.map((i) => [i.specifier, i.line, i.typeOnly ?? false])).toEqual([
+      ['typing', 1, false],
+      ['.models', 3, true],
+      ['typing_extensions', 4, true],
+      ['runtime_dep', 6, false],
+      ['other', 8, true],
+      ['json', 10, false],
+    ]);
+    expect(imports.some((i) => 'reexport' in i)).toBe(false);
+    expect('typeOnly' in imports[0]!).toBe(false);
+  });
+});
+
+describe('extractPython calls', () => {
+  it('reports plain, member and constructor calls with their receivers', async () => {
+    const { calls } = await extract(
+      py([
+        'class Repo:',
+        '    def save(self):',
+        '        foo()',
+        '        utils.parse(x)',
+        '        self.flush()',
+        '        user = User()',
+        '    @classmethod',
+        '    def make(cls):',
+        '        return cls.create()',
+      ]),
+    );
+    expect(calls).toEqual([
+      { caller: 'Repo.save', callee: 'foo', line: 3 },
+      { caller: 'Repo.save', callee: 'parse', object: 'utils', line: 4 },
+      { caller: 'Repo.save', callee: 'flush', object: 'self', line: 5 },
+      { caller: 'Repo.save', callee: 'User', line: 6 },
+      { caller: 'Repo.make', callee: 'create', object: 'cls', line: 9 },
+    ]);
+  });
+
+  it('skips complex receivers, super(), module-level calls, decorators and defaults', async () => {
+    const { calls } = await extract(
+      py([
+        'setup()',
+        'X = compute()',
+        '@register(make_key())',
+        'def f(a=default()):',
+        '    a.b.c()',
+        '    g().h()',
+        '    items[0]()',
+        '    super().m()',
+        '    super()',
+        '    ok()',
+      ]),
+    );
+    // `g().h()` skips `.h` but the inner `g()` is a real call.
+    expect(calls).toEqual([
+      { caller: 'f', callee: 'g', line: 6 },
+      { caller: 'f', callee: 'ok', line: 10 },
+    ]);
+  });
+
+  it('attributes calls in nested functions, lambdas and dunders to the enclosing symbol', async () => {
+    const { calls } = await extract(
+      py([
+        'def outer():',
+        '    def inner():',
+        '        deep()',
+        '    key = lambda v: norm(v)',
+        'class Svc:',
+        '    def __init__(self):',
+        '        self.connect()',
+        '    def run(self):',
+        '        pass',
+      ]),
+    );
+    expect(calls).toEqual([
+      { caller: 'outer', callee: 'deep', line: 3 },
+      { caller: 'outer', callee: 'norm', line: 4 },
+      { caller: 'Svc', callee: 'connect', object: 'self', line: 7 },
+    ]);
+  });
+
+  it('deduplicates identical calls, keeping the first line', async () => {
+    const { calls } = await extract(
+      py(['def f():', '    log()', '    log()', '    obj.log()', '    obj.log()', 'def g():', '    log()']),
+    );
+    expect(calls).toEqual([
+      { caller: 'f', callee: 'log', line: 2 },
+      { caller: 'f', callee: 'log', object: 'obj', line: 4 },
+      { caller: 'g', callee: 'log', line: 7 },
+    ]);
+  });
+});
+
+describe('extractPython heritage', () => {
+  it('reports bases as written, dropping subscripts and keyword arguments', async () => {
+    const { heritage } = await extract(
+      py(['class A(B, mod.C, Generic[T], metaclass=M):', '    pass', 'class Outer:', '    class Inner(Base): pass']),
+    );
+    expect(heritage).toEqual([
+      { symbol: 'A', relation: 'extends', target: 'B' },
+      { symbol: 'A', relation: 'extends', target: 'mod.C' },
+      { symbol: 'A', relation: 'extends', target: 'Generic' },
+      { symbol: 'Outer.Inner', relation: 'extends', target: 'Base' },
+    ]);
+  });
+});
+
+describe('extractPython robustness', () => {
+  it('returns the valid parts of a file with syntax errors', async () => {
+    const result = await extract(
+      py([
+        'import os',
+        '',
+        'def good():',
+        '    helper()',
+        '',
+        'def broken(:',
+        '    pass',
+        '',
+        'class Fine:',
+        '    def ok(self):',
+        '        pass',
+      ]),
+    );
+    const names = result.symbols.map((s) => s.name);
+    expect(names).toContain('good');
+    expect(names).toContain('Fine');
+    expect(names).toContain('Fine.ok');
+    expect(result.imports).toEqual([{ specifier: 'os', bindings: [{ local: 'os', imported: '*' }], line: 1 }]);
+    expect(result.calls).toContainEqual({ caller: 'good', callee: 'helper', line: 4 });
+  });
+
+  it('handles an empty file', async () => {
+    expect(await extract('')).toEqual({ symbols: [], imports: [], calls: [], heritage: [] });
+  });
+});

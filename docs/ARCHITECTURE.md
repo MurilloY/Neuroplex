@@ -81,13 +81,15 @@ Every node records the provenance of its data (`structural` or `semantic`) and t
 ### 4.2 Scan (structural)
 
 ```
-neuroplex scan <project-path>
+neuroplex scan [project] [--brain <dir>]     # brain defaults to ../<project>-brain
 ```
 
-- Walks the project, respecting `.gitignore` and `neuroplex.ignore` patterns.
-- Parses each supported file with tree-sitter and extracts nodes and edges.
-- Builds module nodes from the directory structure and package manifests.
-- Records the source commit SHA and per-file content hashes.
+- Lists files with `git ls-files` (tracked + untracked, minus ignored); outside git it walks the folder and honors the root `.gitignore`. `scan.include` / `scan.exclude` / `scan.languages` filter the list, and `.d.ts`, minified, vendored and files over 1 MB are always skipped.
+- Parses each file with tree-sitter and extracts symbols, imports, calls and heritage (one extractor per language, in `src/scan/extractors/`).
+- Resolves imports statically: relative paths, NodeNext `.js` → `.ts`, `index` files, `@/`/`~/` aliases, and Python absolute/relative imports across `src/`-style roots. Anything unresolved becomes an external `package` node.
+- Builds module nodes from the directory structure, aggregates `depends_on` between modules, and resolves calls through imports, namespace imports and re-export chains.
+- Records the source commit SHA plus content hashes for files, modules and symbols.
+- **Rescans keep AI knowledge:** summaries, notes, tags, concepts and flows carry over, and nodes whose hash changed are flagged `stale`.
 
 ### 4.3 Enrich (semantic)
 
@@ -104,12 +106,12 @@ neuroplex write <task-id>  # submit the AI's result for a task (reads stdin or -
 ### 4.4 Build the brain
 
 ```
-neuroplex build --out ../my-project-brain [--git]
+neuroplex build [--brain <dir>] [--git]
 ```
 
-- Writes the brain layout ([§6](#6-brain-repository)).
-- With `--git`, initializes the brain as a git repository and makes the first commit.
-- Generates `.mcp.json` so the brain can be plugged in right away.
+- Writes the brain layout ([§6](#6-brain-repository)): README and `.gitignore` (only if missing), and `notes/overview.md`. The generated part of the overview sits between `<!-- neuroplex:structure:… -->` markers, so text written around it survives rebuilds.
+- With `--git`, initializes the brain as a git repository if needed and commits the changes.
+- Generates `.mcp.json` so the brain can be plugged in right away (M2).
 
 ### 4.5 Serve
 
@@ -251,10 +253,10 @@ my-project-brain/
 | Command | Purpose |
 |---|---|
 | `neuroplex init` | Interactive setup: pick the source project, brain location and options. |
-| `neuroplex scan <path>` | Structural extraction. |
+| `neuroplex scan [path] [--brain <dir>]` | Structural extraction. |
 | `neuroplex tasks [--limit N]` | List pending enrichment tasks (JSON). |
 | `neuroplex write <task-id>` | Submit an enrichment result. |
-| `neuroplex build --out <dir> [--git]` | Generate the brain repository. |
+| `neuroplex build [--brain <dir>] [--git]` | Generate the brain repository. |
 | `neuroplex update` | Incremental update from the last indexed commit. |
 | `neuroplex serve [--brain <dir>]` | Start the MCP server (and auto-sync if enabled). |
 | `neuroplex status` | Indexed commit, stale nodes, pending tasks, sync state. |
@@ -375,7 +377,7 @@ The PyPI package stays a thin wrapper for now (it can shell out to the npm packa
 
 ### Initial language support
 
-TypeScript/JavaScript, Python, Java, C#, Go. More grammars can be added per language as plugins.
+Supported now: TypeScript, JavaScript (including JSX/TSX) and Python. Grammars come pre-built from `@vscode/tree-sitter-wasm`, which ships the runtime plus Java, C#, Go, Rust, PHP, Ruby, C++ and more, so adding a language means writing one extractor in `src/scan/extractors/` against the contract in `src/scan/types.ts`.
 
 ---
 

@@ -32,4 +32,10 @@ export {
   type NeuroplexConfig,
   type NeuroplexConfigInput,
 } from './config/config.js';
+export { scanProject, type ScanOptions, type ScanResult } from './scan/scan.js';
+export { extractSource } from './scan/extract.js';
+export type * from './scan/types.js';
+export { buildBrain, type BuildOptions, type BuildResult } from './brain/build.js';
+export { brainStatus, type BrainStatus } from './brain/status.js';
+export { graphStats, type GraphStats } from './brain/stats.js';
 export { VERSION } from './version.js';

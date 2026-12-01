@@ -50,7 +50,7 @@ describe('ID builders', () => {
 
   it('rejects invalid symbol and package names', () => {
     expect(() => symbolId('a.ts', '')).toThrow();
-    expect(() => symbolId('a.ts', 'a#b')).toThrow();
+    expect(() => symbolId('we#ird.ts', 'a')).toThrow();
     expect(() => packageId('has space')).toThrow();
   });
 });
@@ -60,6 +60,11 @@ describe('parseId', () => {
     expect(parseId('project')).toEqual({ type: 'project', key: '' });
     expect(parseId('module:src/auth')).toEqual({ type: 'module', key: 'src/auth' });
     expect(parseId('symbol:src/a.ts#A.b')).toEqual({ type: 'symbol', key: 'src/a.ts', symbol: 'A.b' });
+    expect(parseId(symbolId('src/q.ts', 'Queue.#drain'))).toEqual({
+      type: 'symbol',
+      key: 'src/q.ts',
+      symbol: 'Queue.#drain',
+    });
     expect(parseId('package:@scope/name')).toEqual({ type: 'package', key: '@scope/name' });
     expect(parseId('flow:checkout')).toEqual({ type: 'flow', key: 'checkout' });
   });
