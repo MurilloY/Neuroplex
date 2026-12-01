@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/MurilloY/Neuroplex/main/schema/neuroplex.schema.json",
+  "title": "Neuroplex brain configuration",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "type": "number",
+      "const": 1,
+      "description": "Config format version."
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the source project."
+        },
+        "remote": {
+          "description": "Git remote URL of the source project. Required for auto-sync.",
+          "type": "string",
+          "minLength": 1
+        },
+        "branch": {
+          "default": "main",
+          "description": "Branch the brain tracks.",
+          "type": "string",
+          "minLength": 1
+        },
+        "indexedCommit": {
+          "description": "Source commit the brain was last built from. Managed by Neuroplex.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{7,64}$"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "description": "The project this brain describes."
+    },
+    "scan": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "include": {
+          "default": [
+            "**/*"
+          ],
+          "description": "Glob patterns of files to scan.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "exclude": {
+          "default": [],
+          "description": "Glob patterns to skip, on top of .gitignore.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "languages": {
+          "default": "auto",
+          "description": "\"auto\" to detect languages, or an explicit list such as [\"typescript\", \"python\"].",
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "auto"
+            },
+            {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          ]
+        }
+      },
+      "description": "What to scan in the source project."
+    },
+    "sync": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "autoSync": {
+          "default": false,
+          "description": "Keep the brain in sync with the tracked branch while `neuroplex serve` runs.",
+          "type": "boolean"
+        },
+        "intervalMinutes": {
+          "default": 5,
+          "description": "How often auto-sync checks the tracked branch for new commits.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1440
+        },
+        "autoCommit": {
+          "default": true,
+          "description": "Commit brain changes after each sync.",
+          "type": "boolean"
+        },
+        "autoPush": {
+          "default": false,
+          "description": "Push the brain repository after committing.",
+          "type": "boolean"
+        }
+      },
+      "description": "Auto-sync settings (docs/ARCHITECTURE.md §9)."
+    }
+  },
+  "required": [
+    "version",
+    "source"
+  ],
+  "description": "Neuroplex brain configuration (neuroplex.json)."
+}

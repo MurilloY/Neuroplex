@@ -42,7 +42,7 @@ Neuroplex gives your AI a **persistent, structured memory of your project**: a s
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design.
 
-- [ ] Graph schema (nodes, edges, metadata)
+- [x] Graph schema (nodes, edges, metadata)
 - [ ] Main skill: project scanning and graph generation
 - [ ] Brain repository generator
 - [ ] MCP server for querying the graph
@@ -59,6 +59,17 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design.
 | PyPI | [`neuroplex`](https://pypi.org/project/neuroplex/) |
 
 Both are placeholders for now and will ship with the first usable release.
+
+## Development
+
+The core lives in [`packages/npm`](packages/npm) (TypeScript, Node 22.12+ for development).
+
+```bash
+cd packages/npm
+npm install
+npm run check    # typecheck + tests + build
+npm run schema   # regenerate schema/neuroplex.schema.json after changing the config schema
+```
 
 ## Contributing
 
