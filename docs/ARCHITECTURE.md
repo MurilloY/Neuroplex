@@ -1,0 +1,430 @@
+# Neuroplex Architecture
+
+> Status: **draft v0.1**. This document is the implementation guide for Neuroplex. It describes the target design. Nothing here is built yet; see [Roadmap](#13-roadmap).
+
+---
+
+## 1. Goals
+
+Neuroplex turns any codebase into a **persistent, queryable brain** for AI assistants:
+
+- **Free.** No paid API, no hosted service, no account.
+- **Plug-and-play.** A user sends the repo link to their AI, and the AI installs everything.
+- **AI-agnostic.** Any assistant that speaks MCP can use the brain.
+- **Local-first.** Source code never leaves the user's machine unless they push it somewhere themselves.
+- **Separate brain.** The knowledge graph lives in its own repository, versioned independently from the code.
+- **Human-readable.** The brain is plain JSONL and Markdown: reviewable in a PR and browsable in Obsidian.
+
+### Non-goals (for now)
+
+- Replacing code search, LSPs or IDE indexing.
+- Running an LLM ourselves. Neuroplex never calls a model API.
+- Hosting brains for users.
+
+---
+
+## 2. Core principle: two layers of knowledge
+
+The key design decision is splitting the work between a deterministic tool and the user's own AI.
+
+| Layer | What it captures | Who produces it | Cost |
+|---|---|---|---|
+| **Structural** | Files, modules, symbols (functions, classes, types), imports, calls, inheritance | The `neuroplex` CLI, by parsing code with tree-sitter | Free, fast, deterministic |
+| **Semantic** | What a module does, why it exists, business concepts, end-to-end flows, gotchas | **The user's AI**, guided by the Neuroplex skill | Free for us: it runs on the subscription the user already has |
+
+The CLI does the mechanical work and hands the AI a list of focused **enrichment tasks**. The AI does the reasoning and writes results back through the CLI. This is what keeps Neuroplex free while still producing a genuinely useful brain.
+
+Every node records the provenance of its data (`structural` or `semantic`) and the content hash it was built from, so the system always knows what is stale.
+
+---
+
+## 3. Components
+
+```
+┌──────────────────────── Neuroplex (this repo) ────────────────────────┐
+│                                                                        │
+│  INSTALL.md          skills/               CLI (`neuroplex`)           │
+│  (instructions  ──▶  (/neuroplex,     ──▶  scan · tasks · write ·      │
+│   for AIs)            /neuroplex-update)   build · update · serve      │
+│                                                                        │
+└───────────────────────────────────┬────────────────────────────────────┘
+                                    │ generates
+                                    ▼
+                    ┌──────────── my-project-brain/ ────────────┐
+                    │  neuroplex.json   graph/   notes/   .mcp  │
+                    └──────────────────────┬────────────────────┘
+                                           │ served by `neuroplex serve`
+                                           ▼
+                                  MCP-compatible AI
+```
+
+| Component | Responsibility |
+|---|---|
+| **INSTALL.md** | Step-by-step instructions written *for AI assistants*: install the CLI, copy the skills, register the MCP server. |
+| **Skills** | Prompts and workflows that teach the AI how to drive the CLI and do semantic enrichment well. |
+| **CLI** | Parsing, graph building, task generation, brain repo generation, incremental updates, auto-sync and the MCP server. |
+| **Brain repo** | The output: graph data, notes, config and MCP wiring. |
+| **MCP server** | Read access to the brain (plus a few write tools for enrichment) for any MCP client. |
+
+---
+
+## 4. Lifecycle
+
+### 4.1 Install
+
+1. The user sends `https://github.com/MurilloY/Neuroplex` to their AI.
+2. The AI reads `INSTALL.md` and:
+   - installs the CLI: `npm install -g neuroplex` (or uses `npx neuroplex`);
+   - copies the skills to the right place for that tool (see [§10](#10-ai-adapters));
+   - confirms with the user before changing any global config.
+
+### 4.2 Scan (structural)
+
+```
+neuroplex scan <project-path>
+```
+
+- Walks the project, respecting `.gitignore` and `neuroplex.ignore` patterns.
+- Parses each supported file with tree-sitter and extracts nodes and edges.
+- Builds module nodes from the directory structure and package manifests.
+- Records the source commit SHA and per-file content hashes.
+
+### 4.3 Enrich (semantic)
+
+```
+neuroplex tasks            # list pending enrichment tasks as JSON
+neuroplex write <task-id>  # submit the AI's result for a task (reads stdin or --file)
+```
+
+- The CLI produces tasks such as *"summarize module `src/auth`"*, *"describe the checkout flow starting at `routes/checkout.ts`"* or *"identify the business concepts in `src/billing`"*.
+- Tasks are **prioritized by centrality** (most-depended-on modules first) and **batched by size** so they fit the AI's context window.
+- The skill drives the loop: fetch tasks → read the referenced code → write results → repeat.
+- Enrichment can stop at any time. A brain with only structural data is already useful, and the rest can be filled in later.
+
+### 4.4 Build the brain
+
+```
+neuroplex build --out ../my-project-brain [--git]
+```
+
+- Writes the brain layout ([§6](#6-brain-repository)).
+- With `--git`, initializes the brain as a git repository and makes the first commit.
+- Generates `.mcp.json` so the brain can be plugged in right away.
+
+### 4.5 Serve
+
+```
+neuroplex serve --brain ../my-project-brain
+```
+
+Starts the MCP server over stdio. If `sync.autoSync` is `true`, it also starts the auto-sync loop ([§9](#9-auto-sync)).
+
+### 4.6 Update
+
+```
+neuroplex update
+```
+
+- Diffs the source from the last indexed commit to the current `HEAD` of the tracked branch.
+- Re-parses only changed files, updates nodes and edges, and removes deleted ones.
+- Marks semantic data on affected nodes as `stale` and creates enrichment tasks for them.
+- Commits the result to the brain repo (if it is a git repo).
+
+---
+
+## 5. Graph model
+
+### 5.1 Node types
+
+| Type | ID format | Layer | Example |
+|---|---|---|---|
+| `project` | `project` | structural | the root |
+| `module` | `module:<path>` | structural | `module:src/auth` |
+| `file` | `file:<path>` | structural | `file:src/auth/login.ts` |
+| `symbol` | `symbol:<path>#<name>` | structural | `symbol:src/auth/login.ts#login` |
+| `concept` | `concept:<slug>` | semantic | `concept:authentication` |
+| `flow` | `flow:<slug>` | semantic | `flow:checkout` |
+
+Symbol kinds: `function`, `class`, `method`, `interface`, `type`, `variable`, `component`, `route`.
+
+### 5.2 Edge types
+
+| Edge | From → To | Layer |
+|---|---|---|
+| `contains` | project/module/file → module/file/symbol | structural |
+| `imports` | file → file / external package | structural |
+| `calls` | symbol → symbol | structural |
+| `extends` / `implements` | symbol → symbol | structural |
+| `depends_on` | module → module (aggregated from imports) | structural |
+| `implements_concept` | module/file/symbol → concept | semantic |
+| `step_of` | symbol → flow (with an `order` property) | semantic |
+| `related_to` | any → any (with a `reason`) | semantic |
+
+### 5.3 Node record (`graph/nodes.jsonl`)
+
+One JSON object per line, sorted by `id`, so git diffs stay small and readable.
+
+```json
+{
+  "id": "module:src/auth",
+  "type": "module",
+  "name": "auth",
+  "path": "src/auth",
+  "summary": "Handles login, sessions and token refresh for the web app.",
+  "tags": ["security", "core"],
+  "hash": "sha256:9f2c…",
+  "provenance": { "structural": "scan@a1b2c3d", "semantic": "ai@a1b2c3d" },
+  "stale": false,
+  "note": "notes/modules/auth.md"
+}
+```
+
+### 5.4 Edge record (`graph/edges.jsonl`)
+
+```json
+{ "from": "file:src/auth/login.ts", "to": "file:src/auth/session.ts", "type": "imports" }
+```
+
+### 5.5 Query index
+
+At serve time the CLI loads the JSONL files into an in-memory graph plus a SQLite index with full-text search, stored at `.neuroplex/index.db`. The index is a **derived cache**: it is git-ignored and rebuilt whenever the JSONL files change.
+
+---
+
+## 6. Brain repository
+
+```
+my-project-brain/
+├── neuroplex.json          # brain config (committed)
+├── graph/
+│   ├── nodes.jsonl
+│   └── edges.jsonl
+├── notes/                  # human-readable, Obsidian-friendly
+│   ├── overview.md
+│   ├── modules/<module>.md
+│   ├── concepts/<concept>.md
+│   └── flows/<flow>.md
+├── .mcp.json               # MCP server registration
+├── .neuroplex/             # git-ignored local state
+│   ├── local.json          # machine-specific paths
+│   ├── index.db            # derived query index
+│   ├── cache/              # managed clone of the source repo (for auto-sync)
+│   └── sync.lock
+├── .gitignore
+└── README.md               # auto-generated: what this brain is and how to use it
+```
+
+### 6.1 `neuroplex.json`
+
+```json
+{
+  "$schema": "https://raw.githubusercontent.com/MurilloY/Neuroplex/main/schema/neuroplex.schema.json",
+  "version": 1,
+  "source": {
+    "name": "my-project",
+    "remote": "https://github.com/acme/my-project.git",
+    "branch": "main",
+    "indexedCommit": "a1b2c3d4e5f6…"
+  },
+  "scan": {
+    "include": ["src/**", "packages/**"],
+    "exclude": ["**/*.test.*", "**/fixtures/**"],
+    "languages": "auto"
+  },
+  "sync": {
+    "autoSync": false,
+    "intervalMinutes": 5,
+    "autoCommit": true,
+    "autoPush": false
+  }
+}
+```
+
+`.neuroplex/local.json` holds machine-specific data, such as the path of the user's local checkout, so the committed config stays portable across machines and teammates.
+
+---
+
+## 7. CLI reference
+
+| Command | Purpose |
+|---|---|
+| `neuroplex init` | Interactive setup: pick the source project, brain location and options. |
+| `neuroplex scan <path>` | Structural extraction. |
+| `neuroplex tasks [--limit N]` | List pending enrichment tasks (JSON). |
+| `neuroplex write <task-id>` | Submit an enrichment result. |
+| `neuroplex build --out <dir> [--git]` | Generate the brain repository. |
+| `neuroplex update` | Incremental update from the last indexed commit. |
+| `neuroplex serve [--brain <dir>]` | Start the MCP server (and auto-sync if enabled). |
+| `neuroplex status` | Indexed commit, stale nodes, pending tasks, sync state. |
+| `neuroplex config set sync.autoSync true` | Change brain config. |
+
+---
+
+## 8. MCP server
+
+Transport: **stdio** by default (works with every MCP client). Streamable HTTP can come later for shared or team setups.
+
+### 8.1 Read tools
+
+| Tool | Returns |
+|---|---|
+| `overview()` | Project summary, top modules, key concepts and flows. The best first call. |
+| `search(query, type?)` | Ranked nodes matching a full-text query. |
+| `get_node(id)` | One node with its summary and note. |
+| `neighbors(id, edgeTypes?, depth?)` | Connected nodes. |
+| `explain(id)` | Node summary, dependencies, dependents and related concepts, in one call. |
+| `impact(id, depth?)` | Everything that transitively depends on a symbol, file or module. |
+| `path(from, to)` | Shortest dependency or call path between two nodes. |
+| `flow(id)` | The ordered steps of a flow. |
+| `status()` | Freshness: indexed commit, stale nodes, last sync. |
+
+### 8.2 Write tools (enrichment)
+
+| Tool | Purpose |
+|---|---|
+| `pending_tasks(limit?)` | Same as `neuroplex tasks`, so an AI can refresh stale knowledge mid-session. |
+| `submit_task(id, result)` | Same as `neuroplex write`. |
+
+### 8.3 Resources
+
+- `neuroplex://overview`: the overview note.
+- `neuroplex://notes/{path}`: any note in `notes/`.
+
+### 8.4 Freshness in every response
+
+Every tool response includes `indexedCommit`, and each returned node carries its `stale` flag. The AI always knows when to trust the brain and when to double-check the source.
+
+---
+
+## 9. Auto-sync
+
+Auto-sync keeps the brain current without anyone running `neuroplex update` by hand.
+
+### 9.1 Configuration
+
+Configured in the `sync` block of `neuroplex.json`:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `autoSync` | `false` | Enable the sync loop while `neuroplex serve` is running. |
+| `intervalMinutes` | `5` | How often to check the tracked branch for new commits. |
+| `autoCommit` | `true` | Commit brain changes after each sync. |
+| `autoPush` | `false` | Push the brain repo after committing. |
+
+The tracked branch is `source.branch` (default `main`).
+
+### 9.2 How it works
+
+```
+neuroplex serve
+   │
+   ├─ start MCP server
+   └─ if sync.autoSync:
+        every intervalMinutes:
+          1. git fetch <source.remote> <source.branch>   (in .neuroplex/cache/)
+          2. new commits since source.indexedCommit?  no → sleep
+          3. acquire .neuroplex/sync.lock
+          4. structural update for changed files (same as `neuroplex update`)
+          5. mark affected semantic data stale + create enrichment tasks
+          6. reload the in-memory graph and index (live, no restart)
+          7. set source.indexedCommit = new HEAD
+          8. autoCommit → commit to brain repo; autoPush → push
+          9. release lock
+```
+
+### 9.3 Design rules
+
+- **Never touch the user's working tree.** Sync runs against a managed clone in `.neuroplex/cache/`, so it can't interfere with uncommitted work or with whatever branch the user has checked out.
+- **Only the tracked branch counts.** The brain reflects what is merged into `main`, not work in progress.
+- **The structural layer is updated automatically. The semantic layer is flagged.** Neuroplex never calls an LLM on its own, so after a sync the changed nodes are marked `stale` and get enrichment tasks. The next time an AI uses the brain, `status()` and the `stale` flags tell it what to refresh, and the skill can do so through `pending_tasks` / `submit_task`.
+- **Single writer.** `sync.lock` prevents two `serve` processes, or a manual `update`, from syncing at the same time.
+- **Fail soft.** Network or auth errors are logged and retried with backoff, and the server keeps serving the last good brain.
+
+---
+
+## 10. AI adapters
+
+The core is AI-agnostic. Adapters only decide **where skills and MCP config go**.
+
+| AI | Skills location | MCP config | Priority |
+|---|---|---|---|
+| Claude Code | `.claude/skills/` (project) or `~/.claude/skills/` | `.mcp.json` / `claude mcp add` | **v1** |
+| Cursor | `.cursor/rules/` | `.cursor/mcp.json` | later |
+| GitHub Copilot | `.github/copilot-instructions.md` | VS Code MCP settings | later |
+| Codex / others | `AGENTS.md` | per tool | later |
+
+`INSTALL.md` detects the assistant (or asks it to identify itself) and follows the matching adapter section.
+
+---
+
+## 11. Tech stack
+
+| Concern | Choice | Why |
+|---|---|---|
+| Language | **TypeScript** on Node ≥ 18 | Most mature MCP SDK; `npx` works everywhere; tree-sitter runs as WASM with no native build. |
+| Parsing | `web-tree-sitter` + language grammars | Fast, robust, many languages, no compilers needed. |
+| MCP | `@modelcontextprotocol/sdk` | Official SDK. |
+| Storage | JSONL (source of truth) + SQLite FTS (derived index) | Git-friendly data plus fast queries. |
+| Git | `git` CLI via `execa` | Reliable and present wherever the source repo lives. |
+| CLI | `commander` | Simple, well known. |
+| Tests | `vitest` | Fast, TypeScript-native. |
+
+The PyPI package stays a thin wrapper for now (it can shell out to the npm package), so the name remains in use without maintaining two implementations.
+
+### Initial language support
+
+TypeScript/JavaScript, Python, Java, C#, Go. More grammars can be added per language as plugins.
+
+---
+
+## 12. Repository layout (target)
+
+```
+Neuroplex/
+├── INSTALL.md                 # instructions for AI assistants
+├── README.md
+├── docs/
+│   └── ARCHITECTURE.md
+├── schema/
+│   └── neuroplex.schema.json  # JSON schema for neuroplex.json
+├── skills/
+│   ├── neuroplex/             # main skill: scan → enrich → build
+│   └── neuroplex-update/      # refresh stale knowledge
+├── packages/
+│   ├── npm/                   # the TypeScript core + CLI + MCP server
+│   │   └── src/
+│   │       ├── cli/
+│   │       ├── scan/          # tree-sitter extraction per language
+│   │       ├── graph/         # model, JSONL I/O, index
+│   │       ├── enrich/        # task generation and ingestion
+│   │       ├── brain/         # brain repo generation
+│   │       ├── sync/          # update + auto-sync loop
+│   │       └── mcp/           # MCP server and tools
+│   └── python/                # thin wrapper
+└── examples/
+    └── sample-brain/
+```
+
+---
+
+## 13. Roadmap
+
+| Milestone | Scope | Done when |
+|---|---|---|
+| **M0: Foundations** | TS project setup, graph model, JSONL I/O, `neuroplex.json` schema | Graph round-trips to disk with tests |
+| **M1: Structural scan** | tree-sitter extraction for TS/JS and Python; `scan`, `build`, `status` | Scanning Neuroplex itself produces a valid brain |
+| **M2: MCP server** | `serve` with the read tools from §8.1 | Claude Code can answer "what depends on X?" from the brain |
+| **M3: Enrichment** | `tasks` / `write`, notes generation, main skill | A full `/neuroplex` run yields summaries, concepts and flows |
+| **M4: Plug-and-play** | `INSTALL.md`, Claude Code adapter, `init` | A fresh user goes from repo link to working brain with no manual steps |
+| **M5: Updates and auto-sync** | `update`, stale tracking, auto-sync loop (§9) | Merging to `main` updates the brain while `serve` runs |
+| **M6: Public release** | Docs, demo GIF, more languages, more adapters | Repo goes public; `neuroplex@0.1.0` published |
+
+---
+
+## 14. Open questions
+
+- **Large monorepos:** what are the task batching limits, and should enrichment be scoped per package?
+- **Multiple brains:** should one MCP server serve several brains (e.g. frontend + backend) and link nodes across them?
+- **Team usage:** with `autoPush`, several teammates could each run `serve` with auto-sync. Should one machine (or a CI job) be the designated syncer?
+- **Visualization:** generate an interactive graph view (HTML) as part of `build`?
+- **Privacy:** should the brain support redaction rules for sensitive paths or comments?
