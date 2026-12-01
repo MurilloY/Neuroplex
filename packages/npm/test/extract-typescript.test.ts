@@ -477,7 +477,7 @@ describe('extractTypeScript: anonymous entry points', () => {
     expect(routes(result)).toEqual([['tool:explain', 3, 7]]);
     expect(result.calls).toEqual([
       { caller: 'createServer', callee: 'McpServer', line: 2 },
-      { caller: 'createServer', callee: 'registerTool', object: 'server', line: 3 },
+      { caller: 'createServer', callee: 'registerTool', object: 'server', objectType: 'McpServer', line: 3 },
       { caller: 'tool:explain', callee: 'lookup', line: 4 },
       { caller: 'tool:explain', callee: 'render', line: 5 },
       { caller: 'tool:explain', callee: 'fmt', line: 6 },
@@ -550,6 +550,304 @@ describe('extractTypeScript: robustness', () => {
 
   it('does not throw on garbage input', async () => {
     await expect(extract('}}} export class { ( import from ;', 'tsx')).resolves.toBeDefined();
-    await expect(extract('', 'javascript')).resolves.toEqual({ symbols: [], imports: [], calls: [], heritage: [] });
+    await expect(extract('', 'javascript')).resolves.toEqual({
+      symbols: [],
+      imports: [],
+      calls: [],
+      heritage: [],
+      requests: [],
+    });
+  });
+});
+
+describe('extractTypeScript: HTTP endpoints', () => {
+  const endpoints = (result: FileExtraction): [string, string, string][] =>
+    result.symbols.flatMap((s): [string, string, string][] => (s.http ? [[s.name, s.http.method, s.http.path]] : []));
+
+  it('adds `http` to Express-style routes, mapping `all` to ANY', async () => {
+    const result = await extract(
+      [
+        "app.get('/users/:id', (req, res) => res.json(1));",
+        "router.all('/health', () => ok());",
+        "program.command('serve').action(() => serve());",
+        "server.registerTool('explain', {}, async () => explain());",
+      ].join('\n'),
+    );
+    expect(endpoints(result)).toEqual([
+      ['GET /users/:id', 'GET', '/users/:id'],
+      ['ALL /health', 'ANY', '/health'],
+    ]);
+    expect(result.symbols.find((s) => s.name === 'command:serve')).not.toHaveProperty('http');
+    expect(result.symbols.find((s) => s.name === 'tool:explain')).not.toHaveProperty('http');
+  });
+
+  it('reports NestJS controller handlers as routes with the controller prefix', async () => {
+    const result = await extract(
+      [
+        "@Controller('users')",
+        'export class UsersController {',
+        '  constructor(private readonly service: UsersService) {}',
+        "  @Get(':id')",
+        '  findOne() { return this.service.find(); }',
+        '  @Post()',
+        '  @HttpCode(201)',
+        '  create() {}',
+        "  @Delete('/:id/')",
+        '  remove() {}',
+        '  @All()',
+        '  any() {}',
+        '  helper() {}',
+        '}',
+        '@Controller()',
+        'class RootController {',
+        '  @Get',
+        '  index() {}',
+        '}',
+        'class NotAController {',
+        "  @Get('x')",
+        '  plain() {}',
+        '}',
+      ].join('\n'),
+    );
+    expect(endpoints(result)).toEqual([
+      ['UsersController.findOne', 'GET', '/users/:id'],
+      ['UsersController.create', 'POST', '/users'],
+      ['UsersController.remove', 'DELETE', '/users/:id'],
+      ['UsersController.any', 'ANY', '/users'],
+      ['RootController.index', 'GET', '/'],
+    ]);
+    expect(kinds(result)).toMatchObject({
+      'UsersController.findOne': 'route',
+      'UsersController.helper': 'method',
+      'NotAController.plain': 'method',
+    });
+    expect(exportedNames(result)).toContain('UsersController.findOne');
+  });
+
+  it('reads NestJS decorators in the JavaScript grammar too', async () => {
+    const result = await extract("@Controller('a')\nclass A {\n  @Patch('b')\n  update() {}\n}", 'javascript');
+    expect(endpoints(result)).toEqual([['A.update', 'PATCH', '/a/b']]);
+  });
+
+  it('exports controller routes through an export clause', async () => {
+    const result = await extract("@Controller('a')\nclass A {\n  @Get()\n  list() {}\n}\nexport { A };");
+    expect(exportedNames(result)).toEqual(['A', 'A.list']);
+  });
+});
+
+describe('extractTypeScript: outgoing requests', () => {
+  const requests = (result: FileExtraction): [string, string, string][] =>
+    result.requests.map((r) => [r.caller, r.method, r.url]);
+
+  it('reports fetch with the method from its options, skipping top-level calls', async () => {
+    const result = await extract(
+      [
+        'async function load(id) {',
+        '  await fetch(`/api/items/${id}?full=1`);',
+        "  await fetch('/api/items', { method: 'post', body });",
+        '  await fetch(url);',
+        '}',
+        "fetch('/top-level');",
+      ].join('\n'),
+    );
+    expect(result.requests).toEqual([
+      { caller: 'load', method: 'GET', url: '/api/items/{}?full=1', line: 2 },
+      { caller: 'load', method: 'POST', url: '/api/items', line: 3 },
+    ]);
+  });
+
+  it('reports axios calls in all their forms, and other known clients', async () => {
+    const result = await extract(
+      [
+        'function api() {',
+        "  axios('/a');",
+        "  axios({ url: '/b', method: 'put' });",
+        '  axios.get(`${BASE}/c`);',
+        "  axios.delete('d/' + id);",
+        "  axios.request({ url: '/e', method: 'PATCH' });",
+        "  ky.post('f');",
+        "  $.ajax({ url: '/g', type: 'POST' });",
+        '}',
+      ].join('\n'),
+    );
+    expect(requests(result)).toEqual([
+      ['api', 'GET', '/a'],
+      ['api', 'PUT', '/b'],
+      ['api', 'GET', '{}/c'],
+      ['api', 'DELETE', 'd/{}'],
+      ['api', 'PATCH', '/e'],
+      ['api', 'POST', 'f'],
+      ['api', 'POST', '/g'],
+    ]);
+  });
+
+  it('reports HTTP-client-looking receivers with URL-like arguments (React service)', async () => {
+    const result = await extract(
+      [
+        'export const chamadoService = {',
+        '  list: (params) => http.get(`/chamados${this.buildQuery(params)}`),',
+        '  get: async (id: number) => (await http.get<Chamado>(`/chamados/${id}`)).data,',
+        "  create: (body) => api.post('/chamados', body),",
+        "  remote: () => client.put('https://x.io/v1/' + id + '/done'),",
+        '};',
+        'export async function both() {',
+        "  await http.get('/same');",
+        "  await http.get('/same');",
+        '}',
+      ].join('\n'),
+    );
+    expect(requests(result)).toEqual([
+      ['chamadoService', 'GET', '/chamados{}'],
+      ['chamadoService', 'GET', '/chamados/{}'],
+      ['chamadoService', 'POST', '/chamados'],
+      ['chamadoService', 'PUT', 'https://x.io/v1/{}/done'],
+      ['both', 'GET', '/same'],
+    ]);
+  });
+
+  it('reports Angular `this.http` calls', async () => {
+    const result = await extract(
+      [
+        'export class UsersService {',
+        '  constructor(private http: HttpClient) {}',
+        '  find(id: string) {',
+        '    return this.http.get<User>(`${this.baseUrl}/users/${id}`);',
+        '  }',
+        "  save(u: User) { return this.http.post('/api/users', u); }",
+        '}',
+      ].join('\n'),
+    );
+    expect(result.requests).toEqual([
+      { caller: 'UsersService.find', method: 'GET', url: '{}/users/{}', line: 4 },
+      { caller: 'UsersService.save', method: 'POST', url: '/api/users', line: 6 },
+    ]);
+  });
+
+  it('ignores maps, route registrations and non-URL strings', async () => {
+    const result = await extract(
+      [
+        'function setup(map, cache) {',
+        "  map.get('key');",
+        "  cache.get('/looks/like/url', () => compute());",
+        "  router.get('/users', controller.list);",
+        "  app.post('/x', handler);",
+        '  store.delete(id);',
+        "  http.get('users');",
+        '  http.get(`${id}`);',
+        "  this.items.get('a/b');",
+        '  fetch(buildUrl());',
+        '}',
+      ].join('\n'),
+    );
+    expect(result.requests).toEqual([]);
+  });
+});
+
+describe('extractTypeScript: receiver types', () => {
+  const typed = (result: FileExtraction): [string, string, string | undefined][] =>
+    result.calls.filter((c) => c.object !== undefined).map((c) => [c.callee, c.object ?? '', c.objectType]);
+
+  it('types locals built with `new` and module-level instances', async () => {
+    const result = await extract(
+      [
+        'export const chamadoService = new ChamadoService();',
+        'function load() {',
+        '  const service = new ns.ChamadoService<Foo>();',
+        '  service.getChamados();',
+        '  chamadoService.getStatus();',
+        '}',
+      ].join('\n'),
+    );
+    expect(typed(result)).toEqual([
+      ['ChamadoService', 'ns', undefined],
+      ['getChamados', 'service', 'ChamadoService'],
+      ['getStatus', 'chamadoService', 'ChamadoService'],
+    ]);
+  });
+
+  it('types React useMemo factories, but not useRef or useState', async () => {
+    const result = await extract(
+      [
+        'function Page() {',
+        '  const a = useMemo(() => new ChamadoService(), []);',
+        '  const b = useRef(new ChamadoService());',
+        '  const c = useState(() => new ChamadoService());',
+        '  a.x(); b.x(); c.x();',
+        '  return null;',
+        '}',
+      ].join('\n'),
+      'tsx',
+    );
+    expect(typed(result)).toEqual([
+      ['x', 'a', 'ChamadoService'],
+      ['x', 'b', undefined],
+      ['x', 'c', undefined],
+    ]);
+  });
+
+  it('types annotated variables and parameters, stripping generics, null and namespaces', async () => {
+    const result = await extract(
+      [
+        'function run(svc: ChamadoService, repo: db.Repo<User> | null, list: Foo[], plain) {',
+        '  const s: Api | undefined = make();',
+        '  svc.a(); repo.b(); list.c(); plain.d(); s.e();',
+        '}',
+        'const handler = (h: Handler) => h.f();',
+      ].join('\n'),
+    );
+    expect(typed(result)).toEqual([
+      ['a', 'svc', 'ChamadoService'],
+      ['b', 'repo', 'Repo'],
+      ['c', 'list', undefined],
+      ['d', 'plain', undefined],
+      ['e', 's', 'Api'],
+      ['f', 'h', 'Handler'],
+    ]);
+  });
+
+  it('types `this.<field>` calls from fields and constructor parameter properties', async () => {
+    const result = await extract(
+      [
+        'export class UsersService {',
+        '  private readonly repo: UsersRepo;',
+        '  private cache = new Cache();',
+        '  constructor(private http: HttpClient, readonly log: Logger, plain: Plain) {}',
+        '  find() {',
+        "    this.http.get('/users');",
+        '    this.repo.all();',
+        '    this.cache.clear();',
+        '    this.log.info();',
+        '    this.plain.x();',
+        '    this.save();',
+        '  }',
+        '}',
+      ].join('\n'),
+    );
+    expect(typed(result)).toEqual([
+      ['get', 'http', 'HttpClient'],
+      ['all', 'repo', 'UsersRepo'],
+      ['clear', 'cache', 'Cache'],
+      ['info', 'log', 'Logger'],
+      ['x', 'plain', undefined],
+      ['save', 'this', undefined],
+    ]);
+  });
+
+  it('omits the type when an inner binding shadows the typed one', async () => {
+    const result = await extract(
+      [
+        'const service = new ChamadoService();',
+        'function a(service) { service.x(); }',
+        'function b() { const service = build(); service.y(); }',
+        'function c() { for (const service of all) service.z(); }',
+        'function d() { unknown.w(); }',
+      ].join('\n'),
+    );
+    expect(typed(result)).toEqual([
+      ['x', 'service', undefined],
+      ['y', 'service', undefined],
+      ['z', 'service', undefined],
+      ['w', 'unknown', undefined],
+    ]);
   });
 });

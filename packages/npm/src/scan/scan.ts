@@ -59,22 +59,12 @@ export async function scanProject(options: ScanOptions): Promise<ScanResult> {
 
   const recordSource = options.recordSource ?? true;
   const config = await loadOrCreateConfig(brainDir, projectDir, git);
-  const discovered = await discoverFiles(projectDir, config.scan);
-
-  const scanned: ScannedFile[] = [];
-  const failed: ScanResult['failed'] = [];
-  const filesByLanguage: ScanResult['filesByLanguage'] = {};
-  for (const [i, file] of discovered.entries()) {
-    try {
-      const source = await readFile(join(projectDir, file.path), 'utf8');
-      const extraction = await extractSource(source, file.language);
-      scanned.push({ ...file, source, extraction });
-      filesByLanguage[file.language] = (filesByLanguage[file.language] ?? 0) + 1;
-    } catch (err) {
-      failed.push({ path: file.path, error: (err as Error).message });
-    }
-    options.onProgress?.(i + 1, discovered.length, file.path);
+  if (config.repos) {
+    throw new Error(
+      'This is a multi-repo brain: rescan all its repositories with `neuroplex scan --brain <brain>`, or add one with `neuroplex repo add <path> --brain <brain>`.',
+    );
   }
+  const { scanned, failed, filesByLanguage } = await parseFiles(projectDir, config.scan, '', options.onProgress);
 
   const provenance = `scan@${git?.head?.slice(0, 7) ?? 'worktree'}`;
   const fresh = assembleGraph(scanned, { projectName: config.source.name, provenance });
@@ -105,6 +95,40 @@ export async function scanProject(options: ScanOptions): Promise<ScanResult> {
   };
 }
 
+export interface ParsedFiles {
+  scanned: ScannedFile[];
+  failed: ScanResult['failed'];
+  filesByLanguage: ScanResult['filesByLanguage'];
+}
+
+/**
+ * Discovers and parses the files of one project folder. `prefix` (e.g.
+ * `backend/`) is prepended to every path, which is how multi-repo brains give
+ * each repository its own top-level folder in the graph.
+ */
+export async function parseFiles(
+  projectDir: string,
+  scan: NeuroplexConfig['scan'],
+  prefix = '',
+  onProgress?: ScanOptions['onProgress'],
+  into: ParsedFiles = { scanned: [], failed: [], filesByLanguage: {} },
+): Promise<ParsedFiles> {
+  const discovered = await discoverFiles(projectDir, scan);
+  for (const [i, file] of discovered.entries()) {
+    const path = `${prefix}${file.path}`;
+    try {
+      const source = await readFile(join(projectDir, file.path), 'utf8');
+      const extraction = await extractSource(source, file.language);
+      into.scanned.push({ path, language: file.language, source, extraction });
+      into.filesByLanguage[file.language] = (into.filesByLanguage[file.language] ?? 0) + 1;
+    } catch (err) {
+      into.failed.push({ path, error: (err as Error).message });
+    }
+    onProgress?.(i + 1, discovered.length, path);
+  }
+  return into;
+}
+
 async function loadOrCreateConfig(
   brainDir: string,
   projectDir: string,
@@ -125,7 +149,7 @@ async function loadOrCreateConfig(
 }
 
 /** Project folder relative to its repository root, or undefined when it is the root. */
-function subdirOf(git: Awaited<ReturnType<typeof gitInfo>>, projectDir: string): string | undefined {
+export function subdirOf(git: Awaited<ReturnType<typeof gitInfo>>, projectDir: string): string | undefined {
   if (!git) return undefined;
   // realpath expands Windows 8.3 short names (C:\Users\RUNNER~1), which git never returns.
   const real = (p: string): string => {

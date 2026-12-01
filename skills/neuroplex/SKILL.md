@@ -22,6 +22,16 @@ The version must be **0.1.0 or newer**. If it is `0.0.1` (the placeholder), stop
 
 Default: a sibling folder named `<project-folder>-brain` (for example `../shop-brain`). If the user named a location, use it. If the folder already contains a `neuroplex.json`, this is an update: keep going, existing knowledge is preserved.
 
+**Several repositories (backend + frontend + …)?** If the system the user cares about spans several repositories, or this folder holds mostly docs while the code lives elsewhere, offer a **multi-repo brain** so HTTP calls between them are linked. Ask which repositories to include and where they are checked out, then replace step 2 with:
+
+```bash
+$NP repo add <path-to-backend>  --name backend  --brain <brain>
+$NP repo add <path-to-frontend> --name frontend --brain <brain>
+$NP scan --brain <brain>
+```
+
+Every other step stays the same.
+
 ## 2. Structural scan
 
 ```bash

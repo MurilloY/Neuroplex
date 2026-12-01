@@ -122,8 +122,11 @@ describe('MCP server', () => {
   it('explain lists concepts and flows of a symbol', async () => {
     const { data } = await call('explain', { id: symbolId('src/auth/login.ts', 'login') });
     expect(data.node.summary).toBe('Authenticates a user and opens a session.');
-    // `new Session()` resolves; `s.refresh()` is on a local variable, so it does not.
-    expect(data.uses.calls.nodes.map((n: { id: string }) => n.id)).toEqual([symbolId('src/auth/session.ts', 'Session')]);
+    // `new Session()` resolves, and so does `s.refresh()` through the local's type (`const s = new Session()`).
+    expect(data.uses.calls.nodes.map((n: { id: string }) => n.id)).toEqual([
+      symbolId('src/auth/session.ts', 'Session'),
+      symbolId('src/auth/session.ts', 'Session.refresh'),
+    ]);
     expect(data.concepts[0].id).toBe('concept:authentication');
     expect(data.flows[0].id).toBe(flowId('Sign in'));
   });

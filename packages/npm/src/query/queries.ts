@@ -78,7 +78,7 @@ export function resolveRef(graph: Graph, search: SearchIndex, input: string): Re
 
 // ── explain ───────────────────────────────────────────────────────────
 
-const DEPENDENCY_EDGES: readonly EdgeType[] = ['imports', 'calls', 'depends_on', 'extends', 'implements'];
+const DEPENDENCY_EDGES: readonly EdgeType[] = ['imports', 'calls', 'requests', 'depends_on', 'extends', 'implements'];
 const LIST_LIMIT = 25;
 
 export interface EdgeGroup {
@@ -133,7 +133,7 @@ function group(nodes: GraphNode[]): EdgeGroup {
 
 /** Reverse relationships followed to find what a change can break, per node type. */
 const IMPACT_EDGES: Record<NodeType, readonly EdgeType[]> = {
-  symbol: ['calls', 'extends', 'implements'],
+  symbol: ['calls', 'requests', 'extends', 'implements'],
   file: ['imports'],
   module: ['depends_on'],
   package: ['imports'],
@@ -193,7 +193,7 @@ export function impact(graph: Graph, node: GraphNode, maxDepth = 3, limit = 100)
 
 // ── path ──────────────────────────────────────────────────────────────
 
-const PATH_EDGES: readonly EdgeType[] = ['calls', 'imports', 'depends_on', 'extends', 'implements', 'contains'];
+const PATH_EDGES: readonly EdgeType[] = ['calls', 'requests', 'imports', 'depends_on', 'extends', 'implements', 'contains'];
 
 export interface PathStep {
   node: NodeRef;

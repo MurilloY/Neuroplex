@@ -13,7 +13,7 @@ import type { SymbolKind } from '../graph/schema.js';
  * tree-sitter grammar; markdown files become file nodes (for docs such as the
  * README) without symbols.
  */
-export const LANGUAGE_IDS = ['typescript', 'tsx', 'javascript', 'python', 'markdown'] as const;
+export const LANGUAGE_IDS = ['typescript', 'tsx', 'javascript', 'python', 'csharp', 'markdown'] as const;
 export type LanguageId = (typeof LANGUAGE_IDS)[number];
 /** Languages with a tree-sitter grammar. */
 export type ParsedLanguage = Exclude<LanguageId, 'markdown'>;
@@ -34,6 +34,36 @@ export interface ExtractedSymbol {
   range: LineRange;
   /** True when visible to other files (TS/JS `export`; Python: not `_`-prefixed at module level). */
   exported: boolean;
+  /**
+   * For HTTP endpoints (kind `route`): the method and the full path as declared,
+   * e.g. `{ method: 'GET', path: '/api/chamados/{id}' }`. Method is uppercase, or `ANY`.
+   * The path starts with `/`; parameters are kept as written (`:id`, `{id}`, `<int:id>`),
+   * and the assembler normalizes them.
+   */
+  http?: HttpEndpoint;
+}
+
+export interface HttpEndpoint {
+  method: string;
+  path: string;
+}
+
+/**
+ * An outgoing HTTP request made by client code, e.g. `fetch('/api/x')`,
+ * `axios.get(`/users/${id}`)`, `http.post('/login', body)`, `requests.get(f"{BASE}/items")`.
+ * Only literal or template URLs are reported.
+ */
+export interface ExtractedRequest {
+  /** Qualified name of the enclosing symbol, as for calls. */
+  caller: string;
+  /** Uppercase HTTP method (`GET` when it can't be told). */
+  method: string;
+  /**
+   * URL as written, with interpolations replaced by `{}`: `/users/${id}?x=1` → `/users/{}?x=1`,
+   * `${API_URL}/users` → `{}/users`. The assembler strips hosts, query strings and leading placeholders.
+   */
+  url: string;
+  line: number;
 }
 
 /** One name brought into scope by an import. */
@@ -75,6 +105,11 @@ export interface ExtractedCall {
    * Omitted for plain calls; calls on complex receivers (`a.b.c()`, `f().g()`) are skipped.
    */
   object?: string;
+  /**
+   * Declared type of `object` when the extractor knows it, without generics or nullability:
+   * C# `private readonly IChamadoService _service;` → calls on `_service` get `objectType: 'IChamadoService'`.
+   */
+  objectType?: string;
   line: number;
 }
 
@@ -91,6 +126,8 @@ export interface FileExtraction {
   imports: ExtractedImport[];
   calls: ExtractedCall[];
   heritage: ExtractedHeritage[];
+  /** Outgoing HTTP requests (client code). */
+  requests: ExtractedRequest[];
 }
 
 export const emptyExtraction = (): FileExtraction => ({
@@ -98,4 +135,5 @@ export const emptyExtraction = (): FileExtraction => ({
   imports: [],
   calls: [],
   heritage: [],
+  requests: [],
 });

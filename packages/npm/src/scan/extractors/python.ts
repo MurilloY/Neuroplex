@@ -4,6 +4,7 @@ import {
   emptyExtraction,
   type ExtractedImport,
   type FileExtraction,
+  type HttpEndpoint,
   type ImportBinding,
 } from '../types.js';
 
@@ -22,6 +23,9 @@ interface Context {
   callKeys: Set<string>;
   /** Names listed in `__all__`, or null when the module does not define it. */
   all: Set<string> | null;
+  /** Module-level router names → path prefix (`router = APIRouter(prefix='/api')`). */
+  prefixes: Map<string, string>;
+  requestKeys: Set<string>;
 }
 
 /** Statements whose blocks may hold definitions (conditional or guarded ones). */
@@ -37,6 +41,16 @@ const CONTAINERS = new Set([
 ]);
 
 const ROUTE_METHODS = new Set(['route', 'get', 'post', 'put', 'patch', 'delete']);
+const REQUEST_VERBS = new Set(['get', 'post', 'put', 'patch', 'delete', 'head', 'options']);
+/** Modules whose verb functions always take a URL first. */
+const HTTP_MODULES = new Set(['requests', 'httpx']);
+/** Receivers that look like HTTP clients (`session.get`, `self.client.post`, `http.get`). */
+const CLIENT_RECEIVER = /session|client|http/i;
+/** Router constructors and their prefix keyword (FastAPI, Flask). */
+const ROUTER_PREFIX_KEYWORDS = new Map([
+  ['APIRouter', 'prefix'],
+  ['Blueprint', 'url_prefix'],
+]);
 const INTERFACE_BASES = new Set(['Protocol', 'ABC']);
 const CONSTANT_NAME = /^_*[A-Z][A-Z0-9_]*$/;
 
@@ -48,6 +62,8 @@ export function extractPython(root: SyntaxNode): FileExtraction {
     reported: new Set(),
     callKeys: new Set(),
     all: readDunderAll(root),
+    prefixes: readRouterPrefixes(root),
+    requestKeys: new Set(),
   };
   visitDefinitions(namedChildren(root), null, ctx);
   collectImports(root, ctx.out.imports);
@@ -78,8 +94,9 @@ function visitDefinition(def: SyntaxNode, outer: SyntaxNode, scope: Scope | null
   if (!name) return;
   if (def.type === 'function_definition') {
     if (scope && isDunder(name)) return; // its calls are attributed to the class
-    const kind: SymbolKind = isRoute(outer) ? 'route' : scope ? 'method' : 'function';
-    const symbol = addSymbol(def, outer, name, kind, scope, ctx);
+    const route = routeOf(outer, ctx.prefixes);
+    const kind: SymbolKind = route ? 'route' : scope ? 'method' : 'function';
+    const symbol = addSymbol(def, outer, name, kind, scope, ctx, route?.http);
     const body = def.childForFieldName('body');
     if (symbol && body) walkCalls(body, symbol.name, ctx);
     return;
@@ -115,13 +132,14 @@ function addSymbol(
   kind: SymbolKind,
   scope: Scope | null,
   ctx: Context,
+  http?: HttpEndpoint,
 ): Scope | null {
   const qualified = scope ? `${scope.name}.${name}` : name;
   if (ctx.names.has(qualified)) return null;
   ctx.names.add(qualified);
   ctx.reported.add(def.id);
   const exported = isExported(name, scope, ctx);
-  ctx.out.symbols.push({ name: qualified, kind, range: lineRange(outer), exported });
+  ctx.out.symbols.push({ name: qualified, kind, range: lineRange(outer), exported, ...(http ? { http } : {}) });
   return { name: qualified, exported };
 }
 
@@ -134,20 +152,81 @@ const isDunder = (name: string): boolean => name.length > 4 && name.startsWith('
 
 const lastSegment = (dotted: string): string => dotted.slice(dotted.lastIndexOf('.') + 1);
 
+interface Route {
+  http?: HttpEndpoint;
+}
+
 /**
- * True for `@x.route(...)`, `@x.get(...)` and the other HTTP-verb decorators, and for
- * CLI commands (`@app.command()`, `@cli.command`, `@click.command("name")`).
+ * Routes are functions decorated with `@x.route(...)`, `@x.get(...)` and the other
+ * HTTP-verb decorators (with an endpoint), or CLI commands (`@app.command()`,
+ * `@cli.command`, `@click.command("name")`, without one). Null for other functions.
  */
-function isRoute(outer: SyntaxNode): boolean {
-  if (outer.type !== 'decorated_definition') return false;
-  return namedChildren(outer).some((decorator) => {
-    if (decorator.type !== 'decorator') return false;
+function routeOf(outer: SyntaxNode, prefixes: Map<string, string>): Route | null {
+  if (outer.type !== 'decorated_definition') return null;
+  let route: Route | null = null;
+  for (const decorator of namedChildren(outer)) {
+    if (decorator.type !== 'decorator') continue;
     const expr = namedChildren(decorator)[0];
     const fn = expr?.type === 'call' ? expr.childForFieldName('function') : expr;
     const method = fn?.type === 'attribute' ? fn.childForFieldName('attribute')?.text : undefined;
-    if (method === 'command') return true;
-    return expr?.type === 'call' && method !== undefined && ROUTE_METHODS.has(method);
-  });
+    if (method === 'command') {
+      route ??= {};
+    } else if (expr?.type === 'call' && method !== undefined && ROUTE_METHODS.has(method)) {
+      const receiver = fn?.childForFieldName('object');
+      const prefix = receiver?.type === 'identifier' ? (prefixes.get(receiver.text) ?? '') : '';
+      const http = endpointOf(expr, method, prefix);
+      return http ? { http } : {};
+    }
+  }
+  return route;
+}
+
+/** `@app.route('/p', methods=['POST'])` → POST /p; `@router.get('/p')` → GET <prefix>/p. */
+function endpointOf(call: SyntaxNode, method: string, prefix: string): HttpEndpoint | undefined {
+  const args = call.childForFieldName('arguments');
+  if (!args) return undefined;
+  const positional = namedChildren(args).find((a) => a.type !== 'keyword_argument' && a.type !== 'comment');
+  const pathNode = positional ?? keywordArgument(args, 'path') ?? keywordArgument(args, 'rule');
+  const path = pathNode ? stringValue(pathNode) : null;
+  if (path === null) return undefined;
+
+  let verb = method.toUpperCase();
+  if (method === 'route') {
+    const methods = keywordArgument(args, 'methods');
+    const firstMethod = methods ? namedChildren(methods)[0] : undefined;
+    verb = (firstMethod ? stringValue(firstMethod) : null)?.toUpperCase() ?? 'GET';
+  }
+  const joined = `/${prefix}/${path}`.replace(/\/{2,}/g, '/');
+  return { method: verb, path: joined.length > 1 && path === '' ? joined.replace(/\/$/, '') : joined };
+}
+
+function keywordArgument(args: SyntaxNode, name: string): SyntaxNode | undefined {
+  for (const arg of namedChildren(args)) {
+    if (arg.type === 'keyword_argument' && arg.childForFieldName('name')?.text === name) {
+      return arg.childForFieldName('value') ?? undefined;
+    }
+  }
+  return undefined;
+}
+
+/** Module-level `name = APIRouter(prefix='/api')` / `Blueprint(..., url_prefix='/api')`. */
+function readRouterPrefixes(root: SyntaxNode): Map<string, string> {
+  const prefixes = new Map<string, string>();
+  for (const statement of namedChildren(root)) {
+    if (statement.type !== 'expression_statement') continue;
+    const assignment = namedChildren(statement)[0];
+    if (assignment?.type !== 'assignment') continue;
+    const left = assignment.childForFieldName('left');
+    const right = assignment.childForFieldName('right');
+    if (left?.type !== 'identifier' || right?.type !== 'call') continue;
+    const fn = right.childForFieldName('function');
+    const keyword = fn ? ROUTER_PREFIX_KEYWORDS.get(lastSegment(fn.text)) : undefined;
+    const args = right.childForFieldName('arguments');
+    const value = keyword && args ? keywordArgument(args, keyword) : undefined;
+    const prefix = value ? stringValue(value) : null;
+    if (prefix) prefixes.set(left.text, prefix);
+  }
+  return prefixes;
 }
 
 /** Base classes as written, generic subscripts dropped, keyword arguments skipped. */
@@ -178,8 +257,88 @@ function walkCalls(node: SyntaxNode, caller: string, ctx: Context): void {
     if (body) walkCalls(body, caller, ctx);
     return;
   }
-  if (node.type === 'call') recordCall(node, caller, ctx);
+  if (node.type === 'call') {
+    recordCall(node, caller, ctx);
+    recordRequest(node, caller, ctx);
+  }
   for (const child of namedChildren(node)) walkCalls(child, caller, ctx);
+}
+
+/**
+ * Outgoing HTTP calls: `requests.get(url)`, `httpx.post(url)`, `requests.request('POST', url)`,
+ * and `<session|client|http>.get(url)` (also on `self.`) with a URL-like first argument.
+ */
+function recordRequest(call: SyntaxNode, caller: string, ctx: Context): void {
+  const fn = call.childForFieldName('function');
+  const args = call.childForFieldName('arguments');
+  if (fn?.type !== 'attribute' || args?.type !== 'argument_list') return;
+  const verb = fn.childForFieldName('attribute')?.text ?? '';
+  const receiver = clientName(fn.childForFieldName('object'));
+  if (receiver === undefined) return;
+  const isModule = HTTP_MODULES.has(receiver);
+  if (!isModule && !CLIENT_RECEIVER.test(receiver)) return;
+
+  const positional = namedChildren(args).filter((a) => a.type !== 'keyword_argument' && a.type !== 'comment');
+  let method: string | null;
+  let urlNode: SyntaxNode | undefined;
+  if (verb === 'request') {
+    const methodNode = positional[0] ?? keywordArgument(args, 'method');
+    method = methodNode ? stringValue(methodNode) : null;
+    urlNode = positional[1] ?? keywordArgument(args, 'url');
+  } else if (REQUEST_VERBS.has(verb)) {
+    method = verb;
+    urlNode = positional[0] ?? keywordArgument(args, 'url');
+  } else {
+    return;
+  }
+  const url = urlNode ? urlValue(urlNode) : null;
+  if (url === null || method === null || (!isModule && !isUrlLike(url))) return;
+
+  const request = { caller, method: method.toUpperCase(), url, line: call.startPosition.row + 1 };
+  const key = `${caller}\0${request.method}\0${url}`;
+  if (ctx.requestKeys.has(key)) return;
+  ctx.requestKeys.add(key);
+  ctx.out.requests.push(request);
+}
+
+/** `session` for receivers `session` and `self.session`; undefined otherwise. */
+function clientName(receiver: SyntaxNode | null): string | undefined {
+  if (receiver?.type === 'identifier') return receiver.text;
+  if (receiver?.type !== 'attribute' || receiver.childForFieldName('object')?.text !== 'self') return undefined;
+  return receiver.childForFieldName('attribute')?.text;
+}
+
+/**
+ * URL of a string or f-string (interpolations become `{}`), or of a `+` concatenation
+ * starting with a string (`'/a/' + id` → `/a/{}`); null otherwise.
+ */
+function urlValue(node: SyntaxNode): string | null {
+  if (node.type === 'string') {
+    return namedChildren(node)
+      .filter((c) => c.type !== 'string_start' && c.type !== 'string_end')
+      .map((c) => (c.type === 'interpolation' ? '{}' : c.text))
+      .join('');
+  }
+  if (!isConcatenation(node)) return null;
+  const parts = concatParts(node);
+  if (parts[0]?.type !== 'string') return null;
+  return parts.map((p) => (p.type === 'string' ? urlValue(p) : '{}')).join('');
+}
+
+function isConcatenation(node: SyntaxNode): boolean {
+  return node.type === 'binary_operator' && node.childForFieldName('operator')?.text === '+';
+}
+
+function concatParts(node: SyntaxNode): SyntaxNode[] {
+  if (!isConcatenation(node)) return [node];
+  const left = node.childForFieldName('left');
+  const right = node.childForFieldName('right');
+  return left && right ? [...concatParts(left), ...concatParts(right)] : [node];
+}
+
+/** Starts with `/`, `http(s)://`, or an interpolation followed by `/` (`f"{BASE}/items"`). */
+function isUrlLike(url: string): boolean {
+  return /^(\/|https?:\/\/|\{\}\/)/.test(url);
 }
 
 function recordCall(call: SyntaxNode, caller: string, ctx: Context): void {
