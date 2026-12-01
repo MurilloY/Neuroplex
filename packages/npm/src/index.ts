@@ -38,6 +38,20 @@ export type * from './scan/types.js';
 export { buildBrain, type BuildOptions, type BuildResult } from './brain/build.js';
 export { brainStatus, type BrainStatus } from './brain/status.js';
 export { graphStats, type GraphStats } from './brain/stats.js';
+export {
+  brainTasks,
+  listTasks,
+  writeResult,
+  parseResult,
+  PHASES,
+  RESULT_FORMAT,
+  EnrichmentError,
+  type EnrichmentTask,
+  type EnrichmentResult,
+  type Phase,
+  type TaskList,
+  type WriteReport,
+} from './enrich/index.js';
 export { Brain } from './query/brain.js';
 export { SearchIndex, type SearchHit, type SearchOptions } from './query/search.js';
 export * as queries from './query/queries.js';

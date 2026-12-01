@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import { basename, dirname, join, resolve } from 'node:path';
-import { Command } from 'commander';
+import { readFile } from 'node:fs/promises';
+import { Command, Option } from 'commander';
+import { brainTasks, PHASES, writeResult, type Phase } from '../enrich/index.js';
 import { buildBrain } from '../brain/build.js';
 import { brainStatus } from '../brain/status.js';
 import { serveStdio } from '../mcp/serve.js';
@@ -61,7 +63,8 @@ program
     for (const f of result.failed) console.warn(`  ! could not parse ${f.path}: ${f.error}`);
     if (result.dirty) console.warn('Note: the project has uncommitted changes; they are included in this scan.');
     console.log(`Brain: ${brainDir}`);
-    console.log(`Next: neuroplex build --brain "${brainDir}" --git`);
+    console.log(`Next: add AI knowledge with \`neuroplex tasks --brain "${brainDir}"\` (or the /neuroplex skill),`);
+    console.log(`      then \`neuroplex build --brain "${brainDir}" --git\``);
   });
 
 program
@@ -76,6 +79,37 @@ program
     if (result.gitNote) console.log(`Git: ${result.gitNote}`);
     console.log('\nPlug this brain into Claude Code (all projects, this machine):');
     console.log(`  ${result.mcpCommand}`);
+  });
+
+program
+  .command('tasks')
+  .description('List pending AI enrichment tasks (JSON)')
+  .option('-b, --brain <dir>', 'brain directory', '.')
+  .option('-n, --limit <n>', 'maximum tasks to return', (v) => Number.parseInt(v, 10), 5)
+  .addOption(new Option('--phase <phase>', 'force a phase').choices([...PHASES]))
+  .option('--brief', 'only list task IDs, titles and targets counts')
+  .action(async (opts: { brain: string; limit: number; phase?: Phase; brief?: boolean }) => {
+    const list = await brainTasks(opts.brain, { limit: opts.limit, ...(opts.phase && { phase: opts.phase }) });
+    if (opts.brief) {
+      const pending = Object.entries(list.pending).map(([p, n]) => `${p} ${n}`).join(', ');
+      console.log(`Phase: ${list.phase ?? 'done'} (pending: ${pending})`);
+      for (const t of list.tasks) console.log(`- ${t.id}: ${t.title} (${t.targets.length} targets)`);
+      return;
+    }
+    // Compact JSON: task context can be large, and indentation would double it.
+    console.log(JSON.stringify(list));
+  });
+
+program
+  .command('write')
+  .description('Submit an AI enrichment result (JSON) for a task')
+  .argument('[task-id]', 'the task this result answers')
+  .option('-b, --brain <dir>', 'brain directory', '.')
+  .option('-f, --file <path>', 'read the result from a file instead of stdin')
+  .action(async (taskId: string | undefined, opts: { brain: string; file?: string }) => {
+    const raw = opts.file ? await readFile(opts.file, 'utf8') : await readStdin();
+    const report = await writeResult(opts.brain, raw, taskId);
+    console.log(JSON.stringify(report, null, 2));
   });
 
 program
@@ -102,13 +136,25 @@ program
     console.log(`Project:  ${config.source.name}${config.source.remote ? ` (${config.source.remote})` : ''}`);
     console.log(
       `Indexed:  ${config.source.branch}@${config.source.indexedCommit?.slice(0, 7) ?? '(not a git commit)'}` +
-        (source.behind === undefined ? '' : source.behind === 0 ? ', up to date' : `, ${source.behind} commit(s) behind`),
+        (source.behind === undefined ? '' : source.behind === 0 ? ', up to date' : `, ${source.behind} commit(s) behind`) +
+        (source.dirty ? ' (source has uncommitted changes)' : ''),
     );
     const types = Object.entries(stats.nodes).map(([t, n]) => `${n} ${t}`).join(', ');
     console.log(`Graph:    ${stats.totalNodes} nodes (${types}), ${stats.totalEdges} edges`);
     console.log(`Semantic: ${stats.summarized} summarized, ${stats.stale} stale`);
+    const pending = Object.entries(s.pendingTasks).filter(([, n]) => n > 0);
+    console.log(
+      `Tasks:    ${pending.length ? pending.map(([p, n]) => `${n} ${p}`).join(', ') + ' pending (run `neuroplex tasks`)' : 'enrichment complete'}`,
+    );
     console.log(`Sync:     auto-sync ${config.sync.autoSync ? `on (every ${config.sync.intervalMinutes} min)` : 'off'}`);
   });
+
+async function readStdin(): Promise<string> {
+  if (process.stdin.isTTY) throw new Error('No input: pass --file <path> or pipe the result JSON into stdin.');
+  const chunks: Buffer[] = [];
+  for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks).toString('utf8');
+}
 
 program.parseAsync().catch((err: unknown) => {
   console.error(`neuroplex: ${err instanceof Error ? err.message : String(err)}`);

@@ -94,14 +94,31 @@ neuroplex scan [project] [--brain <dir>]     # brain defaults to ../<project>-br
 ### 4.3 Enrich (semantic)
 
 ```
-neuroplex tasks            # list pending enrichment tasks as JSON
-neuroplex write <task-id>  # submit the AI's result for a task (reads stdin or --file)
+neuroplex tasks [--limit n] [--phase p]   # pending enrichment tasks as JSON
+neuroplex write [task-id] [--file f]      # submit the AI's result (file or stdin)
 ```
 
-- The CLI produces tasks such as *"summarize module `src/auth`"*, *"describe the checkout flow starting at `routes/checkout.ts`"* or *"identify the business concepts in `src/billing`"*.
-- Tasks are **prioritized by centrality** (most-depended-on modules first) and **batched by size** so they fit the AI's context window.
-- The skill drives the loop: fetch tasks → read the referenced code → write results → repeat.
-- Enrichment can stop at any time. A brain with only structural data is already useful, and the rest can be filled in later.
+- **Tasks are derived from the graph on every call**: anything without a summary, or whose summary is `stale`, needs work. There is no task state to keep in sync, so enrichment can stop and resume at any time, and a rescan automatically turns changed code back into tasks.
+- **Four phases, in order**; `tasks` only returns the earliest phase with work left (`--phase` forces one):
+  1. `modules`: summarize each module with its files and key symbols (classes, interfaces, routes, components, exported or frequently called functions). Most depended-on modules come first. Big modules are split into batches (at most 12 files / 60 symbols per task), and modules that only contain submodules come after their children.
+  2. `project`: the project summary and an architecture note, built from the module summaries.
+  3. `concepts`: 5-15 domain concepts with their member nodes.
+  4. `flows`: 3-10 end-to-end flows as ordered symbol steps, seeded with entry points (routes and exported functions nobody calls) and their call trees.
+- Each task carries instructions, the target node IDs, graph context (symbols, line ranges, callers, dependencies) and the local `sourcePath`, so the AI reads only the code it needs.
+- **Result format** (same for every task, all keys optional):
+
+  ```json
+  {
+    "summaries": { "<node id>": "..." },
+    "notes":     { "<node id>": "markdown" },
+    "tags":      { "<node id>": ["..."] },
+    "concepts":  [{ "name": "...", "summary": "...", "members": ["<node id or name>"] }],
+    "flows":     [{ "name": "...", "summary": "...", "steps": ["<symbol id or name>"] }]
+  }
+  ```
+
+  Writing marks nodes `stale: false` with `provenance.semantic = ai@<commit>`, writes notes to `notes/{modules,files,symbols,concepts,flows}/…` and links them from the node. Unknown IDs become warnings instead of failing the batch. A result for the `concepts` or `flows` task replaces the previous set.
+- The skills drive the loop (fetch tasks → read the code → write results → repeat): `skills/neuroplex` builds a brain from scratch, and `skills/neuroplex-update` refreshes one after code changes.
 
 ### 4.4 Build the brain
 
@@ -288,8 +305,8 @@ Transport: **stdio** by default (works with every MCP client). Streamable HTTP c
 
 | Tool | Purpose |
 |---|---|
-| `pending_tasks(limit?)` | Same as `neuroplex tasks`, so an AI can refresh stale knowledge mid-session. |
-| `submit_task(id, result)` | Same as `neuroplex write`. |
+| `pending_tasks(limit?, phase?)` | Same as `neuroplex tasks`, so an AI can refresh stale knowledge mid-session. |
+| `submit_task(taskId?, result)` | Same as `neuroplex write`. The only tool that is not read-only. |
 
 ### 8.3 Resources
 

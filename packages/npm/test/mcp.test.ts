@@ -84,9 +84,13 @@ describe('MCP server', () => {
   it('advertises the tools and usage instructions', async () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual(
-      ['explain', 'flow', 'get_node', 'impact', 'neighbors', 'overview', 'path', 'search', 'status'].sort(),
+      [
+        'explain', 'flow', 'get_node', 'impact', 'neighbors', 'overview', 'path', 'pending_tasks', 'search', 'status',
+        'submit_task',
+      ].sort(),
     );
-    expect(tools.every((t) => t.annotations?.readOnlyHint)).toBe(true);
+    const writers = tools.filter((t) => !t.annotations?.readOnlyHint).map((t) => t.name);
+    expect(writers).toEqual(['submit_task']);
     expect(client.getInstructions()).toContain('Call `overview` first');
   });
 
