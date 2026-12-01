@@ -109,6 +109,24 @@ describe('assembleGraph: calls and heritage', () => {
     expect(g.hasEdge(symbolId('app/models.py', 'User'), 'extends', symbolId('app/models.py', 'Base'))).toBe(true);
   });
 
+  it('records the line of the first call so callees can be ordered', async () => {
+    const g = await assemble({
+      'a.ts': 'export function main() {\n  second();\n  first();\n  second();\n}\nfunction first() {}\nfunction second() {}\n',
+    });
+    const main = symbolId('a.ts', 'main');
+    expect(g.getEdge(main, 'calls', symbolId('a.ts', 'second'))?.props).toEqual({ line: 2 });
+    expect(g.getEdge(main, 'calls', symbolId('a.ts', 'first'))?.props).toEqual({ line: 3 });
+  });
+
+  it('attributes calls inside CLI command handlers to a route symbol', async () => {
+    const g = await assemble({
+      'cli.ts': "import { run } from './run.js';\nprogram.command('scan').action(async () => {\n  await run();\n});\n",
+      'run.ts': 'export async function run() {}\n',
+    });
+    expect(g.getNode(symbolId('cli.ts', 'command:scan'))?.kind).toBe('route');
+    expect(g.hasEdge(symbolId('cli.ts', 'command:scan'), 'calls', symbolId('run.ts', 'run'))).toBe(true);
+  });
+
   it('never creates self-calls or edges to unknown symbols', async () => {
     const g = await assemble({ 'a.ts': 'export function f() { f(); g(); unknown.x(); }\n' });
     expect(g.outgoing(symbolId('a.ts', 'f'), ['calls'])).toEqual([]);

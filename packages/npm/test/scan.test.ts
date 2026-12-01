@@ -48,12 +48,14 @@ describe('discoverFiles', () => {
     expect(detectLanguage('a/b.tsx')).toBe('tsx');
     expect(detectLanguage('a/b.MJS')).toBe('javascript');
     expect(detectLanguage('a/b.pyi')).toBe('python');
-    expect(detectLanguage('README.md')).toBeUndefined();
+    expect(detectLanguage('README.md')).toBe('markdown');
+    expect(detectLanguage('LICENSE')).toBeUndefined();
   });
 
-  it('honors .gitignore and built-in excludes outside git', async () => {
+  it('honors .gitignore and built-in excludes outside git, and includes markdown docs', async () => {
     const files = await discoverFiles(project, createConfig({ source: { name: 'demo' } }).scan);
-    expect(files.map((f) => f.path)).toEqual(['src/greet.ts', 'src/index.ts', 'tools/report.py']);
+    expect(files.map((f) => f.path)).toEqual(['README.md', 'src/greet.ts', 'src/index.ts', 'tools/report.py']);
+    expect(files[0]!.language).toBe('markdown');
   });
 
   it('applies include, exclude and language filters', async () => {
@@ -72,8 +74,8 @@ describe('discoverFiles', () => {
 describe('scanProject → buildBrain → brainStatus', () => {
   it('creates a valid brain from scratch', async () => {
     const result = await scanProject({ projectDir: project, brainDir: brain });
-    expect(result.files).toBe(3);
-    expect(result.filesByLanguage).toEqual({ typescript: 2, python: 1 });
+    expect(result.files).toBe(4);
+    expect(result.filesByLanguage).toEqual({ typescript: 2, python: 1, markdown: 1 });
     expect(result.failed).toEqual([]);
 
     const config = await loadConfig(brain);
@@ -121,7 +123,7 @@ describe('scanProject → buildBrain → brainStatus', () => {
 
     const overviewPath = join(brain, 'notes/overview.md');
     const overview = await readFile(overviewPath, 'utf8');
-    expect(overview).toContain('| Files | 3 |');
+    expect(overview).toContain('| Files | 4 |');
     expect(overview).toContain('`greet` in `src/greet.ts`');
     await writeFile(overviewPath, `${overview}\n## Notes from the AI\n\nKeep me.\n`);
 
@@ -142,7 +144,7 @@ describe('scanProject → buildBrain → brainStatus', () => {
     await scanProject({ projectDir: project, brainDir: brain });
     const status = await brainStatus(brain);
     expect(status.config.source.name).toBe('demo');
-    expect(status.stats.nodes).toMatchObject({ file: 3, project: 1 });
+    expect(status.stats.nodes).toMatchObject({ file: 4, project: 1 });
     expect(status.stats.hotSymbols[0]?.node.id).toBe(symbolId('src/greet.ts', 'greet'));
     expect(status.source.path).toBe(project);
     expect(status.source.behind).toBeUndefined(); // not a git repo

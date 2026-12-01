@@ -17,6 +17,17 @@ const METHOD_MEMBERS = new Set(['method_definition', 'method_signature', 'abstra
 const FIELD_MEMBERS = new Set(['public_field_definition', 'field_definition']);
 const JSX_TYPES = new Set(['jsx_element', 'jsx_self_closing_element', 'jsx_fragment']);
 const DOTTED_NAME = /^[\w$]+(\.[\w$]+)*$/;
+const MCP_REGISTRATIONS = new Map([
+  ['registerTool', 'tool'],
+  ['tool', 'tool'],
+  ['registerResource', 'resource'],
+  ['resource', 'resource'],
+  ['registerPrompt', 'prompt'],
+  ['prompt', 'prompt'],
+]);
+const HTTP_VERBS = new Set(['get', 'post', 'put', 'patch', 'delete', 'all', 'options', 'head']);
+/** Parents that continue a method chain (`a.b().c()`, `await a.b()`). */
+const CHAIN_PARENTS = new Set(['call_expression', 'member_expression', 'await_expression', 'parenthesized_expression']);
 
 /** Extracts symbols, imports, calls and heritage from a TypeScript/TSX/JavaScript tree. */
 export function extractTypeScript(root: SyntaxNode, lang: TsLanguage): FileExtraction {
@@ -274,12 +285,31 @@ class TsExtractor {
   private walk(node: SyntaxNode, caller: string | undefined): void {
     const owner = this.owners.get(node.id) ?? caller;
     if (node.type === 'call_expression') {
+      this.addRouteHandler(node);
       const isImport = this.addDynamicImport(node);
       if (!isImport && owner) this.addCall(owner, node.childForFieldName('function'), node);
     } else if (node.type === 'new_expression' && owner) {
       this.addCall(owner, node.childForFieldName('constructor'), node);
     }
     for (const child of namedChildren(node)) this.walk(child, owner);
+  }
+
+  /**
+   * Anonymous entry-point callbacks (CLI commands, MCP tools, HTTP routes) become
+   * `route` symbols that own the calls made inside the callback.
+   */
+  private addRouteHandler(call: SyntaxNode): void {
+    const route = routeOf(call);
+    if (!route) return;
+    this.addSymbol(this.uniqueName(route.name), 'route', statementOf(call), false, route.handler);
+  }
+
+  /** `name`, or `name (2)`, `name (3)`... when already taken in this file. */
+  private uniqueName(name: string): string {
+    if (!this.names.has(name)) return name;
+    let n = 2;
+    while (this.names.has(`${name} (${n})`)) n++;
+    return `${name} (${n})`;
   }
 
   private addCall(caller: string, target: SyntaxNode | null, node: SyntaxNode): void {
@@ -380,6 +410,80 @@ function requireBindings(pattern: SyntaxNode | null): ImportBinding[] {
     }
   }
   return bindings;
+}
+
+interface Route {
+  name: string;
+  handler: SyntaxNode;
+}
+
+/** Recognises `x.command('n').action(fn)`, `x.registerTool('n', ..., fn)`, `app.get('/p', ..., fn)`... */
+function routeOf(call: SyntaxNode): Route | undefined {
+  const fn = call.childForFieldName('function');
+  if (fn?.type !== 'member_expression') return undefined;
+  const method = fn.childForFieldName('property')?.text;
+  const receiver = fn.childForFieldName('object');
+  const args = callArguments(call);
+  // The last function argument is the handler; earlier ones are middleware.
+  const handler = args.findLast((arg) => FUNCTION_VALUES.has(arg.type));
+  if (!method || !receiver || !handler) return undefined;
+
+  if (method === 'action') {
+    const command = commandInChain(receiver);
+    return command ? { name: `command:${command}`, handler } : undefined;
+  }
+  const first = args[0] ? literalText(args[0]) : undefined;
+  if (!first) return undefined;
+  if (method === 'command') {
+    const word = firstWord(first);
+    return word ? { name: `command:${word}`, handler } : undefined;
+  }
+  const mcpKind = MCP_REGISTRATIONS.get(method);
+  if (mcpKind) return { name: `${mcpKind}:${first}`, handler };
+  if (HTTP_VERBS.has(method) && receiver.type === 'identifier' && first.startsWith('/')) {
+    return { name: `${method.toUpperCase()} ${first}`, handler };
+  }
+  return undefined;
+}
+
+/** First word of the nearest `.command('<literal>')` call in a method chain. */
+function commandInChain(node: SyntaxNode): string | undefined {
+  let current: SyntaxNode | null = node;
+  while (current?.type === 'call_expression') {
+    const fn: SyntaxNode | null = current.childForFieldName('function');
+    if (fn?.type !== 'member_expression') return undefined;
+    if (fn.childForFieldName('property')?.text === 'command') {
+      const arg = callArguments(current)[0];
+      const literal = arg ? literalText(arg) : undefined;
+      return literal === undefined ? undefined : firstWord(literal);
+    }
+    current = fn.childForFieldName('object');
+  }
+  return undefined;
+}
+
+function callArguments(call: SyntaxNode): SyntaxNode[] {
+  const args = call.childForFieldName('arguments');
+  return args?.type === 'arguments' ? namedChildren(args).filter((a) => a.type !== 'comment') : [];
+}
+
+/** Content of a string literal or substitution-free template literal; undefined otherwise. */
+function literalText(node: SyntaxNode): string | undefined {
+  if (node.type === 'string') return stringContent(node);
+  if (node.type !== 'template_string') return undefined;
+  if (namedChildren(node).some((c) => c.type === 'template_substitution')) return undefined;
+  return stringContent(node);
+}
+
+function firstWord(text: string): string | undefined {
+  return text.trim().split(/\s+/)[0] || undefined;
+}
+
+/** The statement holding a call chain, or the call itself when it is not a statement. */
+function statementOf(call: SyntaxNode): SyntaxNode {
+  let top = call;
+  while (top.parent && CHAIN_PARENTS.has(top.parent.type)) top = top.parent;
+  return top.parent?.type === 'expression_statement' ? top.parent : call;
 }
 
 function containsJsx(node: SyntaxNode): boolean {

@@ -357,6 +357,149 @@ describe('extractTypeScript: calls', () => {
   });
 });
 
+describe('extractTypeScript: anonymous entry points', () => {
+  const routes = (result: FileExtraction): [string, number, number][] =>
+    result.symbols.filter((s) => s.kind === 'route').map((s) => [s.name, s.range.start, s.range.end]);
+
+  it('reports commander `.command().action()` chains with options in between', async () => {
+    const result = await extract(
+      [
+        'program',
+        "  .command('scan [path]')",
+        "  .description('Scan a project')",
+        "  .option('--force')",
+        '  .action(async (project, opts) => {',
+        '    await scanProject(project, opts);',
+        '  });',
+        "program.command('serve').action(function () { serve(); });",
+      ].join('\n'),
+    );
+    expect(routes(result)).toEqual([
+      ['command:scan', 1, 7],
+      ['command:serve', 8, 8],
+    ]);
+    expect(result.symbols.every((s) => !s.exported)).toBe(true);
+    expect(result.calls).toEqual([
+      { caller: 'command:scan', callee: 'scanProject', line: 6 },
+      { caller: 'command:serve', callee: 'serve', line: 8 },
+    ]);
+  });
+
+  it('reports yargs-style `.command(name, ..., handler)`', async () => {
+    const result = await extract(
+      "yargs.command('build <dir>', 'Build it', (y) => y.option('x'), (argv) => { build(argv.dir); }).parse();",
+    );
+    expect(routes(result)).toEqual([['command:build', 1, 1]]);
+    expect(result.calls).toEqual([{ caller: 'command:build', callee: 'build', line: 1 }]);
+  });
+
+  it('reports MCP tools, resources and prompts', async () => {
+    const result = await extract(
+      [
+        "server.registerTool('explain', { description: 'x' }, async ({ id }) => explain(id));",
+        "server.tool('search', schema, async (args) => search(args));",
+        "server.registerResource('graph', 'neuroplex://graph', {}, async () => loadGraph());",
+        "server.resource('file', template, async () => readFile());",
+        "server.registerPrompt('review', {}, () => buildPrompt());",
+        "server.prompt('summary', () => summarize());",
+      ].join('\n'),
+    );
+    expect(routes(result).map(([name]) => name)).toEqual([
+      'tool:explain',
+      'tool:search',
+      'resource:graph',
+      'resource:file',
+      'prompt:review',
+      'prompt:summary',
+    ]);
+    expect(result.calls.map((c) => [c.caller, c.callee])).toEqual([
+      ['tool:explain', 'explain'],
+      ['tool:search', 'search'],
+      ['resource:graph', 'loadGraph'],
+      ['resource:file', 'readFile'],
+      ['prompt:review', 'buildPrompt'],
+      ['prompt:summary', 'summarize'],
+    ]);
+  });
+
+  it('reports HTTP routes, using the last function argument as the handler', async () => {
+    const result = await extract(
+      [
+        "app.get('/users/:id', auth, async (req, res) => { res.json(await findUser(req.params.id)); });",
+        "router.post('/login', (req, res, next) => next(), (req, res) => { login(req.body); });",
+        "app.all('/health', () => ok());",
+        "app.delete('/items', function remove() { purge(); });",
+        "app.get('users', () => notARoute());",
+        "cache.get('/key', () => compute());",
+        "this.app.get('/nested', () => skipped());",
+      ].join('\n'),
+    );
+    expect(routes(result).map(([name]) => name)).toEqual([
+      'GET /users/:id',
+      'POST /login',
+      'ALL /health',
+      'DELETE /items',
+      'GET /key',
+    ]);
+    expect(result.calls).toEqual([
+      { caller: 'GET /users/:id', callee: 'json', object: 'res', line: 1 },
+      { caller: 'GET /users/:id', callee: 'findUser', line: 1 },
+      { caller: 'POST /login', callee: 'login', line: 2 },
+      { caller: 'ALL /health', callee: 'ok', line: 3 },
+      { caller: 'DELETE /items', callee: 'purge', line: 4 },
+      { caller: 'GET /key', callee: 'compute', line: 6 },
+    ]);
+  });
+
+  it('suffixes repeated route names in order of appearance', async () => {
+    const result = await extract(
+      ["app.get('/x', () => a());", "app.get('/x', () => b());", "app.get('/x', () => c());"].join('\n'),
+    );
+    expect(routes(result).map(([name]) => name)).toEqual(['GET /x', 'GET /x (2)', 'GET /x (3)']);
+    expect(result.calls.map((c) => c.caller)).toEqual(['GET /x', 'GET /x (2)', 'GET /x (3)']);
+  });
+
+  it('splits calls between an enclosing function and the handlers it registers', async () => {
+    const result = await extract(
+      [
+        'export function createServer() {',
+        '  const server = new McpServer();',
+        "  server.registerTool('explain', {}, async ({ id }) => {",
+        '    const node = lookup(id);',
+        '    const fmt = () => render(node);',
+        '    return fmt();',
+        '  });',
+        '  return server;',
+        '}',
+      ].join('\n'),
+    );
+    expect(kinds(result)).toEqual({ createServer: 'function', 'tool:explain': 'route' });
+    expect(routes(result)).toEqual([['tool:explain', 3, 7]]);
+    expect(result.calls).toEqual([
+      { caller: 'createServer', callee: 'McpServer', line: 2 },
+      { caller: 'createServer', callee: 'registerTool', object: 'server', line: 3 },
+      { caller: 'tool:explain', callee: 'lookup', line: 4 },
+      { caller: 'tool:explain', callee: 'render', line: 5 },
+      { caller: 'tool:explain', callee: 'fmt', line: 6 },
+    ]);
+  });
+
+  it('accepts substitution-free template literals and skips non-literal names', async () => {
+    const result = await extract(
+      [
+        'server.tool(`search`, async () => a());',
+        'server.tool(`tool-${name}`, async () => b());',
+        'server.tool(name, async () => c());',
+        'program.command(cmd).action(() => d());',
+        "app.get(prefix + '/x', () => e());",
+        "server.tool('nohandler', schema, handler);",
+      ].join('\n'),
+    );
+    expect(routes(result).map(([name]) => name)).toEqual(['tool:search']);
+    expect(result.calls).toEqual([{ caller: 'tool:search', callee: 'a', line: 1 }]);
+  });
+});
+
 describe('extractTypeScript: heritage', () => {
   it('reads extends and implements, dropping generics', async () => {
     const result = await extract(

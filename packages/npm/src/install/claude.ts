@@ -1,0 +1,138 @@
+import { exec as execCallback } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import { localLaunch, serverNameFor, type McpLaunch } from '../mcp/config.js';
+
+/**
+ * Claude Code adapter (docs/ARCHITECTURE.md §10): installs the Neuroplex skills
+ * and registers a brain's MCP server. Other assistants can read the skills
+ * straight from the repository (see INSTALL.md).
+ */
+
+const exec = promisify(execCallback);
+
+/** Runs the `claude` CLI. A shell is needed on Windows (`claude.cmd`), so arguments are quoted here. */
+function runClaude(args: string[]): Promise<unknown> {
+  return exec(['claude', ...args.map(quote)].join(' '), { windowsHide: true });
+}
+
+export type Scope = 'user' | 'project';
+
+/** The skills shipped with the package (or, in a repository checkout, at its root). */
+export function skillsSource(): string {
+  const candidates = [
+    fileURLToPath(new URL('../../skills', import.meta.url)), // installed package: <pkg>/skills
+    fileURLToPath(new URL('../../../../skills', import.meta.url)), // repository checkout
+  ];
+  const found = candidates.find((dir) => existsSync(join(dir, 'neuroplex', 'SKILL.md')));
+  if (!found) throw new Error('Neuroplex skills not found; reinstall the package.');
+  return found;
+}
+
+/** `~/.claude` (or `$CLAUDE_CONFIG_DIR`). */
+export function claudeHome(): string {
+  return process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude');
+}
+
+export function skillsTarget(scope: Scope, projectDir = '.'): string {
+  return scope === 'user' ? join(claudeHome(), 'skills') : join(resolve(projectDir), '.claude', 'skills');
+}
+
+export interface InstallResult {
+  target: string;
+  skills: string[];
+}
+
+/** Copies every Neuroplex skill into Claude Code's skills folder, replacing older copies. */
+export async function installSkills(scope: Scope, projectDir = '.'): Promise<InstallResult> {
+  const source = skillsSource();
+  const target = skillsTarget(scope, projectDir);
+  const skills = (await readdir(source, { withFileTypes: true }))
+    .filter((e) => e.isDirectory() && existsSync(join(source, e.name, 'SKILL.md')))
+    .map((e) => e.name)
+    .sort();
+  await mkdir(target, { recursive: true });
+  for (const name of skills) {
+    await cp(join(source, name), join(target, name), { recursive: true, force: true });
+  }
+  return { target, skills };
+}
+
+// ── MCP registration ─────────────────────────────────────────────────
+
+export interface ConnectOptions {
+  brainDir: string;
+  projectName: string;
+  scope: Scope;
+  /** Project whose `.mcp.json` receives the server (scope `project`). */
+  projectDir?: string;
+  /** Only report what would be done. */
+  dryRun?: boolean;
+}
+
+export interface ConnectResult {
+  name: string;
+  scope: Scope;
+  /** `claude mcp add …` (user scope) or the `.mcp.json` path (project scope). */
+  how: string;
+  done: boolean;
+  /** Why it was not done automatically, when `done` is false. */
+  note?: string;
+}
+
+const quote = (s: string): string => (/[\s"]/.test(s) ? `"${s.replace(/"/g, '\\"')}"` : s);
+
+/**
+ * Registers the brain's MCP server with Claude Code.
+ * - `user`: runs `claude mcp add --scope user` (available in every project on this machine).
+ * - `project`: adds the server to the project's `.mcp.json` with a portable,
+ *   relative `npx` command, so teammates with the same folder layout get it too.
+ */
+export async function connectMcp(options: ConnectOptions): Promise<ConnectResult> {
+  const name = serverNameFor(options.projectName);
+  const brainDir = resolve(options.brainDir);
+
+  if (options.scope === 'project') {
+    const projectDir = resolve(options.projectDir ?? '.');
+    const file = join(projectDir, '.mcp.json');
+    const rel = relative(projectDir, brainDir).replace(/\\/g, '/') || '.';
+    const launch: McpLaunch = { command: 'npx', args: ['-y', 'neuroplex', 'serve', '--brain', rel] };
+    if (options.dryRun) return { name, scope: 'project', how: file, done: false, note: 'dry run' };
+    let config: { mcpServers?: Record<string, unknown> } = {};
+    try {
+      config = JSON.parse(await readFile(file, 'utf8')) as typeof config;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
+        throw new Error(`${file} exists but is not valid JSON; fix it or use --scope user`);
+      }
+    }
+    config.mcpServers = { ...config.mcpServers, [name]: launch };
+    await writeFile(file, JSON.stringify(config, null, 2) + '\n', 'utf8');
+    return { name, scope: 'project', how: file, done: true };
+  }
+
+  const { command, args } = localLaunch(brainDir);
+  const cliArgs = ['mcp', 'add', '--scope', 'user', name, '--', command, ...args];
+  const how = `claude ${cliArgs.map(quote).join(' ')}`;
+  if (options.dryRun) return { name, scope: 'user', how, done: false, note: 'dry run' };
+  try {
+    // Re-registering replaces an older entry (e.g. a brain that moved).
+    await runClaude(['mcp', 'remove', '--scope', 'user', name]).catch(() => undefined);
+    await runClaude(cliArgs);
+    return { name, scope: 'user', how, done: true };
+  } catch (err) {
+    const message = (err as Error).message;
+    const missing = /not found|not recognized|ENOENT/i.test(message);
+    return {
+      name,
+      scope: 'user',
+      how,
+      done: false,
+      note: missing ? 'the `claude` CLI was not found; run the command yourself' : (message.split('\n')[0] ?? 'failed'),
+    };
+  }
+}

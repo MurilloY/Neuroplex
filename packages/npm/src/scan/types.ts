@@ -8,9 +8,15 @@ import type { SymbolKind } from '../graph/schema.js';
  * or touch the graph; `assemble.ts` does all cross-file resolution.
  */
 
-/** Grammars Neuroplex can parse. `tsx` also covers `.jsx`. */
-export const LANGUAGE_IDS = ['typescript', 'tsx', 'javascript', 'python'] as const;
+/**
+ * Languages Neuroplex reads. Every one except `markdown` is parsed with a
+ * tree-sitter grammar; markdown files become file nodes (for docs such as the
+ * README) without symbols.
+ */
+export const LANGUAGE_IDS = ['typescript', 'tsx', 'javascript', 'python', 'markdown'] as const;
 export type LanguageId = (typeof LANGUAGE_IDS)[number];
+/** Languages with a tree-sitter grammar. */
+export type ParsedLanguage = Exclude<LanguageId, 'markdown'>;
 
 /** A 1-based, inclusive line range. */
 export interface LineRange {

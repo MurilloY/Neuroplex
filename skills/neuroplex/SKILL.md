@@ -61,7 +61,7 @@ Phases run in order: **modules → project → concepts → flows**. A big modul
 - **Notes** (markdown) are for modules and the project: responsibilities, how the parts fit together, key decisions, gotchas. Aim for 5-20 lines; skip boilerplate headings.
 - **Tags**: optional, a few lowercase words that help search (`auth`, `persistence`, `cli`).
 - **Concepts**: 5-15 *domain* ideas (what the software is about), not technical layers like "utils" or "tests". Members implement each concept, most important first, at most 15; they can be IDs, paths or unique symbol names.
-- **Flows**: 3-10 end-to-end journeys (a user action, a request, a command). Steps are **symbols in execution order**. The suggested entry points and call trees are only hints: their order is not execution order, and CLI commands or request handlers are often anonymous callbacks. Read the code, start at the first named function, and say what triggers the flow in its summary. Don't invent steps that aren't in the graph.
+- **Flows**: 3-10 end-to-end journeys (a user action, a request, a command). Steps are **symbols in execution order**, ideally starting at the trigger: CLI commands (`command:scan`), HTTP routes (`GET /users`) and MCP tools (`tool:search`) are symbols too. The suggested entry points and call trees are hints: callees appear in source order and calls on local variables are missing, so read the code to confirm. Don't invent steps that aren't in the graph.
 - Stale nodes (`"stale": true`) have an outdated summary: compare it to the current code and rewrite it.
 
 ### Large projects
@@ -78,7 +78,12 @@ This writes the README, the overview note and `.mcp.json`, and commits everythin
 
 ## 5. Plug it in
 
-`build` prints a `claude mcp add ...` command. Show it to the user and **ask before running it**: it changes their Claude Code configuration. Once added, any new Claude Code session can call `overview`, `search`, `explain`, `impact` and `path` on this project.
+Registering the MCP server changes the user's Claude Code configuration, so **ask first** and offer the two options:
+
+- **Just me, every project** (default): `$NP connect --brain <brain>` (runs `claude mcp add --scope user`).
+- **Everyone working on this project**: `$NP connect --brain <brain> --scope project` adds the server to the project's `.mcp.json`, which they can commit.
+
+`--dry-run` shows what would happen without changing anything. If the `claude` CLI is not available (another assistant), show the printed command and the `.mcp.json` snippet instead. Once connected, any **new** session can call `overview`, `search`, `explain`, `impact` and `path` on this project.
 
 ## 6. Wrap up
 

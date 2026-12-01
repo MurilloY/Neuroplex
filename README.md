@@ -3,7 +3,7 @@
 > **A plug-and-play brain for your AI.** Turn any codebase into a living knowledge graph, served to your AI through a built-in MCP server. Free and open source.
 
 > [!WARNING]
-> **Work in progress.** Neuroplex is in early development and not usable yet. Star or watch the repo to follow along.
+> **Early preview.** Neuroplex works end to end but is young: expect rough edges. Until `neuroplex@0.1.0` is on npm, run it from source (see [Development](#development)).
 
 ---
 
@@ -30,13 +30,23 @@ Neuroplex gives your AI a **persistent, structured memory of your project**: a s
 
 *Ask "what breaks if I change `validateToken`?" and the brain answers from the graph, with no need to reread the codebase.*
 
-## How it will work
+## Quick start
 
-1. **Hand it to your AI.** Send this repository's link to the AI assistant you already use (Claude Code, Cursor, Copilot, Codex…).
-2. **It sets itself up.** The AI installs the dependencies and the Neuroplex skills. No manual configuration.
-3. **Run the main skill.** The AI reads your entire project and builds a knowledge graph of files, modules, symbols, dependencies, data flows and the *why* behind them.
-4. **Get a brain repo.** The graph lands in its own repository (e.g. `your-project-brain`), versioned separately from your code.
-5. **Plug in the MCP server.** The brain ships with an MCP server, so any MCP-compatible AI can ask it questions such as *"where is auth handled?"* or *"what breaks if I change this function?"* instead of reading everything from scratch.
+Open your project in your AI assistant (Claude Code, Cursor, Copilot, Codex…) and send it:
+
+```text
+Give this project a Neuroplex brain: https://github.com/MurilloY/Neuroplex (follow INSTALL.md)
+```
+
+That's it. The AI follows [INSTALL.md](INSTALL.md):
+
+1. **Sets itself up:** installs the `/neuroplex` skills (it asks first).
+2. **Scans your project:** files, modules, symbols, imports, calls, CLI commands, HTTP routes and MCP tools, parsed locally with tree-sitter.
+3. **Reads and understands it:** the AI writes summaries, domain concepts and end-to-end flows into the graph.
+4. **Saves a brain repo:** everything lands in `your-project-brain/`, versioned separately from your code.
+5. **Plugs it in over MCP:** from then on, any session can ask *"where is auth handled?"* or *"what breaks if I change this function?"* instead of rereading everything.
+
+Prefer the terminal? Run `npx neuroplex init` in your project, then `/neuroplex` in Claude Code.
 
 ## Principles
 
@@ -55,7 +65,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design.
 - [x] Brain repository generator (`scan`, `build`, `status`)
 - [x] Main skill: AI enrichment (summaries, concepts, flows) via `neuroplex tasks` / `write` and [`skills/neuroplex`](skills/neuroplex/SKILL.md)
 - [x] MCP server for querying the graph (`overview`, `search`, `explain`, `impact`, `path`, `neighbors`, `flow`, `status`)
-- [ ] One-link installation flow for AI assistants
+- [x] One-link installation flow for AI assistants ([INSTALL.md](INSTALL.md), `neuroplex init` / `install` / `connect`)
 - [ ] Incremental updates when the source project changes
 - [ ] Auto-sync: keep the brain current with `main` while the MCP server runs
 - [ ] Multi-language support
@@ -67,7 +77,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design.
 | npm | [`neuroplex`](https://www.npmjs.com/package/neuroplex) |
 | PyPI | [`neuroplex`](https://pypi.org/project/neuroplex/) |
 
-Both are placeholders for now and will ship with the first usable release.
+The npm package is the CLI and MCP server (it also ships the skills). The PyPI package is a placeholder for a future Python wrapper.
 
 ## Development
 

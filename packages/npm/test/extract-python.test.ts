@@ -98,6 +98,36 @@ describe('extractPython symbols', () => {
     expect(symbols).toHaveLength(verbs.length);
   });
 
+  it('treats `.command` decorators (Typer, Click) as routes, but not a bare `@command`', async () => {
+    const { symbols, calls } = await extract(
+      py([
+        '@app.command()',
+        'def scan(path):',
+        '    run_scan(path)',
+        '',
+        '@cli.command',
+        'def serve():',
+        '    pass',
+        '',
+        '@group.command("sync")',
+        '@click.option("--force")',
+        'def sync_cmd(force):',
+        '    pass',
+        '',
+        '@command',
+        'def plain():',
+        '    pass',
+      ]),
+    );
+    expect(symbols.map((s) => [s.name, s.kind])).toEqual([
+      ['scan', 'route'],
+      ['serve', 'route'],
+      ['sync_cmd', 'route'],
+      ['plain', 'function'],
+    ]);
+    expect(calls).toEqual([{ caller: 'scan', callee: 'run_scan', line: 3 }]);
+  });
+
   it('reports Protocol and ABC subclasses as interfaces', async () => {
     const { symbols } = await extract(
       py([
