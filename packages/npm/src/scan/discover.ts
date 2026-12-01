@@ -27,6 +27,7 @@ const EXTENSIONS: Record<string, LanguageId> = {
   '.jsx': 'javascript',
   '.py': 'python',
   '.pyi': 'python',
+  '.cs': 'csharp',
   '.md': 'markdown',
   '.mdx': 'markdown',
 };
@@ -36,6 +37,8 @@ const LANGUAGE_GROUPS: Record<string, readonly LanguageId[]> = {
   typescript: ['typescript', 'tsx'],
   javascript: ['javascript'],
   python: ['python'],
+  csharp: ['csharp'],
+  'c#': ['csharp'],
   markdown: ['markdown'],
 };
 

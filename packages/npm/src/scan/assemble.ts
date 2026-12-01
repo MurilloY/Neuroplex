@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { posix } from 'node:path';
 import { Graph } from '../graph/graph.js';
-import { fileId, moduleId, packageId, PROJECT_ID, symbolId } from '../graph/ids.js';
+import { fileId, moduleId, packageId, parseId, PROJECT_ID, symbolId } from '../graph/ids.js';
 import type { GraphNodeInput } from '../graph/schema.js';
 import { ImportResolver, type ImportTarget } from './resolve.js';
 import type { FileExtraction, LanguageId } from './types.js';
@@ -29,6 +29,7 @@ const LANGUAGE_LABEL: Record<LanguageId, string> = {
   tsx: 'typescript',
   javascript: 'javascript',
   python: 'python',
+  csharp: 'csharp',
   markdown: 'markdown',
 };
 
@@ -113,9 +114,17 @@ export function assembleGraph(files: readonly ScannedFile[], options: AssembleOp
 
   // ── Imports, packages and module dependencies ────────────────────────
   const moduleDeps = new Map<string, number>();
+  const csharpRoots = csharpProjectRoots(files);
   for (const scope of scopes.values()) {
     const { file } = scope;
     for (const imp of file.extraction.imports) {
+      if (file.language === 'csharp') {
+        // `using Company.App.Services;` names a namespace, not a file: project namespaces are
+        // resolved through type references below; others become packages (`Microsoft.EntityFrameworkCore`).
+        const pkg = csharpPackage(imp.specifier, csharpRoots);
+        if (pkg) linkImport(graph, file.path, { kind: 'package', name: pkg }, moduleDeps);
+        continue;
+      }
       const target = resolver.resolve(file.path, file.language, imp.specifier);
       if (target) linkImport(graph, file.path, target, moduleDeps);
 
@@ -146,33 +155,250 @@ export function assembleGraph(files: readonly ScannedFile[], options: AssembleOp
       }
     }
   }
-  for (const [key, count] of moduleDeps) {
-    const [from, to] = key.split('\u0000') as [string, string];
-    graph.addEdge({ from, to, type: 'depends_on', props: { imports: count } });
-  }
-
   // ── Calls and heritage ───────────────────────────────────────────────
   const lookup = new SymbolLookup(scopes);
+  const csharp = new CSharpTypes(scopes);
+  /** C# has no file imports: a reference to a type in another file counts as one. */
+  const reference = (fromPath: string, toId: string) => {
+    const toPath = parseId(toId).key;
+    if (toPath !== fromPath) linkImport(graph, fromPath, { kind: 'file', path: toPath }, moduleDeps);
+  };
+
+  // Heritage first: C# needs it to find the classes implementing an interface.
+  for (const scope of scopes.values()) {
+    const path = scope.file.path;
+    for (const h of scope.file.extraction.heritage) {
+      if (!scope.symbols.has(h.symbol)) continue;
+      const from = symbolId(path, h.symbol);
+      const to = scope.file.language === 'csharp' ? csharp.type(h.target) : lookup.resolveDotted(scope, h.target);
+      if (!to || to === from) continue;
+      graph.addEdge({ from, to, type: h.relation });
+      if (scope.file.language === 'csharp') {
+        csharp.addImplementation(to, from);
+        reference(path, to);
+      }
+    }
+  }
+
   for (const scope of scopes.values()) {
     const path = scope.file.path;
     for (const call of scope.file.extraction.calls) {
       if (!scope.symbols.has(call.caller)) continue;
       const from = symbolId(path, call.caller);
-      const to = lookup.resolveCall(scope, call.caller, call.callee, call.object);
-      // `line` records where the first call happens, so callees can be listed in execution order.
-      if (to && to !== from && !graph.hasEdge(from, 'calls', to)) {
+      const targets =
+        scope.file.language === 'csharp'
+          ? csharp.resolveCall(scope, call)
+          : [
+              // A typed receiver (`const s = new ChamadoService(); s.get()`) resolves through its class.
+              (call.objectType && lookup.resolveDotted(scope, `${call.objectType}.${call.callee}`)) ||
+                lookup.resolveCall(scope, call.caller, call.callee, call.object),
+            ];
+      for (const to of targets) {
+        // `line` records where the first call happens, so callees can be listed in execution order.
+        if (!to || to === from || graph.hasEdge(from, 'calls', to)) continue;
         graph.addEdge({ from, to, type: 'calls', props: { line: call.line } });
+        if (scope.file.language === 'csharp') reference(path, to);
       }
-    }
-    for (const h of scope.file.extraction.heritage) {
-      if (!scope.symbols.has(h.symbol)) continue;
-      const from = symbolId(path, h.symbol);
-      const to = lookup.resolveDotted(scope, h.target);
-      if (to && to !== from) graph.addEdge({ from, to, type: h.relation });
     }
   }
 
+  // ── HTTP: client requests → the routes that serve them (across repositories) ──
+  const httpDeps = linkHttp(graph, scopes);
+
+  // ── Module dependencies (imports, C# type references and HTTP calls) ──
+  const deps = new Map<string, Record<string, number>>();
+  for (const [key, count] of moduleDeps) deps.set(key, { imports: count });
+  for (const [key, count] of httpDeps) deps.set(key, { ...deps.get(key), requests: count });
+  for (const [key, props] of deps) {
+    const [from, to] = key.split('\u0000') as [string, string];
+    graph.addEdge({ from, to, type: 'depends_on', props });
+  }
+
   return graph;
+}
+
+// ── C# ───────────────────────────────────────────────────────────────
+
+/** Top-level folders and project names in C# paths, used to tell project namespaces from packages. */
+function csharpProjectRoots(files: readonly ScannedFile[]): Set<string> {
+  const roots = new Set<string>();
+  for (const f of files) {
+    if (f.language !== 'csharp') continue;
+    for (const segment of posix.dirname(f.path).split('/')) roots.add(segment.toLowerCase());
+  }
+  return roots;
+}
+
+/** `Microsoft.EntityFrameworkCore.Query` → `Microsoft.EntityFrameworkCore`; project namespaces → undefined. */
+function csharpPackage(namespace: string, projectRoots: Set<string>): string | undefined {
+  const parts = namespace.split('.');
+  if (projectRoots.has(parts[0]!.toLowerCase())) return undefined;
+  return parts.slice(0, 2).join('.');
+}
+
+/**
+ * C# resolves names through namespaces rather than file imports, so types are
+ * looked up by name across all C# files (ambiguous names are skipped), and calls
+ * on dependency-injected fields use their declared type (`objectType`). Calls to
+ * an interface method also reach the implementing classes' methods.
+ */
+class CSharpTypes {
+  /** Type name (and `Outer.Inner`) → symbol IDs declaring it. */
+  readonly #types = new Map<string, string[]>();
+  /** Interface/base type ID → implementing/derived class IDs. */
+  readonly #implementations = new Map<string, string[]>();
+  readonly #symbols = new Map<string, Set<string>>();
+
+  constructor(scopes: Map<string, FileScope>) {
+    for (const scope of scopes.values()) {
+      if (scope.file.language !== 'csharp') continue;
+      this.#symbols.set(scope.file.path, scope.symbols);
+      for (const s of scope.file.extraction.symbols) {
+        if (!['class', 'interface', 'type'].includes(s.kind)) continue;
+        const id = symbolId(scope.file.path, s.name);
+        for (const key of new Set([s.name, s.name.slice(s.name.lastIndexOf('.') + 1)])) {
+          const list = this.#types.get(key) ?? [];
+          list.push(id);
+          this.#types.set(key, list);
+        }
+      }
+    }
+  }
+
+  /** Symbol ID of the type called `name` (generics and namespaces dropped), if unambiguous. */
+  type(name: string): string | undefined {
+    const clean = name.replace(/<.*$/, '').replace(/\?$/, '');
+    const short = clean.slice(clean.lastIndexOf('.') + 1);
+    const found = this.#types.get(clean) ?? this.#types.get(short);
+    return found?.length === 1 ? found[0] : undefined;
+  }
+
+  addImplementation(base: string, derived: string): void {
+    const list = this.#implementations.get(base) ?? [];
+    if (!list.includes(derived)) list.push(derived);
+    this.#implementations.set(base, list);
+  }
+
+  resolveCall(scope: FileScope, call: FileExtraction['calls'][number]): string[] {
+    const path = scope.file.path;
+    const owner = call.caller.includes('.') ? call.caller.slice(0, call.caller.lastIndexOf('.')) : call.caller;
+
+    if (call.object === undefined) {
+      // A method of the same class, else a constructor (`new Foo()` reports `Foo`).
+      if (scope.symbols.has(`${owner}.${call.callee}`)) return [symbolId(path, `${owner}.${call.callee}`)];
+      const type = this.type(call.callee);
+      return type ? [type] : [];
+    }
+    if (call.object === 'this') {
+      return scope.symbols.has(`${owner}.${call.callee}`) ? [symbolId(path, `${owner}.${call.callee}`)] : [];
+    }
+    // A typed receiver (injected service, parameter, local), or a static call `Type.Method()`.
+    const type = (call.objectType && this.type(call.objectType)) || this.type(call.object);
+    if (!type) return [];
+    const targets = [this.#member(type, call.callee)];
+    for (const impl of this.#implementations.get(type) ?? []) targets.push(this.#member(impl, call.callee));
+    return targets.filter((t): t is string => t !== undefined);
+  }
+
+  #member(typeId: string, member: string): string | undefined {
+    const { key: path, symbol } = parseId(typeId);
+    const name = `${symbol}.${member}`;
+    return this.#symbols.get(path)?.has(name) ? symbolId(path, name) : undefined;
+  }
+}
+
+// ── HTTP ─────────────────────────────────────────────────────────────
+
+interface Endpoint {
+  id: string;
+  method: string;
+  segments: string[];
+}
+
+/** Path segments with parameters as `*`: `/api/chamados/{id:int}` → `['api', 'chamados', '*']`. */
+export function routeSegments(path: string): string[] {
+  return path
+    .split('?')[0]!
+    .split('/')
+    .filter(Boolean)
+    .map((s) => (/^\{.*\}$|^:|^<.*>$|^\*/.test(s) ? '*' : s.toLowerCase()));
+}
+
+/**
+ * Request URL → path segments: drops scheme/host and leading base-URL placeholders
+ * (`{}/users` from `${API_URL}/users`) and the query string; an interpolated
+ * segment becomes `*`, and a trailing interpolation glued to text (`chamados{}`, a
+ * query builder) is dropped.
+ */
+export function requestSegments(url: string): string[] {
+  let path = url.split('?')[0]!.split('#')[0]!.replace(/^[a-z]+:\/\/[^/]*/i, '');
+  path = path.replace(/^(\{\})+/, '');
+  return path
+    .split('/')
+    .filter(Boolean)
+    .map((s) => (s === '{}' ? '*' : s.replace(/\{\}$/, '').toLowerCase()))
+    .filter((s) => s !== '');
+}
+
+/**
+ * How well a request matches a route (higher is better), or -1. The request may
+ * omit a prefix of the route (a client base URL such as `/api`). A request
+ * placeholder matches only a route parameter; a route parameter matches anything.
+ */
+export function matchScore(request: string[], route: string[]): number {
+  if (!request.some((s) => s !== '*') || request.length > route.length) return -1;
+  const offset = route.length - request.length;
+  let score = 0;
+  for (let i = 0; i < request.length; i++) {
+    const r = request[i]!;
+    const t = route[offset + i]!;
+    if (r === t) score += r === '*' ? 1 : 2;
+    else if (t === '*') score += 1;
+    else return -1;
+  }
+  return score * 10 - offset; // prefer full-length matches
+}
+
+function linkHttp(graph: Graph, scopes: Map<string, FileScope>): Map<string, number> {
+  const endpoints: Endpoint[] = [];
+  for (const scope of scopes.values()) {
+    for (const s of scope.file.extraction.symbols) {
+      if (s.http && scope.symbols.has(s.name)) {
+        endpoints.push({ id: symbolId(scope.file.path, s.name), method: s.http.method.toUpperCase(), segments: routeSegments(s.http.path) });
+      }
+    }
+  }
+  const deps = new Map<string, number>();
+  if (!endpoints.length) return deps;
+
+  for (const scope of scopes.values()) {
+    for (const req of scope.file.extraction.requests ?? []) {
+      if (!scope.symbols.has(req.caller)) continue;
+      const segments = requestSegments(req.url);
+      const method = req.method.toUpperCase();
+      let best = -1;
+      let matches: Endpoint[] = [];
+      for (const e of endpoints) {
+        if (e.method !== method && e.method !== 'ANY') continue;
+        const score = matchScore(segments, e.segments);
+        if (score > best) [best, matches] = [score, [e]];
+        else if (score === best && score >= 0) matches.push(e);
+      }
+      if (best < 0 || matches.length > 3) continue; // no match, or too ambiguous to be useful
+      const from = symbolId(scope.file.path, req.caller);
+      for (const e of matches) {
+        if (e.id === from || graph.hasEdge(from, 'requests', e.id)) continue;
+        graph.addEdge({ from, to: e.id, type: 'requests', props: { method, url: `/${segments.join('/')}`, line: req.line } });
+        const fromDir = posix.dirname(scope.file.path);
+        const toDir = posix.dirname(parseId(e.id).key);
+        if (fromDir !== '.' && toDir !== '.' && fromDir !== toDir) {
+          const key = `${moduleId(fromDir)}\u0000${moduleId(toDir)}`;
+          deps.set(key, (deps.get(key) ?? 0) + 1);
+        }
+      }
+    }
+  }
+  return deps;
 }
 
 function ensureModule(graph: Graph, dir: string, provenance: { structural: string }): string {

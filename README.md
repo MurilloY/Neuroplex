@@ -66,6 +66,20 @@ Prefer the terminal? Run `npx neuroplex init` in your project, then `/neuroplex`
   npx neuroplex path handleLogin Session --brain ../your-project-brain
   ```
 
+## One brain for the whole system
+
+Real systems live in several repositories. Put them all in one brain:
+
+```bash
+npx neuroplex repo add ../shop-backend  --name backend  --brain ../shop-brain
+npx neuroplex repo add ../shop-frontend --name frontend --brain ../shop-brain
+npx neuroplex scan --brain ../shop-brain
+```
+
+Neuroplex links the frontend's HTTP calls to the backend routes that serve them, across repositories. For example, `http.get(`/orders/${id}`)` in a React service is linked to `[HttpGet("{id}")]` in an ASP.NET controller. `impact` on a backend endpoint then lists the frontend code that breaks.
+
+HTTP routes are recognized for ASP.NET (controllers and minimal APIs), Express, NestJS, Flask and FastAPI. Client calls are recognized for fetch, axios and similar clients, `HttpClient` (C#), and requests/httpx (Python).
+
 ## Share it with your team
 
 Run one brain for everyone, on a VM or in Docker, and let each teammate's AI connect to it over HTTP:
@@ -100,8 +114,9 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design.
 - [x] Obsidian vault generated with every build
 - [x] Terminal queries (`overview`, `search`, `explain`, `impact`, `path`, `neighbors`)
 - [x] Shared team brain over HTTP, with Docker (`serve --http`, [docs/DEPLOY.md](docs/DEPLOY.md))
-- [ ] One brain for several repositories (backend + frontend + workers)
-- [ ] More languages (Java, C#, Go, Rust…)
+- [x] One brain for several repositories (`neuroplex repo add`), with HTTP calls linked to the routes that serve them
+- [x] C# / ASP.NET (controllers, minimal APIs, dependency-injected services)
+- [ ] More languages (Java, Go, Rust, PHP…)
 
 ## Packages
 

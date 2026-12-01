@@ -17,6 +17,7 @@ import {
 } from '../query/cli.js';
 import { loadConfig } from '../config/config.js';
 import { EDITABLE_KEYS, getConfigValue, setConfigValue } from '../config/edit.js';
+import { addRepo, isMultiRepo, removeRepo, scanRepos } from '../scan/repos.js';
 import { syncOnce } from '../sync/sync.js';
 import { connectMcp, installSkills, type Scope } from '../install/claude.js';
 import { DEFAULT_HOST, DEFAULT_PORT, HttpServeError, serveHttp } from '../mcp/http.js';
@@ -37,23 +38,26 @@ const defaultBrain = (projectDir: string): string => {
 
 program
   .command('scan')
-  .description('Parse a project and write its structural graph into a brain')
-  .argument('[project]', 'path of the project to scan', '.')
+  .description('Parse a project (or every repository of a multi-repo brain) into the brain graph')
+  .argument('[project]', 'path of the project to scan (default: current folder; omit for multi-repo brains)')
   .option('-b, --brain <dir>', 'brain directory (default: ../<project>-brain)')
   .option('--json', 'print the result as JSON')
-  .action(async (project: string, opts: { brain?: string; json?: boolean }) => {
+  .action(async (projectArg: string | undefined, opts: { brain?: string; json?: boolean }) => {
+    const project = projectArg ?? '.';
     const brainDir = resolve(opts.brain ?? defaultBrain(project));
     const tty = process.stderr.isTTY && !opts.json;
-    const result = await scanProject({
-      projectDir: project,
-      brainDir,
-      ...(tty && {
-        onProgress: (done: number, total: number) => {
-          process.stderr.write(`\rScanning ${done}/${total} files…`);
-          if (done === total) process.stderr.write('\n');
-        },
-      }),
-    });
+    const progress = tty
+      ? {
+          onProgress: (done: number, total: number, path: string) => {
+            process.stderr.write(`\rScanning ${path.split('/')[0]}: ${done}/${total} files…`.padEnd(60));
+            if (done === total) process.stderr.write('\n');
+          },
+        }
+      : {};
+    const multi = opts.brain !== undefined && projectArg === undefined && (await isMultiRepo(brainDir));
+    const result = multi
+      ? await scanRepos({ brainDir, ...progress })
+      : await scanProject({ projectDir: project, brainDir, ...progress });
 
     const counts = Object.fromEntries(
       ['module', 'file', 'symbol', 'package'].map((t) => [
@@ -128,6 +132,58 @@ brainOpt(program.command('neighbors').description('Nodes connected to a node').a
   .action(async (r: string, opts: { brain: string; json?: boolean; depth: number }) =>
     print(await neighborsQuery(opts.brain, r, opts.depth), opts.json),
   );
+
+// ── Multi-repo brains ───────────────────────────────────────────────
+const repoCmd = program
+  .command('repo')
+  .description('Manage the repositories of a multi-repo brain (one brain for backend + frontend + …)');
+repoCmd
+  .command('add')
+  .description('Add a repository (a local checkout) to the brain, creating the brain if needed')
+  .argument('<path>', 'local checkout of the repository')
+  .requiredOption('-b, --brain <dir>', 'brain directory')
+  .option('-n, --name <name>', 'short name, also its top-level folder in the graph (default: folder name)')
+  .option('--system <name>', 'name of the whole system, when creating the brain (default: brain folder name)')
+  .action(async (path: string, opts: { brain: string; name?: string; system?: string }) => {
+    const result = await addRepo(opts.brain, path, {
+      ...(opts.name && { name: opts.name }),
+      ...(opts.system && { systemName: opts.system }),
+    });
+    if (result.converted) {
+      console.log(`Converted to a multi-repo brain: the existing project is now the repository "${result.converted}" (AI knowledge kept).`);
+    }
+    const r = result.repo;
+    console.log(`Added "${r.name}"${r.remote ? ` (${r.remote}, branch ${r.branch})` : ' (no git remote: auto-sync will skip it)'}.`);
+    console.log(`Repositories: ${result.config.repos!.map((x) => x.name).join(', ')}`);
+    console.log(`Next: neuroplex scan --brain "${resolve(opts.brain)}"`);
+  });
+repoCmd
+  .command('list')
+  .description('List the repositories of the brain')
+  .option('-b, --brain <dir>', 'brain directory', '.')
+  .action(async (opts: { brain: string }) => {
+    const config = await loadConfig(resolve(opts.brain));
+    const local = await readLocalState(resolve(opts.brain));
+    if (!config.repos?.length) {
+      console.log('Single-repo brain. Add repositories with `neuroplex repo add <path> --brain <brain>`.');
+      return;
+    }
+    for (const r of config.repos) {
+      console.log(
+        `${r.name}  ${r.remote ?? '(no remote)'}  ${r.branch}@${r.indexedCommit?.slice(0, 7) ?? 'not scanned'}` +
+          `  ${local.repoPaths?.[r.name] ?? '(no local checkout on this machine)'}`,
+      );
+    }
+  });
+repoCmd
+  .command('remove')
+  .description('Remove a repository from the brain (its nodes disappear on the next scan)')
+  .argument('<name>')
+  .option('-b, --brain <dir>', 'brain directory', '.')
+  .action(async (name: string, opts: { brain: string }) => {
+    const config = await removeRepo(opts.brain, name);
+    console.log(`Removed "${name}". Remaining: ${config.repos?.map((r) => r.name).join(', ') || 'none'}. Run \`neuroplex scan --brain\` to update the graph.`);
+  });
 
 const scopeOption = () =>
   new Option('--scope <scope>', 'user = all your projects, project = this project only').choices(['user', 'project']).default('user');
@@ -225,11 +281,19 @@ program
   .option('--git', 'commit the brain afterwards')
   .action(async (opts: { brain: string; git?: boolean }) => {
     const brainDir = resolve(opts.brain);
-    const { sourcePath } = await readLocalState(brainDir);
-    if (!sourcePath) throw new Error('This brain does not know where the project is on this machine; run `neuroplex scan <project> --brain <brain>` once.');
-    const scan = await scanProject({ projectDir: sourcePath, brainDir });
+    const { sourcePath, repoPaths } = await readLocalState(brainDir);
+    let scan;
+    let from: string;
+    if (await isMultiRepo(brainDir)) {
+      scan = await scanRepos({ brainDir });
+      from = Object.keys(repoPaths ?? {}).join(', ');
+    } else {
+      if (!sourcePath) throw new Error('This brain does not know where the project is on this machine; run `neuroplex scan <project> --brain <brain>` once.');
+      scan = await scanProject({ projectDir: sourcePath, brainDir });
+      from = sourcePath;
+    }
     const build = await buildBrain({ brainDir, git: opts.git ?? false });
-    console.log(`Updated from ${sourcePath}: ${scan.graph.nodeCount} nodes, ${scan.semantic.stale} stale.`);
+    console.log(`Updated from ${from}: ${scan.graph.nodeCount} nodes, ${scan.semantic.stale} stale.`);
     if (build.commit) console.log(`Committed ${build.commit.slice(0, 7)}`);
     const pending = (await brainStatus(brainDir)).pendingTasks;
     const total = Object.values(pending).reduce((a, b) => a + b, 0);
@@ -319,12 +383,19 @@ program
     }
     const { config, stats, source } = s;
     console.log(`Brain:    ${s.brainDir}`);
-    console.log(`Project:  ${config.source.name}${config.source.remote ? ` (${config.source.remote})` : ''}`);
-    console.log(
-      `Indexed:  ${config.source.branch}@${config.source.indexedCommit?.slice(0, 7) ?? '(not a git commit)'}` +
-        (source.behind === undefined ? '' : source.behind === 0 ? ', up to date' : `, ${source.behind} commit(s) behind`) +
-        (source.dirty ? ' (source has uncommitted changes)' : ''),
-    );
+    if (config.repos) {
+      console.log(`System:   ${config.source.name} (${config.repos.length} repositories)`);
+      for (const r of config.repos) {
+        console.log(`  ${r.name.padEnd(12)} ${r.branch}@${r.indexedCommit?.slice(0, 7) ?? 'not scanned'}  ${r.remote ?? '(no remote)'}`);
+      }
+    } else {
+      console.log(`Project:  ${config.source.name}${config.source.remote ? ` (${config.source.remote})` : ''}`);
+      console.log(
+        `Indexed:  ${config.source.branch}@${config.source.indexedCommit?.slice(0, 7) ?? '(not a git commit)'}` +
+          (source.behind === undefined ? '' : source.behind === 0 ? ', up to date' : `, ${source.behind} commit(s) behind`) +
+          (source.dirty ? ' (source has uncommitted changes)' : ''),
+      );
+    }
     const types = Object.entries(stats.nodes).map(([t, n]) => `${n} ${t}`).join(', ');
     console.log(`Graph:    ${stats.totalNodes} nodes (${types}), ${stats.totalEdges} edges`);
     console.log(`Semantic: ${stats.summarized} summarized, ${stats.stale} stale`);

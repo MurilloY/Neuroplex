@@ -21,6 +21,7 @@ const GRAMMAR_FILES: Record<ParsedLanguage, string> = {
   tsx: 'tree-sitter-tsx.wasm',
   javascript: 'tree-sitter-javascript.wasm',
   python: 'tree-sitter-python.wasm',
+  csharp: 'tree-sitter-c-sharp.wasm',
 };
 
 let initPromise: Promise<void> | undefined;

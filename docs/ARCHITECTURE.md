@@ -179,7 +179,8 @@ Symbol kinds: `function`, `class`, `method`, `interface`, `type`, `variable`, `c
 | `imports` | file → file / package | structural |
 | `calls` | symbol → symbol | structural |
 | `extends` / `implements` | symbol → symbol | structural |
-| `depends_on` | module → module (aggregated from imports) | structural |
+| `depends_on` | module → module (aggregated from imports, C# type references and HTTP requests) | structural |
+| `requests` | symbol → route symbol (`props.method`, `props.url`): an HTTP call served by that endpoint, possibly in another repository | structural |
 | `implements_concept` | module/file/symbol → concept | semantic |
 | `step_of` | symbol → flow (`props.order`) | semantic |
 | `related_to` | any → any (`props.reason`) | semantic |
@@ -434,7 +435,27 @@ The PyPI package stays a thin wrapper for now (it can shell out to the npm packa
 
 ### Initial language support
 
-Supported now: TypeScript, JavaScript (including JSX/TSX) and Python. Grammars come pre-built from `@vscode/tree-sitter-wasm`, which ships the runtime plus Java, C#, Go, Rust, PHP, Ruby, C++ and more, so adding a language means writing one extractor in `src/scan/extractors/` against the contract in `src/scan/types.ts`.
+Supported now: TypeScript, JavaScript (including JSX/TSX), Python and C#.
+
+C# has no file imports, so the assembler resolves it differently:
+- **Type lookup:** types are found by name across all C# files; ambiguous names are skipped.
+- **Typed receivers:** calls on dependency-injected fields, parameters and locals are resolved through their declared type (`objectType`).
+- **Interfaces:** a call to an interface method also reaches the implementing classes.
+- **References:** a reference to a type in another file counts as an import, which feeds `depends_on`.
+- **Namespaces:** `using` directives for non-project namespaces become package nodes.
+
+### Multi-repo brains and HTTP links
+
+A brain can cover several repositories (`neuroplex repo add <path> --name <name>`):
+- **Layout:** `neuroplex.json` gets a `repos` list (name, remote, branch, subdir, indexedCommit), and each repository becomes a top-level folder of the graph (`file:backend/src/…`).
+- **Converting:** adding a repository to a single-repo brain turns its project into the first repository and prefixes every node ID, so AI knowledge is kept.
+- **Updating:** `scan`/`update` rescan every repository from this machine's checkouts (`.neuroplex/local.json` → `repoPaths`), and auto-sync keeps one managed clone per repository.
+
+Extractors report HTTP endpoints (`http` on route symbols) and outgoing client requests. The assembler links them with `requests` edges (client symbol → route symbol), across repositories:
+- **Normalizing:** parameters become wildcards, hosts and query strings are dropped, and leading base-URL placeholders are dropped too.
+- **Base URLs:** a request may omit a prefix of the route (a client `baseURL` such as `/api`).
+- **Ambiguity:** a request placeholder only matches a route parameter, and more than three equally good matches are skipped.
+- **Downstream:** `requests` edges feed `depends_on` (`props.requests`), `impact` and `path`, so changing a backend endpoint shows the frontend code that calls it. Grammars come pre-built from `@vscode/tree-sitter-wasm`, which ships the runtime plus Java, C#, Go, Rust, PHP, Ruby, C++ and more, so adding a language means writing one extractor in `src/scan/extractors/` against the contract in `src/scan/types.ts`.
 
 ---
 

@@ -25,6 +25,7 @@ export const EDGE_TYPES = [
   'extends',
   'implements',
   'depends_on',
+  'requests',
   'implements_concept',
   'step_of',
   'related_to',

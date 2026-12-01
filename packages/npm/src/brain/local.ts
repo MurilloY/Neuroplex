@@ -12,6 +12,8 @@ export const LOCAL_FILE = 'local.json';
 export interface LocalState {
   /** Absolute path of the source project on this machine. */
   sourcePath?: string;
+  /** Multi-repo brains: absolute path of each repository's checkout on this machine, by repo name. */
+  repoPaths?: Record<string, string>;
 }
 
 export async function readLocalState(brainDir: string): Promise<LocalState> {

@@ -4,6 +4,7 @@ import { buildBrain } from '../brain/build.js';
 import { LOCAL_DIR } from '../brain/local.js';
 import { ConfigError, loadConfig } from '../config/config.js';
 import { git } from '../scan/git.js';
+import { scanRepos } from '../scan/repos.js';
 import { scanProject } from '../scan/scan.js';
 
 /**
@@ -59,28 +60,49 @@ export class SyncBusyError extends SyncError {
 export async function syncOnce(brainDir: string, log: (msg: string) => void = () => {}): Promise<SyncResult> {
   const dir = resolve(brainDir);
   const config = await loadConfig(dir);
-  const { remote, branch } = config.source;
-  if (!remote) throw new ConfigError('Auto-sync needs source.remote in neuroplex.json (neuroplex config set source.remote <url>)');
+  const cache = join(dir, CACHE_DIR);
+  // One target for a single-repo brain, one per repository otherwise (each with its own clone).
+  const targets = config.repos
+    ? config.repos.map((r) => ({ name: r.name, remote: r.remote, branch: r.branch, subdir: r.subdir, from: r.indexedCommit, cache: join(cache, r.name) }))
+    : [{ name: '', remote: config.source.remote, branch: config.source.branch, subdir: config.source.subdir, from: config.source.indexedCommit, cache }];
+  for (const t of targets) {
+    if (!t.remote) {
+      throw new ConfigError(
+        t.name
+          ? `Auto-sync needs a remote for repository "${t.name}" (neuroplex repo add with a checkout that has an origin remote).`
+          : 'Auto-sync needs source.remote in neuroplex.json (neuroplex config set source.remote <url>)',
+      );
+    }
+  }
 
   const release = await acquireLock(dir);
   const state: SyncState = { ...(await readSyncState(dir)), lastCheck: new Date().toISOString() };
   try {
-    const cache = join(dir, CACHE_DIR);
-    const head = await fetchBranch(cache, remote, branch);
-    const from = config.source.indexedCommit;
-    if (head === from) {
+    const heads = new Map<string, string>();
+    for (const t of targets) heads.set(t.name, await fetchBranch(t.cache, t.remote!, t.branch));
+    const moved = targets.filter((t) => heads.get(t.name) !== t.from);
+    const label = (t: (typeof targets)[number]) => (t.name ? `${t.name}@` : '') + heads.get(t.name)!.slice(0, 7);
+    const head = targets.map(label).join(', ');
+    if (!moved.length) {
       delete state.lastError;
-      return { changed: false, to: head };
+      return { changed: false, to: config.repos ? head : heads.get('')! };
     }
 
-    log(`syncing ${branch} ${from?.slice(0, 7) ?? '(none)'} -> ${head.slice(0, 7)}`);
-    await mustGit(cache, 'checkout', '--force', '--detach', head);
-    await mustGit(cache, 'clean', '-fdx');
-    const projectDir = config.source.subdir ? join(cache, config.source.subdir) : cache;
-    const scan = await scanProject({ projectDir, brainDir: dir, recordSource: false });
+    for (const t of moved) log(`syncing ${t.name ? `${t.name} ` : ''}${t.branch} ${t.from?.slice(0, 7) ?? '(none)'} -> ${heads.get(t.name)!.slice(0, 7)}`);
+    const dirs: Record<string, string> = {};
+    for (const t of targets) {
+      await mustGit(t.cache, 'checkout', '--force', '--detach', heads.get(t.name)!);
+      await mustGit(t.cache, 'clean', '-fdx');
+      dirs[t.name] = t.subdir ? join(t.cache, t.subdir) : t.cache;
+    }
+    const scan = config.repos
+      ? await scanRepos({ brainDir: dir, dirs, recordSource: false })
+      : await scanProject({ projectDir: dirs['']!, brainDir: dir, recordSource: false });
     const build = await buildBrain({ brainDir: dir, git: config.sync.autoCommit });
 
-    const result: SyncResult = { changed: true, to: head, stale: scan.semantic.stale };
+    const to = config.repos ? head : heads.get('')!;
+    const from = config.repos ? undefined : targets[0]!.from;
+    const result: SyncResult = { changed: true, to, stale: scan.semantic.stale };
     if (from) result.from = from;
     if (build.commit) result.commit = build.commit;
     if (config.sync.autoCommit && build.gitNote && build.gitNote !== 'nothing to commit') result.note = `commit: ${build.gitNote}`;
@@ -90,9 +112,9 @@ export async function syncOnce(brainDir: string, log: (msg: string) => void = ()
       if (!pushed) result.note = 'push failed (does the brain repository have an upstream remote?)';
     }
     state.lastChange = new Date().toISOString();
-    state.lastCommit = head;
+    state.lastCommit = to;
     delete state.lastError;
-    log(`synced to ${head.slice(0, 7)}: ${scan.graph.nodeCount} nodes, ${scan.semantic.stale} stale`);
+    log(`synced to ${config.repos ? head : to.slice(0, 7)}: ${scan.graph.nodeCount} nodes, ${scan.semantic.stale} stale`);
     return result;
   } catch (err) {
     state.lastError = (err as Error).message;

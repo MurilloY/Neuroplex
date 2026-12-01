@@ -44,6 +44,7 @@ export const TYPE_COLORS: Record<NodeType, string> = {
 const USES: { type: EdgeType; out: string; in: string }[] = [
   { type: 'imports', out: 'Imports', in: 'Imported by' },
   { type: 'calls', out: 'Calls', in: 'Called by' },
+  { type: 'requests', out: 'HTTP requests to', in: 'Requested over HTTP by' },
   { type: 'extends', out: 'Extends', in: 'Extended by' },
   { type: 'implements', out: 'Implements', in: 'Implemented by' },
   { type: 'depends_on', out: 'Depends on', in: 'Depended on by' },

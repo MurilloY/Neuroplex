@@ -36,6 +36,25 @@ export const SourceSchema = z
   })
   .describe('The project this brain describes.');
 
+/** One repository of a multi-repo brain (e.g. backend, frontend, worker). */
+export const RepoSchema = z
+  .object({
+    name: z
+      .string()
+      .regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/, 'letters, digits, ".", "_" and "-" only')
+      .describe('Short name; also the top-level folder of this repository in the graph (e.g. "backend").'),
+    remote: z.string().min(1).optional().describe('Git remote URL. Required for auto-sync.'),
+    branch: z.string().min(1).default('main').describe('Branch to track.'),
+    subdir: z
+      .string()
+      .min(1)
+      .regex(/^(?!\/)(?!.*\.\.)[^\\]+$/, 'must be a relative POSIX path inside the repository')
+      .optional()
+      .describe('Folder of the project inside the repository, when it is not the root.'),
+    indexedCommit: gitSha.optional().describe('Commit the brain was last built from. Managed by Neuroplex.'),
+  })
+  .describe('A repository included in this brain.');
+
 export const ScanSchema = z
   .object({
     include: z
@@ -88,12 +107,36 @@ export const NeuroplexConfigSchema = z
     $schema: z.string().optional(),
     version: z.literal(CONFIG_VERSION).describe('Config format version.'),
     source: SourceSchema,
+    repos: z
+      .array(RepoSchema)
+      .optional()
+      .describe(
+        'Multi-repo brain: the repositories it covers. When set, `source` only names the system and each repository is a top-level folder in the graph.',
+      ),
     scan: ScanSchema.prefault({}),
     enrich: EnrichSchema.prefault({}),
     sync: SyncSchema.prefault({}),
   })
   .superRefine((config, ctx) => {
-    if (config.sync.autoSync && !config.source.remote) {
+    if (config.repos) {
+      const names = config.repos.map((r) => r.name.toLowerCase());
+      names.forEach((n, i) => {
+        if (names.indexOf(n) !== i) {
+          ctx.addIssue({ code: 'custom', path: ['repos', i, 'name'], message: `duplicate repository name "${n}"` });
+        }
+      });
+      if (config.sync.autoSync) {
+        config.repos.forEach((r, i) => {
+          if (!r.remote) {
+            ctx.addIssue({
+              code: 'custom',
+              path: ['repos', i, 'remote'],
+              message: `repos[${i}].remote is required when sync.autoSync is true`,
+            });
+          }
+        });
+      }
+    } else if (config.sync.autoSync && !config.source.remote) {
       ctx.addIssue({
         code: 'custom',
         path: ['source', 'remote'],

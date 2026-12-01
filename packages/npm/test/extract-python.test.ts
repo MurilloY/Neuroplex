@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { extractSource } from '../src/scan/extract.js';
+import type { ExtractedSymbol } from '../src/scan/types.js';
 
 const extract = (source: string) => extractSource(source, 'python');
 
@@ -419,6 +420,108 @@ describe('extractPython robustness', () => {
   });
 
   it('handles an empty file', async () => {
-    expect(await extract('')).toEqual({ symbols: [], imports: [], calls: [], heritage: [] });
+    expect(await extract('')).toEqual({ symbols: [], imports: [], calls: [], heritage: [], requests: [] });
+  });
+});
+
+describe('extractPython HTTP endpoints', () => {
+  const endpoints = (symbols: ExtractedSymbol[]): [string, string, string][] =>
+    symbols.flatMap((s): [string, string, string][] => (s.http ? [[s.name, s.http.method, s.http.path]] : []));
+
+  it('reads Flask routes, taking the first entry of `methods`', async () => {
+    const { symbols } = await extract(
+      py([
+        '@app.route("/items/<int:id>", methods=["put", "PATCH"])',
+        'def update(id):',
+        '    pass',
+        '@app.route("/")',
+        'def index():',
+        '    pass',
+        '@bp.get("/x")',
+        'def x():',
+        '    pass',
+        '@app.command()',
+        'def cli():',
+        '    pass',
+      ]),
+    );
+    expect(endpoints(symbols)).toEqual([
+      ['update', 'PUT', '/items/<int:id>'],
+      ['index', 'GET', '/'],
+      ['x', 'GET', '/x'],
+    ]);
+    const cli = symbols.find((s) => s.name === 'cli');
+    expect(cli?.kind).toBe('route');
+    expect(cli).not.toHaveProperty('http');
+  });
+
+  it('reads FastAPI routes, applying an APIRouter or Blueprint prefix', async () => {
+    const { symbols } = await extract(
+      py([
+        'router = APIRouter(prefix="/api/items", tags=["items"])',
+        'bp = flask.Blueprint("b", __name__, url_prefix="/b")',
+        '@router.get("/{item_id}")',
+        'async def read(item_id: int):',
+        '    pass',
+        '@router.post("")',
+        'async def create():',
+        '    pass',
+        '@bp.delete("/z")',
+        'def z():',
+        '    pass',
+        '@app.get(path="/plain")',
+        'def plain():',
+        '    pass',
+      ]),
+    );
+    expect(endpoints(symbols)).toEqual([
+      ['read', 'GET', '/api/items/{item_id}'],
+      ['create', 'POST', '/api/items'],
+      ['z', 'DELETE', '/b/z'],
+      ['plain', 'GET', '/plain'],
+    ]);
+  });
+});
+
+describe('extractPython outgoing requests', () => {
+  it('reports requests/httpx calls, f-strings and concatenations, skipping module level', async () => {
+    const { requests } = await extract(
+      py([
+        'def sync(id):',
+        '    requests.get(f"{BASE}/items/{id}", timeout=5)',
+        '    requests.request("post", "/items")',
+        '    httpx.delete("/items/" + str(id))',
+        '    requests.put(url="https://x.io/a")',
+        '    requests.get(f"{BASE}/items/{id}")',
+        '    requests.get(url)',
+        'requests.get("/top-level")',
+      ]),
+    );
+    expect(requests).toEqual([
+      { caller: 'sync', method: 'GET', url: '{}/items/{}', line: 2 },
+      { caller: 'sync', method: 'POST', url: '/items', line: 3 },
+      { caller: 'sync', method: 'DELETE', url: '/items/{}', line: 4 },
+      { caller: 'sync', method: 'PUT', url: 'https://x.io/a', line: 5 },
+    ]);
+  });
+
+  it('reports session/client/http receivers only with URL-like arguments', async () => {
+    const { requests } = await extract(
+      py([
+        'class Api:',
+        '    def load(self, session, cache):',
+        '        session.get("/a")',
+        '        self.client.post(f"{self.base}/b")',
+        '        async_http.patch("http://h/c")',
+        '        session.get("key")',
+        '        cache.get("/d")',
+        '        config.get("/e")',
+      ]),
+    );
+    expect(requests.map((r) => [r.caller, r.method, r.url])).toEqual([
+      ['Api.load', 'GET', '/a'],
+      ['Api.load', 'POST', '{}/b'],
+      ['Api.load', 'PATCH', 'http://h/c'],
+    ]);
   });
 });
