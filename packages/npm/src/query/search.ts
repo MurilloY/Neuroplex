@@ -129,7 +129,7 @@ function fieldTokens(node: GraphNode): string[][] {
     tokenize(node.name),
     node.path ? tokenize(node.path) : [],
     (node.tags ?? []).flatMap(tokenize),
-    node.summary ? tokenize(node.summary) : [],
+    tokenize([node.summary, node.doc].filter(Boolean).join(' ')),
     kindTokens(node),
   ];
 }

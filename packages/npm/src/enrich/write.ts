@@ -1,7 +1,7 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { z } from 'zod';
-import { loadConfig } from '../config/config.js';
+import { loadConfig, versionLabel } from '../config/config.js';
 import type { Graph } from '../graph/graph.js';
 import { conceptId, flowId, parseId, PROJECT_ID } from '../graph/ids.js';
 import { readGraph, writeGraph } from '../graph/jsonl.js';
@@ -80,7 +80,7 @@ export async function writeResult(brainDir: string, raw: unknown, taskId?: strin
   const [config, graph] = await Promise.all([loadConfig(dir), readGraph(dir)]);
   // A task that is already complete no longer appears in the list; the write is still accepted.
   const task = taskId ? findTask(graph, taskId) : undefined;
-  const provenance = `ai@${config.source.indexedCommit?.slice(0, 7) ?? 'worktree'}`;
+  const provenance = `ai@${versionLabel(config)}`;
   const report: WriteReport = { summaries: 0, notes: 0, tags: 0, concepts: 0, flows: 0, missing: [], warnings: [] };
   if (taskId) report.task = taskId;
   const search = new SearchIndex(graph.nodes());

@@ -1,3 +1,4 @@
+import { indexedVersion } from '../config/config.js';
 import { readdir } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -8,6 +9,7 @@ import { graphStats } from '../brain/stats.js';
 import { brainTasks, PHASES, RESULT_FORMAT, writeResult } from '../enrich/index.js';
 import { EDGE_TYPES, NODE_TYPES } from '../graph/schema.js';
 import { Brain } from '../query/brain.js';
+import { readNodeSource, SourceError } from '../query/source.js';
 import {
   explain,
   findPath,
@@ -28,11 +30,12 @@ How to use it:
 - Use \`search\` to find nodes by name, path or meaning, then \`explain\` for details and relationships.
 - Before changing code, call \`impact\` to see what depends on it.
 - Use \`path\` to see how two parts of the code are connected, and \`neighbors\` to explore around a node.
+- Use \`source\` to read the code of any file or symbol in the brain, including repositories that are not open in your workspace.
 - Tools accept node IDs (e.g. "symbol:src/auth/login.ts#login"), file or module paths, or symbol names.
 
 Keeping it smart: \`pending_tasks\` lists missing or stale knowledge; when you have spare capacity and the user agrees, do a task by reading the code and record it with \`submit_task\`.
 
-Freshness: every response includes \`indexedCommit\`, the source commit the brain reflects. Nodes marked \`stale: true\` have AI-written summaries that may be outdated: verify against the source code before relying on them.`;
+Freshness: every response includes \`indexedCommit\`, the source commit the brain reflects (one per repository for multi-repo brains, e.g. \`backend@d27b2cb, frontend@9ab657e\`). Nodes marked \`stale: true\` have AI-written summaries that may be outdated: verify against the source code before relying on them.`;
 
 /**
  * Holds the current brain and reloads it when its files change on disk. One
@@ -103,7 +106,7 @@ export async function createServer(brain: string | BrainHandle, options: ServerO
       const brain = await handle.get();
       const result = await fn(brain);
       if (result && typeof result === 'object' && 'isError' in result) return result as CallToolResult;
-      return json({ indexedCommit: brain.config.source.indexedCommit ?? null, ...(result as object) });
+      return json({ indexedCommit: indexedVersion(brain.config), ...(result as object) });
     } catch (err) {
       return error(`Neuroplex error: ${(err as Error).message}`);
     }
@@ -315,6 +318,32 @@ export async function createServer(brain: string | BrainHandle, options: ServerO
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     },
     async ({ taskId, result }) => tool((brain) => writeResult(brain.dir, result, taskId))(),
+  );
+
+  server.registerTool(
+    'source',
+    {
+      title: 'Read source code',
+      description:
+        "The code behind a file or symbol, with line numbers, read from the brain's own copy of the repositories. Use it to see code from another repository of the system (e.g. the frontend while working in the backend). Defaults to the symbol's lines, or the first 400 lines of a file.",
+      inputSchema: {
+        id: nodeInput,
+        start: z.number().int().min(1).optional().describe('First line (1-based).'),
+        end: z.number().int().min(1).optional().describe('Last line (inclusive; at most 400 lines are returned).'),
+      },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ id, start, end }) =>
+      tool((brain) =>
+        withNode(brain, id, async (node) => {
+          try {
+            return await readNodeSource(brain, node, { ...(start && { start }), ...(end && { end }) });
+          } catch (err) {
+            if (err instanceof SourceError) return error(err.message);
+            throw err;
+          }
+        }),
+      )(),
   );
 
   server.registerTool(

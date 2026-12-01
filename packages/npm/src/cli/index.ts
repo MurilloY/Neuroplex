@@ -13,6 +13,7 @@ import {
   overviewQuery,
   pathQuery,
   searchQuery,
+  sourceQuery,
   type QueryOutput,
 } from '../query/cli.js';
 import { loadConfig } from '../config/config.js';
@@ -127,6 +128,12 @@ brainOpt(program.command('impact').description('What may break if this node chan
 brainOpt(program.command('path').description('How one node reaches another').argument('<from>').argument('<to>')).action(
   async (from: string, to: string, opts: { brain: string; json?: boolean }) => print(await pathQuery(opts.brain, from, to), opts.json),
 );
+brainOpt(program.command('source').description('Print the code of a file or symbol, from the brain\'s copy of the repositories').argument('<ref>', 'ID, path or name'))
+  .option('--start <n>', 'first line', (v) => Number.parseInt(v, 10))
+  .option('--end <n>', 'last line', (v) => Number.parseInt(v, 10))
+  .action(async (r: string, opts: { brain: string; json?: boolean; start?: number; end?: number }) =>
+    print(await sourceQuery(opts.brain, r, opts.start, opts.end), opts.json),
+  );
 brainOpt(program.command('neighbors').description('Nodes connected to a node').argument('<ref>', 'ID, path or name'))
   .option('-d, --depth <n>', 'levels to follow', (v) => Number.parseInt(v, 10), 1)
   .action(async (r: string, opts: { brain: string; json?: boolean; depth: number }) =>
@@ -170,7 +177,7 @@ repoCmd
     }
     for (const r of config.repos) {
       console.log(
-        `${r.name}  ${r.remote ?? '(no remote)'}  ${r.branch}@${r.indexedCommit?.slice(0, 7) ?? 'not scanned'}` +
+        `${r.name}  ${r.remote ?? '(no remote)'}  ${r.branch}@${r.indexedCommit?.slice(0, 7) ?? (r.remote ? 'not scanned' : 'local folder')}` +
           `  ${local.repoPaths?.[r.name] ?? '(no local checkout on this machine)'}`,
       );
     }
@@ -386,7 +393,7 @@ program
     if (config.repos) {
       console.log(`System:   ${config.source.name} (${config.repos.length} repositories)`);
       for (const r of config.repos) {
-        console.log(`  ${r.name.padEnd(12)} ${r.branch}@${r.indexedCommit?.slice(0, 7) ?? 'not scanned'}  ${r.remote ?? '(no remote)'}`);
+        console.log(`  ${r.name.padEnd(12)} ${r.branch}@${r.indexedCommit?.slice(0, 7) ?? (r.remote ? 'not scanned' : 'local folder')}  ${r.remote ?? '(no remote)'}`);
       }
     } else {
       console.log(`Project:  ${config.source.name}${config.source.remote ? ` (${config.source.remote})` : ''}`);

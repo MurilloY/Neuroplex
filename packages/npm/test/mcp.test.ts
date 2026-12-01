@@ -85,7 +85,7 @@ describe('MCP server', () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual(
       [
-        'explain', 'flow', 'get_node', 'impact', 'neighbors', 'overview', 'path', 'pending_tasks', 'search', 'status',
+        'explain', 'flow', 'get_node', 'impact', 'neighbors', 'overview', 'path', 'pending_tasks', 'search', 'source', 'status',
         'submit_task',
       ].sort(),
     );

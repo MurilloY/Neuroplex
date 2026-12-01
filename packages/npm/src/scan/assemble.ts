@@ -77,6 +77,7 @@ export function assembleGraph(files: readonly ScannedFile[], options: AssembleOp
       path: file.path,
       language: LANGUAGE_LABEL[file.language],
       hash,
+      ...(file.extraction.fileDoc && { doc: file.extraction.fileDoc }),
       provenance: structural,
     });
     graph.addEdge({ from: parent, to: fileId(file.path), type: 'contains' });
@@ -103,6 +104,7 @@ export function assembleGraph(files: readonly ScannedFile[], options: AssembleOp
         provenance: structural,
       };
       if (sym.exported) node.tags = ['exported'];
+      if (sym.doc) node.doc = sym.doc;
       graph.addNode(node);
       // Members hang off their class; top-level symbols off their file.
       const owner = sym.name.includes('.') ? sym.name.slice(0, sym.name.lastIndexOf('.')) : undefined;

@@ -1,3 +1,4 @@
+import { indexedVersion } from '../config/config.js';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { createServer as createHttpServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -88,7 +89,7 @@ export async function serveHttp(options: HttpServeOptions): Promise<HttpServer> 
     sendJson(res, 200, {
       ok: true,
       project: brain.config.source.name,
-      indexedCommit: brain.config.source.indexedCommit ?? null,
+      indexedCommit: indexedVersion(brain.config),
       version: VERSION,
     });
   };

@@ -379,6 +379,7 @@ function brief(node: GraphNode | undefined): Record<string, unknown> {
   if (node.range) b.lines = `${node.range.start}-${node.range.end}`;
   if (node.tags?.includes('exported')) b.exported = true;
   if (node.summary) b.summary = node.summary;
+  if (node.doc) b.doc = node.doc;
   if (node.stale) b.stale = true;
   return b;
 }
