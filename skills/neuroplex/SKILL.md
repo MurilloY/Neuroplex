@@ -90,5 +90,6 @@ Registering the MCP server changes the user's Claude Code configuration, so **as
 Tell the user in a few lines:
 
 - where the brain is and what it contains: `$NP status --brain <brain>`;
-- how to refresh it after code changes: run `/neuroplex-update`, or `$NP scan` followed by the enrichment loop for stale nodes;
+- how to refresh it after code changes: run `/neuroplex-update`, or `$NP update` followed by the enrichment loop for stale nodes;
+- that **auto-sync** can keep it current with `main` automatically while the MCP server runs (`$NP config set sync.autoSync true --brain <brain>`, off by default). Offer it, but don't turn it on without a yes;
 - that pushing the brain to its own remote lets teammates use it too.

@@ -5,7 +5,10 @@ import { Command, Option } from 'commander';
 import { brainTasks, PHASES, writeResult, type Phase } from '../enrich/index.js';
 import { buildBrain } from '../brain/build.js';
 import { brainStatus } from '../brain/status.js';
+import { readLocalState } from '../brain/local.js';
 import { loadConfig } from '../config/config.js';
+import { EDITABLE_KEYS, getConfigValue, setConfigValue } from '../config/edit.js';
+import { syncOnce } from '../sync/sync.js';
 import { connectMcp, installSkills, type Scope } from '../install/claude.js';
 import { serveStdio } from '../mcp/serve.js';
 import { scanProject } from '../scan/scan.js';
@@ -173,6 +176,56 @@ program
   });
 
 program
+  .command('update')
+  .description("Rescan the brain from this machine's checkout of the project and rebuild it")
+  .option('-b, --brain <dir>', 'brain directory', '.')
+  .option('--git', 'commit the brain afterwards')
+  .action(async (opts: { brain: string; git?: boolean }) => {
+    const brainDir = resolve(opts.brain);
+    const { sourcePath } = await readLocalState(brainDir);
+    if (!sourcePath) throw new Error('This brain does not know where the project is on this machine; run `neuroplex scan <project> --brain <brain>` once.');
+    const scan = await scanProject({ projectDir: sourcePath, brainDir });
+    const build = await buildBrain({ brainDir, git: opts.git ?? false });
+    console.log(`Updated from ${sourcePath}: ${scan.graph.nodeCount} nodes, ${scan.semantic.stale} stale.`);
+    if (build.commit) console.log(`Committed ${build.commit.slice(0, 7)}`);
+    const pending = (await brainStatus(brainDir)).pendingTasks;
+    const total = Object.values(pending).reduce((a, b) => a + b, 0);
+    if (total) console.log(`${total} enrichment task(s) pending: run /neuroplex-update or \`neuroplex tasks\`.`);
+  });
+
+program
+  .command('sync')
+  .description('Sync the brain with the tracked branch of the remote repository once (what auto-sync does)')
+  .option('-b, --brain <dir>', 'brain directory', '.')
+  .action(async (opts: { brain: string }) => {
+    const result = await syncOnce(resolve(opts.brain), (m) => console.log(m));
+    if (!result.changed) console.log(`Already up to date at ${result.to?.slice(0, 7)}.`);
+    if (result.commit) console.log(`Committed ${result.commit.slice(0, 7)}${result.pushed ? ' and pushed' : ''}.`);
+    if (result.note) console.log(`Note: ${result.note}`);
+  });
+
+const configCmd = program.command('config').description('Read or change the brain configuration (neuroplex.json)');
+configCmd
+  .command('get')
+  .argument('[key]', 'e.g. sync.autoSync (omit to print everything)')
+  .option('-b, --brain <dir>', 'brain directory', '.')
+  .action(async (key: string | undefined, opts: { brain: string }) => {
+    console.log(JSON.stringify(await getConfigValue(opts.brain, key), null, 2));
+  });
+configCmd
+  .command('set')
+  .argument('<key>', `one of: ${EDITABLE_KEYS.join(', ')}`)
+  .argument('<value>', 'JSON value (true, 5, ["src/**"]) or plain text')
+  .option('-b, --brain <dir>', 'brain directory', '.')
+  .action(async (key: string, value: string, opts: { brain: string }) => {
+    const config = await setConfigValue(opts.brain, key, value);
+    console.log(`${key} = ${JSON.stringify(await getConfigValue(opts.brain, key))}`);
+    if (key === 'sync.autoSync' && config.sync.autoSync) {
+      console.log(`Auto-sync runs while \`neuroplex serve\` is running (every ${config.sync.intervalMinutes} min, branch ${config.source.branch}). Restart the MCP server to apply.`);
+    }
+  });
+
+program
   .command('serve')
   .description('Serve the brain to AI assistants over MCP (stdio)')
   .option('-b, --brain <dir>', 'brain directory', '.')
@@ -206,7 +259,14 @@ program
     console.log(
       `Tasks:    ${pending.length ? pending.map(([p, n]) => `${n} ${p}`).join(', ') + ' pending (run `neuroplex tasks`)' : 'enrichment complete'}`,
     );
-    console.log(`Sync:     auto-sync ${config.sync.autoSync ? `on (every ${config.sync.intervalMinutes} min)` : 'off'}`);
+    console.log(`Sync:     auto-sync ${config.sync.autoSync ? `on (every ${config.sync.intervalMinutes} min, branch ${config.source.branch})` : 'off'}`);
+    if (s.sync.lastCheck) {
+      console.log(
+        `          last check ${s.sync.lastCheck}` +
+          (s.sync.lastChange ? `, last update ${s.sync.lastChange}` : '') +
+          (s.sync.lastError ? `, last error: ${s.sync.lastError}` : ''),
+      );
+    }
   });
 
 async function readStdin(): Promise<string> {
