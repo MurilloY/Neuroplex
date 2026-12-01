@@ -40,12 +40,15 @@ Neuroplex gives your AI a **persistent, structured memory of your project**: a s
 
 ## Roadmap
 
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design.
+
 - [ ] Graph schema (nodes, edges, metadata)
 - [ ] Main skill: project scanning and graph generation
 - [ ] Brain repository generator
 - [ ] MCP server for querying the graph
 - [ ] One-link installation flow for AI assistants
 - [ ] Incremental updates when the source project changes
+- [ ] Auto-sync: keep the brain current with `main` while the MCP server runs
 - [ ] Multi-language support
 
 ## Packages
