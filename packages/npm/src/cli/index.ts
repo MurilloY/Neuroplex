@@ -5,6 +5,8 @@ import { Command, Option } from 'commander';
 import { brainTasks, PHASES, writeResult, type Phase } from '../enrich/index.js';
 import { buildBrain } from '../brain/build.js';
 import { brainStatus } from '../brain/status.js';
+import { loadConfig } from '../config/config.js';
+import { connectMcp, installSkills, type Scope } from '../install/claude.js';
 import { serveStdio } from '../mcp/serve.js';
 import { scanProject } from '../scan/scan.js';
 import { VERSION } from '../version.js';
@@ -77,8 +79,66 @@ program
     console.log(`Wrote ${result.written.join(', ')}`);
     if (result.commit) console.log(`Committed ${result.commit.slice(0, 7)}`);
     if (result.gitNote) console.log(`Git: ${result.gitNote}`);
-    console.log('\nPlug this brain into Claude Code (all projects, this machine):');
-    console.log(`  ${result.mcpCommand}`);
+    console.log(`\nPlug this brain into Claude Code: neuroplex connect --brain "${resolve(opts.brain)}"`);
+    console.log(`  (runs: ${result.mcpCommand})`);
+  });
+
+const scopeOption = () =>
+  new Option('--scope <scope>', 'user = all your projects, project = this project only').choices(['user', 'project']).default('user');
+
+program
+  .command('init')
+  .description('Set up Neuroplex for a project: install the skills and run the structural scan')
+  .argument('[project]', 'path of the project', '.')
+  .option('-b, --brain <dir>', 'brain directory (default: ../<project>-brain)')
+  .addOption(scopeOption())
+  .option('--no-skills', 'do not install the Claude Code skills')
+  .action(async (project: string, opts: { brain?: string; scope: Scope; skills: boolean }) => {
+    const brainDir = resolve(opts.brain ?? defaultBrain(project));
+    if (opts.skills) {
+      const installed = await installSkills(opts.scope, project);
+      console.log(`Installed skills ${installed.skills.map((s) => `/${s}`).join(', ')} into ${installed.target}`);
+    }
+    const result = await scanProject({ projectDir: project, brainDir });
+    console.log(`Scanned ${result.files} files: ${result.graph.nodeCount} nodes, ${result.graph.edgeCount} edges -> ${brainDir}`);
+    console.log('\nNext steps:');
+    console.log('  1. In Claude Code, run /neuroplex to add AI knowledge (summaries, concepts, flows),');
+    console.log('     build the brain and connect it. Other assistants: follow skills/neuroplex/SKILL.md.');
+    console.log(`  2. Or do it by hand: neuroplex tasks --brain "${brainDir}" ... then build and connect.`);
+  });
+
+program
+  .command('install')
+  .description('Install the Neuroplex skills (/neuroplex, /neuroplex-update) into Claude Code')
+  .addOption(scopeOption())
+  .option('-p, --project <dir>', 'project folder (for --scope project)', '.')
+  .action(async (opts: { scope: Scope; project: string }) => {
+    const installed = await installSkills(opts.scope, opts.project);
+    console.log(`Installed ${installed.skills.map((s) => `/${s}`).join(', ')} into ${installed.target}`);
+  });
+
+program
+  .command('connect')
+  .description('Register the brain as an MCP server in Claude Code')
+  .option('-b, --brain <dir>', 'brain directory', '.')
+  .addOption(scopeOption())
+  .option('-p, --project <dir>', 'project whose .mcp.json gets the server (for --scope project)', '.')
+  .option('--dry-run', 'only print what would be done')
+  .action(async (opts: { brain: string; scope: Scope; project: string; dryRun?: boolean }) => {
+    const config = await loadConfig(resolve(opts.brain));
+    const result = await connectMcp({
+      brainDir: opts.brain,
+      projectName: config.source.name,
+      scope: opts.scope,
+      projectDir: opts.project,
+      dryRun: opts.dryRun ?? false,
+    });
+    if (result.done) {
+      console.log(`Connected MCP server "${result.name}" (${result.scope} scope): ${result.how}`);
+      console.log('Start a new Claude Code session to use it.');
+    } else {
+      console.log(`Not connected (${result.note}). To connect, run:\n  ${result.how}`);
+    }
   });
 
 program

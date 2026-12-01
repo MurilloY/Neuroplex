@@ -29,6 +29,7 @@ const LANGUAGE_LABEL: Record<LanguageId, string> = {
   tsx: 'typescript',
   javascript: 'javascript',
   python: 'python',
+  markdown: 'markdown',
 };
 
 interface Binding {
@@ -158,7 +159,10 @@ export function assembleGraph(files: readonly ScannedFile[], options: AssembleOp
       if (!scope.symbols.has(call.caller)) continue;
       const from = symbolId(path, call.caller);
       const to = lookup.resolveCall(scope, call.caller, call.callee, call.object);
-      if (to && to !== from) graph.addEdge({ from, to, type: 'calls' });
+      // `line` records where the first call happens, so callees can be listed in execution order.
+      if (to && to !== from && !graph.hasEdge(from, 'calls', to)) {
+        graph.addEdge({ from, to, type: 'calls', props: { line: call.line } });
+      }
     }
     for (const h of scope.file.extraction.heritage) {
       if (!scope.symbols.has(h.symbol)) continue;

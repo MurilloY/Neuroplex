@@ -27,6 +27,8 @@ const EXTENSIONS: Record<string, LanguageId> = {
   '.jsx': 'javascript',
   '.py': 'python',
   '.pyi': 'python',
+  '.md': 'markdown',
+  '.mdx': 'markdown',
 };
 
 /** Config language names → grammars. */
@@ -34,6 +36,7 @@ const LANGUAGE_GROUPS: Record<string, readonly LanguageId[]> = {
   typescript: ['typescript', 'tsx'],
   javascript: ['javascript'],
   python: ['python'],
+  markdown: ['markdown'],
 };
 
 /** Always skipped, even outside git or when not git-ignored. */

@@ -134,15 +134,19 @@ const isDunder = (name: string): boolean => name.length > 4 && name.startsWith('
 
 const lastSegment = (dotted: string): string => dotted.slice(dotted.lastIndexOf('.') + 1);
 
-/** True for `@x.route(...)`, `@x.get(...)` and the other HTTP-verb decorators. */
+/**
+ * True for `@x.route(...)`, `@x.get(...)` and the other HTTP-verb decorators, and for
+ * CLI commands (`@app.command()`, `@cli.command`, `@click.command("name")`).
+ */
 function isRoute(outer: SyntaxNode): boolean {
   if (outer.type !== 'decorated_definition') return false;
   return namedChildren(outer).some((decorator) => {
     if (decorator.type !== 'decorator') return false;
-    const call = namedChildren(decorator)[0];
-    const fn = call?.type === 'call' ? call.childForFieldName('function') : null;
+    const expr = namedChildren(decorator)[0];
+    const fn = expr?.type === 'call' ? expr.childForFieldName('function') : expr;
     const method = fn?.type === 'attribute' ? fn.childForFieldName('attribute')?.text : undefined;
-    return method !== undefined && ROUTE_METHODS.has(method);
+    if (method === 'command') return true;
+    return expr?.type === 'call' && method !== undefined && ROUTE_METHODS.has(method);
   });
 }
 

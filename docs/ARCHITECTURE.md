@@ -74,9 +74,11 @@ Every node records the provenance of its data (`structural` or `semantic`) and t
 
 1. The user sends `https://github.com/MurilloY/Neuroplex` to their AI.
 2. The AI reads `INSTALL.md` and:
-   - installs the CLI: `npm install -g neuroplex` (or uses `npx neuroplex`);
-   - copies the skills to the right place for that tool (see [§10](#10-ai-adapters));
+   - uses the CLI through `npx -y neuroplex@latest` (or a global install);
+   - installs the skills with `neuroplex install [--scope user|project]` (Claude Code; other assistants read `skills/neuroplex/SKILL.md` directly, see [§10](#10-ai-adapters));
    - confirms with the user before changing any global config.
+
+`neuroplex init [project]` does the skill install and the structural scan in one go. `neuroplex connect --brain <dir> [--scope user|project]` registers the MCP server: `user` runs `claude mcp add --scope user` with absolute paths for this machine, and `project` writes a portable, relative `npx` entry into the project's `.mcp.json` for the whole team. The skills ship inside the npm package (copied from `skills/` at pack time).
 
 ### 4.2 Scan (structural)
 
@@ -376,7 +378,17 @@ The core is AI-agnostic. Adapters only decide **where skills and MCP config go**
 | GitHub Copilot | `.github/copilot-instructions.md` | VS Code MCP settings | later |
 | Codex / others | `AGENTS.md` | per tool | later |
 
-`INSTALL.md` detects the assistant (or asks it to identify itself) and follows the matching adapter section.
+`INSTALL.md` is written for the assistant: Claude Code gets the skills installed and the MCP server connected by the CLI; any other assistant follows `skills/neuroplex/SKILL.md` from the repository and wires MCP by hand from the printed command. Dedicated Cursor/Copilot/Codex adapters are future work.
+
+### Symbols for anonymous entry points
+
+Real entry points are often anonymous callbacks, so the TS/JS extractor synthesizes `route` symbols for them, and calls inside the callback are attributed to the route:
+
+- CLI commands: commander `.command('scan').action(fn)` and yargs-style `.command('scan', …, fn)` become `command:scan`.
+- MCP servers: `registerTool('x', …, fn)` / `.tool(…)` becomes `tool:x`, and likewise `resource:` and `prompt:`.
+- HTTP routes: `app.get('/users', …, fn)` becomes `GET /users`.
+
+In Python, functions decorated with HTTP verbs or `.command` (Flask, FastAPI, Typer, Click) are routes. `calls` edges store the line of the first call (`props.line`), so call trees and flows list callees in source order. Markdown files (`*.md`, `*.mdx`) are file nodes without symbols, so docs such as the README get summaries too.
 
 ---
 

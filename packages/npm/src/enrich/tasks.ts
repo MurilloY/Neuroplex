@@ -330,6 +330,8 @@ function callTree(graph: Graph, node: GraphNode, depth: number, seen = new Set<s
     depth > 0
       ? graph
           .outgoing(node.id, ['calls'])
+          // Order of first call in the source, which is close to execution order.
+          .sort((a, b) => Number(a.props?.line ?? Infinity) - Number(b.props?.line ?? Infinity))
           .map((e) => graph.getNode(e.to)!)
           .filter((c) => !seen.has(c.id))
           .slice(0, 8)
@@ -349,7 +351,9 @@ function flowTasks(graph: Graph, force: boolean): EnrichmentTask[] {
       instructions:
         'Describe the 3-10 most important end-to-end flows (e.g. "Sign in", "Checkout", "Scan a project"): what triggers them and what happens. ' +
         'For each, write a 1-3 sentence summary and list its steps as symbol IDs in execution order (3-12 steps). ' +
-        'The entry points below are a heuristic starting point: their call trees are NOT in execution order and miss calls made on local variables, and real triggers such as CLI commands, HTTP handlers or MCP tools may be anonymous callbacks. Read the code to confirm the steps and their order, and name the trigger in the summary. Submitting "flows" for this task replaces all existing flows.',
+        'The entry points below (CLI commands `command:*`, HTTP routes, MCP tools `tool:*`, and exported functions nothing calls) are a heuristic starting point. ' +
+        'Their call trees list callees in source order, which is close to but not always execution order, and they miss calls made on local variables (`obj.method()`). ' +
+        'Read the code to confirm the steps and their order. Submitting "flows" for this task replaces all existing flows.',
       targets: [],
       context: {
         project: brief(graph.getNode(PROJECT_ID)),
