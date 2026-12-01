@@ -30,6 +30,14 @@ Endpoints: `POST /mcp` (MCP, stateless), `GET /health` (no auth; returns project
 
 The image lives in [`docker/`](../docker). It installs Neuroplex from npm, runs as a non-root user and keeps the brain in `/data/brain`.
 
+To build from the repository's source instead of an npm release (e.g. to try unreleased changes), put a package tarball next to the Dockerfile first; it takes precedence over `NEUROPLEX_VERSION`:
+
+```sh
+(cd packages/npm && npm ci && npm run build && npm pack --pack-destination ../../docker)
+```
+
+Mounted folders (a brain, or local repositories used as `BRAIN_REPO`/`SOURCE_REPO`) are often owned by a different user than the container's; the entrypoint marks them as safe for git, so this works out of the box.
+
 ```sh
 docker build -t neuroplex --build-arg NEUROPLEX_VERSION=latest docker/
 

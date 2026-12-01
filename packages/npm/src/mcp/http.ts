@@ -119,8 +119,11 @@ export async function serveHttp(options: HttpServeOptions): Promise<HttpServer> 
   // On loopback, reject requests whose Host is not us (DNS rebinding from a browser).
   if (isLoopback(host)) allowedHosts = ['127.0.0.1', 'localhost', '[::1]'].map((h) => `${h}:${port}`);
   const url = `http://${host.includes(':') ? `[${host}]` : host}:${port}/mcp`;
+  // 0.0.0.0 / :: means "every interface": show how others reach it instead of the bind address.
+  const wildcard = host === '0.0.0.0' || host === '::';
+  const where = wildcard ? `http://<this-machine>:${port}/mcp (listening on all interfaces)` : url;
   log(
-    `serving brain ${handle.dir} at ${url} (${readOnly ? 'read-only' : 'read-write'}, ` +
+    `serving brain ${handle.dir} at ${where} (${readOnly ? 'read-only' : 'read-write'}, ` +
       `${options.token ? 'token auth' : 'NO auth'})`,
   );
 

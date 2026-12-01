@@ -17,7 +17,10 @@ fi
 # ── Git identity and credentials ──────────────────────────────────────
 git config --global user.name "${NEUROPLEX_GIT_NAME:-Neuroplex Bot}"
 git config --global user.email "${NEUROPLEX_GIT_EMAIL:-neuroplex-bot@users.noreply.github.com}"
-git config --global --add safe.directory "$BRAIN_DIR"
+# Mounted folders (a brain, or local repositories used as remotes) are usually
+# owned by another uid than the container's `node` user, which git refuses as
+# "dubious ownership". This container only ever runs Neuroplex, so trust them.
+git config --global --add safe.directory '*'
 
 if [ -n "${GIT_TOKEN:-}" ]; then
   # The helper reads $GIT_TOKEN from the environment when git asks for a
