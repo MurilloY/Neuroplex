@@ -1,0 +1,412 @@
+import { describe, expect, it } from 'vitest';
+import { extractSource } from '../src/scan/extract.js';
+import type { FileExtraction } from '../src/scan/types.js';
+
+type Lang = 'typescript' | 'tsx' | 'javascript';
+
+const extract = (source: string, lang: Lang = 'typescript'): Promise<FileExtraction> =>
+  extractSource(source, lang);
+
+const kinds = (result: FileExtraction): Record<string, string> =>
+  Object.fromEntries(result.symbols.map((s) => [s.name, s.kind]));
+
+const exportedNames = (result: FileExtraction): string[] =>
+  result.symbols.filter((s) => s.exported).map((s) => s.name);
+
+describe('extractTypeScript: symbols', () => {
+  it('reports declarations with their kinds', async () => {
+    const result = await extract(
+      [
+        'function a() {}',
+        'function* gen() {}',
+        'class C {}',
+        'abstract class D {}',
+        'interface I {}',
+        'type T = string;',
+        'enum E { X }',
+        'const arrow = () => 1;',
+        'let fexpr = function () {};',
+      ].join('\n'),
+    );
+    expect(kinds(result)).toEqual({
+      a: 'function',
+      gen: 'function',
+      C: 'class',
+      D: 'class',
+      I: 'interface',
+      T: 'type',
+      E: 'type',
+      arrow: 'function',
+      fexpr: 'function',
+    });
+  });
+
+  it('reports plain variables only when exported', async () => {
+    const result = await extract('const hidden = 1;\nexport const shown = 2;\nvar viaClause = 3;\nexport { viaClause };');
+    expect(kinds(result)).toEqual({ shown: 'variable', viaClause: 'variable' });
+    expect(exportedNames(result)).toEqual(['shown', 'viaClause']);
+  });
+
+  it('skips nested functions and locals', async () => {
+    const result = await extract('function outer() {\n  const x = 1;\n  function inner() {}\n  const f = () => x;\n}');
+    expect(result.symbols.map((s) => s.name)).toEqual(['outer']);
+  });
+
+  it('reports class methods, abstract signatures and arrow fields, but not constructors or plain fields', async () => {
+    const result = await extract(
+      [
+        'abstract class Repo {',
+        '  count = 0;',
+        '  constructor() {}',
+        '  abstract find(): void;',
+        '  save() {}',
+        '  handle = () => this.save();',
+        '  static make = function () {};',
+        '}',
+      ].join('\n'),
+    );
+    expect(kinds(result)).toEqual({
+      Repo: 'class',
+      'Repo.find': 'method',
+      'Repo.save': 'method',
+      'Repo.handle': 'method',
+      'Repo.make': 'method',
+    });
+    expect(result.symbols.find((s) => s.name === 'Repo.save')?.range).toEqual({ start: 5, end: 5 });
+  });
+
+  it('marks exports from export statements, default exports and export clauses', async () => {
+    const result = await extract(
+      [
+        'export function a() {}',
+        'export default class Main { run() {} }',
+        'function b() {}',
+        'function c() {}',
+        'class Local { go() {} }',
+        'function d() {}',
+        'export { b, c as renamed, Local };',
+      ].join('\n'),
+    );
+    expect(exportedNames(result)).toEqual(['a', 'Main', 'Main.run', 'b', 'c', 'Local', 'Local.go']);
+    expect(result.symbols.find((s) => s.name === 'd')?.exported).toBe(false);
+  });
+
+  it('marks a name exported via `export default name`', async () => {
+    const result = await extract('function helper() {}\nexport default helper;');
+    expect(result.symbols).toEqual([
+      { name: 'helper', kind: 'function', range: { start: 1, end: 1 }, exported: true },
+    ]);
+  });
+
+  it('names anonymous default exports `default`', async () => {
+    const fn = await extract('export default function () {}');
+    expect(fn.symbols).toEqual([{ name: 'default', kind: 'function', range: { start: 1, end: 1 }, exported: true }]);
+
+    const cls = await extract('export default class {\n  run() {}\n}');
+    expect(kinds(cls)).toEqual({ default: 'class', 'default.run': 'method' });
+    expect(exportedNames(cls)).toEqual(['default', 'default.run']);
+
+    const arrow = await extract('export default () => 1;');
+    expect(kinds(arrow)).toEqual({ default: 'function' });
+  });
+
+  it('includes the export keyword line and the whole body in the range', async () => {
+    const result = await extract('\nexport function a(\n  x: number,\n) {\n  return x;\n}\n');
+    expect(result.symbols[0]?.range).toEqual({ start: 2, end: 6 });
+  });
+
+  it('keeps the first symbol when a name repeats (overloads)', async () => {
+    const result = await extract(
+      [
+        'function f(a: string): void;',
+        'function f(a: number): void;',
+        'function f(a: unknown) { log(a); }',
+        'class K {',
+        '  m(): void;',
+        '  m(a?: number) { this.run(); }',
+        '}',
+      ].join('\n'),
+    );
+    expect(result.symbols.map((s) => [s.name, s.range.start])).toEqual([
+      ['f', 1],
+      ['K', 4],
+      ['K.m', 5],
+    ]);
+    // Calls in the implementation still belong to the kept symbol.
+    expect(result.calls.map((c) => c.caller)).toEqual(['f', 'K.m']);
+  });
+
+  it('reports ambient declarations', async () => {
+    const result = await extract('declare function ext(): void;\ndeclare class Ext {}');
+    expect(kinds(result)).toEqual({ ext: 'function', Ext: 'class' });
+  });
+});
+
+describe('extractTypeScript: React components', () => {
+  const source = [
+    'export function Button() { return <button>ok</button>; }',
+    'const Card = () => <div><Button /></div>;',
+    'const Empty = () => <></>;',
+    'function helper() { return <span />; }',
+    'function Plain() { return 1; }',
+  ].join('\n');
+
+  for (const lang of ['tsx', 'javascript'] as const) {
+    it(`detects uppercase functions returning JSX in ${lang}`, async () => {
+      const result = await extract(source, lang);
+      expect(kinds(result)).toEqual({
+        Button: 'component',
+        Card: 'component',
+        Empty: 'component',
+        helper: 'function',
+        Plain: 'function',
+      });
+      expect(result.calls).toEqual([]);
+    });
+  }
+
+  it('never reports components in plain typescript', async () => {
+    const result = await extract('function Button() { return render(); }');
+    expect(kinds(result)).toEqual({ Button: 'function' });
+  });
+});
+
+describe('extractTypeScript: imports', () => {
+  it('reads ES import forms', async () => {
+    const result = await extract(
+      [
+        "import x from 'm';",
+        "import { a, b as c } from './util.js';",
+        "import * as ns from 'node:fs';",
+        "import 'side-effect';",
+        "import Def, * as All from '@scope/pkg/sub';",
+      ].join('\n'),
+    );
+    expect(result.imports).toEqual([
+      { specifier: 'm', bindings: [{ local: 'x', imported: 'default' }], line: 1 },
+      {
+        specifier: './util.js',
+        bindings: [
+          { local: 'a', imported: 'a' },
+          { local: 'c', imported: 'b' },
+        ],
+        line: 2,
+      },
+      { specifier: 'node:fs', bindings: [{ local: 'ns', imported: '*' }], line: 3 },
+      { specifier: 'side-effect', bindings: [], line: 4 },
+      {
+        specifier: '@scope/pkg/sub',
+        bindings: [
+          { local: 'Def', imported: 'default' },
+          { local: 'All', imported: '*' },
+        ],
+        line: 5,
+      },
+    ]);
+  });
+
+  it('flags type-only imports', async () => {
+    const result = await extract(
+      [
+        "import type { A } from 'a';",
+        "import { type B, type C } from 'b';",
+        "import { type D, e } from 'd';",
+        "import type Def from 'def';",
+      ].join('\n'),
+    );
+    expect(result.imports.map((i) => [i.specifier, i.typeOnly ?? false])).toEqual([
+      ['a', true],
+      ['b', true],
+      ['d', false],
+      ['def', true],
+    ]);
+    expect(result.imports[2]).not.toHaveProperty('typeOnly');
+  });
+
+  it('reads re-exports', async () => {
+    const result = await extract(
+      [
+        "export { a, b as c } from './m';",
+        "export * from './all';",
+        "export * as ns from './ns';",
+        "export type { T } from './types';",
+      ].join('\n'),
+    );
+    expect(result.imports).toEqual([
+      {
+        specifier: './m',
+        bindings: [
+          { local: 'a', imported: 'a' },
+          { local: 'c', imported: 'b' },
+        ],
+        line: 1,
+        reexport: true,
+      },
+      { specifier: './all', bindings: [], line: 2, reexport: true },
+      { specifier: './ns', bindings: [{ local: 'ns', imported: '*' }], line: 3, reexport: true },
+      { specifier: './types', bindings: [{ local: 'T', imported: 'T' }], line: 4, typeOnly: true, reexport: true },
+    ]);
+    expect(result.symbols).toEqual([]);
+  });
+
+  it('reads CommonJS require and dynamic import', async () => {
+    const result = await extract(
+      [
+        "const x = require('m');",
+        "const { a, b: c } = require('n');",
+        "require('side');",
+        'async function load() {',
+        "  const mod = await import('./lazy.js');",
+        '  return require(name);',
+        '}',
+      ].join('\n'),
+      'javascript',
+    );
+    expect(result.imports).toEqual([
+      { specifier: 'm', bindings: [{ local: 'x', imported: '*' }], line: 1 },
+      {
+        specifier: 'n',
+        bindings: [
+          { local: 'a', imported: 'a' },
+          { local: 'c', imported: 'b' },
+        ],
+        line: 2,
+      },
+      { specifier: 'side', bindings: [], line: 3 },
+      { specifier: './lazy.js', bindings: [], line: 5 },
+    ]);
+    // require/import are imports, not calls.
+    expect(result.calls).toEqual([]);
+  });
+
+  it('reads `import x = require()` in TypeScript', async () => {
+    const result = await extract("import fs = require('fs');");
+    expect(result.imports).toEqual([{ specifier: 'fs', bindings: [{ local: 'fs', imported: '*' }], line: 1 }]);
+  });
+});
+
+describe('extractTypeScript: calls', () => {
+  it('reads plain, member, this and new calls with their callers', async () => {
+    const result = await extract(
+      [
+        'class Session {',
+        '  refresh() {',
+        '    this.save();',
+        '    api.post();',
+        '    const u = new User();',
+        '    const v = new models.Token();',
+        '  }',
+        '}',
+        'function login() {',
+        '  validate();',
+        '  items.forEach((i) => check(i));',
+        '}',
+        'setup();',
+      ].join('\n'),
+    );
+    expect(result.calls).toEqual([
+      { caller: 'Session.refresh', callee: 'save', object: 'this', line: 3 },
+      { caller: 'Session.refresh', callee: 'post', object: 'api', line: 4 },
+      { caller: 'Session.refresh', callee: 'User', line: 5 },
+      { caller: 'Session.refresh', callee: 'Token', object: 'models', line: 6 },
+      { caller: 'login', callee: 'validate', line: 10 },
+      { caller: 'login', callee: 'forEach', object: 'items', line: 11 },
+      { caller: 'login', callee: 'check', line: 11 },
+    ]);
+  });
+
+  it('skips complex receivers and super()', async () => {
+    const result = await extract(
+      [
+        'class A extends B {',
+        '  constructor() { super(); }',
+        '  run() {',
+        '    a.b.c();',
+        '    f().g();',
+        '    arr[0]();',
+        '    super.run();',
+        '    ok();',
+        '  }',
+        '}',
+      ].join('\n'),
+    );
+    // `f().g()` drops `g` but keeps the inner plain call `f()`.
+    expect(result.calls).toEqual([
+      { caller: 'A.run', callee: 'f', line: 5 },
+      { caller: 'A.run', callee: 'ok', line: 8 },
+    ]);
+  });
+
+  it('deduplicates identical calls, keeping the first line', async () => {
+    const result = await extract('function f() {\n  g();\n  g();\n  o.g();\n  o.g();\n  this.g();\n}');
+    expect(result.calls).toEqual([
+      { caller: 'f', callee: 'g', line: 2 },
+      { caller: 'f', callee: 'g', object: 'o', line: 4 },
+      { caller: 'f', callee: 'g', object: 'this', line: 6 },
+    ]);
+  });
+
+  it('attributes calls in arrow fields and exported variable initializers', async () => {
+    const result = await extract(
+      'class C {\n  h = () => run();\n}\nexport const router = createRouter();\nconst local = boot();',
+    );
+    expect(result.calls).toEqual([
+      { caller: 'C.h', callee: 'run', line: 2 },
+      { caller: 'router', callee: 'createRouter', line: 4 },
+    ]);
+  });
+});
+
+describe('extractTypeScript: heritage', () => {
+  it('reads extends and implements, dropping generics', async () => {
+    const result = await extract(
+      [
+        'class A extends B<T> implements I, J<X> {}',
+        'class N extends ns.Base implements ns.I {}',
+        'interface X extends Y, Z<Q> {}',
+        'class M extends mixin(A) {}',
+      ].join('\n'),
+    );
+    expect(result.heritage).toEqual([
+      { symbol: 'A', relation: 'extends', target: 'B' },
+      { symbol: 'A', relation: 'implements', target: 'I' },
+      { symbol: 'A', relation: 'implements', target: 'J' },
+      { symbol: 'N', relation: 'extends', target: 'ns.Base' },
+      { symbol: 'N', relation: 'implements', target: 'ns.I' },
+      { symbol: 'X', relation: 'extends', target: 'Y' },
+      { symbol: 'X', relation: 'extends', target: 'Z' },
+    ]);
+  });
+
+  for (const lang of ['javascript', 'tsx'] as const) {
+    it(`reads class heritage in ${lang}`, async () => {
+      const result = await extract('class A extends B {}\nclass C extends models.Model {}\nclass D extends mix(A) {}', lang);
+      expect(result.heritage).toEqual([
+        { symbol: 'A', relation: 'extends', target: 'B' },
+        { symbol: 'C', relation: 'extends', target: 'models.Model' },
+      ]);
+    });
+  }
+});
+
+describe('extractTypeScript: robustness', () => {
+  it('returns the valid parts of a file with syntax errors', async () => {
+    const result = await extract(
+      [
+        "import { a } from './a';",
+        'export function ok() { return 1 +; }',
+        'const = ;',
+        'class X { y() { this.z(); } }',
+        'export const w = 2;',
+      ].join('\n'),
+    );
+    expect(result.imports).toHaveLength(1);
+    expect(kinds(result)).toEqual({ ok: 'function', X: 'class', 'X.y': 'method', w: 'variable' });
+    expect(result.calls).toEqual([{ caller: 'X.y', callee: 'z', object: 'this', line: 4 }]);
+  });
+
+  it('does not throw on garbage input', async () => {
+    await expect(extract('}}} export class { ( import from ;', 'tsx')).resolves.toBeDefined();
+    await expect(extract('', 'javascript')).resolves.toEqual({ symbols: [], imports: [], calls: [], heritage: [] });
+  });
+});

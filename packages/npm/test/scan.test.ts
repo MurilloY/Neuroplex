@@ -1,0 +1,146 @@
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { buildBrain } from '../src/brain/build.js';
+import { brainStatus } from '../src/brain/status.js';
+import { createConfig, loadConfig, writeConfig } from '../src/config/config.js';
+import { fileId, symbolId } from '../src/graph/ids.js';
+import { readGraph, writeGraph } from '../src/graph/jsonl.js';
+import { allowedLanguages, detectLanguage, discoverFiles } from '../src/scan/discover.js';
+import { scanProject } from '../src/scan/scan.js';
+
+let root: string;
+let project: string;
+let brain: string;
+
+async function put(files: Record<string, string>): Promise<void> {
+  for (const [path, content] of Object.entries(files)) {
+    await mkdir(dirname(join(project, path)), { recursive: true });
+    await writeFile(join(project, path), content);
+  }
+}
+
+beforeEach(async () => {
+  // A plain folder (not a git repo): exercises the filesystem walker.
+  root = await mkdtemp(join(tmpdir(), 'neuroplex-scan-'));
+  project = join(root, 'demo');
+  brain = join(root, 'demo-brain');
+  await put({
+    '.gitignore': 'build/\n*.generated.ts\n',
+    'src/index.ts': `import { greet } from './greet.js';\nexport function main() { greet('x'); }\n`,
+    'src/greet.ts': `export function greet(name: string) { return 'hi ' + name; }\n`,
+    'src/types.d.ts': 'declare const x: number;\n',
+    'src/skip.generated.ts': 'export const a = 1;\n',
+    'build/out.js': 'module.exports = {};\n',
+    'node_modules/dep/index.js': 'module.exports = {};\n',
+    'tools/report.py': 'import json\n\ndef run():\n    return json.dumps({})\n',
+    'README.md': '# demo\n',
+  });
+});
+
+afterEach(async () => {
+  await rm(root, { recursive: true, force: true });
+});
+
+describe('discoverFiles', () => {
+  it('detects languages by extension', () => {
+    expect(detectLanguage('a/b.tsx')).toBe('tsx');
+    expect(detectLanguage('a/b.MJS')).toBe('javascript');
+    expect(detectLanguage('a/b.pyi')).toBe('python');
+    expect(detectLanguage('README.md')).toBeUndefined();
+  });
+
+  it('honors .gitignore and built-in excludes outside git', async () => {
+    const files = await discoverFiles(project, createConfig({ source: { name: 'demo' } }).scan);
+    expect(files.map((f) => f.path)).toEqual(['src/greet.ts', 'src/index.ts', 'tools/report.py']);
+  });
+
+  it('applies include, exclude and language filters', async () => {
+    const scan = createConfig({
+      source: { name: 'demo' },
+      scan: { include: ['src/**', 'tools/**'], exclude: ['src/greet.ts'], languages: ['python'] },
+    }).scan;
+    expect((await discoverFiles(project, scan)).map((f) => f.path)).toEqual(['tools/report.py']);
+  });
+
+  it('rejects unknown languages', () => {
+    expect(() => allowedLanguages(['cobol'])).toThrow(/Unsupported language "cobol"/);
+  });
+});
+
+describe('scanProject → buildBrain → brainStatus', () => {
+  it('creates a valid brain from scratch', async () => {
+    const result = await scanProject({ projectDir: project, brainDir: brain });
+    expect(result.files).toBe(3);
+    expect(result.filesByLanguage).toEqual({ typescript: 2, python: 1 });
+    expect(result.failed).toEqual([]);
+
+    const config = await loadConfig(brain);
+    expect(config.source).toEqual({ name: 'demo', branch: 'main' }); // not a git repo: no commit, no remote
+    expect(config.sync.autoSync).toBe(false);
+
+    const graph = await readGraph(brain);
+    expect(graph.hasEdge(symbolId('src/index.ts', 'main'), 'calls', symbolId('src/greet.ts', 'greet'))).toBe(true);
+    expect(graph.hasEdge(fileId('tools/report.py'), 'imports', 'package:json')).toBe(true);
+
+    const local = JSON.parse(await readFile(join(brain, '.neuroplex/local.json'), 'utf8'));
+    expect(local.sourcePath).toBe(project);
+  });
+
+  it('rescans keep AI summaries and flag edited code as stale', async () => {
+    await scanProject({ projectDir: project, brainDir: brain });
+    const graph = await readGraph(brain);
+    graph.updateNode(symbolId('src/greet.ts', 'greet'), { summary: 'Greets someone.' });
+    await writeGraph(brain, graph);
+
+    await put({ 'src/greet.ts': `export function greet(name: string) { return 'hello ' + name; }\n` });
+    const result = await scanProject({ projectDir: project, brainDir: brain });
+    expect(result.semantic).toEqual({ kept: 1, stale: 1 });
+    expect((await readGraph(brain)).getNode(symbolId('src/greet.ts', 'greet'))).toMatchObject({
+      summary: 'Greets someone.',
+      stale: true,
+    });
+  });
+
+  it('keeps an existing config (e.g. custom scan settings)', async () => {
+    await writeConfig(brain, { version: 1, source: { name: 'custom' }, scan: { include: ['tools/**'] } });
+    const result = await scanProject({ projectDir: project, brainDir: brain });
+    expect(result.files).toBe(1);
+    expect((await loadConfig(brain)).source.name).toBe('custom');
+  });
+
+  it('builds README, .gitignore and the overview, preserving text outside the markers', async () => {
+    await scanProject({ projectDir: project, brainDir: brain });
+    const first = await buildBrain({ brainDir: brain });
+    expect(first.written).toEqual(['README.md', '.gitignore', 'notes/overview.md']);
+
+    const overviewPath = join(brain, 'notes/overview.md');
+    const overview = await readFile(overviewPath, 'utf8');
+    expect(overview).toContain('| Files | 3 |');
+    expect(overview).toContain('`greet` in `src/greet.ts`');
+    await writeFile(overviewPath, `${overview}\n## Notes from the AI\n\nKeep me.\n`);
+
+    const second = await buildBrain({ brainDir: brain });
+    expect(second.written).toEqual(['notes/overview.md']); // README and .gitignore already exist
+    expect(await readFile(overviewPath, 'utf8')).toContain('Keep me.');
+    expect(await readFile(join(brain, '.gitignore'), 'utf8')).toBe(
+      '# Local Neuroplex state (machine-specific)\n.neuroplex/\n',
+    );
+  });
+
+  it('refuses to build a brain without a graph', async () => {
+    await writeConfig(brain, { version: 1, source: { name: 'empty' } });
+    await expect(buildBrain({ brainDir: brain })).rejects.toThrow(/Run `neuroplex scan` first/);
+  });
+
+  it('reports status', async () => {
+    await scanProject({ projectDir: project, brainDir: brain });
+    const status = await brainStatus(brain);
+    expect(status.config.source.name).toBe('demo');
+    expect(status.stats.nodes).toMatchObject({ file: 3, project: 1 });
+    expect(status.stats.hotSymbols[0]?.node.id).toBe(symbolId('src/greet.ts', 'greet'));
+    expect(status.source.path).toBe(project);
+    expect(status.source.behind).toBeUndefined(); // not a git repo
+  });
+});

@@ -1,0 +1,37 @@
+import { resolve } from 'node:path';
+import { loadConfig, type NeuroplexConfig } from '../config/config.js';
+import { readGraph } from '../graph/jsonl.js';
+import { countCommits, gitInfo } from '../scan/git.js';
+import { readLocalState } from './local.js';
+import { graphStats, type GraphStats } from './stats.js';
+
+export interface BrainStatus {
+  brainDir: string;
+  config: NeuroplexConfig;
+  stats: GraphStats;
+  source: {
+    /** Local checkout of the source project, if known on this machine. */
+    path?: string;
+    /** Current HEAD of the local checkout. */
+    head?: string;
+    /** Commits in the local checkout that the brain has not indexed yet. */
+    behind?: number;
+  };
+}
+
+export async function brainStatus(brainDir: string): Promise<BrainStatus> {
+  const dir = resolve(brainDir);
+  const [config, graph, local] = await Promise.all([loadConfig(dir), readGraph(dir), readLocalState(dir)]);
+  const source: BrainStatus['source'] = {};
+  if (local.sourcePath) {
+    source.path = local.sourcePath;
+    const git = await gitInfo(local.sourcePath);
+    if (git?.head) {
+      source.head = git.head;
+      const indexed = config.source.indexedCommit;
+      const behind = indexed ? await countCommits(local.sourcePath, indexed, git.head) : undefined;
+      if (behind !== undefined) source.behind = behind;
+    }
+  }
+  return { brainDir: dir, config, stats: graphStats(graph), source };
+}
