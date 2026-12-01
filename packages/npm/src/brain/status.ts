@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import { loadConfig, type NeuroplexConfig } from '../config/config.js';
 import { listTasks, type Phase } from '../enrich/tasks.js';
 import { readGraph } from '../graph/jsonl.js';
+import { readSyncState, type SyncState } from '../sync/sync.js';
 import { countCommits, gitInfo } from '../scan/git.js';
 import { readLocalState } from './local.js';
 import { graphStats, type GraphStats } from './stats.js';
@@ -10,6 +11,8 @@ export interface BrainStatus {
   brainDir: string;
   config: NeuroplexConfig;
   stats: GraphStats;
+  /** Last auto-sync activity on this machine. */
+  sync: SyncState;
   /** Pending AI enrichment tasks per phase. */
   pendingTasks: Record<Phase, number>;
   source: {
@@ -40,5 +43,6 @@ export async function brainStatus(brainDir: string): Promise<BrainStatus> {
     }
   }
   const pendingTasks = listTasks(graph, { limit: 0 }).pending;
-  return { brainDir: dir, config, stats: graphStats(graph), pendingTasks, source };
+  const sync = await readSyncState(dir);
+  return { brainDir: dir, config, stats: graphStats(graph), pendingTasks, source, sync };
 }

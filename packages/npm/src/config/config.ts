@@ -24,6 +24,12 @@ export const SourceSchema = z
       .optional()
       .describe('Git remote URL of the source project. Required for auto-sync.'),
     branch: z.string().min(1).default('main').describe('Branch the brain tracks.'),
+    subdir: z
+      .string()
+      .min(1)
+      .regex(/^(?!\/)(?!.*\.\.)[^\\]+$/, 'must be a relative POSIX path inside the repository')
+      .optional()
+      .describe('Folder of the project inside its git repository, when it is not the repository root.'),
     indexedCommit: gitSha
       .optional()
       .describe('Source commit the brain was last built from. Managed by Neuroplex.'),

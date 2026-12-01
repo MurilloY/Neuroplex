@@ -1,5 +1,6 @@
+import { realpathSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { basename, join, resolve } from 'node:path';
+import { basename, join, relative, resolve } from 'node:path';
 import {
   CONFIG_FILE,
   createConfig,
@@ -24,6 +25,11 @@ export interface ScanOptions {
   brainDir: string;
   /** Called after each file is parsed. */
   onProgress?: (done: number, total: number, path: string) => void;
+  /**
+   * Remember `projectDir` as this machine's source checkout (default true).
+   * Auto-sync scans a managed clone instead and passes false.
+   */
+  recordSource?: boolean;
 }
 
 export interface ScanResult {
@@ -51,6 +57,7 @@ export async function scanProject(options: ScanOptions): Promise<ScanResult> {
   const brainDir = resolve(options.brainDir);
   const git = await gitInfo(projectDir);
 
+  const recordSource = options.recordSource ?? true;
   const config = await loadOrCreateConfig(brainDir, projectDir, git);
   const discovered = await discoverFiles(projectDir, config.scan);
 
@@ -78,8 +85,13 @@ export async function scanProject(options: ScanOptions): Promise<ScanResult> {
   const next: NeuroplexConfig = { ...config, source: { ...config.source } };
   if (git?.head) next.source.indexedCommit = git.head;
   else delete next.source.indexedCommit;
+  if (recordSource) {
+    const subdir = subdirOf(git, projectDir);
+    if (subdir) next.source.subdir = subdir;
+    else delete next.source.subdir;
+  }
   const saved = await writeConfig(brainDir, next);
-  await writeLocalState(brainDir, { sourcePath: projectDir });
+  if (recordSource) await writeLocalState(brainDir, { sourcePath: projectDir });
 
   return {
     config: saved,
@@ -103,7 +115,26 @@ async function loadOrCreateConfig(
   } catch (err) {
     if (!(err as Error).message.startsWith(`No ${CONFIG_FILE}`)) throw err;
   }
-  const source: NeuroplexConfig['source'] = { name: basename(projectDir), branch: git?.branch ?? 'main' };
+  // Track the remote's default branch (usually main), not whatever feature branch is checked out.
+  const source: NeuroplexConfig['source'] = {
+    name: basename(projectDir),
+    branch: git?.defaultBranch ?? git?.branch ?? 'main',
+  };
   if (git?.remote) source.remote = git.remote;
   return createConfig({ source });
+}
+
+/** Project folder relative to its repository root, or undefined when it is the root. */
+function subdirOf(git: Awaited<ReturnType<typeof gitInfo>>, projectDir: string): string | undefined {
+  if (!git) return undefined;
+  // realpath expands Windows 8.3 short names (C:\Users\RUNNER~1), which git never returns.
+  const real = (p: string): string => {
+    try {
+      return realpathSync.native(p);
+    } catch {
+      return resolve(p);
+    }
+  };
+  const rel = relative(real(git.root), real(projectDir)).replace(/\\/g, '/');
+  return rel && !rel.startsWith('..') ? rel : undefined;
 }

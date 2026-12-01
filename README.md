@@ -71,8 +71,8 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design.
 - [x] Main skill: AI enrichment (summaries, concepts, flows) via `neuroplex tasks` / `write` and [`skills/neuroplex`](skills/neuroplex/SKILL.md)
 - [x] MCP server for querying the graph (`overview`, `search`, `explain`, `impact`, `path`, `neighbors`, `flow`, `status`)
 - [x] One-link installation flow for AI assistants ([INSTALL.md](INSTALL.md), `neuroplex init` / `install` / `connect`)
-- [ ] Incremental updates when the source project changes
-- [ ] Auto-sync: keep the brain current with `main` while the MCP server runs
+- [x] Incremental updates when the source project changes (`neuroplex update`, `/neuroplex-update`; AI knowledge on changed code is flagged stale)
+- [x] Auto-sync: keep the brain current with `main` while the MCP server runs (`neuroplex config set sync.autoSync true`)
 - [ ] Multi-language support
 
 ## Packages

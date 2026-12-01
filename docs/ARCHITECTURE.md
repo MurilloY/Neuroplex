@@ -273,15 +273,18 @@ my-project-brain/
 
 | Command | Purpose |
 |---|---|
-| `neuroplex init` | Interactive setup: pick the source project, brain location and options. |
+| `neuroplex init [project]` | Install the skills and run the structural scan. |
+| `neuroplex install [--scope user\|project]` | Install the Claude Code skills. |
 | `neuroplex scan [path] [--brain <dir>]` | Structural extraction. |
-| `neuroplex tasks [--limit N]` | List pending enrichment tasks (JSON). |
-| `neuroplex write <task-id>` | Submit an enrichment result. |
+| `neuroplex tasks [--limit N] [--phase p] [--brief]` | List pending enrichment tasks (JSON). |
+| `neuroplex write [task-id] [--file f]` | Submit an enrichment result. |
 | `neuroplex build [--brain <dir>] [--git]` | Generate the brain repository. |
-| `neuroplex update` | Incremental update from the last indexed commit. |
+| `neuroplex connect [--scope user\|project]` | Register the brain's MCP server in Claude Code. |
+| `neuroplex update [--git]` | Rescan from this machine's checkout and rebuild (stale/missing knowledge becomes tasks). |
+| `neuroplex sync` | One auto-sync cycle: fetch the tracked branch and update the brain if it moved. |
 | `neuroplex serve [--brain <dir>]` | Start the MCP server (and auto-sync if enabled). |
 | `neuroplex status` | Indexed commit, stale nodes, pending tasks, sync state. |
-| `neuroplex config set sync.autoSync true` | Change brain config. |
+| `neuroplex config get [key]` / `config set <key> <value>` | Read or change `neuroplex.json`, e.g. `config set sync.autoSync true`. |
 
 ---
 
@@ -364,6 +367,15 @@ neuroplex serve
 - **The structural layer is updated automatically. The semantic layer is flagged.** Neuroplex never calls an LLM on its own, so after a sync the changed nodes are marked `stale` and get enrichment tasks. The next time an AI uses the brain, `status()` and the `stale` flags tell it what to refresh, and the skill can do so through `pending_tasks` / `submit_task`.
 - **Single writer.** `sync.lock` prevents two `serve` processes, or a manual `update`, from syncing at the same time.
 - **Fail soft.** Network or auth errors are logged and retried with backoff, and the server keeps serving the last good brain.
+
+### 9.4 Implementation notes
+
+- **The managed clone** is a shallow fetch (`--depth 1`) of `refs/heads/<branch>` only, checked out detached and cleaned (`git clean -fdx`) before each scan. It uses the machine's normal git credentials, so private repositories work.
+- **The tracked branch** defaults to the remote's default branch (`refs/remotes/origin/HEAD`, usually `main`) when the brain is created, even if a feature branch is checked out. When the project is a subfolder of its repository, `source.subdir` records where, and sync scans that folder inside the clone.
+- **The lock** is `.neuroplex/sync.lock`, created exclusively. A lock older than 30 minutes is treated as left behind by a crash.
+- **Sync activity** (last check, last change, last error) is kept in `.neuroplex/sync.json` and shown by `status` and the MCP `status` tool.
+- **Backoff:** the loop re-reads the config every cycle, so `intervalMinutes` and turning `autoSync` off take effect without a restart. After an error it waits `interval × 2^failures`, capped at 60 minutes.
+- **Updating by hand:** `neuroplex sync` runs a single cycle, and `neuroplex update` rescans this machine's checkout, uncommitted work included, instead of the remote branch.
 
 ---
 

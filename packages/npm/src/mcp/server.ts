@@ -308,7 +308,7 @@ export async function createServer(brainDir: string): Promise<McpServer> {
           summarized: s.stats.summarized,
           stale: s.stats.stale,
           pendingTasks: s.pendingTasks,
-          sync: s.config.sync,
+          sync: { ...s.config.sync, ...s.sync },
         };
       })(),
   );

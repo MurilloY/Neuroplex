@@ -20,10 +20,10 @@ Use the same CLI as `/neuroplex` (`neuroplex`, or `npx -y neuroplex@latest`, ver
 2. **Rescan:**
 
    ```bash
-   $NP scan . --brain <brain>
+   $NP update --brain <brain>
    ```
 
-   Existing summaries, notes, concepts and flows are kept. Nodes whose code changed are flagged `stale`, and new code shows up as missing summaries.
+   `update` rescans this machine's checkout of the project (uncommitted changes included) and rebuilds the brain files. Existing summaries, notes, concepts and flows are kept; nodes whose code changed are flagged `stale`, and new code shows up as missing summaries. To follow the remote's tracked branch instead (what auto-sync does), use `$NP sync --brain <brain>`.
 
 3. **Enrich only what changed:** run the loop from `/neuroplex` step 3 (`$NP tasks` → read the code → `$NP write`) until `phase` is `null`. Tasks only include stale or missing nodes, so this is usually short.
    - If many modules changed, the concepts and flows may be outdated too. Offer to refresh them with `$NP tasks --brain <brain> --phase concepts` (and `--phase flows`). A result for those tasks replaces the old set.

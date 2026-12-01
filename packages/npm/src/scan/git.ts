@@ -22,6 +22,8 @@ export interface GitInfo {
   head?: string;
   branch?: string;
   remote?: string;
+  /** Default branch of `origin` (from `refs/remotes/origin/HEAD`), e.g. `main`. */
+  defaultBranch?: string;
   /** True when the working tree has uncommitted changes. */
   dirty: boolean;
 }
@@ -30,16 +32,18 @@ export interface GitInfo {
 export async function gitInfo(dir: string): Promise<GitInfo | undefined> {
   const root = await git(dir, 'rev-parse', '--show-toplevel');
   if (!root) return undefined;
-  const [head, branch, remote, status] = await Promise.all([
+  const [head, branch, remote, status, originHead] = await Promise.all([
     git(dir, 'rev-parse', 'HEAD'),
     git(dir, 'rev-parse', '--abbrev-ref', 'HEAD'),
     git(dir, 'remote', 'get-url', 'origin'),
     git(dir, 'status', '--porcelain'),
+    git(dir, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD'),
   ]);
   const info: GitInfo = { root, dirty: Boolean(status) };
   if (head) info.head = head;
   if (branch && branch !== 'HEAD') info.branch = branch;
   if (remote) info.remote = remote;
+  if (originHead?.startsWith('origin/')) info.defaultBranch = originHead.slice('origin/'.length);
   return info;
 }
 
