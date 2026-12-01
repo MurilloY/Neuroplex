@@ -1,4 +1,9 @@
-# 🧠 Neuroplex
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/neuroplex-logo-dark.svg">
+    <img src="docs/assets/brand/neuroplex-logo-light.svg" alt="Neuroplex" width="360">
+  </picture>
+</p>
 
 > **A plug-and-play brain for your AI.** Turn any codebase into a living knowledge graph, served to your AI through a built-in MCP server. Free and open source.
 
