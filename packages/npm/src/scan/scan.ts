@@ -1,3 +1,4 @@
+import { realpathSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { basename, join, relative, resolve } from 'node:path';
 import {
@@ -126,6 +127,14 @@ async function loadOrCreateConfig(
 /** Project folder relative to its repository root, or undefined when it is the root. */
 function subdirOf(git: Awaited<ReturnType<typeof gitInfo>>, projectDir: string): string | undefined {
   if (!git) return undefined;
-  const rel = relative(resolve(git.root), projectDir).replace(/\\/g, '/');
+  // realpath expands Windows 8.3 short names (C:\Users\RUNNER~1), which git never returns.
+  const real = (p: string): string => {
+    try {
+      return realpathSync.native(p);
+    } catch {
+      return resolve(p);
+    }
+  };
+  const rel = relative(real(git.root), real(projectDir)).replace(/\\/g, '/');
   return rel && !rel.startsWith('..') ? rel : undefined;
 }
