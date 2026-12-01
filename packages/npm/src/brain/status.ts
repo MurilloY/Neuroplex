@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import { loadConfig, type NeuroplexConfig } from '../config/config.js';
+import { listTasks, type Phase } from '../enrich/tasks.js';
 import { readGraph } from '../graph/jsonl.js';
 import { countCommits, gitInfo } from '../scan/git.js';
 import { readLocalState } from './local.js';
@@ -9,6 +10,8 @@ export interface BrainStatus {
   brainDir: string;
   config: NeuroplexConfig;
   stats: GraphStats;
+  /** Pending AI enrichment tasks per phase. */
+  pendingTasks: Record<Phase, number>;
   source: {
     /** Local checkout of the source project, if known on this machine. */
     path?: string;
@@ -16,6 +19,8 @@ export interface BrainStatus {
     head?: string;
     /** Commits in the local checkout that the brain has not indexed yet. */
     behind?: number;
+    /** The local checkout has uncommitted changes. */
+    dirty?: true;
   };
 }
 
@@ -26,6 +31,7 @@ export async function brainStatus(brainDir: string): Promise<BrainStatus> {
   if (local.sourcePath) {
     source.path = local.sourcePath;
     const git = await gitInfo(local.sourcePath);
+    if (git?.dirty) source.dirty = true;
     if (git?.head) {
       source.head = git.head;
       const indexed = config.source.indexedCommit;
@@ -33,5 +39,6 @@ export async function brainStatus(brainDir: string): Promise<BrainStatus> {
       if (behind !== undefined) source.behind = behind;
     }
   }
-  return { brainDir: dir, config, stats: graphStats(graph), source };
+  const pendingTasks = listTasks(graph, { limit: 0 }).pending;
+  return { brainDir: dir, config, stats: graphStats(graph), pendingTasks, source };
 }

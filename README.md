@@ -53,7 +53,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design.
 - [x] Graph schema (nodes, edges, metadata)
 - [x] Structural scan: TypeScript, JavaScript and Python into a knowledge graph
 - [x] Brain repository generator (`scan`, `build`, `status`)
-- [ ] Main skill: AI enrichment (summaries, concepts, flows)
+- [x] Main skill: AI enrichment (summaries, concepts, flows) via `neuroplex tasks` / `write` and [`skills/neuroplex`](skills/neuroplex/SKILL.md)
 - [x] MCP server for querying the graph (`overview`, `search`, `explain`, `impact`, `path`, `neighbors`, `flow`, `status`)
 - [ ] One-link installation flow for AI assistants
 - [ ] Incremental updates when the source project changes

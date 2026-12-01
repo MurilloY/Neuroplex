@@ -5,6 +5,7 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { brainStatus } from '../brain/status.js';
 import { graphStats } from '../brain/stats.js';
+import { brainTasks, PHASES, RESULT_FORMAT, writeResult } from '../enrich/index.js';
 import { EDGE_TYPES, NODE_TYPES } from '../graph/schema.js';
 import { Brain } from '../query/brain.js';
 import {
@@ -28,6 +29,8 @@ How to use it:
 - Before changing code, call \`impact\` to see what depends on it.
 - Use \`path\` to see how two parts of the code are connected, and \`neighbors\` to explore around a node.
 - Tools accept node IDs (e.g. "symbol:src/auth/login.ts#login"), file or module paths, or symbol names.
+
+Keeping it smart: \`pending_tasks\` lists missing or stale knowledge; when you have spare capacity and the user agrees, do a task by reading the code and record it with \`submit_task\`.
 
 Freshness: every response includes \`indexedCommit\`, the source commit the brain reflects. Nodes marked \`stale: true\` have AI-written summaries that may be outdated: verify against the source code before relying on them.`;
 
@@ -246,6 +249,47 @@ export async function createServer(brainDir: string): Promise<McpServer> {
   );
 
   server.registerTool(
+    'pending_tasks',
+    {
+      title: 'Pending enrichment tasks',
+      description:
+        'AI enrichment work the brain still needs (missing or stale summaries, concepts, flows), with the context and instructions for each task. Do a task by reading the code, then call `submit_task`.',
+      inputSchema: {
+        limit: z.number().int().min(1).max(50).optional().describe('Maximum tasks (default 3).'),
+        phase: z.enum(PHASES).optional().describe('Force a phase: modules, project, concepts or flows.'),
+      },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ limit, phase }) =>
+      tool((brain) => brainTasks(brain.dir, { limit: limit ?? 3, ...(phase && { phase }) }))(),
+  );
+
+  server.registerTool(
+    'submit_task',
+    {
+      title: 'Submit an enrichment result',
+      description:
+        'Write AI knowledge into the brain: summaries, notes and tags for existing nodes, and concepts or flows. Use node IDs exactly as given by `pending_tasks`.',
+      inputSchema: {
+        taskId: z.string().min(1).optional().describe('ID of the task this result answers.'),
+        result: z
+          .object({
+            summaries: z.record(z.string(), z.string()).optional(),
+            notes: z.record(z.string(), z.string()).optional(),
+            tags: z.record(z.string(), z.array(z.string())).optional(),
+            concepts: z
+              .array(z.object({ name: z.string(), summary: z.string(), members: z.array(z.string()).optional() }))
+              .optional(),
+            flows: z.array(z.object({ name: z.string(), summary: z.string(), steps: z.array(z.string()) })).optional(),
+          })
+          .describe(RESULT_FORMAT),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+    },
+    async ({ taskId, result }) => tool((brain) => writeResult(brain.dir, result, taskId))(),
+  );
+
+  server.registerTool(
     'status',
     {
       title: 'Brain freshness',
@@ -263,6 +307,7 @@ export async function createServer(brainDir: string): Promise<McpServer> {
           edges: s.stats.totalEdges,
           summarized: s.stats.summarized,
           stale: s.stats.stale,
+          pendingTasks: s.pendingTasks,
           sync: s.config.sync,
         };
       })(),

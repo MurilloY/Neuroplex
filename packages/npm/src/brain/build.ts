@@ -167,5 +167,26 @@ function renderStructure(config: NeuroplexConfig, graph: Graph, s: GraphStats): 
   section('Core modules', s.coreModules, 'Modules depending on it', (n) => `\`${n.path ?? n.name}\``);
   section('Most used symbols', s.hotSymbols, 'Callers', (n) => `\`${n.name}\` in \`${n.path}\``);
   section('External packages', s.topPackages, 'Files importing it', (n) => `\`${n.name}\``);
+
+  const listSemantic = (title: string, type: 'concept' | 'flow') => {
+    const nodes = [...graph.nodes()].filter((n) => n.type === type).sort((a, b) => (a.name < b.name ? -1 : 1));
+    if (!nodes.length) return;
+    lines.push('', `## ${title}`, '');
+    for (const n of nodes) {
+      const name = n.note ? `[${n.name}](${n.note.replace(/^notes\//, '')})` : n.name;
+      lines.push(`- **${name}**${n.summary ? `: ${n.summary}` : ''}`);
+    }
+  };
+  listSemantic('Concepts', 'concept');
+  listSemantic('Flows', 'flow');
+
+  const modules = [...graph.nodes()].filter((n) => n.type === 'module' && n.summary);
+  if (modules.length) {
+    lines.push('', '## Modules', '');
+    for (const m of modules.sort((a, b) => (a.id < b.id ? -1 : 1))) {
+      const name = m.note ? `[\`${m.path}\`](${m.note.replace(/^notes\//, '')})` : `\`${m.path}\``;
+      lines.push(`- ${name}: ${m.summary}${m.stale ? ' *(may be outdated)*' : ''}`);
+    }
+  }
   return lines.join('\n');
 }
