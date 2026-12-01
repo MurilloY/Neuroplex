@@ -297,7 +297,8 @@ program
         const shutdown = () => void server.close().then(() => process.exit(0));
         process.once('SIGINT', shutdown);
         process.once('SIGTERM', shutdown);
-        console.error(`neuroplex: connect with  claude mcp add --transport http <name> ${server.url} --header "Authorization: Bearer <token>"`);
+        const url = server.url.replace(/^http:\/\/(0\.0\.0\.0|\[::\])/, 'http://<this-machine>');
+        console.error(`neuroplex: connect with  claude mcp add --transport http <name> ${url} --header "Authorization: Bearer <token>"`);
       } catch (err) {
         if (err instanceof HttpServeError) throw new Error(`${err.message}\nTip: pass --token <secret> or set NEUROPLEX_TOKEN.`);
         throw err;
