@@ -18,6 +18,8 @@ export interface NodeRef {
   /** `start-end` lines, for symbols. */
   lines?: string;
   summary?: string;
+  /** Documentation from the code itself, shown when there is no AI summary yet. */
+  doc?: string;
   tags?: string[];
   /** Present (true) only when AI-written data may be outdated. */
   stale?: true;
@@ -29,6 +31,7 @@ export function ref(node: GraphNode): NodeRef {
   if (node.path) r.path = node.path;
   if (node.range) r.lines = `${node.range.start}-${node.range.end}`;
   if (node.summary) r.summary = node.summary;
+  else if (node.doc) r.doc = node.doc;
   if (node.tags?.length) r.tags = node.tags;
   if (node.stale) r.stale = true;
   return r;

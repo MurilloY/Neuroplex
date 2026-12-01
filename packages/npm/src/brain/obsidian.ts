@@ -111,6 +111,7 @@ class Vault {
     if (node.stale) lines.push(...staleCallout());
     if (node.type === 'symbol') lines.push(this.#symbolMeta(node), '');
     if (node.summary) lines.push(node.summary.trim(), '');
+    else if (node.doc) lines.push(`> ${node.doc.trim()}`, '');
     const ai = await this.#aiNote(node);
     if (ai) lines.push(ai, '');
     lines.push(...this.#relationships(node));
@@ -123,6 +124,7 @@ class Vault {
     const lines = [frontmatter(node), `# ${name}`, ''];
     if (node.stale) lines.push(...staleCallout());
     if (node.summary) lines.push(node.summary.trim(), '');
+    else if (node.doc) lines.push(`> ${node.doc.trim()}`, '');
     if (this.config.source.remote) lines.push(`Source: ${this.config.source.remote}`, '');
     const ai = await this.#aiNote(node);
     if (ai) lines.push(ai, '');

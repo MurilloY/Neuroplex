@@ -1,6 +1,8 @@
+import { indexedVersion } from '../config/config.js';
 import { graphStats } from '../brain/stats.js';
 import type { GraphNode } from '../graph/schema.js';
 import { Brain } from './brain.js';
+import { readNodeSource } from './source.js';
 import {
   explain,
   findPath,
@@ -47,8 +49,11 @@ function label(r: NodeRef): string {
   return `${r.type === 'symbol' ? r.name : r.path ?? r.name} [${kind}]${where}${r.stale ? ' (stale)' : ''}`;
 }
 
-const line = (r: NodeRef, indent = '  '): string =>
-  `${indent}${label(r)}${r.summary ? `\n${indent}    ${short(r.summary, 160)}` : ''}`;
+/** A node and its AI summary, or the documentation found in its code when it has no summary yet. */
+const line = (r: NodeRef, indent = '  '): string => {
+  const text = r.summary ?? r.doc;
+  return `${indent}${label(r)}${text ? `\n${indent}    ${short(text, 160)}` : ''}`;
+};
 
 export async function overviewQuery(brainDir: string): Promise<QueryOutput> {
   const brain = await Brain.load(brainDir);
@@ -56,7 +61,7 @@ export async function overviewQuery(brainDir: string): Promise<QueryOutput> {
   const project = projectNode(brain.graph);
   const concepts = [...brain.graph.nodes()].filter((n) => n.type === 'concept').map(ref);
   const flows = [...brain.graph.nodes()].filter((n) => n.type === 'flow').map(ref);
-  const out: string[] = [`${brain.config.source.name} @ ${brain.config.source.indexedCommit?.slice(0, 7) ?? 'worktree'}`];
+  const out: string[] = [`${brain.config.source.name} @ ${brain.config.repos ? indexedVersion(brain.config) ?? 'not scanned' : brain.config.source.indexedCommit?.slice(0, 7) ?? 'worktree'}`];
   if (project?.summary) out.push('', project.summary);
   out.push('', `Nodes: ${Object.entries(stats.nodes).map(([t, n]) => `${n} ${t}`).join(', ')}; ${stats.totalEdges} edges; ${stats.stale} stale`);
   if (stats.coreModules.length) {
@@ -131,4 +136,13 @@ export async function neighborsQuery(brainDir: string, input: string, depth = 1)
   for (const n of result.neighbors) out.push(`  ${n.direction === 'out' ? '-->' : '<--'} ${n.edge}  ${label(n)}`);
   if (result.truncated) out.push(`  … ${result.total - result.neighbors.length} more`);
   return { text: out.join('\n'), json: result };
+}
+
+export async function sourceQuery(brainDir: string, input: string, start?: number, end?: number): Promise<QueryOutput> {
+  const brain = await Brain.load(brainDir);
+  const target = node(brain, input);
+  const result = await readNodeSource(brain, target, { ...(start && { start }), ...(end && { end }) });
+  const head = `${result.path}:${result.from}-${result.to} of ${result.totalLines} (${result.origin})`;
+  const tail = result.truncated ? `\n… (more lines: use --start ${result.to + 1})` : '';
+  return { text: [head, result.warning ? `! ${result.warning}` : '', result.code].filter(Boolean).join('\n') + tail, json: result };
 }

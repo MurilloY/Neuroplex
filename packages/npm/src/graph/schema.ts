@@ -62,6 +62,8 @@ export const GraphNodeSchema = z.object({
   language: nonEmpty.optional(),
   range: LineRangeSchema.optional(),
   summary: z.string().optional(),
+  /** Documentation found in the code itself (doc comments, docstrings, Markdown intro). Structural: rewritten on every scan. */
+  doc: z.string().optional(),
   tags: z.array(nonEmpty).optional(),
   hash: nonEmpty.optional(),
   provenance: ProvenanceSchema.optional(),

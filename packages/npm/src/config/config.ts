@@ -156,6 +156,24 @@ export const NeuroplexConfigSchema = z
 export type NeuroplexConfig = z.output<typeof NeuroplexConfigSchema>;
 export type NeuroplexConfigInput = z.input<typeof NeuroplexConfigSchema>;
 
+/**
+ * What the brain reflects, for freshness reporting: the full indexed commit of a
+ * single-repo brain, or `backend@d27b2cb, frontend@9ab657e, docs@local` for a
+ * multi-repo brain (`local` = scanned from a folder that is not a git repository).
+ * `null` when nothing has been indexed from git.
+ */
+export function indexedVersion(config: NeuroplexConfig): string | null {
+  if (!config.repos) return config.source.indexedCommit ?? null;
+  if (!config.repos.length) return null;
+  return config.repos.map((r) => `${r.name}@${r.indexedCommit?.slice(0, 7) ?? 'local'}`).join(', ');
+}
+
+/** Short label for commit messages and provenance: `a1b2c3d`, `repos` or `worktree`. */
+export function versionLabel(config: NeuroplexConfig): string {
+  if (config.repos) return 'repos';
+  return config.source.indexedCommit?.slice(0, 7) ?? 'worktree';
+}
+
 export class ConfigError extends Error {
   override name = 'ConfigError';
 }

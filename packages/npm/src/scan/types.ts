@@ -34,6 +34,8 @@ export interface ExtractedSymbol {
   range: LineRange;
   /** True when visible to other files (TS/JS `export`; Python: not `_`-prefixed at module level). */
   exported: boolean;
+  /** Documentation written in the code (doc comment or docstring), cleaned and shortened. Filled by `docs.ts`. */
+  doc?: string;
   /**
    * For HTTP endpoints (kind `route`): the method and the full path as declared,
    * e.g. `{ method: 'GET', path: '/api/chamados/{id}' }`. Method is uppercase, or `ANY`.
@@ -128,6 +130,8 @@ export interface FileExtraction {
   heritage: ExtractedHeritage[];
   /** Outgoing HTTP requests (client code). */
   requests: ExtractedRequest[];
+  /** File-level documentation: a Markdown file's title, intro and sections, or a header comment/module docstring. */
+  fileDoc?: string;
 }
 
 export const emptyExtraction = (): FileExtraction => ({

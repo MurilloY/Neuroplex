@@ -125,6 +125,9 @@ class CSharpExtractor {
       case 'method_declaration':
         this.visitMethod(node, ctx);
         return;
+      case 'field_declaration':
+        this.visitConstants(node, ctx);
+        break;
       case 'invocation_expression':
         this.visitInvocation(node, ctx);
         return;
@@ -186,6 +189,38 @@ class CSharpExtractor {
     const http = ctx.controller ? actionRoute(node, id, ctx.controller) : undefined;
     this.addSymbol(name, http ? 'route' : 'method', node, exported, http);
     this.walkChildren(node, { ...withScope(ctx, memberScope(node)), owner: name });
+  }
+
+  /**
+   * Public constants (`const`, or `static readonly` with a literal value) become
+   * `variable` symbols whose doc carries the value, so catalogs such as
+   * permission codes, route names or settings keys are searchable.
+   */
+  private visitConstants(node: SyntaxNode, ctx: Context): void {
+    if (!ctx.type) return;
+    const modifiers = namedChildren(node)
+      .filter((c) => c.type === 'modifier')
+      .map((c) => c.text);
+    const constant = modifiers.includes('const') || (modifiers.includes('static') && modifiers.includes('readonly'));
+    if (!constant || !(ctx.typeExported && isAccessible(node, ctx.inInterface))) return;
+    const declaration = namedChildren(node).find((c) => c.type === 'variable_declaration');
+    for (const declarator of declaration ? namedChildren(declaration) : []) {
+      if (declarator.type !== 'variable_declarator') continue;
+      const id = declarator.childForFieldName('name')?.text ?? namedChildren(declarator)[0]?.text;
+      const value = namedChildren(declarator).find((c) => /literal$/.test(c.type) && c.type !== 'null_literal');
+      // `static readonly` only counts with a literal value (not lists, services or computed values).
+      if (!id || (!modifiers.includes('const') && !value)) continue;
+      const name = `${ctx.type}.${id}`;
+      if (this.names.has(name)) continue;
+      this.names.add(name);
+      this.out.symbols.push({
+        name,
+        kind: 'variable',
+        range: lineRange(node),
+        exported: true,
+        ...(value && { doc: `= ${value.text.length > 120 ? `${value.text.slice(0, 117)}...` : value.text}` }),
+      });
+    }
   }
 
   private addSymbol(name: string, kind: SymbolKind, node: SyntaxNode, exported: boolean, http?: HttpEndpoint): void {
