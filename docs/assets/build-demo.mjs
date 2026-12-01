@@ -115,7 +115,7 @@ const N = {
   login: { x: 520, y: 160, label: 'login', d: 1 },
   router: { x: 880, y: 96, label: 'apiRouter', d: 2 },
   user: { x: 880, y: 222, label: 'UserController', d: 2 },
-  cron: { x: 860, y: 388, label: 'sessionCron', d: 2 },
+  cron: { x: 830, y: 368, label: 'sessionCron', d: 2 },
 };
 const hotEdges = [
   ['auth', 'target', 'calls', 1],
@@ -196,6 +196,19 @@ graph += `<circle cx="${SPLIT + 30}" cy="${H - 22}" r="4" fill="${C.green}"/><te
 graph += `<circle cx="${SPLIT + 108}" cy="${H - 22}" r="4" fill="${C.hot}"/><text x="${SPLIT + 118}" y="${H - 18}">direct</text>`;
 graph += `<circle cx="${SPLIT + 176}" cy="${H - 22}" r="4" fill="${C.accent}"/><text x="${SPLIT + 186}" y="${H - 18}">transitive</text>`;
 graph += `</g>`;
+
+// ---- watermark: Neuroplex icon, bottom-right -----------------------------------
+{
+  const size = 22;
+  const x = W - 24 - size;
+  const y = H - 20 - size;
+  const k = size / 64;
+  const N = [[17, 47], [17, 17], [32, 32], [47, 47], [47, 17]];
+  graph += `<g opacity=".9"><text x="${x - 8}" y="${y + 15}" text-anchor="end" font-size="12" font-weight="600" fill="${C.muted}">neuroplex</text>`;
+  graph += `<g transform="translate(${x} ${y}) scale(${k.toFixed(4)})"><defs><linearGradient id="nxbg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#A47BFA"/><stop offset="1" stop-color="#6D28D9"/></linearGradient></defs>`;
+  graph += `<rect width="64" height="64" rx="15" fill="url(#nxbg)"/><path d="M17 47L17 17L32 32L47 47L47 17" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  graph += `<circle cx="32" cy="32" r="7" fill="#fff"/>${N.filter((_, i) => i !== 2).map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="5.5" fill="#fff"/>`).join("")}</g></g>`;
+}
 
 // ---- frame ------------------------------------------------------------------
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Neuroplex demo: neuroplex impact validateToken lights up every dependent of the function in the knowledge graph">
