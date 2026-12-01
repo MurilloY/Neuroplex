@@ -42,6 +42,8 @@ export interface TaskList {
   sourcePath?: string;
   /** Result format accepted by `neuroplex write` / `submit_task`. */
   resultFormat: string;
+  /** Language to write summaries, notes, concept and flow names in. */
+  writeIn: string;
 }
 
 export interface TaskOptions {
@@ -49,6 +51,8 @@ export interface TaskOptions {
   /** Force a phase even if earlier phases still have work (or it is already done). */
   phase?: Phase;
   sourcePath?: string;
+  /** `enrich.language` from the config (default "auto"). */
+  language?: string;
 }
 
 /** Files and symbols per module task, so each task fits comfortably in an AI context window. */
@@ -77,7 +81,7 @@ export function listTasks(graph: Graph, options: TaskOptions = {}): TaskList {
   const pending = Object.fromEntries(PHASES.map((p) => [p, all[p].length])) as Record<Phase, number>;
   const phase = options.phase ?? PHASES.find((p) => all[p].length > 0) ?? null;
   const tasks = phase ? all[phase].slice(0, options.limit ?? 5) : [];
-  const list: TaskList = { phase, tasks, pending, resultFormat: RESULT_FORMAT };
+  const list: TaskList = { phase, tasks, pending, resultFormat: RESULT_FORMAT, writeIn: writeInstruction(options.language) };
   if (options.sourcePath) list.sourcePath = options.sourcePath;
   return list;
 }
@@ -398,3 +402,10 @@ function importers(graph: Graph, files: GraphNode[]): number {
 const depth = (n: GraphNode): number => (n.path ? n.path.split('/').length : 0);
 const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
+
+/** How to choose the language of AI-written text. */
+export function writeInstruction(language = 'auto'): string {
+  return language.toLowerCase() === 'auto'
+    ? 'The main language of the project (its docs, comments and identifiers), e.g. Portuguese for a Brazilian project; English if unclear. Keep code identifiers as they are.'
+    : `${language}. Keep code identifiers as they are.`;
+}

@@ -71,12 +71,25 @@ export const SyncSchema = z
   })
   .describe('Auto-sync settings (docs/ARCHITECTURE.md §9).');
 
+export const EnrichSchema = z
+  .object({
+    language: z
+      .string()
+      .min(1)
+      .default('auto')
+      .describe(
+        'Language for AI-written summaries and notes, e.g. "English" or "Portuguese (Brazil)". "auto" = the main language of the project\'s docs and comments.',
+      ),
+  })
+  .describe('AI enrichment settings.');
+
 export const NeuroplexConfigSchema = z
   .object({
     $schema: z.string().optional(),
     version: z.literal(CONFIG_VERSION).describe('Config format version.'),
     source: SourceSchema,
     scan: ScanSchema.prefault({}),
+    enrich: EnrichSchema.prefault({}),
     sync: SyncSchema.prefault({}),
   })
   .superRefine((config, ctx) => {

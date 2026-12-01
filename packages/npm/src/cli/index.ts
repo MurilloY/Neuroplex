@@ -6,10 +6,20 @@ import { brainTasks, PHASES, writeResult, type Phase } from '../enrich/index.js'
 import { buildBrain } from '../brain/build.js';
 import { brainStatus } from '../brain/status.js';
 import { readLocalState } from '../brain/local.js';
+import {
+  explainQuery,
+  impactQuery,
+  neighborsQuery,
+  overviewQuery,
+  pathQuery,
+  searchQuery,
+  type QueryOutput,
+} from '../query/cli.js';
 import { loadConfig } from '../config/config.js';
 import { EDITABLE_KEYS, getConfigValue, setConfigValue } from '../config/edit.js';
 import { syncOnce } from '../sync/sync.js';
 import { connectMcp, installSkills, type Scope } from '../install/claude.js';
+import { DEFAULT_HOST, DEFAULT_PORT, HttpServeError, serveHttp } from '../mcp/http.js';
 import { serveStdio } from '../mcp/serve.js';
 import { scanProject } from '../scan/scan.js';
 import { VERSION } from '../version.js';
@@ -77,14 +87,47 @@ program
   .description('Generate the brain repository files (README, notes) from its graph')
   .option('-b, --brain <dir>', 'brain directory', '.')
   .option('--git', 'initialize the brain as a git repository and commit')
-  .action(async (opts: { brain: string; git?: boolean }) => {
-    const result = await buildBrain({ brainDir: opts.brain, git: opts.git ?? false });
+  .option('--no-obsidian', 'skip generating the Obsidian vault (vault/)')
+  .action(async (opts: { brain: string; git?: boolean; obsidian: boolean }) => {
+    const result = await buildBrain({ brainDir: opts.brain, git: opts.git ?? false, obsidian: opts.obsidian });
     console.log(`Wrote ${result.written.join(', ')}`);
+    if (result.vaultNotes !== undefined) {
+      console.log(`Obsidian: open "${join(resolve(opts.brain), 'vault')}" as a vault (${result.vaultNotes} linked notes).`);
+    }
     if (result.commit) console.log(`Committed ${result.commit.slice(0, 7)}`);
     if (result.gitNote) console.log(`Git: ${result.gitNote}`);
     console.log(`\nPlug this brain into Claude Code: neuroplex connect --brain "${resolve(opts.brain)}"`);
     console.log(`  (runs: ${result.mcpCommand})`);
   });
+
+// ── Querying the brain from the terminal (same data as the MCP tools) ──
+const print = (out: QueryOutput, json?: boolean) => console.log(json ? JSON.stringify(out.json, null, 2) : out.text);
+const brainOpt = (cmd: Command) => cmd.option('-b, --brain <dir>', 'brain directory', '.').option('--json', 'print JSON');
+
+brainOpt(program.command('overview').description('Project summary, core modules, concepts and flows')).action(
+  async (opts: { brain: string; json?: boolean }) => print(await overviewQuery(opts.brain), opts.json),
+);
+brainOpt(program.command('search').description('Full-text search over the brain').argument('<query...>', 'words to look for'))
+  .option('-n, --limit <n>', 'maximum results', (v) => Number.parseInt(v, 10), 10)
+  .action(async (words: string[], opts: { brain: string; json?: boolean; limit: number }) =>
+    print(await searchQuery(opts.brain, words.join(' '), opts.limit), opts.json),
+  );
+brainOpt(program.command('explain').description('Everything about a node: summary, what it uses and what uses it').argument('<ref>', 'ID, path or name')).action(
+  async (r: string, opts: { brain: string; json?: boolean }) => print(await explainQuery(opts.brain, r), opts.json),
+);
+brainOpt(program.command('impact').description('What may break if this node changes').argument('<ref>', 'ID, path or name'))
+  .option('-d, --depth <n>', 'levels to follow', (v) => Number.parseInt(v, 10), 3)
+  .action(async (r: string, opts: { brain: string; json?: boolean; depth: number }) =>
+    print(await impactQuery(opts.brain, r, opts.depth), opts.json),
+  );
+brainOpt(program.command('path').description('How one node reaches another').argument('<from>').argument('<to>')).action(
+  async (from: string, to: string, opts: { brain: string; json?: boolean }) => print(await pathQuery(opts.brain, from, to), opts.json),
+);
+brainOpt(program.command('neighbors').description('Nodes connected to a node').argument('<ref>', 'ID, path or name'))
+  .option('-d, --depth <n>', 'levels to follow', (v) => Number.parseInt(v, 10), 1)
+  .action(async (r: string, opts: { brain: string; json?: boolean; depth: number }) =>
+    print(await neighborsQuery(opts.brain, r, opts.depth), opts.json),
+  );
 
 const scopeOption = () =>
   new Option('--scope <scope>', 'user = all your projects, project = this project only').choices(['user', 'project']).default('user');
@@ -227,11 +270,40 @@ configCmd
 
 program
   .command('serve')
-  .description('Serve the brain to AI assistants over MCP (stdio)')
+  .description('Serve the brain over MCP: stdio for one assistant, or --http to share it with a team')
   .option('-b, --brain <dir>', 'brain directory', '.')
-  .action(async (opts: { brain: string }) => {
-    await serveStdio(resolve(opts.brain));
-  });
+  .option('--http', 'serve over HTTP (Streamable HTTP) at /mcp instead of stdio')
+  .option('--host <host>', 'HTTP host to bind (use 0.0.0.0 to accept other machines)', DEFAULT_HOST)
+  .option('--port <port>', 'HTTP port', (v) => Number.parseInt(v, 10), DEFAULT_PORT)
+  .option('--token <token>', 'Bearer token clients must send (default: $NEUROPLEX_TOKEN)')
+  .option('--allow-write', 'let HTTP clients write enrichment results (submit_task)')
+  .action(
+    async (opts: { brain: string; http?: boolean; host: string; port: number; token?: string; allowWrite?: boolean }) => {
+      const brainDir = resolve(opts.brain);
+      if (!opts.http) {
+        await serveStdio(brainDir);
+        return;
+      }
+      // An empty NEUROPLEX_TOKEN means "no auth" on purpose (see docs/DEPLOY.md); unset means none given.
+      const token = opts.token ?? process.env.NEUROPLEX_TOKEN;
+      try {
+        const server = await serveHttp({
+          brainDir,
+          host: opts.host,
+          port: opts.port,
+          allowWrite: opts.allowWrite ?? false,
+          ...(token !== undefined && { token }),
+        });
+        const shutdown = () => void server.close().then(() => process.exit(0));
+        process.once('SIGINT', shutdown);
+        process.once('SIGTERM', shutdown);
+        console.error(`neuroplex: connect with  claude mcp add --transport http <name> ${server.url} --header "Authorization: Bearer <token>"`);
+      } catch (err) {
+        if (err instanceof HttpServeError) throw new Error(`${err.message}\nTip: pass --token <secret> or set NEUROPLEX_TOKEN.`);
+        throw err;
+      }
+    },
+  );
 
 program
   .command('status')

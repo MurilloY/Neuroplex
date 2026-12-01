@@ -53,6 +53,30 @@ That's it. The AI follows [INSTALL.md](INSTALL.md):
 
 Prefer the terminal? Run `npx neuroplex init` in your project, then `/neuroplex` in Claude Code.
 
+## Explore your brain
+
+- **In Obsidian:** every build writes an Obsidian vault to `your-project-brain/vault/`. Use *Open folder as vault* and turn on the graph view: modules, files, symbols, concepts and flows are linked notes, colored by type.
+- **From the terminal:** the same questions your AI asks, answered from the graph:
+
+  ```bash
+  npx neuroplex overview --brain ../your-project-brain
+  npx neuroplex search "authentication" --brain ../your-project-brain
+  npx neuroplex explain src/auth/login.ts --brain ../your-project-brain
+  npx neuroplex impact validateToken --brain ../your-project-brain
+  npx neuroplex path handleLogin Session --brain ../your-project-brain
+  ```
+
+## Share it with your team
+
+Run one brain for everyone, on a VM or in Docker, and let each teammate's AI connect to it over HTTP:
+
+```bash
+NEUROPLEX_TOKEN=<secret> npx neuroplex serve --http --host 0.0.0.0 --brain ../your-project-brain
+claude mcp add --transport http your-project https://brain.your-company.com/mcp --header "Authorization: Bearer <secret>"
+```
+
+It is read-only by default, requires a token, and can follow `main` with auto-sync. See [docs/DEPLOY.md](docs/DEPLOY.md) for Docker, docker-compose, HTTPS and security.
+
 ## Principles
 
 - **Free and open source.** No paid tier, no account, no lock-in.
@@ -73,7 +97,11 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design.
 - [x] One-link installation flow for AI assistants ([INSTALL.md](INSTALL.md), `neuroplex init` / `install` / `connect`)
 - [x] Incremental updates when the source project changes (`neuroplex update`, `/neuroplex-update`; AI knowledge on changed code is flagged stale)
 - [x] Auto-sync: keep the brain current with `main` while the MCP server runs (`neuroplex config set sync.autoSync true`)
-- [ ] Multi-language support
+- [x] Obsidian vault generated with every build
+- [x] Terminal queries (`overview`, `search`, `explain`, `impact`, `path`, `neighbors`)
+- [x] Shared team brain over HTTP, with Docker (`serve --http`, [docs/DEPLOY.md](docs/DEPLOY.md))
+- [ ] One brain for several repositories (backend + frontend + workers)
+- [ ] More languages (Java, C#, Go, Rust…)
 
 ## Packages
 

@@ -224,7 +224,8 @@ my-project-brain/
 ├── graph/
 │   ├── nodes.jsonl
 │   └── edges.jsonl
-├── notes/                  # human-readable, Obsidian-friendly
+├── vault/                  # generated Obsidian vault: one linked note per node, colored graph
+├── notes/                  # human-readable notes written by the AI (source of the vault's text)
 │   ├── overview.md
 │   ├── modules/<module>.md
 │   ├── concepts/<concept>.md
@@ -282,7 +283,9 @@ my-project-brain/
 | `neuroplex connect [--scope user\|project]` | Register the brain's MCP server in Claude Code. |
 | `neuroplex update [--git]` | Rescan from this machine's checkout and rebuild (stale/missing knowledge becomes tasks). |
 | `neuroplex sync` | One auto-sync cycle: fetch the tracked branch and update the brain if it moved. |
-| `neuroplex serve [--brain <dir>]` | Start the MCP server (and auto-sync if enabled). |
+| `neuroplex serve [--brain <dir>]` | Start the MCP server over stdio (and auto-sync if enabled). |
+| `neuroplex serve --http [--host h] [--port p] [--token t] [--allow-write]` | Share the brain with a team over Streamable HTTP at `/mcp` (see [DEPLOY.md](DEPLOY.md)). |
+| `neuroplex overview \| search \| explain \| impact \| path \| neighbors` | Query the brain from the terminal (text, or `--json`). |
 | `neuroplex status` | Indexed commit, stale nodes, pending tasks, sync state. |
 | `neuroplex config get [key]` / `config set <key> <value>` | Read or change `neuroplex.json`, e.g. `config set sync.autoSync true`. |
 
@@ -318,7 +321,18 @@ Transport: **stdio** by default (works with every MCP client). Streamable HTTP c
 - `neuroplex://overview`: the overview note.
 - `neuroplex://notes/{path}`: any note in `notes/`.
 
-### 8.4 Freshness in every response
+### 8.4 Transports
+
+- **stdio** (default): one assistant on the same machine; registered with `neuroplex connect`.
+- **Streamable HTTP** (`serve --http`): a shared brain for a team. Details:
+  - **Stateless:** a new MCP server and transport for each `POST /mcp`, all sharing one loaded, hot-reloading brain.
+  - **Auth:** Bearer token required (constant-time compare). The server refuses to bind a non-loopback host without one; an explicit empty token turns auth off on purpose, with a warning.
+  - **Read-only by default:** no `submit_task` unless `--allow-write`.
+  - **Health:** `GET /health` returns project and indexed commit, with no auth.
+  - **Auto-sync** runs inside the server when enabled.
+  - **Docker:** the image and entrypoint live in `docker/`, and the guide is [DEPLOY.md](DEPLOY.md).
+
+### 8.5 Freshness in every response
 
 Every tool response includes `indexedCommit`, and each returned node carries its `stale` flag. The AI always knows when to trust the brain and when to double-check the source.
 
