@@ -22,6 +22,14 @@ Neuroplex gives your AI a **persistent, structured memory of your project**: a s
 └──────────────────┘                     └──────────────────────┘             └──────────────┘
 ```
 
+## See it in action
+
+<p align="center">
+  <img src="docs/assets/neuroplex-demo.svg" alt="neuroplex impact validateToken lights up every function that depends on it in the knowledge graph" width="100%">
+</p>
+
+*Ask "what breaks if I change `validateToken`?" and the brain answers from the graph, with no need to reread the codebase.*
+
 ## How it will work
 
 1. **Hand it to your AI.** Send this repository's link to the AI assistant you already use (Claude Code, Cursor, Copilot, Codex…).
