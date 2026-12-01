@@ -4,6 +4,7 @@ import { loadConfig, type NeuroplexConfig } from '../config/config.js';
 import type { Graph } from '../graph/graph.js';
 import { readGraph } from '../graph/jsonl.js';
 import { git } from '../scan/git.js';
+import { claudeAddCommand, mcpJson } from '../mcp/config.js';
 import { VERSION } from '../version.js';
 import { LOCAL_DIR } from './local.js';
 import { graphStats, type GraphStats, type Ranked } from './stats.js';
@@ -16,6 +17,8 @@ export interface BuildOptions {
 
 export interface BuildResult {
   written: string[];
+  /** `claude mcp add …` command that plugs this brain into Claude Code on this machine. */
+  mcpCommand: string;
   /** Commit created in the brain repository, if any. */
   commit?: string;
   /** Why committing was skipped or failed, if `git` was requested. */
@@ -43,6 +46,7 @@ export async function buildBrain(options: BuildOptions): Promise<BuildResult> {
 
   if (await writeIfMissing(join(brainDir, 'README.md'), renderReadme(config))) written.push('README.md');
   if (await ensureGitignore(brainDir)) written.push('.gitignore');
+  if (await writeIfMissing(join(brainDir, '.mcp.json'), mcpJson())) written.push('.mcp.json');
 
   await mkdir(join(brainDir, 'notes'), { recursive: true });
   const overviewPath = join(brainDir, OVERVIEW_PATH);
@@ -50,7 +54,7 @@ export async function buildBrain(options: BuildOptions): Promise<BuildResult> {
   await writeFile(overviewPath, renderOverview(existing, config, graph, stats), 'utf8');
   written.push(OVERVIEW_PATH);
 
-  const result: BuildResult = { written };
+  const result: BuildResult = { written, mcpCommand: claudeAddCommand(brainDir, config.source.name) };
   if (options.git) Object.assign(result, await commitBrain(brainDir, config));
   return result;
 }
@@ -75,7 +79,10 @@ async function ensureGitignore(brainDir: string): Promise<boolean> {
   return true;
 }
 
-async function commitBrain(brainDir: string, config: NeuroplexConfig): Promise<Omit<BuildResult, 'written'>> {
+async function commitBrain(
+  brainDir: string,
+  config: NeuroplexConfig,
+): Promise<Omit<BuildResult, 'written' | 'mcpCommand'>> {
   const isRepo = (await git(brainDir, 'rev-parse', '--is-inside-work-tree')) === 'true';
   const root = isRepo ? await git(brainDir, 'rev-parse', '--show-toplevel') : undefined;
   if (isRepo && root && resolve(root) !== brainDir) {

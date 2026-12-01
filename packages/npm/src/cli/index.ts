@@ -3,6 +3,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { Command } from 'commander';
 import { buildBrain } from '../brain/build.js';
 import { brainStatus } from '../brain/status.js';
+import { serveStdio } from '../mcp/serve.js';
 import { scanProject } from '../scan/scan.js';
 import { VERSION } from '../version.js';
 
@@ -73,6 +74,16 @@ program
     console.log(`Wrote ${result.written.join(', ')}`);
     if (result.commit) console.log(`Committed ${result.commit.slice(0, 7)}`);
     if (result.gitNote) console.log(`Git: ${result.gitNote}`);
+    console.log('\nPlug this brain into Claude Code (all projects, this machine):');
+    console.log(`  ${result.mcpCommand}`);
+  });
+
+program
+  .command('serve')
+  .description('Serve the brain to AI assistants over MCP (stdio)')
+  .option('-b, --brain <dir>', 'brain directory', '.')
+  .action(async (opts: { brain: string }) => {
+    await serveStdio(resolve(opts.brain));
   });
 
 program

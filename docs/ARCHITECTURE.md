@@ -119,7 +119,9 @@ neuroplex build [--brain <dir>] [--git]
 neuroplex serve --brain ../my-project-brain
 ```
 
-Starts the MCP server over stdio. If `sync.autoSync` is `true`, it also starts the auto-sync loop ([§9](#9-auto-sync)).
+Starts the MCP server over stdio. If `sync.autoSync` is `true`, it also starts the auto-sync loop ([§9](#9-auto-sync)) (M5).
+
+The server reloads the brain whenever its files change on disk, so a rescan is picked up without restarting. `neuroplex build` writes a portable `.mcp.json` into the brain (`npx -y neuroplex serve --brain .`) and prints a `claude mcp add` command with absolute paths for the current machine.
 
 ### 4.6 Update
 
@@ -191,7 +193,7 @@ One JSON object per line, sorted by `id`, so git diffs stay small and readable.
 
 ### 5.5 Query index
 
-At serve time the CLI loads the JSONL files into an in-memory graph plus a SQLite index with full-text search, stored at `.neuroplex/index.db`. The index is a **derived cache**: it is git-ignored and rebuilt whenever the JSONL files change.
+At serve time the CLI loads the JSONL files into an in-memory graph plus an in-memory full-text index (BM25 per field over names, paths, tags, summaries and kinds, with prefix matching, camelCase splitting, accent folding and light stemming). Nothing is persisted, so there is no native dependency such as SQLite to install: the index is rebuilt in milliseconds whenever the JSONL files or `neuroplex.json` change on disk, and the server reloads them on the next request.
 
 ---
 
@@ -368,7 +370,7 @@ The core is AI-agnostic. Adapters only decide **where skills and MCP config go**
 | Language | **TypeScript** on Node ≥ 20 (22.12+ for development) | Most mature MCP SDK; `npx` works everywhere; tree-sitter runs as WASM with no native build. |
 | Parsing | `web-tree-sitter` + language grammars | Fast, robust, many languages, no compilers needed. |
 | MCP | `@modelcontextprotocol/sdk` | Official SDK. |
-| Storage | JSONL (source of truth) + SQLite FTS (derived index) | Git-friendly data plus fast queries. |
+| Storage | JSONL (source of truth) + in-memory graph and BM25 index | Git-friendly data, fast queries, no native dependencies. |
 | Git | `git` CLI via `execa` | Reliable and present wherever the source repo lives. |
 | CLI | `commander` | Simple, well known. |
 | Tests | `vitest` | Fast, TypeScript-native. |

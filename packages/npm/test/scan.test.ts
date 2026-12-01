@@ -113,7 +113,11 @@ describe('scanProject → buildBrain → brainStatus', () => {
   it('builds README, .gitignore and the overview, preserving text outside the markers', async () => {
     await scanProject({ projectDir: project, brainDir: brain });
     const first = await buildBrain({ brainDir: brain });
-    expect(first.written).toEqual(['README.md', '.gitignore', 'notes/overview.md']);
+    expect(first.written).toEqual(['README.md', '.gitignore', '.mcp.json', 'notes/overview.md']);
+    expect(JSON.parse(await readFile(join(brain, '.mcp.json'), 'utf8'))).toEqual({
+      mcpServers: { neuroplex: { command: 'npx', args: ['-y', 'neuroplex', 'serve', '--brain', '.'] } },
+    });
+    expect(first.mcpCommand).toMatch(/^claude mcp add --scope user neuroplex-demo -- .+ serve --brain /);
 
     const overviewPath = join(brain, 'notes/overview.md');
     const overview = await readFile(overviewPath, 'utf8');
@@ -122,7 +126,7 @@ describe('scanProject → buildBrain → brainStatus', () => {
     await writeFile(overviewPath, `${overview}\n## Notes from the AI\n\nKeep me.\n`);
 
     const second = await buildBrain({ brainDir: brain });
-    expect(second.written).toEqual(['notes/overview.md']); // README and .gitignore already exist
+    expect(second.written).toEqual(['notes/overview.md']); // README, .gitignore and .mcp.json already exist
     expect(await readFile(overviewPath, 'utf8')).toContain('Keep me.');
     expect(await readFile(join(brain, '.gitignore'), 'utf8')).toBe(
       '# Local Neuroplex state (machine-specific)\n.neuroplex/\n',

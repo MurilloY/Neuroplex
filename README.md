@@ -46,7 +46,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design.
 - [x] Structural scan: TypeScript, JavaScript and Python into a knowledge graph
 - [x] Brain repository generator (`scan`, `build`, `status`)
 - [ ] Main skill: AI enrichment (summaries, concepts, flows)
-- [ ] MCP server for querying the graph
+- [x] MCP server for querying the graph (`overview`, `search`, `explain`, `impact`, `path`, `neighbors`, `flow`, `status`)
 - [ ] One-link installation flow for AI assistants
 - [ ] Incremental updates when the source project changes
 - [ ] Auto-sync: keep the brain current with `main` while the MCP server runs
@@ -78,7 +78,10 @@ Try the structural scan on any project (the brain goes to `../<project>-brain` b
 node dist/cli/index.js scan /path/to/project
 node dist/cli/index.js build --brain /path/to/project-brain --git
 node dist/cli/index.js status --brain /path/to/project-brain
+node dist/cli/index.js serve --brain /path/to/project-brain   # MCP server over stdio
 ```
+
+`build` prints a `claude mcp add …` command that plugs the brain into Claude Code on your machine.
 
 ## Contributing
 
