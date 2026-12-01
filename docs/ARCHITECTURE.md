@@ -142,6 +142,7 @@ neuroplex update
 | `module` | `module:<path>` | structural | `module:src/auth` |
 | `file` | `file:<path>` | structural | `file:src/auth/login.ts` |
 | `symbol` | `symbol:<path>#<name>` | structural | `symbol:src/auth/login.ts#login` |
+| `package` | `package:<name>` | structural | `package:react`, `package:@scope/name` |
 | `concept` | `concept:<slug>` | semantic | `concept:authentication` |
 | `flow` | `flow:<slug>` | semantic | `flow:checkout` |
 
@@ -152,13 +153,13 @@ Symbol kinds: `function`, `class`, `method`, `interface`, `type`, `variable`, `c
 | Edge | From → To | Layer |
 |---|---|---|
 | `contains` | project/module/file → module/file/symbol | structural |
-| `imports` | file → file / external package | structural |
+| `imports` | file → file / package | structural |
 | `calls` | symbol → symbol | structural |
 | `extends` / `implements` | symbol → symbol | structural |
 | `depends_on` | module → module (aggregated from imports) | structural |
 | `implements_concept` | module/file/symbol → concept | semantic |
-| `step_of` | symbol → flow (with an `order` property) | semantic |
-| `related_to` | any → any (with a `reason`) | semantic |
+| `step_of` | symbol → flow (`props.order`) | semantic |
+| `related_to` | any → any (`props.reason`) | semantic |
 
 ### 5.3 Node record (`graph/nodes.jsonl`)
 
@@ -183,6 +184,7 @@ One JSON object per line, sorted by `id`, so git diffs stay small and readable.
 
 ```json
 { "from": "file:src/auth/login.ts", "to": "file:src/auth/session.ts", "type": "imports" }
+{ "from": "symbol:src/auth/login.ts#login", "to": "flow:sign-in", "type": "step_of", "props": { "order": 1 } }
 ```
 
 ### 5.5 Query index
@@ -361,7 +363,7 @@ The core is AI-agnostic. Adapters only decide **where skills and MCP config go**
 
 | Concern | Choice | Why |
 |---|---|---|
-| Language | **TypeScript** on Node ≥ 18 | Most mature MCP SDK; `npx` works everywhere; tree-sitter runs as WASM with no native build. |
+| Language | **TypeScript** on Node ≥ 20 (22.12+ for development) | Most mature MCP SDK; `npx` works everywhere; tree-sitter runs as WASM with no native build. |
 | Parsing | `web-tree-sitter` + language grammars | Fast, robust, many languages, no compilers needed. |
 | MCP | `@modelcontextprotocol/sdk` | Official SDK. |
 | Storage | JSONL (source of truth) + SQLite FTS (derived index) | Git-friendly data plus fast queries. |
