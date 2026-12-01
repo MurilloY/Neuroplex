@@ -20,12 +20,12 @@ AI coding assistants start every session knowing almost nothing about your proje
 
 Neuroplex gives your AI a **persistent, structured memory of your project**: a separate *brain repository* that maps how your code fits together, and an **MCP server** that lets any compatible AI query it.
 
-```
-┌──────────────────┐     /neuroplex      ┌──────────────────────┐     MCP     ┌──────────────┐
-│   your-project   │ ──────────────────▶ │  your-project-brain  │ ◀─────────▶ │    Your AI   │
-│   (source code)  │   AI reads & maps   │  graph + MCP server  │   queries   │ Claude, etc. │
-└──────────────────┘                     └──────────────────────┘             └──────────────┘
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/neuroplex-idea-dark.svg">
+    <img src="docs/assets/neuroplex-idea-light.svg" alt="Your AI runs /neuroplex to read and map your project into a separate brain repository (knowledge graph + MCP server), then asks it questions over MCP instead of rereading the code" width="100%">
+  </picture>
+</p>
 
 ## See it in action
 
