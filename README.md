@@ -63,6 +63,10 @@ Neuroplex gives your AI a **persistent, structured memory of your project**: a s
 
 ## Get started in 30 seconds
 
+Requires **Node.js 20+**. Everything runs on your machine.
+
+### Option 1: let your AI install it
+
 Open your project in your AI assistant and send it one line:
 
 ```text
@@ -77,13 +81,42 @@ That's it. Your AI follows [INSTALL.md](INSTALL.md) and:
 4. **Saves a brain repo:** everything lands in `your-project-brain/`, versioned apart from your code.
 5. **Plugs it in over MCP:** from then on, every session asks the brain first.
 
-Prefer the terminal? Run this in your project, then `/neuroplex` in Claude Code:
+### Option 2: install the CLI yourself
+
+```bash
+npm install -g neuroplex
+```
+
+Then, in your project:
+
+```bash
+neuroplex init    # installs the /neuroplex skills and scans the project into ../your-project-brain
+```
+
+Finish in Claude Code with **`/neuroplex`**: it adds the AI knowledge, builds the brain and connects it over MCP. Using another assistant? Have it follow [`skills/neuroplex/SKILL.md`](skills/neuroplex/SKILL.md).
+
+<details>
+<summary><b>Without installing, or step by step</b></summary>
+
+Every command also works through `npx`, with no global install:
 
 ```bash
 npx neuroplex init
 ```
 
-Requires **Node.js 20+**. Everything runs on your machine.
+The steps `init` and `/neuroplex` cover, one by one:
+
+```bash
+neuroplex install                                    # /neuroplex and /neuroplex-update skills for Claude Code
+neuroplex scan .                                     # structural graph into ../your-project-brain
+neuroplex tasks --brain ../your-project-brain        # AI enrichment: read the code, answer with `neuroplex write`
+neuroplex build --brain ../your-project-brain --git  # notes, Obsidian vault, commit
+neuroplex connect --brain ../your-project-brain      # register the MCP server in Claude Code
+```
+
+Add `--scope project` to `install` or `connect` to set it up for this project only (`connect` then writes the project's `.mcp.json`, so the whole team gets it). After the code changes, run `/neuroplex-update` or `neuroplex update`.
+
+</details>
 
 ## What it does
 
