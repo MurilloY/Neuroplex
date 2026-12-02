@@ -11,7 +11,6 @@
   <a href="https://github.com/MurilloY/Neuroplex/actions/workflows/ci.yml"><img src="https://github.com/MurilloY/Neuroplex/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-8B5CF6?style=flat" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/node-%E2%89%A520-8B5CF6?style=flat&logo=node.js&logoColor=white" alt="Node 20+">
-  <img src="https://img.shields.io/badge/MCP-server-8B5CF6?style=flat" alt="MCP server">
 </p>
 
 <p align="center">
@@ -29,19 +28,19 @@
 </p>
 
 <p align="center">
-  <a href="#-get-started-in-30-seconds"><b>Get started</b></a> ·
-  <a href="#-see-it-in-action">Demo</a> ·
-  <a href="#-what-it-does">Features</a> ·
-  <a href="#-benchmark">Benchmark</a> ·
-  <a href="#-one-brain-for-the-whole-system">Languages</a> ·
-  <a href="#-share-it-with-your-team">Team brain</a> ·
+  <a href="#get-started-in-30-seconds"><b>Get started</b></a> ·
+  <a href="#see-it-in-action">Demo</a> ·
+  <a href="#what-it-does">Features</a> ·
+  <a href="#benchmark">Benchmark</a> ·
+  <a href="#one-brain-for-the-whole-system">Languages</a> ·
+  <a href="#share-it-with-your-team">Team brain</a> ·
   <a href="docs/ARCHITECTURE.md">Architecture</a>
 </p>
 
 > [!NOTE]
 > **0.8.0 is out.** The new `ask` tool answers most questions in a single call, with compact MCP responses: **31% fewer tool turns and 22% lower cost** than 0.7.0 on our benchmark. Neuroplex is still young, so expect a few rough edges.
 
-## 🧠 Why Neuroplex
+## Why Neuroplex
 
 AI coding assistants start every session knowing almost nothing about your project. They reread the same files, guess at the architecture, miss how modules connect, and burn context rediscovering what they "knew" yesterday.
 
@@ -54,7 +53,7 @@ Neuroplex gives your AI a **persistent, structured memory of your project**: a s
   </picture>
 </p>
 
-## ⚡ See it in action
+## See it in action
 
 <p align="center">
   <img src="docs/assets/neuroplex-demo.svg" alt="neuroplex impact validateToken lights up every function that depends on it in the knowledge graph" width="100%">
@@ -62,7 +61,7 @@ Neuroplex gives your AI a **persistent, structured memory of your project**: a s
 
 <p align="center"><i>"What breaks if I change <code>validateToken</code>?" The brain answers from the graph, without rereading the codebase.</i></p>
 
-## 🚀 Get started in 30 seconds
+## Get started in 30 seconds
 
 Open your project in your AI assistant and send it one line:
 
@@ -86,19 +85,19 @@ npx neuroplex init
 
 Requires **Node.js 20+**. Everything runs on your machine.
 
-## ✨ What it does
+## What it does
 
-| | |
+| Capability | What you get |
 |---|---|
-| 🗺️ **Maps your code** | Files, modules, symbols, imports, calls, HTTP routes, CLI commands and MCP tools, parsed locally with tree-sitter. Doc comments and Markdown are searchable before any AI work. |
-| 💡 **Understands it** | Your AI writes summaries, domain concepts and end-to-end flows into the graph, so the *why* survives between sessions. |
-| 🔌 **Serves it over MCP** | `ask`, `overview`, `search`, `explain`, `impact`, `path`, `neighbors`, `flow`, `source` and `status`, with compact answers that keep sessions cheap. |
-| 🔗 **Links your repos** | One brain for frontend and backend. A frontend HTTP call is linked to the backend route that serves it, so `impact` crosses repositories. |
-| 🔄 **Stays fresh** | `neuroplex update` refreshes what changed and flags outdated AI knowledge. Auto-sync follows `main` while the server runs. |
-| 🪐 **Opens in Obsidian** | Every build writes an Obsidian vault. Turn on graph view to browse modules, symbols, concepts and flows. |
-| 👥 **Scales to your team** | Serve one brain over HTTP with a token, on a VM or in Docker. Every teammate's AI connects to the same brain. |
+| **Maps your code** | Files, modules, symbols, imports, calls, HTTP routes, CLI commands and MCP tools, parsed locally with tree-sitter. Doc comments and Markdown are searchable before any AI work. |
+| **Understands it** | Your AI writes summaries, domain concepts and end-to-end flows into the graph, so the *why* survives between sessions. |
+| **Serves it over MCP** | `ask`, `overview`, `search`, `explain`, `impact`, `path`, `neighbors`, `flow`, `source` and `status`, with compact answers that keep sessions cheap. |
+| **Links your repos** | One brain for frontend and backend. A frontend HTTP call is linked to the backend route that serves it, so `impact` crosses repositories. |
+| **Stays fresh** | `neuroplex update` refreshes what changed and flags outdated AI knowledge. Auto-sync follows `main` while the server runs. |
+| **Opens in Obsidian** | Every build writes an Obsidian vault. Turn on graph view to browse modules, symbols, concepts and flows. |
+| **Scales to your team** | Serve one brain over HTTP with a token, on a VM or in Docker. Every teammate's AI connects to the same brain. |
 
-## 🎯 When to reach for it
+## When to reach for it
 
 | You want to… | Ask your AI |
 |---|---|
@@ -109,9 +108,9 @@ Requires **Node.js 20+**. Everything runs on your machine.
 | Find where something lives | *"Where is authentication handled?"* |
 | Read code from another repository | *"Show me `TicketService.getById` in the backend"* |
 
-## 📊 Benchmark
+## Benchmark
 
-We built a brain of [fastapi/full-stack-fastapi-template](examples/full-stack-fastapi-template-brain) and had Claude Code answer 8 questions about it, 16 runs per mode.
+We built a brain of [fastapi/full-stack-fastapi-template](examples/full-stack-fastapi-template-brain) and had Claude Code (Sonnet) answer 8 questions about it, 16 runs per mode. *Brain + guidance* means the MCP server plus the one-line "start with `ask`" note that `neuroplex connect` adds to `CLAUDE.md`.
 
 <p align="center">
   <picture>
@@ -131,12 +130,12 @@ We built a brain of [fastapi/full-stack-fastapi-template](examples/full-stack-fa
 
 - **Accuracy is the big win.** Cross-stack and impact questions improve the most, because the graph links frontend calls to backend routes that grep can't connect.
 - **One call is usually enough.** `ask` returns the relevant code, its callers and dependents, and the matching flows at once.
-- **Guidance matters.** With the server merely available, Claude often ignored it, so `neuroplex connect` adds a short "start with `ask`" note to `CLAUDE.md`.
+- **Guidance matters.** With the server merely available, Claude often ignored it. The one-line note is what turns it into the first stop.
 - **Tokens aren't saved on a project this small** (about 135 files): each turn rereads Claude Code's own context. Larger codebases are next to measure.
 
 Full numbers and method: [benchmarks/fastapi/RESULTS.md](benchmarks/fastapi/RESULTS.md).
 
-## 🔭 Explore your brain
+## Explore your brain
 
 **In Obsidian:** open `your-project-brain/vault/` with *Open folder as vault* and turn on graph view. Modules, files, symbols, concepts and flows are linked notes, colored by type.
 
@@ -161,7 +160,7 @@ npx neuroplex source TicketService.getById --brain ../your-project-brain   # cod
 
 </details>
 
-## 🌐 One brain for the whole system
+## One brain for the whole system
 
 Real systems live in several repositories. Put them all in one brain:
 
@@ -182,9 +181,10 @@ Neuroplex links the frontend's HTTP calls to the backend routes that serve them.
 | **Go** | net/http, gin, echo, chi, fiber | net/http, resty |
 | **Rust** | actix, Rocket, axum | reqwest |
 | **PHP** | Laravel, Symfony | Laravel `Http`, Guzzle |
-| **Markdown** | Docs are indexed and searchable | |
 
-## 👥 Share it with your team
+Markdown docs are indexed too, so your READMEs show up in search alongside the code.
+
+## Share it with your team
 
 Run one brain for everyone, on a VM or in Docker, and let each teammate's AI connect over HTTP:
 
@@ -195,17 +195,15 @@ claude mcp add --transport http your-project https://brain.your-company.com/mcp 
 
 It's read-only by default, requires a token, and can follow `main` with auto-sync. See [docs/DEPLOY.md](docs/DEPLOY.md) for Docker, docker-compose, HTTPS and security.
 
-## 🧭 Principles
+## Principles
 
-| | |
-|---|---|
-| **Free and open source** | No paid tier, no account, no lock-in. |
-| **Plug-and-play** | If your AI can follow a link, it can install Neuroplex. |
-| **AI-agnostic** | Works with any assistant that speaks MCP. |
-| **Your code stays yours** | Everything runs locally. Nothing is sent anywhere you didn't choose. |
-| **Separate brain** | The graph lives in its own repo, so it never clutters your codebase and can be shared with your team. |
+- **Free and open source.** No paid tier, no account, no lock-in.
+- **Plug-and-play.** If your AI can follow a link, it can install Neuroplex.
+- **AI-agnostic.** Works with any assistant that speaks MCP.
+- **Your code stays yours.** Everything runs locally. Nothing is sent anywhere you didn't choose.
+- **Separate brain.** The graph lives in its own repo, so it never clutters your codebase and can be shared with your team.
 
-## 🛣️ Roadmap
+## Roadmap
 
 **Next:** more languages (Kotlin, Ruby, C++…) and benchmarks on larger codebases. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design.
 
@@ -231,7 +229,7 @@ It's read-only by default, requires a token, and can follow `main` with auto-syn
 
 </details>
 
-## 🛠️ Development
+## Development
 
 The core lives in [`packages/npm`](packages/npm) (TypeScript, Node 22.12+ for development). The npm package [`neuroplex`](https://www.npmjs.com/package/neuroplex) is the CLI and MCP server and ships the skills. The [PyPI package](https://pypi.org/project/neuroplex/) is a placeholder for a future Python wrapper.
 
@@ -258,7 +256,7 @@ node dist/cli/index.js serve --brain /path/to/project-brain   # MCP server over 
 
 </details>
 
-## 🤝 Contributing
+## Contributing
 
 Neuroplex isn't open to contributions yet, but ideas and feedback are welcome. Open an issue once the repository is public.
 
