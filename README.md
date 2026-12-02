@@ -59,6 +59,7 @@ Prefer the terminal? Run `npx neuroplex init` in your project, then `/neuroplex`
 - **From the terminal:** the same questions your AI asks, answered from the graph:
 
   ```bash
+  npx neuroplex ask "how does login work" --brain ../your-project-brain   # what your AI calls first
   npx neuroplex overview --brain ../your-project-brain
   npx neuroplex search "authentication" --brain ../your-project-brain
   npx neuroplex explain src/auth/login.ts --brain ../your-project-brain
@@ -91,15 +92,18 @@ We built a brain of [fastapi/full-stack-fastapi-template](examples/full-stack-fa
 
 | | Without brain | Brain + guidance |
 |---|---|---|
-| Answer quality (gold facts found) | 92% | **97%** |
+| Answer quality (gold facts found) | 94% | **100%** |
 | "What breaks in the frontend if I change this endpoint?" | 50% | **100%** |
-| Time to answer | 14.8 s | 14.0 s |
-| Input tokens | 115k | 145k |
+| Time to answer | 14.8 s | **12.1 s** (-18%) |
+| Tool turns | 4.5 | **3.6** (-21%) |
+| Cost per question | $0.063 | **$0.056** (-10%) |
+| Input tokens (incl. cache) | 115k | 127k (+11%) |
 
 What we learned:
 - **Accuracy is the gain.** Cross-stack and impact questions improve the most, because the graph links frontend calls to backend routes that grep can't connect.
-- **Guidance matters.** With the MCP server merely available, Claude often ignored it, so `neuroplex connect` now adds a one-line "use the brain first" note to `CLAUDE.md`.
-- **Tokens were not saved on a project this size** (about 135 files): Claude consulted the brain *and* confirmed in the files. Larger codebases, where grep gets expensive, are next to measure.
+- **One call is usually enough.** The `ask` tool returns the relevant code, its callers and dependents, the matching flows and the key code at once, so Claude answers in about 3 turns. Since 0.7.0 that cut turns by 31% and cost by 22%.
+- **Guidance matters.** With the MCP server merely available, Claude often ignored it, so `neuroplex connect` adds a short "start with `ask`" note to `CLAUDE.md`.
+- **Tokens are not saved on a project this size** (about 135 files): every turn re-reads Claude Code's own ~35k-token context, and loading an MCP tool costs one extra turn. The fewer turns still make answers faster and cheaper. Larger codebases, where grep needs many more turns, are next to measure.
 
 ## Share it with your team
 
@@ -128,12 +132,12 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design.
 - [x] Structural scan: TypeScript, JavaScript and Python into a knowledge graph
 - [x] Brain repository generator (`scan`, `build`, `status`)
 - [x] Main skill: AI enrichment (summaries, concepts, flows) via `neuroplex tasks` / `write` and [`skills/neuroplex`](skills/neuroplex/SKILL.md)
-- [x] MCP server for querying the graph (`overview`, `search`, `explain`, `impact`, `path`, `neighbors`, `flow`, `status`)
+- [x] MCP server for querying the graph (`ask`, `overview`, `search`, `explain`, `impact`, `path`, `neighbors`, `flow`, `source`, `status`), with compact answers built to keep sessions cheap
 - [x] One-link installation flow for AI assistants ([INSTALL.md](INSTALL.md), `neuroplex init` / `install` / `connect`)
 - [x] Incremental updates when the source project changes (`neuroplex update`, `/neuroplex-update`; AI knowledge on changed code is flagged stale)
 - [x] Auto-sync: keep the brain current with `main` while the MCP server runs (`neuroplex config set sync.autoSync true`)
 - [x] Obsidian vault generated with every build
-- [x] Terminal queries (`overview`, `search`, `explain`, `impact`, `path`, `neighbors`)
+- [x] Terminal queries (`ask`, `overview`, `search`, `explain`, `impact`, `path`, `neighbors`, `source`)
 - [x] Shared team brain over HTTP, with Docker (`serve --http`, [docs/DEPLOY.md](docs/DEPLOY.md))
 - [x] One brain for several repositories (`neuroplex repo add`), with HTTP calls linked to the routes that serve them
 - [x] C# / ASP.NET (controllers, minimal APIs, dependency-injected services, public constants)

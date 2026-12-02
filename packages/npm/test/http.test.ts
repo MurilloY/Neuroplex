@@ -37,7 +37,7 @@ async function connect(url: string, token: string | undefined = TOKEN): Promise<
 async function call(client: Client, name: string, args: Record<string, unknown> = {}) {
   const result = await client.callTool({ name, arguments: args });
   const text = (result.content as { type: string; text: string }[])[0]!.text;
-  return JSON.parse(text);
+  return text;
 }
 
 const post = (url: string, headers: Record<string, string> = {}, body = '{}') =>
@@ -76,23 +76,24 @@ describe('HTTP MCP server', () => {
     const { tools } = await client.listTools();
     const names = tools.map((t) => t.name);
     expect(names).toContain('overview');
-    expect(names).toContain('pending_tasks');
+    expect(names).toContain('ask');
+    expect(names).not.toContain('pending_tasks');
     expect(names).not.toContain('submit_task');
 
     const overview = await call(client, 'overview');
-    expect(overview.project.name).toBe('shop');
-    expect(overview.counts.file).toBe(2);
+    expect(overview).toMatch(/^shop /);
+    expect(overview).toContain('2 file');
 
     const search = await call(client, 'search', { query: 'session refresh' });
-    expect(search.results[0].id).toBe('symbol:src/auth/session.ts#Session.refresh');
+    expect(search).toMatch(/^1\. Session\.refresh \[method\]/);
   });
 
-  it('exposes submit_task with allowWrite', async () => {
+  it('exposes the enrichment tools with allowWrite', async () => {
     const writable = await serveHttp({ brainDir: brain, port: 0, token: TOKEN, allowWrite: true, log: silent });
     try {
       const client = await connect(writable.url);
       const { tools } = await client.listTools();
-      expect(tools.map((t) => t.name)).toContain('submit_task');
+      expect(tools.map((t) => t.name)).toEqual(expect.arrayContaining(['pending_tasks', 'submit_task']));
       await client.close();
     } finally {
       await writable.close();
@@ -142,7 +143,7 @@ describe('HTTP MCP server', () => {
     const open = await serveHttp({ brainDir: brain, port: 0, token: '', log: silent });
     try {
       const client = await connect(open.url, undefined);
-      expect((await call(client, 'overview')).project.name).toBe('shop');
+      expect(await call(client, 'overview')).toMatch(/^shop /);
       await client.close();
     } finally {
       await open.close();
@@ -160,16 +161,15 @@ describe('HTTP MCP server', () => {
       ...Array.from({ length: 5 }, () => call(a!, 'search', { query: 'login' })),
       ...Array.from({ length: 5 }, () => call(b!, 'overview')),
     ]);
-    expect(results.slice(0, 5).every((r) => r.results[0].name === 'login')).toBe(true);
-    expect(results.slice(5).every((r) => r.project.name === 'shop')).toBe(true);
+    expect(results.slice(0, 5).every((r) => r.startsWith('1. login '))).toBe(true);
+    expect(results.slice(5).every((r) => r.startsWith('shop '))).toBe(true);
   });
 
   it('reloads the shared brain after a rescan', async () => {
     const client = await connect(server.url);
     await put({ 'src/auth/logout.ts': `export function logout() {}\n` });
     await scanProject({ projectDir: project, brainDir: brain });
-    const { node } = await call(client, 'get_node', { id: 'logout' });
-    expect(node.id).toBe('symbol:src/auth/logout.ts#logout');
+    expect(await call(client, 'explain', { id: 'logout' })).toMatch(/^logout \[function\] src\/auth\/logout\.ts/);
   });
 
   it('frees the port on close()', async () => {

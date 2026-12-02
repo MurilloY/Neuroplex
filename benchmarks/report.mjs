@@ -93,6 +93,33 @@ const rows = [
   ['Answer quality (gold facts found)', 'quality', false],
 ];
 const b = overall.baseline;
+
+/** "Brain + guidance" of earlier releases (results/history/<version>/summary.json) next to this one. */
+async function history() {
+  const dir = join(suite, 'results', 'history');
+  const versions = await readdir(dir).catch(() => []);
+  const past = [];
+  for (const v of versions.sort()) {
+    const s = JSON.parse(await readFile(join(dir, v, 'summary.json'), 'utf8').catch(() => 'null'));
+    if (s?.overall?.guided) past.push([v, s.overall.guided]);
+  }
+  if (!past.length) return [];
+  const now = overall.guided;
+  return [
+    '## Brain + guidance across releases',
+    '',
+    `Same questions and setup; earlier runs are kept in [results/history](results/history). Changes are relative to ${past[0][0]}.`,
+    '',
+    `| | ${past.map(([v]) => v).join(' | ')} | this version |`,
+    `|---|${past.map(() => '---').join('|')}|---|`,
+    ...rows.map(
+      ([label, key, lower]) =>
+        `| ${label} | ${past.map(([, s]) => fmt[key](s[key])).join(' | ')} | ${fmt[key](now[key])}${change(past[0][1][key], now[key], lower)} |`,
+    ),
+    '',
+  ];
+}
+
 const cell = (mode, key, lower) => fmt[key](overall[mode][key]) + (mode === 'baseline' ? '' : change(b[key], overall[mode][key], lower));
 const tick = '`';
 const lines = [
@@ -108,6 +135,7 @@ const lines = [
   `|---|${MODES.map(() => '---').join('|')}|`,
   ...rows.map(([label, key, lower]) => `| ${label} | ${MODES.map((m) => cell(m, key, lower)).join(' | ')} |`),
   '',
+  ...(await history()),
   '## Per question',
   '',
   `Each cell lists ${MODES.map((m) => LABEL[m].toLowerCase()).join(' / ')}.`,

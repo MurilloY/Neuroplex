@@ -93,7 +93,7 @@ Registering the MCP server changes the user's Claude Code configuration, so **as
 - **Just me, every project** (default): `$NP connect --brain <brain>` (runs `claude mcp add --scope user`).
 - **Everyone working on this project**: `$NP connect --brain <brain> --scope project` adds the server to the project's `.mcp.json`, which they can commit.
 
-`--dry-run` shows what would happen without changing anything. If the `claude` CLI is not available (another assistant), show the printed command and the `.mcp.json` snippet instead. Once connected, any **new** session can call `overview`, `search`, `explain`, `impact` and `path` on this project.
+`--dry-run` shows what would happen without changing anything. If the `claude` CLI is not available (another assistant), show the printed command and the `.mcp.json` snippet instead. Once connected, any **new** session can call `ask` (one call that usually answers a question), plus `explain`, `impact`, `path` and `source`, on this project.
 
 `connect` also adds a short "use the brain first" note to the project's `CLAUDE.md`, in a block marked `<!-- neuroplex:start -->`. Benchmarks show assistants often ignore an available MCP server and grep anyway; this note is what makes them use the brain. Mention it to the user. `--no-guidance` skips it, and other assistants can copy the same note into their own instructions file (`AGENTS.md`, `.cursor/rules`).
 
@@ -103,7 +103,7 @@ Tell the user in a few lines:
 
 - where the brain is and what it contains: `$NP status --brain <brain>`;
 - that they can **see it in Obsidian**: open `<brain>/vault` as a vault and use the graph view;
-- that they can query it from the terminal too: `$NP search …`, `$NP explain …`, `$NP impact …` (with `--brain <brain>`);
+- that they can query it from the terminal too: `$NP ask "how does login work"`, `$NP explain …`, `$NP impact …` (with `--brain <brain>`);
 - that the whole team can share one brain over HTTP (`$NP serve --http`, see docs/DEPLOY.md in the Neuroplex repository);
 - how to refresh it after code changes: run `/neuroplex-update`, or `$NP update` followed by the enrichment loop for stale nodes;
 - that **auto-sync** can keep it current with `main` automatically while the MCP server runs (`$NP config set sync.autoSync true --brain <brain>`, off by default). Offer it, but don't turn it on without a yes;

@@ -43,8 +43,8 @@ const SYSTEM =
  */
 const GUIDANCE =
   'A Neuroplex knowledge graph of this codebase is available through the neuroplex MCP tools. Use it first: ' +
-  'search/explain/impact/path/flow to find the relevant code and relationships, and source to read it; ' +
-  'fall back to Grep/Read only to confirm details the graph does not cover.';
+  'start with ask (your question or keywords), which usually answers in one call; then explain/impact/path/source for a specific node. ' +
+  'Use Grep/Read only for details the brain does not show, and do not re-read code it already showed.';
 
 const { questions } = JSON.parse(await readFile(join(suite, 'questions.json'), 'utf8'));
 const rawDir = join(suite, 'results', 'raw');

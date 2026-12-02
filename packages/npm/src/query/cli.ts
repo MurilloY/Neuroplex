@@ -1,4 +1,5 @@
 import { indexedVersion } from '../config/config.js';
+import { askText } from './compact.js';
 import { graphStats } from '../brain/stats.js';
 import type { GraphNode } from '../graph/schema.js';
 import { Brain } from './brain.js';
@@ -145,4 +146,10 @@ export async function sourceQuery(brainDir: string, input: string, start?: numbe
   const head = `${result.path}:${result.from}-${result.to} of ${result.totalLines} (${result.origin})`;
   const tail = result.truncated ? `\n… (more lines: use --start ${result.to + 1})` : '';
   return { text: [head, result.warning ? `! ${result.warning}` : '', result.code].filter(Boolean).join('\n') + tail, json: result };
+}
+
+/** One call that usually answers a question: relevant code, relationships, flows and key code. */
+export async function askQuery(brainDir: string, question: string): Promise<QueryOutput> {
+  const text = await askText(await Brain.load(brainDir), question);
+  return { text, json: { question, answer: text } };
 }
