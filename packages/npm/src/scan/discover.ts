@@ -28,6 +28,10 @@ const EXTENSIONS: Record<string, LanguageId> = {
   '.py': 'python',
   '.pyi': 'python',
   '.cs': 'csharp',
+  '.java': 'java',
+  '.go': 'go',
+  '.rs': 'rust',
+  '.php': 'php',
   '.md': 'markdown',
   '.mdx': 'markdown',
 };
@@ -39,6 +43,11 @@ const LANGUAGE_GROUPS: Record<string, readonly LanguageId[]> = {
   python: ['python'],
   csharp: ['csharp'],
   'c#': ['csharp'],
+  java: ['java'],
+  go: ['go'],
+  golang: ['go'],
+  rust: ['rust'],
+  php: ['php'],
   markdown: ['markdown'],
 };
 
@@ -58,6 +67,9 @@ const ALWAYS_EXCLUDE = [
   '**/*.min.js',
   '**/__pycache__/**',
   '**/.venv/**',
+  '**/vendor/**', // Go modules and PHP Composer dependencies
+  '**/target/**', // Rust and Maven build output
+  '**/*_test.go.snap',
   '**/venv/**',
 ];
 

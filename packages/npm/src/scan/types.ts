@@ -13,7 +13,7 @@ import type { SymbolKind } from '../graph/schema.js';
  * tree-sitter grammar; markdown files become file nodes (for docs such as the
  * README) without symbols.
  */
-export const LANGUAGE_IDS = ['typescript', 'tsx', 'javascript', 'python', 'csharp', 'markdown'] as const;
+export const LANGUAGE_IDS = ['typescript', 'tsx', 'javascript', 'python', 'csharp', 'java', 'go', 'rust', 'php', 'markdown'] as const;
 export type LanguageId = (typeof LANGUAGE_IDS)[number];
 /** Languages with a tree-sitter grammar. */
 export type ParsedLanguage = Exclude<LanguageId, 'markdown'>;

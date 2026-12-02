@@ -22,6 +22,10 @@ const GRAMMAR_FILES: Record<ParsedLanguage, string> = {
   javascript: 'tree-sitter-javascript.wasm',
   python: 'tree-sitter-python.wasm',
   csharp: 'tree-sitter-c-sharp.wasm',
+  java: 'tree-sitter-java.wasm',
+  go: 'tree-sitter-go.wasm',
+  rust: 'tree-sitter-rust.wasm',
+  php: 'tree-sitter-php.wasm',
 };
 
 let initPromise: Promise<void> | undefined;
