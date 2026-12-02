@@ -231,7 +231,7 @@ It's read-only by default, requires a token, and can follow `main` with auto-syn
 
 ## Development
 
-The core lives in [`packages/npm`](packages/npm) (TypeScript, Node 22.12+ for development). The npm package [`neuroplex`](https://www.npmjs.com/package/neuroplex) is the CLI and MCP server and ships the skills. The [PyPI package](https://pypi.org/project/neuroplex/) is a placeholder for a future Python wrapper.
+The core lives in [`packages/npm`](packages/npm) (TypeScript, Node 22.12+ for development; CI runs Node 22 and 24 on Linux and Windows). The npm package [`neuroplex`](https://www.npmjs.com/package/neuroplex) is the CLI and MCP server and ships the skills. The [PyPI package](https://pypi.org/project/neuroplex/) is a placeholder for a future Python wrapper.
 
 <details>
 <summary><b>Build, test and run from source</b></summary>
@@ -246,13 +246,15 @@ npm run schema   # regenerate schema/neuroplex.schema.json after changing the co
 Try it on any project (the brain goes to `../<project>-brain` by default):
 
 ```bash
-node dist/cli/index.js scan /path/to/project
-node dist/cli/index.js build --brain /path/to/project-brain --git
+node dist/cli/index.js scan /path/to/project                                # structural graph
+node dist/cli/index.js tasks --brain /path/to/project-brain --brief         # AI enrichment still to do
+node dist/cli/index.js build --brain /path/to/project-brain --git           # notes, Obsidian vault, commit
 node dist/cli/index.js status --brain /path/to/project-brain
-node dist/cli/index.js serve --brain /path/to/project-brain   # MCP server over stdio
+node dist/cli/index.js connect --brain /path/to/project-brain               # plug it into Claude Code
+node dist/cli/index.js serve --brain /path/to/project-brain                 # MCP server over stdio
 ```
 
-`build` prints a `claude mcp add …` command that plugs the brain into Claude Code on your machine.
+Enrichment (summaries, concepts, flows) is done by an AI: run `/neuroplex` in Claude Code, or answer the tasks yourself with `tasks` and `write`. `build` ends by printing the `connect` command for that brain.
 
 </details>
 
