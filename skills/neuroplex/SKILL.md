@@ -52,7 +52,7 @@ The output is compact JSON: `phase`, `tasks`, `pending` (counts per phase), `sou
 
 1. Read `instructions`, `targets` and `context`.
 2. **Read the actual source files** listed in the context (paths are relative to `sourcePath`). Never write summaries from names alone.
-3. Write the result JSON to a temporary file outside both the project and the brain, preferably with your file-writing tool (shell heredocs break on quotes), and submit it:
+3. Write the result JSON to a temporary file outside both the project and the brain, **always with your file-writing tool**: shell heredocs and `echo` break on apostrophes and quotes, especially on Windows. Then submit it:
 
    ```bash
    $NP write <task-id> --brain <brain> --file <tmp>/result.json
@@ -94,6 +94,8 @@ Registering the MCP server changes the user's Claude Code configuration, so **as
 - **Everyone working on this project**: `$NP connect --brain <brain> --scope project` adds the server to the project's `.mcp.json`, which they can commit.
 
 `--dry-run` shows what would happen without changing anything. If the `claude` CLI is not available (another assistant), show the printed command and the `.mcp.json` snippet instead. Once connected, any **new** session can call `overview`, `search`, `explain`, `impact` and `path` on this project.
+
+`connect` also adds a short "use the brain first" note to the project's `CLAUDE.md`, in a block marked `<!-- neuroplex:start -->`. Benchmarks show assistants often ignore an available MCP server and grep anyway; this note is what makes them use the brain. Mention it to the user. `--no-guidance` skips it, and other assistants can copy the same note into their own instructions file (`AGENTS.md`, `.cursor/rules`).
 
 ## 6. Wrap up
 

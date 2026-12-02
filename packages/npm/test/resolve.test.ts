@@ -89,3 +89,11 @@ describe('Python', () => {
     expect(py('main.py', 'numpy')).toEqual({ kind: 'package', name: 'numpy' });
   });
 });
+
+describe('aliases in a monorepo', () => {
+  it('resolves `@/` against the importing app\'s own src/', () => {
+    const r = new ImportResolver(['frontend/src/client/index.ts', 'frontend/src/routes/items.tsx', 'src/client/index.ts']);
+    expect(r.resolve('frontend/src/routes/items.tsx', 'tsx', '@/client')).toEqual({ kind: 'file', path: 'frontend/src/client/index.ts' });
+    expect(r.resolve('src/x.ts', 'typescript', '@/client')).toEqual({ kind: 'file', path: 'src/client/index.ts' });
+  });
+});

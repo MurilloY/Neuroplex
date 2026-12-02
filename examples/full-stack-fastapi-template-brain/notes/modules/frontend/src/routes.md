@@ -1,0 +1,4 @@
+- Guards run in `beforeLoad` and only check whether a token exists in localStorage (`isLoggedIn`); token validity is enforced by the API (a 401/403 triggers the global logout in `main.tsx`).
+- The admin page adds its own guard by calling `UsersService.readUserMe` and redirecting non-superusers.
+- zod schemas duplicate backend constraints (email format, password >= 8) for instant feedback; the backend remains authoritative.
+- `data-testid` attributes on inputs are used by the Playwright tests in `frontend/tests`.

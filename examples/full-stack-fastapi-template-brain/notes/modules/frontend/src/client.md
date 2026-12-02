@@ -1,0 +1,5 @@
+- **Regenerate, don't edit**: `scripts/generate-client.sh` dumps `app.main.app.openapi()` (with `FASTAPI_ENV=development`, so the private routes are included) to `frontend/openapi.json` and runs `openapi-ts` with `frontend/openapi-ts.config.ts`.
+- **Naming**: backend operation IDs are `<tag>-<function>` (`custom_generate_unique_id` in `backend/app/main.py`); the config groups by tag into `<Tag>Service` classes and strips the tag prefix, giving `ItemsService.readItems`.
+- **Runtime**: axios client with `throwOnError: true`, so SDK calls reject on non-2xx; React Query's global `onError` in `main.tsx` logs out on 401/403.
+- **Auth**: secured methods declare `security: bearer`; the token comes from the `auth` callback set in `main.tsx` (`localStorage.access_token`).
+- Only 422 errors are typed; 400/403/404 `detail` strings are read loosely via `handleError`.

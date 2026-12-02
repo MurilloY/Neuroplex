@@ -1,0 +1,4 @@
+- Auth chain: `OAuth2PasswordBearer` extracts the token -> `get_current_user` validates it and loads the user -> optional `get_current_active_superuser`.
+- An invalid token yields **403**, not 401; the frontend treats both 401 and 403 as "log out" (`frontend/src/main.tsx`). This means a regular user hitting an admin endpoint is also logged out by the SPA, which is why the admin UI is hidden for non-superusers.
+- Token decoding lives here, while token signing is in `core/security.py`.
+- `private` routes are excluded from production simply by not being included in the router.

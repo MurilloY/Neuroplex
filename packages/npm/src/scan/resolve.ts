@@ -53,7 +53,10 @@ export class ImportResolver {
       return path ? { kind: 'file', path } : undefined;
     }
     if (spec.startsWith('@/') || spec.startsWith('~/')) {
-      for (const root of ALIAS_ROOTS) {
+      // In a monorepo (`frontend/src/...`) the alias points at the importing app's own `src/`.
+      const src = fromPath.lastIndexOf('/src/');
+      const roots = src >= 0 ? [fromPath.slice(0, src + 4), ...ALIAS_ROOTS] : ALIAS_ROOTS;
+      for (const root of roots) {
         const path = this.#scriptFile(posix.join(root, spec.slice(2)));
         if (path) return { kind: 'file', path };
       }

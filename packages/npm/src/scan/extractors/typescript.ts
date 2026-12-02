@@ -641,10 +641,21 @@ function requestOf(call: SyntaxNode): Request | undefined {
   if (fn.type === 'identifier') {
     if (fn.text === 'axios' && first.type === 'object') return configRequest(first);
     if (fn.text === 'fetch' || fn.text === 'axios') return withUrl(urlText(first), optionMethod(second, 'method'));
-    return undefined;
+    // `__request(OpenAPI, { method: 'GET', url: '/api/v1/items/' })` (openapi-typescript-codegen) and similar.
+    const config = args.find((a) => a.type === 'object' && objectProperty(a, 'url') && objectProperty(a, 'method'));
+    const request = config ? configRequest(config) : undefined;
+    return request && isUrlLike(request.url) ? request : undefined;
   }
   if (fn.type !== 'member_expression') return undefined;
   const method = fn.childForFieldName('property')?.text;
+  // Generated OpenAPI clients (hey-api, openapi-typescript-codegen, orval…):
+  // `(options.client ?? client).post({ url: '/api/v1/items', ... })` on any receiver,
+  // and `__request(OpenAPI, { method: 'GET', url })` style calls with a URL-like `url`.
+  if (method && CLIENT_VERBS.has(method) && first.type === 'object') {
+    const urlNode = objectProperty(first, 'url');
+    const url = urlNode ? urlText(urlNode) : undefined;
+    if (url !== undefined && isUrlLike(url)) return { method: method.toUpperCase(), url };
+  }
   const receiver = clientName(fn.childForFieldName('object'));
   if (!method || receiver === undefined) return undefined;
 

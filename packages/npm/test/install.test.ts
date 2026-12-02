@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { connectMcp, installSkills, skillsSource } from '../src/install/claude.js';
+import { connectMcp, installSkills, skillsSource, writeGuidance } from '../src/install/claude.js';
 
 let root: string;
 const savedConfigDir = process.env.CLAUDE_CONFIG_DIR;
@@ -72,5 +72,28 @@ describe('connectMcp', () => {
     const result = await connectMcp({ brainDir: join(root, 'my brain'), projectName: 'My App', scope: 'user', dryRun: true });
     expect(result.done).toBe(false);
     expect(result.how).toMatch(/^claude mcp add --scope user neuroplex-my-app -- .+ serve --brain ".+my brain"$/);
+  });
+});
+
+describe('project guidance', () => {
+  it('adds a CLAUDE.md block once, keeps the rest of the file, and refreshes it', async () => {
+    const project = join(root, 'app');
+    await mkdir(project);
+    await writeFile(join(project, 'CLAUDE.md'), '# My rules\n\nUse tabs.\n');
+    await writeGuidance(project, 'neuroplex-app');
+    await writeGuidance(project, 'neuroplex-app');
+    const text = await readFile(join(project, 'CLAUDE.md'), 'utf8');
+    expect(text.startsWith('# My rules\n\nUse tabs.\n\n<!-- neuroplex:start -->')).toBe(true);
+    expect(text.match(/neuroplex:start/g)).toHaveLength(1);
+    expect(text).toContain('`neuroplex-app` MCP server');
+    await writeGuidance(project, 'neuroplex-renamed');
+    expect(await readFile(join(project, 'CLAUDE.md'), 'utf8')).toContain('`neuroplex-renamed`');
+  });
+
+  it('creates CLAUDE.md when missing', async () => {
+    const project = join(root, 'fresh');
+    await mkdir(project);
+    await writeGuidance(project, 'neuroplex-fresh');
+    expect(await readFile(join(project, 'CLAUDE.md'), 'utf8')).toMatch(/^<!-- neuroplex:start -->\n## Neuroplex brain/);
   });
 });

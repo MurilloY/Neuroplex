@@ -119,6 +119,23 @@ function moduleTasks(graph: Graph): EnrichmentTask[] {
   const tasks: EnrichmentTask[] = [];
   for (const { node, files } of withFiles) tasks.push(...moduleFileTasks(graph, node, files));
 
+  // A module that also has submodules is summarized only after them: its files can be done
+  // now, but the module itself waits until nothing below it is pending.
+  const pathOf = (id: string) => graph.getNode(id)?.path ?? '';
+  /** Folder a target lives in: the module's own path, or the folder of a file/symbol. */
+  const folderOf = (id: string) => (id.startsWith('module:') ? pathOf(id) : pathOf(id).replace(/\/[^/]*$/, ''));
+  for (let i = tasks.length - 1; i >= 0; i--) {
+    const task = tasks[i]!;
+    const mod = task.targets.find((id) => id.startsWith('module:'));
+    if (!mod) continue;
+    const prefix = `${pathOf(mod)}/`;
+    // Only work in folders *below* the module counts, not other batches of its own files.
+    const pendingBelow = tasks.some((other) => other !== task && other.targets.some((id) => folderOf(id).startsWith(prefix)));
+    if (!pendingBelow) continue;
+    task.targets = task.targets.filter((id) => id !== mod);
+    if (!task.targets.length) tasks.splice(i, 1);
+  }
+
   // Modules that only contain other modules come after their children, and only
   // once no task below them is pending, so their submodule summaries exist.
   const pendingPaths = tasks.map((t) => t.targets.map((id) => graph.getNode(id)?.path ?? '')).flat();

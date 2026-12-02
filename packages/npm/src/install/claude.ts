@@ -136,3 +136,40 @@ export async function connectMcp(options: ConnectOptions): Promise<ConnectResult
     };
   }
 }
+
+// ── Project guidance (CLAUDE.md) ─────────────────────────────────────
+
+const GUIDANCE_START = '<!-- neuroplex:start -->';
+const GUIDANCE_END = '<!-- neuroplex:end -->';
+
+/**
+ * The block `connect` writes into a project's CLAUDE.md. Benchmarks showed that
+ * with the MCP server merely available, assistants often grep anyway; one
+ * sentence telling them to use the brain first is what makes it pay off.
+ */
+export function guidanceBlock(serverName: string): string {
+  return [
+    GUIDANCE_START,
+    '## Neuroplex brain',
+    '',
+    `This project has a Neuroplex knowledge graph available through the \`${serverName}\` MCP server. **Use it first** to find code and understand how things connect:`,
+    '`search`/`explain` to locate code, `impact` before changing something, `path`/`flow` to follow a request end to end, and `source` to read code (including other repositories of the system).',
+    'Fall back to grep and file reads only to confirm details the graph does not cover. Nodes marked `stale` may be outdated.',
+    GUIDANCE_END,
+  ].join('\n');
+}
+
+/** Adds or refreshes the Neuroplex block in `<project>/CLAUDE.md`, leaving the rest of the file untouched. */
+export async function writeGuidance(projectDir: string, serverName: string): Promise<string> {
+  const file = join(resolve(projectDir), 'CLAUDE.md');
+  const current = await readFile(file, 'utf8').catch(() => '');
+  const block = guidanceBlock(serverName);
+  const start = current.indexOf(GUIDANCE_START);
+  const end = current.indexOf(GUIDANCE_END);
+  const next =
+    start >= 0 && end > start
+      ? `${current.slice(0, start)}${block}${current.slice(end + GUIDANCE_END.length)}`
+      : `${current}${current && !current.endsWith('\n') ? '\n' : ''}${current ? '\n' : ''}${block}\n`;
+  if (next !== current) await writeFile(file, next, 'utf8');
+  return file;
+}

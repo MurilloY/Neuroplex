@@ -1,0 +1,26 @@
+---
+id: "concept:automated-testing"
+type: "concept"
+tags:
+  - "neuroplex/concept"
+aliases:
+  - "Automated testing"
+---
+
+# Automated testing
+
+Backend behavior is covered by pytest against a real database with token fixtures for a superuser and a normal user; user journeys are covered by Playwright e2e tests that log in via a setup project, seed users through the dev-only private API and read emails from Mailpit.
+
+## Relationships
+
+### Members
+
+- [[files/backend/tests/conftest.py.md|backend/tests/conftest.py]]: Pytest fixtures shared by all backend tests: the session-wide DB session, the module-scoped `TestClient`, and superuser / normal-user auth headers.
+- [[files/frontend/playwright.config.ts.md|frontend/playwright.config.ts]]: Playwright configuration: base URL from `PLAYWRIGHT_BASE_URL` (default `http://localhost:5173`), a `setup` project for login followed by a Chromium project reu…
+- [[files/frontend/tests/auth.setup.ts.md|frontend/tests/auth.setup.ts]]: Playwright setup project: logs in through the UI as `FIRST_SUPERUSER` and saves cookies/localStorage (including `access_token`) to `playwright/.auth/user.json`…
+- [[modules/backend/tests|backend/tests]]: Backend pytest suite (run by `scripts/test.sh` in Docker or CI against PostgreSQL). `conftest.py` seeds the first superuser, provides a `TestClient` and token-…
+- [[modules/backend/tests/api/routes|backend/tests/api/routes]]: Pytest API tests that exercise every backend endpoint through FastAPI's `TestClient` against a real PostgreSQL database: items CRUD with ownership checks, logi…
+- [[modules/backend/tests/utils|backend/tests/utils]]: Fixture helpers for the backend pytest suite: random strings/emails, creating users and items directly through `crud`, and obtaining `Authorization: Bearer` he…
+- [[modules/frontend/tests|frontend/tests]]: Playwright end-to-end tests that drive the real SPA against a running backend (Docker Compose or local dev servers). A setup project logs in as the first super…
+- [[modules/frontend/tests/utils|frontend/tests/utils]]: Helpers for the Playwright end-to-end tests: UI-driven signup/login/logout, seeding users through the dev-only private API, reading emails from Mailpit, and ra…
+- [[symbols/backend/app/api/routes/private.py/create_user|create_user]]: POST `/private/users/` (development only, no auth): creates a `User` with a hashed password directly, skipping duplicate-email checks and emails; used by end-t…

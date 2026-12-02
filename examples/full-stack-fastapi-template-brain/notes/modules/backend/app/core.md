@@ -1,0 +1,5 @@
+- `config.py` is imported everywhere as `settings`; it reads the repository-root `.env` (one level above `backend/`).
+- `db.py` owns the single SQLAlchemy `engine` (`pool_pre_ping=True`); `api/deps.get_db` opens a session per request on it.
+- `security.py` is the only place that hashes or verifies passwords and signs access tokens (HS256 with `SECRET_KEY`). Token *decoding* lives in `api/deps.py` and reset-token logic in `app/utils.py`.
+- Secrets left as `changethis` only warn in `FASTAPI_ENV=development`; anywhere else Settings raises at import, so a misconfigured deploy fails fast.
+- Tables are created by Alembic, not `init_db` (the `create_all` call is commented out).

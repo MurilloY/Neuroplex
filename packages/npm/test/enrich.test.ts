@@ -126,6 +126,17 @@ describe('tasks', () => {
     expect(flows.tasks[0]!.id).toBe('flows');
   });
 
+  it('holds a module that has its own files until its submodules are summarized', async () => {
+    await put({ 'src/api/v2/orders.ts': fn('export function listOrders()', 'const a = 1;', 'const b = 2;', 'return a + b;') });
+    await scanProject({ projectDir: project, brainDir: brain });
+    const api = () => brainTasks(brain, { limit: 100 }).then((l) => l.tasks.find((t) => t.id === 'module:src/api'));
+    // src/api's files are offered now, but the module itself waits for src/api/v2.
+    expect((await api())?.targets).not.toContain(moduleId('src/api'));
+    const v2 = (await brainTasks(brain, { limit: 100 })).tasks.find((t) => t.id === 'module:src/api/v2')!;
+    await writeResult(brain, { summaries: Object.fromEntries(v2.targets.map((id) => [id, 'Done.'])) }, v2.id);
+    expect((await api())?.targets).toContain(moduleId('src/api'));
+  });
+
   it('splits big modules into batches', async () => {
     const many = Object.fromEntries(
       Array.from({ length: MAX_FILES_PER_TASK + 3 }, (_, i) => [`src/big/f${String(i).padStart(2, '0')}.ts`, `export function f${i}() {}\n`]),
