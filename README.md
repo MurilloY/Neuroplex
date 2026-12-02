@@ -9,7 +9,7 @@
   <a href="https://www.npmjs.com/package/neuroplex"><img src="https://img.shields.io/npm/v/neuroplex?style=flat&color=8B5CF6&logo=npm&logoColor=white&label=npm" alt="npm version"></a>
   <a href="https://www.npmjs.com/package/neuroplex"><img src="https://img.shields.io/npm/dm/neuroplex?style=flat&color=8B5CF6&label=downloads" alt="npm downloads"></a>
   <a href="https://github.com/MurilloY/Neuroplex/actions/workflows/ci.yml"><img src="https://github.com/MurilloY/Neuroplex/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-8B5CF6?style=flat" alt="MIT license"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache_2.0-8B5CF6?style=flat" alt="Apache 2.0 license"></a>
   <img src="https://img.shields.io/badge/node-%E2%89%A520-8B5CF6?style=flat&logo=node.js&logoColor=white" alt="Node 20+">
 </p>
 
@@ -293,11 +293,12 @@ Enrichment (summaries, concepts, flows) is done by an AI: run `/neuroplex` in Cl
 
 ## Contributing
 
-Neuroplex isn't open to contributions yet, but ideas and feedback are welcome. Open an issue once the repository is public.
+Ideas, feedback and bug reports are welcome: open an issue. Before your first pull request is merged, a bot will ask you to sign the [Contributor License Agreement](CLA.md) with a one-line comment. You keep the copyright to your work.
 
 ---
 
 <p align="center">
   <img src="docs/assets/brand/neuroplex-icon.svg" alt="" width="40"><br>
-  <sub><a href="LICENSE">MIT</a> © Murillo Yamamoto · Built so your AI never starts from zero again.</sub>
+  <sub><a href="LICENSE">Apache 2.0</a> © Murillo Yamamoto · Built so your AI never starts from zero again.</sub><br>
+  <sub>"Neuroplex" and its logo are trademarks of Murillo Yamamoto. See <a href="TRADEMARKS.md">TRADEMARKS.md</a> and <a href="NOTICE">NOTICE</a>.</sub>
 </p>
