@@ -1,5 +1,9 @@
 import { attachDocs } from './docs.js';
 import { extractCSharp } from './extractors/csharp.js';
+import { extractGo } from './extractors/go.js';
+import { extractJava } from './extractors/java.js';
+import { extractPhp } from './extractors/php.js';
+import { extractRust } from './extractors/rust.js';
 import { extractPython } from './extractors/python.js';
 import { extractTypeScript } from './extractors/typescript.js';
 import { withTree } from './parser.js';
@@ -12,6 +16,10 @@ export async function extractSource(source: string, lang: LanguageId): Promise<F
   const extraction = await withTree(source, lang, (root) => {
     if (lang === 'python') return extractPython(root);
     if (lang === 'csharp') return extractCSharp(root);
+    if (lang === 'java') return extractJava(root);
+    if (lang === 'go') return extractGo(root);
+    if (lang === 'rust') return extractRust(root);
+    if (lang === 'php') return extractPhp(root);
     return extractTypeScript(root, lang);
   });
   return attachDocs(source, extraction, lang);

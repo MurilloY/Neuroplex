@@ -79,7 +79,11 @@ npx neuroplex scan --brain ../shop-brain
 
 Neuroplex links the frontend's HTTP calls to the backend routes that serve them, across repositories. For example, `http.get(`/orders/${id}`)` in a React service is linked to `[HttpGet("{id}")]` in an ASP.NET controller. `impact` on a backend endpoint then lists the frontend code that breaks.
 
-HTTP routes are recognized for ASP.NET (controllers and minimal APIs), Express, NestJS, Flask and FastAPI. Client calls are recognized for fetch, axios and similar clients, `HttpClient` (C#), and requests/httpx (Python).
+**Languages:** TypeScript/JavaScript, Python, C#, Java, Go, Rust and PHP, plus Markdown docs.
+
+**HTTP routes** are recognized for ASP.NET (controllers and minimal APIs), Spring and JAX-RS, Express and NestJS, Flask and FastAPI, gin, echo, chi, fiber and net/http, actix, Rocket and axum, and Laravel and Symfony.
+
+**Client calls** are recognized for fetch, axios and similar clients, `HttpClient` (C#), RestTemplate, WebClient and `HttpRequest` (Java), net/http and resty (Go), reqwest (Rust), Laravel `Http` and Guzzle (PHP), and requests/httpx (Python).
 
 ## Share it with your team
 
@@ -119,7 +123,8 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design.
 - [x] C# / ASP.NET (controllers, minimal APIs, dependency-injected services, public constants)
 - [x] Searchable before any AI work: doc comments, docstrings and Markdown intros are indexed
 - [x] `source` tool: read code from any repository of the brain, even ones not open in your workspace
-- [ ] More languages (Java, Go, Rust, PHP…)
+- [x] Java (Spring, JAX-RS), Go (net/http, gin, echo, chi, fiber), Rust (actix, Rocket, axum) and PHP (Laravel, Symfony)
+- [ ] More languages (Kotlin, Ruby, C++…)
 
 ## Packages
 

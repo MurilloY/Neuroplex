@@ -4,6 +4,7 @@ import { Graph } from '../graph/graph.js';
 import { fileId, moduleId, packageId, parseId, PROJECT_ID, symbolId } from '../graph/ids.js';
 import type { GraphNodeInput } from '../graph/schema.js';
 import { ImportResolver, type ImportTarget } from './resolve.js';
+import { externalPackage, NAMED_LANGUAGES, NamedResolver, projectRoots } from './resolve-named.js';
 import type { FileExtraction, LanguageId } from './types.js';
 
 /** One parsed source file, ready to be turned into graph nodes. */
@@ -30,6 +31,10 @@ const LANGUAGE_LABEL: Record<LanguageId, string> = {
   javascript: 'javascript',
   python: 'python',
   csharp: 'csharp',
+  java: 'java',
+  go: 'go',
+  rust: 'rust',
+  php: 'php',
   markdown: 'markdown',
 };
 
@@ -116,14 +121,17 @@ export function assembleGraph(files: readonly ScannedFile[], options: AssembleOp
 
   // ── Imports, packages and module dependencies ────────────────────────
   const moduleDeps = new Map<string, number>();
-  const csharpRoots = csharpProjectRoots(files);
+  const roots = new Map<LanguageId, Set<string>>();
+  for (const lang of NAMED_LANGUAGES) {
+    roots.set(lang, projectRoots(files.filter((f) => f.language === lang).map((f) => f.path)));
+  }
   for (const scope of scopes.values()) {
     const { file } = scope;
     for (const imp of file.extraction.imports) {
-      if (file.language === 'csharp') {
-        // `using Company.App.Services;` names a namespace, not a file: project namespaces are
-        // resolved through type references below; others become packages (`Microsoft.EntityFrameworkCore`).
-        const pkg = csharpPackage(imp.specifier, csharpRoots);
+      if (NAMED_LANGUAGES.has(file.language)) {
+        // C#/Java/PHP namespaces, Go packages and Rust modules don't name files: the project's own
+        // code is resolved through type and module references below; libraries become packages.
+        const pkg = externalPackage(file.language, imp.specifier, roots.get(file.language)!);
         if (pkg) linkImport(graph, file.path, { kind: 'package', name: pkg }, moduleDeps);
         continue;
       }
@@ -159,24 +167,26 @@ export function assembleGraph(files: readonly ScannedFile[], options: AssembleOp
   }
   // ── Calls and heritage ───────────────────────────────────────────────
   const lookup = new SymbolLookup(scopes);
-  const csharp = new CSharpTypes(scopes);
-  /** C# has no file imports: a reference to a type in another file counts as one. */
+  const named = new Map<LanguageId, NamedResolver>();
+  for (const lang of NAMED_LANGUAGES) named.set(lang, new NamedResolver(scopes.values(), lang));
+  /** These languages have no file imports: a reference to code in another file counts as one. */
   const reference = (fromPath: string, toId: string) => {
     const toPath = parseId(toId).key;
     if (toPath !== fromPath) linkImport(graph, fromPath, { kind: 'file', path: toPath }, moduleDeps);
   };
 
-  // Heritage first: C# needs it to find the classes implementing an interface.
+  // Heritage first: it tells which classes implement an interface (or trait).
   for (const scope of scopes.values()) {
     const path = scope.file.path;
+    const resolver = named.get(scope.file.language);
     for (const h of scope.file.extraction.heritage) {
       if (!scope.symbols.has(h.symbol)) continue;
       const from = symbolId(path, h.symbol);
-      const to = scope.file.language === 'csharp' ? csharp.type(h.target) : lookup.resolveDotted(scope, h.target);
+      const to = resolver ? resolver.type(h.target) : lookup.resolveDotted(scope, h.target);
       if (!to || to === from) continue;
       graph.addEdge({ from, to, type: h.relation });
-      if (scope.file.language === 'csharp') {
-        csharp.addImplementation(to, from);
+      if (resolver) {
+        resolver.addImplementation(to, from);
         reference(path, to);
       }
     }
@@ -187,10 +197,10 @@ export function assembleGraph(files: readonly ScannedFile[], options: AssembleOp
     for (const call of scope.file.extraction.calls) {
       if (!scope.symbols.has(call.caller)) continue;
       const from = symbolId(path, call.caller);
-      const targets =
-        scope.file.language === 'csharp'
-          ? csharp.resolveCall(scope, call)
-          : [
+      const resolver = named.get(scope.file.language);
+      const targets = resolver
+        ? resolver.resolveCall(scope, call)
+        : [
               // A typed receiver (`const s = new ChamadoService(); s.get()`) resolves through its class.
               (call.objectType && lookup.resolveDotted(scope, `${call.objectType}.${call.callee}`)) ||
                 lookup.resolveCall(scope, call.caller, call.callee, call.object),
@@ -199,7 +209,7 @@ export function assembleGraph(files: readonly ScannedFile[], options: AssembleOp
         // `line` records where the first call happens, so callees can be listed in execution order.
         if (!to || to === from || graph.hasEdge(from, 'calls', to)) continue;
         graph.addEdge({ from, to, type: 'calls', props: { line: call.line } });
-        if (scope.file.language === 'csharp') reference(path, to);
+        if (resolver) reference(path, to);
       }
     }
   }
@@ -217,96 +227,6 @@ export function assembleGraph(files: readonly ScannedFile[], options: AssembleOp
   }
 
   return graph;
-}
-
-// ── C# ───────────────────────────────────────────────────────────────
-
-/** Top-level folders and project names in C# paths, used to tell project namespaces from packages. */
-function csharpProjectRoots(files: readonly ScannedFile[]): Set<string> {
-  const roots = new Set<string>();
-  for (const f of files) {
-    if (f.language !== 'csharp') continue;
-    for (const segment of posix.dirname(f.path).split('/')) roots.add(segment.toLowerCase());
-  }
-  return roots;
-}
-
-/** `Microsoft.EntityFrameworkCore.Query` → `Microsoft.EntityFrameworkCore`; project namespaces → undefined. */
-function csharpPackage(namespace: string, projectRoots: Set<string>): string | undefined {
-  const parts = namespace.split('.');
-  if (projectRoots.has(parts[0]!.toLowerCase())) return undefined;
-  return parts.slice(0, 2).join('.');
-}
-
-/**
- * C# resolves names through namespaces rather than file imports, so types are
- * looked up by name across all C# files (ambiguous names are skipped), and calls
- * on dependency-injected fields use their declared type (`objectType`). Calls to
- * an interface method also reach the implementing classes' methods.
- */
-class CSharpTypes {
-  /** Type name (and `Outer.Inner`) → symbol IDs declaring it. */
-  readonly #types = new Map<string, string[]>();
-  /** Interface/base type ID → implementing/derived class IDs. */
-  readonly #implementations = new Map<string, string[]>();
-  readonly #symbols = new Map<string, Set<string>>();
-
-  constructor(scopes: Map<string, FileScope>) {
-    for (const scope of scopes.values()) {
-      if (scope.file.language !== 'csharp') continue;
-      this.#symbols.set(scope.file.path, scope.symbols);
-      for (const s of scope.file.extraction.symbols) {
-        if (!['class', 'interface', 'type'].includes(s.kind)) continue;
-        const id = symbolId(scope.file.path, s.name);
-        for (const key of new Set([s.name, s.name.slice(s.name.lastIndexOf('.') + 1)])) {
-          const list = this.#types.get(key) ?? [];
-          list.push(id);
-          this.#types.set(key, list);
-        }
-      }
-    }
-  }
-
-  /** Symbol ID of the type called `name` (generics and namespaces dropped), if unambiguous. */
-  type(name: string): string | undefined {
-    const clean = name.replace(/<.*$/, '').replace(/\?$/, '');
-    const short = clean.slice(clean.lastIndexOf('.') + 1);
-    const found = this.#types.get(clean) ?? this.#types.get(short);
-    return found?.length === 1 ? found[0] : undefined;
-  }
-
-  addImplementation(base: string, derived: string): void {
-    const list = this.#implementations.get(base) ?? [];
-    if (!list.includes(derived)) list.push(derived);
-    this.#implementations.set(base, list);
-  }
-
-  resolveCall(scope: FileScope, call: FileExtraction['calls'][number]): string[] {
-    const path = scope.file.path;
-    const owner = call.caller.includes('.') ? call.caller.slice(0, call.caller.lastIndexOf('.')) : call.caller;
-
-    if (call.object === undefined) {
-      // A method of the same class, else a constructor (`new Foo()` reports `Foo`).
-      if (scope.symbols.has(`${owner}.${call.callee}`)) return [symbolId(path, `${owner}.${call.callee}`)];
-      const type = this.type(call.callee);
-      return type ? [type] : [];
-    }
-    if (call.object === 'this') {
-      return scope.symbols.has(`${owner}.${call.callee}`) ? [symbolId(path, `${owner}.${call.callee}`)] : [];
-    }
-    // A typed receiver (injected service, parameter, local), or a static call `Type.Method()`.
-    const type = (call.objectType && this.type(call.objectType)) || this.type(call.object);
-    if (!type) return [];
-    const targets = [this.#member(type, call.callee)];
-    for (const impl of this.#implementations.get(type) ?? []) targets.push(this.#member(impl, call.callee));
-    return targets.filter((t): t is string => t !== undefined);
-  }
-
-  #member(typeId: string, member: string): string | undefined {
-    const { key: path, symbol } = parseId(typeId);
-    const name = `${symbol}.${member}`;
-    return this.#symbols.get(path)?.has(name) ? symbolId(path, name) : undefined;
-  }
 }
 
 // ── HTTP ─────────────────────────────────────────────────────────────

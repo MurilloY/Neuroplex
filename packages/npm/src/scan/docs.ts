@@ -24,7 +24,8 @@ export function attachDocs(source: string, extraction: FileExtraction, lang: Lan
   for (const symbol of extraction.symbols) {
     const doc =
       (lang === 'python' ? pythonDocstring(lines, symbol.range.start, symbol.range.end) : undefined) ??
-      commentAbove(lines, symbol.range.start, lang);
+      commentAbove(lines, symbol.range.start, lang) ??
+      leadingComment(lines, symbol.range.start, symbol.range.end, lang);
     // An extractor may already have set a doc (e.g. a constant's value): keep it after the comment.
     if (doc) symbol.doc = symbol.doc ? `${doc} ${symbol.doc}` : doc;
   }
@@ -49,6 +50,22 @@ export function commentAbove(lines: string[], startLine: number, lang: LanguageI
     if (lang !== 'python' && /^\s*#/.test(line)) break; // `#` is only a comment in Python
     if (lang === 'python' && !/^\s*#/.test(line)) break;
     block.unshift(line);
+  }
+  return block.length ? clean(block.join('\n'), MAX_DOC) : undefined;
+}
+
+/**
+ * A comment block at the start of a symbol's own range, for extractors whose
+ * ranges include doc comments (Rust `///` before `#[attr]` and the item).
+ */
+function leadingComment(lines: string[], start: number, end: number, lang: LanguageId): string | undefined {
+  if (lang === 'python') return undefined;
+  const block: string[] = [];
+  for (let i = start - 1; i < Math.min(end, lines.length); i++) {
+    const line = lines[i]!;
+    if (SKIPPABLE.test(line) || /^\s*#\[.*\]\s*$/.test(line)) continue;
+    if (!COMMENT_LINE.test(line) || /^\s*#/.test(line)) break;
+    block.push(line);
   }
   return block.length ? clean(block.join('\n'), MAX_DOC) : undefined;
 }

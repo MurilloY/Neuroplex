@@ -437,7 +437,7 @@ The PyPI package stays a thin wrapper for now (it can shell out to the npm packa
 
 ### Initial language support
 
-Supported now: TypeScript, JavaScript (including JSX/TSX), Python and C#.
+Supported now: TypeScript, JavaScript (including JSX/TSX), Python, C#, Java, Go, Rust and PHP, plus Markdown files.
 
 **Documentation already in the code** becomes the structural `doc` field. It is rewritten on every scan and kept separate from the AI `summary`. Sources:
 - C# XML comments (`<summary>`);
@@ -449,7 +449,12 @@ Search indexes the `doc` like a summary, and responses show it when a node has n
 
 **Public C# constants** (`const`, or `static readonly` with a literal) are `variable` symbols whose doc carries the value. This makes catalogs such as permission codes searchable.
 
-C# has no file imports, so the assembler resolves it differently:
+C#, Java, PHP, Go and Rust have no file imports, so the assembler resolves them by name (`src/scan/resolve-named.ts`):
+
+- **Imports:** namespaces, packages and modules of the project are recognized by their folder names. Library imports become package nodes, e.g. `Microsoft.EntityFrameworkCore`, `org.springframework.web`, `IlluminateSupport`, `net/http`, `github.com/gin-gonic/gin`, `tokio`.
+- **Go and Rust:** package- and module-qualified calls (`store.Find()`, `inventory::count()`) resolve to the files whose folder or file name matches. Go functions in the same folder (one package) resolve too.
+
+The C# rules below apply to all five languages:
 - **Type lookup:** types are found by name across all C# files; ambiguous names are skipped.
 - **Typed receivers:** calls on dependency-injected fields, parameters and locals are resolved through their declared type (`objectType`).
 - **Interfaces:** a call to an interface method also reaches the implementing classes.
