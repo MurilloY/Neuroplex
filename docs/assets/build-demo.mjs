@@ -4,226 +4,269 @@
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const W = 960;
-const H = 440;
-const LOOP = 14; // seconds
-const SPLIT = 380; // x where the graph panel starts
+const W = 1000;
+const H = 470;
+const LOOP = 15; // seconds
+const BAR = 44; // title bar height
+const SPLIT = 420; // x where the graph pane starts
 
-// Colours
 const C = {
   bg: '#0d1117',
-  panel: '#11151c',
-  border: '#262c36',
+  bar: '#161b22',
+  border: '#30363d',
+  grid: '#21262d',
   dim: '#3a4150',
-  text: '#c9d1d9',
+  text: '#e6edf3',
+  soft: '#c9d1d9',
   muted: '#7d8590',
-  accent: '#b392f0',
-  accentSoft: '#8b5cf6',
+  violet: '#b392f0',
+  violetStrong: '#8b5cf6',
   hot: '#f78166',
-  green: '#7ee787',
+  green: '#3fb950',
+  greenSoft: '#7ee787',
 };
+const MONO = `ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace`;
+const CH = 7.83; // approx advance of 13px monospace
 
-// ---- keyframe helpers -------------------------------------------------------
+// ---- keyframe helpers ---------------------------------------------------------
 let kfId = 0;
 const keyframes = [];
 const pct = (sec) => `${((sec / LOOP) * 100).toFixed(2)}%`;
-const FADE_OUT = LOOP - 1.2;
-
-/** Element invisible until `at`, visible until the loop fades out. */
-function appear(at, extra = {}) {
+const FADE_OUT = LOOP - 1.1;
+const kf = (body) => {
   const name = `k${kfId++}`;
-  const from = extra.from ?? 'opacity:0';
-  const to = extra.to ?? 'opacity:1';
-  keyframes.push(
-    `@keyframes ${name}{0%,${pct(at)}{${from}}${pct(at + (extra.dur ?? 0.35))},${pct(FADE_OUT)}{${to}}100%{${extra.end ?? 'opacity:0'}}}`,
-  );
-  return `animation:${name} ${LOOP}s linear infinite`;
-}
-
-/** Typing effect: clip width grows in character steps. */
-function typing(at, dur, chars, width) {
-  const name = `k${kfId++}`;
-  keyframes.push(
-    `@keyframes ${name}{0%,${pct(at)}{width:0;animation-timing-function:steps(${chars},end)}${pct(at + dur)},${pct(FADE_OUT)}{width:${width}px}100%{width:${width}px}}`,
-  );
-  return `animation:${name} ${LOOP}s linear infinite`;
-}
-
-// ---- terminal ---------------------------------------------------------------
-const MONO = `ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace`;
-const CH = 7.83; // approx char width for 13px mono
-const tx = 36;
-let terminal = '';
-
-const cmd = 'neuroplex impact validateToken';
-const cmdX = tx + 2 * CH;
-const cmdY = 96;
-const typeStart = 0.8;
-const typeDur = 2.0;
-const cmdWidth = Math.ceil(cmd.length * CH) + 4;
-terminal += `<text x="${tx}" y="${cmdY}" fill="${C.green}">$</text>`;
-terminal += `<clipPath id="typeclip"><rect x="${cmdX}" y="${cmdY - 14}" height="20" style="${typing(typeStart, typeDur, cmd.length, cmdWidth)}"/></clipPath>`;
-terminal += `<text x="${cmdX}" y="${cmdY}" fill="${C.text}" clip-path="url(#typeclip)">${cmd}</text>`;
-// blinking cursor that follows the typing, then parks
-{
-  const name = `k${kfId++}`;
-  keyframes.push(
-    `@keyframes ${name}{0%,${pct(typeStart)}{transform:translateX(0);animation-timing-function:steps(${cmd.length},end)}${pct(typeStart + typeDur)},100%{transform:translateX(${cmd.length * CH}px)}}`,
-  );
-  keyframes.push(`@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}`);
-  terminal += `<g style="animation:${name} ${LOOP}s linear infinite"><rect x="${cmdX + 1}" y="${cmdY - 12}" width="8" height="15" fill="${C.accent}" opacity=".85" style="animation:blink 1s step-end infinite"/></g>`;
-}
-
-const RESULT = typeStart + typeDur + 0.5; // first output line
-const D1 = RESULT + 0.9; // depth-1 reveal
-const D2 = D1 + 2.0; // depth-2 reveal
-const SUM = D2 + 2.0; // summary
-
-const lines = [
-  { t: RESULT, y: 128, parts: [['target  ', C.muted], ['fn ', C.accent], ['validateToken', C.text]] },
-  { t: RESULT + 0.15, y: 146, parts: [['        src/auth/token.ts:42', C.muted]] },
-  { t: D1 - 0.2, y: 178, parts: [['depth 1', C.hot]] },
-  { t: D1, y: 198, parts: [['  ← calls  ', C.muted], ['authMiddleware', C.text]] },
-  { t: D1 + 0.25, y: 216, parts: [['  ← calls  ', C.muted], ['refreshSession', C.text]] },
-  { t: D1 + 0.5, y: 234, parts: [['  ← calls  ', C.muted], ['login', C.text]] },
-  { t: D2 - 0.2, y: 266, parts: [['depth 2', C.hot]] },
-  { t: D2, y: 286, parts: [['  ← uses   ', C.muted], ['apiRouter', C.text]] },
-  { t: D2 + 0.25, y: 304, parts: [['  ← calls  ', C.muted], ['UserController', C.text]] },
-  { t: D2 + 0.5, y: 322, parts: [['  ← calls  ', C.muted], ['sessionCron', C.text]] },
-  { t: SUM, y: 356, parts: [['✔ ', C.green], ['6 dependents', C.text], [' across ', C.muted], ['5 files', C.text]] },
-];
-for (const l of lines) {
-  const spans = l.parts.map(([s, c]) => `<tspan fill="${c}">${s.replace(/ /g, '&#160;')}</tspan>`).join('');
-  terminal += `<text x="${tx}" y="${l.y}" style="${appear(l.t)}">${spans}</text>`;
-}
-
-// ---- graph ------------------------------------------------------------------
-// Background "brain": deterministic pseudo-random scatter.
-let seed = 7;
-const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-const bg = [];
-const gx0 = SPLIT + 30;
-const gx1 = W - 30;
-const gy0 = 50;
-const gy1 = H - 30;
-
-// Highlighted nodes (fixed layout)
-const N = {
-  target: { x: 640, y: 236, label: 'validateToken', d: 0 },
-  auth: { x: 760, y: 150, label: 'authMiddleware', d: 1 },
-  refresh: { x: 735, y: 330, label: 'refreshSession', d: 1 },
-  login: { x: 520, y: 160, label: 'login', d: 1 },
-  router: { x: 880, y: 96, label: 'apiRouter', d: 2 },
-  user: { x: 880, y: 222, label: 'UserController', d: 2 },
-  cron: { x: 830, y: 368, label: 'sessionCron', d: 2 },
+  keyframes.push(`@keyframes ${name}{${body}}`);
+  return name;
 };
+const run = (name, timing = 'linear') => `animation:${name} ${LOOP}s ${timing} infinite`;
+
+/** Hidden until `at`, shown until the loop fades out. */
+function appear(at, { from = 'opacity:0', to = 'opacity:1', dur = 0.35, until = FADE_OUT } = {}) {
+  return run(kf(`0%,${pct(at)}{${from}}${pct(at + dur)},${pct(until)}{${to}}${pct(Math.min(until + 0.4, LOOP))},100%{opacity:0}`));
+}
+/** Shown only between `at` and `until` (no fade-out at the end of the loop). */
+function between(at, until) {
+  return run(kf(`0%,${pct(at)}{opacity:0}${pct(at + 0.05)},${pct(until)}{opacity:1}${pct(until + 0.05)},100%{opacity:0}`));
+}
+
+// ---- timeline -------------------------------------------------------------------
+const TYPE_AT = 0.7;
+const TYPE_DUR = 1.9;
+const ENTER = TYPE_AT + TYPE_DUR + 0.15;
+const RESULT = ENTER + 0.9; // after "querying the brain…"
+const D1 = RESULT + 1.0;
+const D2 = D1 + 2.0;
+const SUM = D2 + 1.9;
+
+// ---- terminal pane ------------------------------------------------------------------
+const tx = 32;
+let term = '';
+const promptY = BAR + 46;
+term += `<text x="${tx}" y="${promptY}" fill="${C.violet}">~/your-project</text>`;
+const cmd = 'neuroplex impact validateToken';
+const cmdX = tx;
+const cmdY = promptY + 22;
+const cmdW = cmd.length * CH;
+term += `<text x="${cmdX}" y="${cmdY}" fill="${C.green}">❯</text>`;
+term += `<clipPath id="typeclip"><rect x="${cmdX + 2 * CH}" y="${cmdY - 14}" height="20" style="${run(
+  kf(`0%,${pct(TYPE_AT)}{width:0;animation-timing-function:steps(${cmd.length},end)}${pct(TYPE_AT + TYPE_DUR)},100%{width:${cmdW}px}`),
+)}"/></clipPath>`;
+term += `<text x="${cmdX + 2 * CH}" y="${cmdY}" fill="${C.text}" clip-path="url(#typeclip)" style="${run(kf(`0%,${pct(FADE_OUT)}{opacity:1}${pct(FADE_OUT + 0.4)},100%{opacity:0}`))}" textLength="${cmdW}" lengthAdjust="spacing">${cmd}</text>`;
+keyframes.push(`@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}`);
+term += `<g style="${run(
+  kf(`0%,${pct(TYPE_AT)}{transform:translateX(0);animation-timing-function:steps(${cmd.length},end)}${pct(TYPE_AT + TYPE_DUR)},100%{transform:translateX(${cmd.length * CH}px)}`),
+)}"><g style="${between(0, ENTER)}"><rect x="${cmdX + 2 * CH + 1}" y="${cmdY - 12}" width="8" height="15" fill="${C.violet}" style="animation:blink 1s step-end infinite"/></g></g>`;
+
+// "querying the brain…" with dots that fill in
+const qY = cmdY + 30;
+term += `<g style="${between(ENTER, RESULT - 0.05)}"><text x="${tx}" y="${qY}" fill="${C.muted}">querying the brain${[0, 1, 2].map((i) => `<tspan fill="${C.violet}" style="${between(ENTER + 0.15 + i * 0.2, RESULT - 0.05)}">.</tspan>`).join("")}</text></g>`;
+
+const rowY = (i) => qY + i * 19;
+const sp = (s) => s.replace(/ /g, '&#160;');
+const line = (t, y, parts) =>
+  `<text x="${tx}" y="${y}" style="${appear(t)}">${parts.map(([s, c]) => `<tspan fill="${c}">${sp(s)}</tspan>`).join('')}</text>`;
+
+term += line(RESULT, rowY(0), [['target ', C.muted], ['ƒ ', C.greenSoft], ['validateToken', C.text], ['  token.ts:42', C.muted]]);
+term += line(D1 - 0.25, rowY(1.6), [['● ', C.hot], ['direct', C.hot], [' · depth 1', C.muted]]);
+const deps1 = [['calls', 'authMiddleware', 'middleware.ts'], ['calls', 'refreshSession', 'session.ts'], ['calls', 'login', 'login.ts']];
+deps1.forEach(([rel, name, file], i) =>
+  (term += line(D1 + i * 0.25, rowY(2.6 + i), [['  ← ' + rel.padEnd(6), C.muted], [name.padEnd(16), C.text], [file, C.muted]])),
+);
+term += line(D2 - 0.25, rowY(6), [['● ', C.violet], ['transitive', C.violet], [' · depth 2', C.muted]]);
+const deps2 = [['uses', 'apiRouter', 'router.ts'], ['calls', 'UserController', 'users.ts'], ['calls', 'sessionCron', 'session.ts']];
+deps2.forEach(([rel, name, file], i) =>
+  (term += line(D2 + i * 0.25, rowY(7 + i), [['  ← ' + rel.padEnd(6), C.muted], [name.padEnd(16), C.text], [file, C.muted]])),
+);
+term += line(SUM, rowY(10.6), [['✔ ', C.green], ['6 dependents', C.text], [' across ', C.muted], ['5 files', C.text]]);
+term += line(SUM + 0.3, rowY(11.6), [['  answered from the graph, no files reread', C.muted]]);
+
+// ---- graph pane -----------------------------------------------------------------
+const N = {
+  target: { x: 660, y: 262, label: 'validateToken', d: 0 },
+  auth: { x: 790, y: 178, label: 'authMiddleware', d: 1 },
+  refresh: { x: 762, y: 356, label: 'refreshSession', d: 1 },
+  login: { x: 548, y: 182, label: 'login', d: 1 },
+  router: { x: 905, y: 122, label: 'apiRouter', d: 2 },
+  user: { x: 912, y: 250, label: 'UserController', d: 2, side: 'below' },
+  cron: { x: 868, y: 404, label: 'sessionCron', d: 2 },
+};
+// [dependent, dependency, relation, depth]
 const hotEdges = [
   ['auth', 'target', 'calls', 1],
   ['refresh', 'target', 'calls', 1],
   ['login', 'target', 'calls', 1],
   ['router', 'auth', 'uses', 2],
   ['user', 'auth', 'calls', 2],
-  ['cron', 'refresh', 'calls', 2],
+  ['cron', 'refresh', 'calls', 2, 0.32],
 ];
 const hot = Object.values(N);
-const tooClose = (x, y, pad) => hot.some((n) => Math.hypot(n.x - x, n.y - y) < pad);
+const color = (d) => (d === 0 ? C.green : d === 1 ? C.hot : C.violet);
 
-while (bg.length < 38) {
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const gx0 = SPLIT + 26;
+const gx1 = W - 26;
+const gy0 = BAR + 30;
+const gy1 = H - 46;
+const bg = [];
+let guard = 0;
+while (bg.length < 40 && guard++ < 5000) {
   const x = gx0 + rnd() * (gx1 - gx0);
   const y = gy0 + rnd() * (gy1 - gy0);
-  if (tooClose(x, y, 44) || bg.some((p) => Math.hypot(p.x - x, p.y - y) < 36)) continue;
+  if (hot.some((n) => Math.hypot(n.x - x, n.y - y) < 46) || bg.some((p) => Math.hypot(p.x - x, p.y - y) < 36)) continue;
   bg.push({ x, y });
 }
-// connect each background node to its 2 nearest neighbours (bg + hot)
 const all = [...bg, ...hot];
 const bgEdges = new Set();
 for (let i = 0; i < bg.length; i++) {
-  const near = all
+  all
     .map((p, j) => ({ j, d: Math.hypot(p.x - bg[i].x, p.y - bg[i].y) }))
     .filter((o) => o.j !== i)
     .sort((a, b) => a.d - b.d)
-    .slice(0, 2);
-  for (const o of near) bgEdges.add([Math.min(i, o.j), Math.max(i, o.j)].join('-'));
+    .slice(0, 2)
+    .forEach((o) => bgEdges.add([Math.min(i, o.j), Math.max(i, o.j)].join('-')));
 }
 
 let graph = '';
+// glow behind the graph
+graph += `<rect x="${SPLIT}" y="${BAR}" width="${W - SPLIT}" height="${H - BAR}" fill="url(#glow)" style="${appear(RESULT, { from: 'opacity:0', to: 'opacity:1', dur: 1.2 })}"/>`;
 for (const e of bgEdges) {
   const [a, b] = e.split('-').map(Number);
-  graph += `<line x1="${all[a].x.toFixed(1)}" y1="${all[a].y.toFixed(1)}" x2="${all[b].x.toFixed(1)}" y2="${all[b].y.toFixed(1)}" stroke="${C.dim}" stroke-width="1" opacity=".55"/>`;
+  graph += `<line x1="${all[a].x.toFixed(1)}" y1="${all[a].y.toFixed(1)}" x2="${all[b].x.toFixed(1)}" y2="${all[b].y.toFixed(1)}" stroke="${C.dim}" stroke-width="1" opacity=".5"/>`;
 }
-for (const p of bg) graph += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.6" fill="${C.dim}"/>`;
-// hot nodes start as dim background nodes
-for (const n of hot) graph += `<circle cx="${n.x}" cy="${n.y}" r="3.6" fill="${C.dim}"/>`;
+keyframes.push(`@keyframes tw{0%,100%{opacity:.25}50%{opacity:.9}}`);
+bg.forEach((p, i) => {
+  graph += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.4" fill="${C.dim}"/>`;
+  if (i % 6 === 0) {
+    graph += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.4" fill="#6e7681" style="animation:tw 3.2s ease-in-out ${((i * 0.41) % 3).toFixed(2)}s infinite;opacity:.25"/>`;
+  }
+});
+for (const n of hot) graph += `<circle cx="${n.x}" cy="${n.y}" r="3.4" fill="${C.dim}"/>`;
 
-const nodeTime = (d) => (d === 0 ? RESULT : d === 1 ? D1 : D2);
+// shockwaves radiating from the target at each depth
+const wave = (t, col) => {
+  const name = kf(`0%,${pct(t)}{transform:scale(1);opacity:0}${pct(t + 0.05)}{opacity:.55}${pct(t + 1.3)},100%{transform:scale(24);opacity:0}`);
+  return `<circle cx="${N.target.x}" cy="${N.target.y}" r="10" fill="none" stroke="${col}" stroke-width="1.5" vector-effect="non-scaling-stroke" style="${run(name, 'cubic-bezier(.2,.7,.3,1)')};transform-box:fill-box;transform-origin:center"/>`;
+};
+graph += wave(RESULT, C.green) + wave(D1 - 0.1, C.hot) + wave(D2 - 0.1, C.violet);
 
-// edges: draw from dependent toward target (pathLength trick)
-hotEdges.forEach(([from, to, label, d], i) => {
-  const a = N[from];
-  const b = N[to];
-  const t = nodeTime(d) + (i % 3) * 0.25;
-  const name = `k${kfId++}`;
-  keyframes.push(
-    `@keyframes ${name}{0%,${pct(t)}{stroke-dashoffset:1;opacity:1}${pct(t + 0.6)},${pct(FADE_OUT)}{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}`,
-  );
-  graph += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" pathLength="1" stroke="${d === 1 ? C.hot : C.accent}" stroke-width="2" stroke-dasharray="1" stroke-dashoffset="1" style="animation:${name} ${LOOP}s ease-out infinite"/>`;
-  const mx = (a.x + b.x) / 2;
-  const my = (a.y + b.y) / 2;
-  graph += `<text x="${mx}" y="${my - 6}" text-anchor="middle" font-size="10.5" font-style="italic" fill="${d === 1 ? C.hot : C.accent}" style="${appear(t + 0.45, { to: 'opacity:.75' })}">${label}</text>`;
+const nodeAt = (key) => {
+  const n = N[key];
+  if (n.d === 0) return RESULT;
+  const idx = hotEdges.findIndex(([f]) => f === key);
+  return (n.d === 1 ? D1 : D2) + (idx % 3) * 0.25 + 0.35;
+};
+
+// edges grow outward from what changed to what depends on it, then carry signals
+hotEdges.forEach(([from, to, label, d, at = 0.5], i) => {
+  const a = N[to]; // dependency (start)
+  const b = N[from]; // dependent (end)
+  const t = (d === 1 ? D1 : D2) + (i % 3) * 0.25;
+  const col = color(d);
+  graph += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" pathLength="1" stroke="${col}" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="1" stroke-dashoffset="1" style="${run(
+    kf(`0%,${pct(t)}{stroke-dashoffset:1;opacity:1}${pct(t + 0.55)},${pct(FADE_OUT)}{stroke-dashoffset:0;opacity:1}${pct(FADE_OUT + 0.4)},100%{stroke-dashoffset:0;opacity:0}`),
+    'ease-out',
+  )}"/>`;
+  // travelling signal
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const sig = kf(`0%{transform:translate(0,0);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translate(${dx}px,${dy}px);opacity:0}`);
+  graph += `<g style="${appear(t + 0.6)}"><circle cx="${a.x}" cy="${a.y}" r="2.6" fill="#fff" style="animation:${sig} 1.5s ease-in-out ${(i * 0.23).toFixed(2)}s infinite"/></g>`;
+  // relation label
+  const mx = a.x + dx * at;
+  const my = a.y + dy * at;
+  graph += `<text x="${mx}" y="${my - 7}" text-anchor="middle" font-size="10.5" font-style="italic" fill="${col}" style="${appear(t + 0.45, { to: 'opacity:.8' })}">${label}</text>`;
 });
 
-// nodes: glow + core + label
+// nodes: halo + core + label pill
 Object.entries(N).forEach(([key, n]) => {
-  const idx = hotEdges.findIndex(([f]) => f === key);
-  const t = n.d === 0 ? RESULT : nodeTime(n.d) + (idx % 3) * 0.25 + 0.35;
-  const color = n.d === 0 ? C.green : n.d === 1 ? C.hot : C.accent;
+  const t = nodeAt(key);
+  const col = color(n.d);
   const r = n.d === 0 ? 9 : 7;
-  graph += `<g style="${appear(t, { from: 'opacity:0;transform:scale(.3)', to: 'opacity:1;transform:scale(1)', dur: 0.4 })};transform-origin:${n.x}px ${n.y}px">`;
-  graph += `<circle cx="${n.x}" cy="${n.y}" r="${r * 2.6}" fill="${color}" opacity=".16"/>`;
-  graph += `<circle cx="${n.x}" cy="${n.y}" r="${r}" fill="${color}"/>`;
-  const below = n.y < 120;
-  const ly = below ? n.y + r + 18 : n.y - r - 10;
-  graph += `<text x="${n.x}" y="${ly}" text-anchor="middle" font-size="12" font-weight="600" fill="#e6edf3">${n.label}</text>`;
+  graph += `<g style="${appear(t, { from: 'opacity:0;transform:scale(.2)', to: 'opacity:1;transform:scale(1)', dur: 0.45 })};transform-origin:${n.x}px ${n.y}px">`;
+  graph += `<circle cx="${n.x}" cy="${n.y}" r="${r * 2.7}" fill="url(#halo-${n.d})"/>`;
+  graph += `<circle cx="${n.x}" cy="${n.y}" r="${r}" fill="${col}"/>`;
+  graph += `<circle cx="${n.x}" cy="${n.y}" r="${r * 0.4}" fill="#fff" opacity=".85"/>`;
+  const below = n.side === 'below';
+  const lw = n.label.length * 7.3 + 16;
+  const ly = below ? n.y + r + 10 : n.y - r - 30;
+  graph += `<rect x="${n.x - lw / 2}" y="${ly}" width="${lw}" height="21" rx="10.5" fill="${C.bar}" stroke="${col}" stroke-opacity=".45"/>`;
+  graph += `<text x="${n.x}" y="${ly + 14.5}" text-anchor="middle" font-size="12" font-weight="600" fill="${C.text}">${n.label}</text>`;
   graph += `</g>`;
 });
-// pulsing ring on the target
-keyframes.push(`@keyframes pulse{0%{r:9;opacity:.7}100%{r:34;opacity:0}}`);
-graph += `<g style="${appear(RESULT)}"><circle cx="${N.target.x}" cy="${N.target.y}" r="9" fill="none" stroke="${C.green}" stroke-width="1.5" style="animation:pulse 1.6s ease-out infinite"/></g>`;
+// steady pulse on the target
+keyframes.push(`@keyframes pulse{0%{transform:scale(1);opacity:.7}100%{transform:scale(3.4);opacity:0}}`);
+graph += `<g style="${appear(RESULT)}"><circle cx="${N.target.x}" cy="${N.target.y}" r="9" fill="none" stroke="${C.green}" stroke-width="1.5" vector-effect="non-scaling-stroke" style="animation:pulse 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center"/></g>`;
 
 // legend
+const lgY = H - 22;
 graph += `<g font-size="11" fill="${C.muted}" style="${appear(SUM)}">`;
-graph += `<circle cx="${SPLIT + 30}" cy="${H - 22}" r="4" fill="${C.green}"/><text x="${SPLIT + 40}" y="${H - 18}">changed</text>`;
-graph += `<circle cx="${SPLIT + 108}" cy="${H - 22}" r="4" fill="${C.hot}"/><text x="${SPLIT + 118}" y="${H - 18}">direct</text>`;
-graph += `<circle cx="${SPLIT + 176}" cy="${H - 22}" r="4" fill="${C.accent}"/><text x="${SPLIT + 186}" y="${H - 18}">transitive</text>`;
+[['changed', C.green, 0], ['direct', C.hot, 80], ['transitive', C.violet, 150]].forEach(([label, col, dx]) => {
+  graph += `<circle cx="${SPLIT + 26 + dx}" cy="${lgY - 4}" r="4" fill="${col}"/><text x="${SPLIT + 36 + dx}" y="${lgY}">${label}</text>`;
+});
 graph += `</g>`;
 
-// ---- watermark: Neuroplex icon, bottom-right -----------------------------------
+// watermark: Neuroplex icon, bottom-right
 {
   const size = 22;
-  const x = W - 24 - size;
-  const y = H - 20 - size;
+  const x = W - 22 - size;
+  const y = H - 16 - size;
   const k = size / 64;
-  const N = [[17, 47], [17, 17], [32, 32], [47, 47], [47, 17]];
   graph += `<g opacity=".9"><text x="${x - 8}" y="${y + 15}" text-anchor="end" font-size="12" font-weight="600" fill="${C.muted}">neuroplex</text>`;
-  graph += `<g transform="translate(${x} ${y}) scale(${k.toFixed(4)})"><defs><linearGradient id="nxbg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#A47BFA"/><stop offset="1" stop-color="#6D28D9"/></linearGradient></defs>`;
-  graph += `<rect width="64" height="64" rx="15" fill="url(#nxbg)"/><path d="M17 47L17 17L32 32L47 47L47 17" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
-  graph += `<circle cx="32" cy="32" r="7" fill="#fff"/>${N.filter((_, i) => i !== 2).map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="5.5" fill="#fff"/>`).join("")}</g></g>`;
+  graph += `<g transform="translate(${x} ${y}) scale(${k.toFixed(4)})"><rect width="64" height="64" rx="15" fill="url(#nxbg)"/><path d="M17 47L17 17L32 32L47 47L47 17" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  graph += `<circle cx="32" cy="32" r="7" fill="#fff"/>${[[17, 47], [17, 17], [47, 47], [47, 17]].map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="5.5" fill="#fff"/>`).join('')}</g></g>`;
 }
 
-// ---- frame ------------------------------------------------------------------
+// ---- frame ------------------------------------------------------------------------
+const halo = (d) =>
+  `<radialGradient id="halo-${d}"><stop offset="0" stop-color="${color(d)}" stop-opacity=".45"/><stop offset="1" stop-color="${color(d)}" stop-opacity="0"/></radialGradient>`;
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Neuroplex demo: neuroplex impact validateToken lights up every dependent of the function in the knowledge graph">
 <style>
 text{font-family:${MONO};font-size:13px}
 ${keyframes.join('\n')}
 @media (prefers-reduced-motion:reduce){*{animation-duration:0s!important;animation-delay:0s!important}}
 </style>
-<rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="14" fill="${C.bg}" stroke="${C.border}"/>
-<circle cx="28" cy="30" r="6" fill="#ff5f57"/><circle cx="48" cy="30" r="6" fill="#febc2e"/><circle cx="68" cy="30" r="6" fill="#28c840"/>
-<text x="${SPLIT - 24}" y="34" text-anchor="end" font-size="12" fill="${C.muted}">neuroplex</text>
-<text x="${W - 24}" y="34" text-anchor="end" font-size="12" fill="${C.muted}">your-project-brain</text>
-<line x1="${SPLIT}" y1="20" x2="${SPLIT}" y2="${H - 20}" stroke="${C.border}"/>
-<g>${terminal}</g>
+<defs>
+<clipPath id="win"><rect width="${W}" height="${H}" rx="14"/></clipPath>
+<pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1.1" fill="${C.grid}"/></pattern>
+<radialGradient id="glow" cx="${((N.target.x - SPLIT) / (W - SPLIT)).toFixed(3)}" cy="${((N.target.y - BAR) / (H - BAR)).toFixed(3)}" r=".75"><stop offset="0" stop-color="${C.violetStrong}" stop-opacity=".16"/><stop offset="1" stop-color="${C.violetStrong}" stop-opacity="0"/></radialGradient>
+<linearGradient id="nxbg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#A47BFA"/><stop offset="1" stop-color="#6D28D9"/></linearGradient>
+${halo(0)}${halo(1)}${halo(2)}
+</defs>
+<g clip-path="url(#win)">
+<rect width="${W}" height="${H}" fill="${C.bg}"/>
+<rect x="${SPLIT}" y="${BAR}" width="${W - SPLIT}" height="${H - BAR}" fill="url(#dots)"/>
+<rect width="${W}" height="${BAR}" fill="${C.bar}"/>
+<line x1="0" y1="${BAR}" x2="${W}" y2="${BAR}" stroke="${C.border}"/>
+<line x1="${SPLIT}" y1="${BAR}" x2="${SPLIT}" y2="${H}" stroke="${C.border}"/>
+<g>${term}</g>
 <g>${graph}</g>
+</g>
+<circle cx="24" cy="${BAR / 2}" r="6" fill="#ff5f57"/><circle cx="44" cy="${BAR / 2}" r="6" fill="#febc2e"/><circle cx="64" cy="${BAR / 2}" r="6" fill="#28c840"/>
+<text x="${W / 2}" y="${BAR / 2 + 4.5}" text-anchor="middle" font-size="12.5" fill="${C.muted}">neuroplex <tspan fill="${C.dim}">—</tspan> your-project-brain</text>
+<text x="${tx}" y="${BAR + 22}" font-size="11" fill="${C.dim}">TERMINAL</text>
+<text x="${SPLIT + 26}" y="${BAR + 22}" font-size="11" fill="${C.dim}">KNOWLEDGE GRAPH</text>
+<rect x=".75" y=".75" width="${W - 1.5}" height="${H - 1.5}" rx="14" fill="none" stroke="${C.border}" stroke-width="1.5"/>
 </svg>
 `;
 
