@@ -196,6 +196,7 @@ One JSON object per line, sorted by `id`, so git diffs stay small and readable.
   "name": "auth",
   "path": "src/auth",
   "summary": "Handles login, sessions and token refresh for the web app.",
+  "doc": "Authentication module (from its README or doc comments).",
   "tags": ["security", "core"],
   "hash": "sha256:9f2c…",
   "provenance": { "structural": "scan@a1b2c3d", "semantic": "ai@a1b2c3d" },
@@ -286,7 +287,7 @@ my-project-brain/
 | `neuroplex sync` | One auto-sync cycle: fetch the tracked branch and update the brain if it moved. |
 | `neuroplex serve [--brain <dir>]` | Start the MCP server over stdio (and auto-sync if enabled). |
 | `neuroplex serve --http [--host h] [--port p] [--token t] [--allow-write]` | Share the brain with a team over Streamable HTTP at `/mcp` (see [DEPLOY.md](DEPLOY.md)). |
-| `neuroplex overview \| search \| explain \| impact \| path \| neighbors` | Query the brain from the terminal (text, or `--json`). |
+| `neuroplex overview \| search \| explain \| impact \| path \| neighbors \| source` | Query the brain from the terminal (text, or `--json`). |
 | `neuroplex status` | Indexed commit, stale nodes, pending tasks, sync state. |
 | `neuroplex config get [key]` / `config set <key> <value>` | Read or change `neuroplex.json`, e.g. `config set sync.autoSync true`. |
 
@@ -308,7 +309,8 @@ Transport: **stdio** by default (works with every MCP client). Streamable HTTP c
 | `impact(id, depth?)` | Everything that transitively depends on a symbol, file or module. |
 | `path(from, to)` | Shortest dependency or call path between two nodes. |
 | `flow(id)` | The ordered steps of a flow. |
-| `status()` | Freshness: indexed commit, stale nodes, last sync. |
+| `source(id, start?, end?)` | The code of a file or symbol, with line numbers (at most 400 lines), read from this machine's checkouts or the auto-sync clones. Read-only, confined to the brain's repositories, refuses likely secret files (`.env`, keys), and warns when the file changed since the scan. |
+| `status()` | Freshness: indexed commit (one per repository for multi-repo brains), stale nodes, last sync. |
 
 ### 8.2 Write tools (enrichment)
 
@@ -436,6 +438,16 @@ The PyPI package stays a thin wrapper for now (it can shell out to the npm packa
 ### Initial language support
 
 Supported now: TypeScript, JavaScript (including JSX/TSX), Python and C#.
+
+**Documentation already in the code** becomes the structural `doc` field. It is rewritten on every scan and kept separate from the AI `summary`. Sources:
+- C# XML comments (`<summary>`);
+- JSDoc/TSDoc and `//` blocks above a declaration;
+- Python docstrings and `#` comments;
+- for Markdown files: the title, opening paragraph and section headings.
+
+Search indexes the `doc` like a summary, and responses show it when a node has no summary yet, so a freshly scanned brain answers questions by meaning before any enrichment.
+
+**Public C# constants** (`const`, or `static readonly` with a literal) are `variable` symbols whose doc carries the value. This makes catalogs such as permission codes searchable.
 
 C# has no file imports, so the assembler resolves it differently:
 - **Type lookup:** types are found by name across all C# files; ambiguous names are skipped.

@@ -64,6 +64,7 @@ Prefer the terminal? Run `npx neuroplex init` in your project, then `/neuroplex`
   npx neuroplex explain src/auth/login.ts --brain ../your-project-brain
   npx neuroplex impact validateToken --brain ../your-project-brain
   npx neuroplex path handleLogin Session --brain ../your-project-brain
+  npx neuroplex source TicketService.getById --brain ../your-project-brain   # the code, from any repo of the brain
   ```
 
 ## One brain for the whole system
@@ -115,7 +116,9 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design.
 - [x] Terminal queries (`overview`, `search`, `explain`, `impact`, `path`, `neighbors`)
 - [x] Shared team brain over HTTP, with Docker (`serve --http`, [docs/DEPLOY.md](docs/DEPLOY.md))
 - [x] One brain for several repositories (`neuroplex repo add`), with HTTP calls linked to the routes that serve them
-- [x] C# / ASP.NET (controllers, minimal APIs, dependency-injected services)
+- [x] C# / ASP.NET (controllers, minimal APIs, dependency-injected services, public constants)
+- [x] Searchable before any AI work: doc comments, docstrings and Markdown intros are indexed
+- [x] `source` tool: read code from any repository of the brain, even ones not open in your workspace
 - [ ] More languages (Java, Go, Rust, PHP…)
 
 ## Packages
