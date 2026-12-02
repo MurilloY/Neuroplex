@@ -115,13 +115,45 @@ function visitDefinition(def: SyntaxNode, outer: SyntaxNode, scope: Scope | null
   walkCalls(body, symbol.name, ctx); // class-level code and unreported (dunder) methods
 }
 
-/** Module-level `UPPER_CASE = ...` (optionally annotated). */
+/** Literal tables that configure an app (Frappe hooks, Django settings, Celery schedules). */
+const CONFIG_VALUES = new Set(['dictionary', 'list', 'tuple', 'set']);
+/** `"pkg.module.function"`: three or more dotted identifiers, not a file name. */
+const DOTTED_REF = /^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*){2,}$/;
+const FILE_LIKE = /\.(?:js|css|scss|py|json|html|svg|png|jpg|md|txt|bundle)$/i;
+const MAX_REFS = 400;
+
+/**
+ * Module-level `UPPER_CASE = ...` (optionally annotated), and lowercase names bound to a literal
+ * dict/list/tuple/set: configuration tables such as `scheduler_events = {...}` or `MIDDLEWARE = [...]`.
+ * The dotted strings inside a table (`"app.module.func"`) are how such tables point at code, so
+ * each becomes a reference from the table to that function (resolved like an import).
+ */
 function visitConstant(statement: SyntaxNode, ctx: Context): void {
   const assignment = namedChildren(statement)[0];
   if (assignment?.type !== 'assignment') return;
   const left = assignment.childForFieldName('left');
-  if (left?.type !== 'identifier' || !CONSTANT_NAME.test(left.text)) return;
-  addSymbol(statement, statement, left.text, 'variable', null, ctx);
+  if (left?.type !== 'identifier') return;
+  const right = assignment.childForFieldName('right');
+  const table = right && CONFIG_VALUES.has(right.type) && !isDunder(left.text) ? right : null;
+  if (!CONSTANT_NAME.test(left.text) && !table) return;
+  const symbol = addSymbol(statement, statement, left.text, 'variable', null, ctx);
+  if (symbol && table) referenceDottedStrings(table, symbol.name, ctx);
+}
+
+function referenceDottedStrings(node: SyntaxNode, caller: string, ctx: Context, seen = new Set<string>()): void {
+  if (seen.size >= MAX_REFS) return;
+  if (node.type === 'string') {
+    const value = stringValue(node);
+    if (!value || !DOTTED_REF.test(value) || FILE_LIKE.test(value) || seen.has(value)) return;
+    seen.add(value);
+    const dot = value.lastIndexOf('.');
+    const local = `\0ref:${value}`; // cannot clash with a real name
+    const line = node.startPosition.row + 1;
+    ctx.out.imports.push({ specifier: value.slice(0, dot), bindings: [{ local, imported: value.slice(dot + 1) }], line, reference: true });
+    ctx.out.calls.push({ caller, callee: local, line });
+    return;
+  }
+  for (const child of namedChildren(node)) referenceDottedStrings(child, caller, ctx, seen);
 }
 
 /** Reports a symbol unless its qualified name was already seen. Returns its scope for members. */

@@ -72,6 +72,32 @@ describe('discoverFiles', () => {
 });
 
 describe('scanProject → buildBrain → brainStatus', () => {
+  it('links Python config tables to the functions their dotted strings name', async () => {
+    await put({
+      'app/__init__.py': '',
+      'app/hooks.py': [
+        'app_name = "app"',
+        'scheduler_events = {"daily": ["app.jobs.cleanup.run_daily", "app.jobs.missing.nope"]}',
+        'doc_events = {"Invoice": {"on_submit": "app.jobs.cleanup.after_submit"}}',
+        'app_include_js = ["app.bundle.js"]',
+        'external = ["frappe.utils.now"]',
+        '',
+      ].join('\n'),
+      'app/jobs/__init__.py': '',
+      'app/jobs/cleanup.py': ['def run_daily():', '    pass', '', 'def after_submit(doc, method):', '    pass', ''].join('\n'),
+    });
+    await scanProject({ projectDir: project, brainDir: brain });
+    const graph = await readGraph(brain);
+    const hooks = (name: string) => symbolId('app/hooks.py', name);
+    expect(graph.hasNode(hooks('scheduler_events'))).toBe(true);
+    expect(graph.hasNode(hooks('app_name'))).toBe(false); // a plain string is not a table
+    expect(graph.hasEdge(hooks('scheduler_events'), 'calls', symbolId('app/jobs/cleanup.py', 'run_daily'))).toBe(true);
+    expect(graph.hasEdge(hooks('doc_events'), 'calls', symbolId('app/jobs/cleanup.py', 'after_submit'))).toBe(true);
+    // file names and outside code are text, not dependencies
+    expect(graph.hasNode('package:app')).toBe(false);
+    expect(graph.hasNode('package:frappe')).toBe(false);
+  });
+
   it('creates a valid brain from scratch', async () => {
     const result = await scanProject({ projectDir: project, brainDir: brain });
     expect(result.files).toBe(4);

@@ -148,7 +148,7 @@ const byQuestion = questions.map((q) => {
 const allIds = splitIds();
 const overall = overallFor(allIds);
 const hasSplits = questions.some((q) => q.split);
-const heldOut = hasSplits ? overallFor(splitIds('held-out')) : undefined;
+const heldOut = hasSplits && runs.some((r) => splitIds('held-out').includes(r.id)) ? overallFor(splitIds('held-out')) : undefined;
 const model = runs[0]?.model ?? 'unknown';
 
 // ── Judge agreement (Cohen's kappa over fact verdicts) ──
@@ -293,11 +293,12 @@ const kindTable = () => [
 ];
 
 const tick = '`';
-const repeats = Math.max(...MODES.map((m) => overall[m].runs)) / questions.length;
+const answered = new Set(runs.map((r) => r.id)).size;
+const repeats = Math.max(...MODES.map((m) => overall[m].runs)) / Math.max(answered, 1);
 const lines = [
   `# Benchmark: ${project}`,
   '',
-  `Claude Code (${tick}${model}${tick}) answering ${questions.length} questions about [${project}](https://github.com/${project}) at ${tick}${commit.slice(0, 7)}${tick}, ${Number.isInteger(repeats) ? repeats : repeats.toFixed(1)} run(s) per question and mode.`,
+  `Claude Code (${tick}${model}${tick}) answering ${answered} of ${questions.length} questions about [${project}](https://github.com/${project}) at ${tick}${commit.slice(0, 7)}${tick}, ${Number.isInteger(repeats) ? repeats : repeats.toFixed(1)} run(s) per question and mode.`,
   '',
   ...(config.modeDescriptions ? MODES.map((m) => `- **${LABEL[m]}**: ${config.modeDescriptions[m]}`) : [
     '- **Without brain**: the assistant explores the code with Read, Grep, Glob, ls and find.',
