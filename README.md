@@ -175,8 +175,10 @@ node dist/cli/index.js serve --brain /path/to/project-brain   # MCP server over 
 
 ## Contributing
 
-Neuroplex isn't ready for contributions yet, but ideas and feedback are welcome. Open an issue once the repository is public.
+Ideas, feedback and bug reports are welcome: open an issue. Before your first pull request is merged, a bot will ask you to sign the [Contributor License Agreement](CLA.md) with a one-line comment. You keep the copyright to your work.
 
 ## License
 
-[MIT](LICENSE) © Murillo Yamamoto
+[Apache License 2.0](LICENSE) © Murillo Yamamoto. See [NOTICE](NOTICE).
+
+"Neuroplex" and the Neuroplex logo are trademarks of Murillo Yamamoto. You're free to say your project uses or works with Neuroplex; see [TRADEMARKS.md](TRADEMARKS.md) for naming products or forks.
