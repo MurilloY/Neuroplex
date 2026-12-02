@@ -22,7 +22,7 @@ claude mcp add --transport http shop http://127.0.0.1:3333/mcp --header "Authori
 | `--host` | `127.0.0.1` | Interface to bind. Anything other than loopback requires a token. |
 | `--port` | `3333` | Port. |
 | `--token` / `NEUROPLEX_TOKEN` | none | Bearer token clients must send. Required; an explicitly empty token disables auth (only sensible on loopback). |
-| `--allow-write` | off | Also expose `submit_task`, so assistants can write enrichment results into the brain. |
+| `--allow-write` | off | Also expose the enrichment tools (`pending_tasks`, `submit_task`), so assistants can write knowledge into the brain. |
 
 Endpoints: `POST /mcp` (MCP, stateless), `GET /health` (no auth; returns project name, indexed commit and version only).
 
@@ -84,7 +84,7 @@ volumes:
 |---|---|---|
 | `NEUROPLEX_TOKEN` | **required** | Bearer token clients must send. |
 | `NEUROPLEX_ALLOW_NO_AUTH` | `false` | `true` starts without a token. Only on an isolated private network. |
-| `NEUROPLEX_ALLOW_WRITE` | `false` | `true` exposes `submit_task` (assistants write into the brain). |
+| `NEUROPLEX_ALLOW_WRITE` | `false` | `true` exposes `pending_tasks` and `submit_task` (assistants write into the brain). |
 | `BRAIN_REPO` | none | Git URL of the brain repository. Cloned into `/data/brain` on first start, `git pull --ff-only` afterwards. Omit it if you mount a brain at `/data/brain`. |
 | `GIT_TOKEN` | none | Token for private HTTPS repositories (brain and source). Given to git through a credential helper that reads the environment; never written to disk. |
 | `GIT_USERNAME` | `x-access-token` | Username paired with `GIT_TOKEN` (GitHub accepts the default; GitLab uses `oauth2`). |

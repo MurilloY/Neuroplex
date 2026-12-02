@@ -1,0 +1,183 @@
+{
+  "id": "flow-login",
+  "mode": "guided",
+  "run": 1,
+  "model": "sonnet",
+  "wallMs": 28225,
+  "duration_api_ms": 23547,
+  "stop_reason": "end_turn",
+  "session_id": "1c508e8d-c4cf-4845-ad03-9340295ede76",
+  "total_cost_usd": 0.12189460000000002,
+  "usage": {
+    "input_tokens": 14,
+    "cache_creation_input_tokens": 16703,
+    "cache_read_input_tokens": 225946,
+    "output_tokens": 3246,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 16703,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1260,
+        "cache_read_input_tokens": 44190,
+        "cache_creation_input_tokens": 1755,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1755
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 14,
+      "outputTokens": 3246,
+      "cacheReadInputTokens": 225946,
+      "cacheCreationInputTokens": 16703,
+      "webSearchRequests": 0,
+      "costUSD": 0.12189460000000002,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 16703,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 12,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Login is the OAuth2 password flow. The frontend posts the credentials, the backend checks them against the `User` table, and it returns a JWT that the frontend stores and sends on later requests.\n\n## Frontend\n\n1. **Login page** (`frontend/src/routes/login.tsx`)\n   - `beforeLoad` (line 37) redirects to `/` if `isLoggedIn()` is true.\n   - The form is validated with zod. The email field is named `username`, which is what OAuth2 expects.\n   - `onSubmit` (line 65) calls `loginMutation.mutate(data)`.\n2. **`useAuth` hook** (`frontend/src/hooks/useAuth.ts:41-54`)\n   - `login()` calls `LoginService.loginAccessToken({ body: data })`.\n   - It then saves the result with `localStorage.setItem(\"access_token\", ...)`.\n   - On success it navigates to `/`. On error it shows a toast.\n3. **Generated client** (`frontend/src/client/sdk.gen.ts:27`)\n   - `LoginService.loginAccessToken` sends `POST /api/v1/login/access-token` with a form-urlencoded body.\n4. **Later requests** (`frontend/src/main.tsx:17-20`)\n   - `client.setConfig({ auth: () => localStorage.getItem(\"access_token\") })` makes the client send the token as a bearer header.\n   - `handleApiError` (line 22) clears the token and redirects to `/login` on any 401 or 403.\n\n## Backend\n\n1. **Route** (`backend/app/api/routes/login.py:23-42`, `login_access_token`)\n   - It takes an `OAuth2PasswordRequestForm` and a DB session from `get_db` (`deps.py:21`).\n   - It calls `crud.authenticate(email=form_data.username, password=...)`.\n2. **Database check** (`backend/app/crud.py:45-60`, `authenticate`)\n   - `get_user_by_email` looks the user up in the DB.\n   - If no user is found, it runs `verify_password` against `DUMMY_HASH` anyway, so the response time doesn't reveal whether the email exists. It then returns `None`.\n   - Otherwise it calls `verify_password` (`core/security.py:29`), which uses pwdlib's `verify_and_update` with Argon2 and Bcrypt hashers.\n   - If the stored hash is outdated (for example bcrypt), the new hash is saved back to the DB.\n3. **Result handling**\n   - If `authenticate` returns no user, the route responds 400 \"Incorrect email or password\".\n   - If the user is inactive, it responds 400 \"Inactive user\".\n   - Otherwise `security.create_access_token` (`security.py:22`) signs an HS256 JWT with `sub` set to the user id and `exp` set to `ACCESS_TOKEN_EXPIRE_MINUTES` (8 days). The route returns it as `Token(access_token, token_type=\"bearer\")`.\n\n## Authenticated requests afterwards\n\n- The frontend's `useQuery` for `[\"currentUser\"]` calls `UsersService.readUserMe()`. It only runs when `isLoggedIn()` is true.\n- The backend dependency `get_current_user` (`deps.py:30-46`) reads the token through `OAuth2PasswordBearer`, whose `tokenUrl` is the login endpoint. It decodes the JWT with `SECRET_KEY`.\n- An invalid or expired token returns 403. A missing user returns 404. An inactive user returns 400. Otherwise it loads the user with `session.get(User, sub)`.\n- Routes use this through the `CurrentUser` alias. `get_current_active_superuser` adds an `is_superuser` check on top.",
+  "ttft_ms": 1319,
+  "type": "result",
+  "duration_ms": 26303,
+  "uuid": "77a8bc8a-2382-447b-8286-edcb6ec4fe42",
+  "ttft_stream_ms": 868,
+  "time_to_request_ms": 100,
+  "time_to_request_phases_ms": {
+    "other": 5,
+    "system_prompt": 32,
+    "resume_other": 0,
+    "process_user_input": 2,
+    "input_attachments": 10,
+    "input_hooks": 2,
+    "conversation_append": 0,
+    "tool_pool_refresh": 2,
+    "init_message": 15,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 2,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 2,
+    "request_announcements": 6,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 5,
+    "message_normalization": 2,
+    "client_creation": 3,
+    "request_build": 5
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 10,
+  "time_to_request_cpu_ms": 125,
+  "time_to_request_major_faults": 4335,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 3,
+    "cpu_ms": 31,
+    "major_faults": 366,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 4,
+    "ambient_wait_ms": 3,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 2,
+    "plans_ms": 0,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 869,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

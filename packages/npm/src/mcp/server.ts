@@ -1,41 +1,35 @@
-import { indexedVersion } from '../config/config.js';
 import { readdir } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { brainStatus } from '../brain/status.js';
-import { graphStats } from '../brain/stats.js';
 import { brainTasks, PHASES, RESULT_FORMAT, writeResult } from '../enrich/index.js';
 import { EDGE_TYPES, NODE_TYPES } from '../graph/schema.js';
 import { Brain } from '../query/brain.js';
-import { readNodeSource, SourceError } from '../query/source.js';
 import {
-  explain,
-  findPath,
-  flowSteps,
-  impact,
-  neighbors,
-  projectNode,
-  ref,
-  resolveRef,
-  type NodeRef,
-} from '../query/queries.js';
+  askText,
+  explainText,
+  flowText,
+  freshness,
+  handle as handle_,
+  impactText,
+  label,
+  neighborsText,
+  overviewText,
+  pathText,
+  searchText,
+  sourceText,
+} from '../query/compact.js';
+import { SourceError } from '../query/source.js';
+import { resolveRef, type NodeRef } from '../query/queries.js';
 import { VERSION } from '../version.js';
 
-export const SERVER_INSTRUCTIONS = `Neuroplex is a knowledge graph ("brain") of a codebase: modules, files, symbols, external packages, and AI-written concepts and flows, connected by contains/imports/calls/depends_on/extends/implements relationships.
+export const SERVER_INSTRUCTIONS = `Neuroplex is a knowledge graph ("brain") of this codebase: modules, files, symbols, HTTP routes, concepts and flows, with AI summaries and their relationships (imports, calls, HTTP requests, extends, implements).
 
-How to use it:
-- Call \`overview\` first to learn the project's shape.
-- Use \`search\` to find nodes by name, path or meaning, then \`explain\` for details and relationships.
-- Before changing code, call \`impact\` to see what depends on it.
-- Use \`path\` to see how two parts of the code are connected, and \`neighbors\` to explore around a node.
-- Use \`source\` to read the code of any file or symbol in the brain, including repositories that are not open in your workspace.
-- Tools accept node IDs (e.g. "symbol:src/auth/login.ts#login"), file or module paths, or symbol names.
+Start with \`ask\`: one call returns the relevant code with summaries, callers, callees, dependents, matching flows and the key code. It is usually enough to answer; only then use \`explain\`, \`impact\`, \`path\` or \`source\` for a specific node, and fall back to grep or file reads only for details the brain does not show. Don't re-read code the brain already showed you.
 
-Keeping it smart: \`pending_tasks\` lists missing or stale knowledge; when you have spare capacity and the user agrees, do a task by reading the code and record it with \`submit_task\`.
-
-Freshness: every response includes \`indexedCommit\`, the source commit the brain reflects (one per repository for multi-repo brains, e.g. \`backend@d27b2cb, frontend@9ab657e\`). Nodes marked \`stale: true\` have AI-written summaries that may be outdated: verify against the source code before relying on them.`;
+Nodes are referred to by handles like \`app/crud.py#authenticate\` or a file path; every tool accepts them, plus plain symbol names. Nodes marked (stale) have summaries that may be outdated.`;
 
 /**
  * Holds the current brain and reloads it when its files change on disk. One
@@ -70,28 +64,32 @@ export class BrainHandle {
 }
 
 export interface ServerOptions {
-  /** Leave out the only writing tool (`submit_task`), e.g. on a shared team server. */
+  /** Also offer the enrichment tools (`pending_tasks`, `submit_task`). Off by default: they cost context on every request. */
+  enrich?: boolean;
+  /** Never offer `submit_task`, even with `enrich` (e.g. on a shared team server). */
   readOnly?: boolean;
 }
 
-const json = (value: unknown): CallToolResult => ({
-  content: [{ type: 'text', text: JSON.stringify(value) }],
-});
+const text = (value: string): CallToolResult => ({ content: [{ type: 'text', text: value }] });
+
+const json = (value: unknown): CallToolResult => text(JSON.stringify(value));
 
 const error = (message: string): CallToolResult => ({
   content: [{ type: 'text', text: message }],
   isError: true,
 });
 
-const nodeInput = z
-  .string()
-  .min(1)
-  .describe('Node ID, file or module path, or symbol name (e.g. "src/auth/login.ts", "Session.refresh").');
+const nodeInput = z.string().min(1).describe('Handle, file/module path or symbol name.');
+
+type Node = NonNullable<ReturnType<Brain['graph']['getNode']>>;
 
 /**
  * Creates the Neuroplex MCP server for a brain directory, or for a loaded
  * handle shared between servers. The caller connects a transport (stdio for
  * `neuroplex serve`, Streamable HTTP in `http.ts`, in-memory in tests).
+ *
+ * Responses are compact text, not JSON: an assistant re-reads every tool
+ * result on each later turn, so their size is paid many times over.
  */
 export async function createServer(brain: string | BrainHandle, options: ServerOptions = {}): Promise<McpServer> {
   const handle = typeof brain === 'string' ? await BrainHandle.load(brain) : brain;
@@ -100,107 +98,82 @@ export async function createServer(brain: string | BrainHandle, options: ServerO
     { instructions: SERVER_INSTRUCTIONS },
   );
 
-  /** Runs a tool against the current brain, adding `indexedCommit` to the response. */
+  /** Runs a tool against the current brain; strings become text results. */
   const tool = (fn: (brain: Brain) => Promise<unknown> | unknown) => async (): Promise<CallToolResult> => {
     try {
-      const brain = await handle.get();
-      const result = await fn(brain);
+      const result = await fn(await handle.get());
+      if (typeof result === 'string') return text(result);
       if (result && typeof result === 'object' && 'isError' in result) return result as CallToolResult;
-      return json({ indexedCommit: indexedVersion(brain.config), ...(result as object) });
+      return json(result);
     } catch (err) {
+      if (err instanceof SourceError) return error(err.message);
       return error(`Neuroplex error: ${(err as Error).message}`);
     }
   };
 
-  /** Resolves a node argument, or returns a helpful error with candidates. */
-  const withNode = (brain: Brain, input: string, fn: (node: NonNullable<ReturnType<Brain['graph']['getNode']>>) => unknown) => {
+  /** Resolves a node argument, or explains what matched instead. */
+  const withNode = (brain: Brain, input: string, fn: (node: Node) => unknown) => {
     const resolved = resolveRef(brain.graph, brain.search, input);
     if ('node' in resolved) return fn(resolved.node);
     if ('candidates' in resolved) {
-      return {
-        ambiguous: true,
-        message: `"${input}" matches several nodes; call again with one of these IDs.`,
-        candidates: resolved.candidates,
-      };
+      return `"${input}" matches several nodes; call again with one of these:\n${resolved.candidates.map((c) => `  ${handle_(c)}  ${label(c)}`).join('\n')}`;
     }
-    return error(`No node found for "${input}". Try \`search\` first.`);
+    return error(`No node found for "${input}". Try \`ask\` or \`search\` first.`);
   };
+
+  const readOnlyHint = { readOnlyHint: true };
+
+  server.registerTool(
+    'ask',
+    {
+      title: 'Ask the brain',
+      description:
+        'Best first call. Given a question or keywords, returns the relevant code with summaries, callers/callees, HTTP links, dependents, matching flows/concepts, and the key code. Usually enough to answer.',
+      inputSchema: { question: z.string().min(1).describe('The question, or keywords such as "delete item permissions".') },
+      annotations: readOnlyHint,
+    },
+    async ({ question }) => tool((brain) => askText(brain, question))(),
+  );
 
   server.registerTool(
     'overview',
     {
       title: 'Project overview',
-      description: 'The best first call: project summary, size, languages, core modules, most-used symbols, external packages, concepts and flows.',
-      annotations: { readOnlyHint: true },
+      description: 'Project summary, size, languages, core modules, concepts and flows.',
+      annotations: readOnlyHint,
     },
-    async () =>
-      tool(async (brain) => {
-        const stats = graphStats(brain.graph);
-        const project = projectNode(brain.graph);
-        const only = (type: string) => [...brain.graph.nodes()].filter((n) => n.type === type).map(ref);
-        const top = (list: { node: Parameters<typeof ref>[0]; count: number }[]) =>
-          list.map((r) => ({ ...ref(r.node), count: r.count }));
-        return {
-          project: { name: brain.config.source.name, ...(project?.summary && { summary: project.summary }) },
-          source: brain.config.source,
-          counts: stats.nodes,
-          edges: stats.totalEdges,
-          languages: stats.languages,
-          staleNodes: stats.stale,
-          coreModules: top(stats.coreModules),
-          mostUsedSymbols: top(stats.hotSymbols),
-          externalPackages: top(stats.topPackages),
-          concepts: only('concept'),
-          flows: only('flow'),
-        };
-      })(),
+    async () => tool((brain) => overviewText(brain))(),
   );
 
   server.registerTool(
     'search',
     {
       title: 'Search the brain',
-      description: 'Full-text search over node names, paths, tags and AI summaries. Returns the best matches.',
+      description: 'Find nodes by name, path or meaning.',
       inputSchema: {
-        query: z.string().min(1).describe('Words to look for, e.g. "user authentication" or "parseConfig".'),
-        types: z.array(z.enum(NODE_TYPES)).optional().describe('Only return these node types.'),
-        limit: z.number().int().min(1).max(100).optional().describe('Maximum results (default 20).'),
+        query: z.string().min(1),
+        types: z.array(z.enum(NODE_TYPES)).optional(),
+        limit: z.number().int().min(1).max(50).optional().describe('Default 8.'),
       },
-      annotations: { readOnlyHint: true },
+      annotations: readOnlyHint,
     },
-    async ({ query, types, limit }) =>
-      tool((brain) => {
-        const hits = brain.search.search(query, { ...(types && { types }), limit: limit ?? 20 });
-        return { query, results: hits.map((h) => ({ ...ref(brain.graph.getNode(h.id)!), score: round(h.score) })) };
-      })(),
-  );
-
-  server.registerTool(
-    'get_node',
-    {
-      title: 'Get a node',
-      description: 'One node with all its fields, including the path of its note if it has one.',
-      inputSchema: { id: nodeInput },
-      annotations: { readOnlyHint: true },
-    },
-    async ({ id }) => tool((brain) => withNode(brain, id, (node) => ({ node })))(),
+    async ({ query, types, limit }) => tool((brain) => searchText(brain, query, limit ?? 8, types))(),
   );
 
   server.registerTool(
     'explain',
     {
       title: 'Explain a node',
-      description:
-        'Everything about a node in one call: summary, parent, children, what it uses and what uses it (imports, calls, depends_on, extends, implements), concepts and flows.',
+      description: 'A node with its summary, parent, children, what it uses and what uses it, concepts and flows.',
       inputSchema: { id: nodeInput },
-      annotations: { readOnlyHint: true },
+      annotations: readOnlyHint,
     },
     async ({ id }) =>
       tool(async (brain) =>
         withNode(brain, id, async (node) => {
-          const result = explain(brain.graph, node);
+          const base = explainText(brain, node);
           const note = node.note ? await brain.readNote(node.note) : undefined;
-          return note ? { ...result, noteContent: note } : result;
+          return note ? `${base}\n\n${note.length > 1500 ? `${note.slice(0, 1500)}…` : note}` : base;
         }),
       )(),
   );
@@ -209,166 +182,136 @@ export async function createServer(brain: string | BrainHandle, options: ServerO
     'impact',
     {
       title: 'Impact of a change',
-      description:
-        'What may break if this node changes: everything that transitively calls, imports, extends or depends on it, nearest first. Use before editing code.',
+      description: 'What may break if this node changes: its transitive callers, importers, HTTP clients and dependents.',
       inputSchema: {
         id: nodeInput,
-        depth: z.number().int().min(1).max(10).optional().describe('How many levels to follow (default 3).'),
-        limit: z.number().int().min(1).max(500).optional().describe('Maximum nodes returned (default 100).'),
+        depth: z.number().int().min(1).max(10).optional().describe('Default 3.'),
       },
-      annotations: { readOnlyHint: true },
+      annotations: readOnlyHint,
     },
-    async ({ id, depth, limit }) =>
-      tool((brain) => withNode(brain, id, (node) => impact(brain.graph, node, depth ?? 3, limit ?? 100)))(),
+    async ({ id, depth }) => tool((brain) => withNode(brain, id, (node) => impactText(brain, node, depth ?? 3)))(),
   );
 
   server.registerTool(
     'path',
     {
       title: 'Path between two nodes',
-      description: 'The shortest chain of calls/imports/dependencies connecting two nodes, showing how one reaches the other.',
+      description: 'The chain of calls/imports/HTTP requests connecting two nodes.',
       inputSchema: { from: nodeInput, to: nodeInput },
-      annotations: { readOnlyHint: true },
+      annotations: readOnlyHint,
     },
     async ({ from, to }) =>
-      tool((brain) =>
-        withNode(brain, from, (a) => withNode(brain, to, (b) => findPath(brain.graph, a, b))),
-      )(),
+      tool((brain) => withNode(brain, from, (a) => withNode(brain, to, (b) => pathText(brain, a, b))))(),
   );
 
   server.registerTool(
     'neighbors',
     {
       title: 'Neighbors of a node',
-      description: 'Nodes connected to a node, optionally filtered by relationship and direction, up to a given depth.',
+      description: 'Nodes directly connected to a node, optionally by relationship and direction.',
       inputSchema: {
         id: nodeInput,
-        direction: z.enum(['out', 'in', 'both']).optional().describe('out = what it points to, in = what points to it (default both).'),
-        edgeTypes: z.array(z.enum(EDGE_TYPES)).optional().describe('Only follow these relationships.'),
-        depth: z.number().int().min(1).max(5).optional().describe('Levels to follow (default 1).'),
-        limit: z.number().int().min(1).max(500).optional().describe('Maximum nodes returned (default 50).'),
+        direction: z.enum(['out', 'in', 'both']).optional(),
+        edgeTypes: z.array(z.enum(EDGE_TYPES)).optional(),
+        depth: z.number().int().min(1).max(5).optional(),
       },
-      annotations: { readOnlyHint: true },
+      annotations: readOnlyHint,
     },
-    async ({ id, direction, edgeTypes, depth, limit }) =>
-      tool((brain) =>
-        withNode(brain, id, (node) =>
-          neighbors(brain.graph, node, {
-            ...(direction && { direction }),
-            ...(edgeTypes && { edgeTypes }),
-            ...(depth && { depth }),
-            ...(limit && { limit }),
-          }),
-        ),
-      )(),
+    async ({ id, direction, edgeTypes, depth }) =>
+      tool((brain) => withNode(brain, id, (node) => neighborsText(brain, node, depth ?? 1, 40, edgeTypes, direction)))(),
   );
 
   server.registerTool(
     'flow',
     {
       title: 'Steps of a flow',
-      description: 'The ordered steps (symbols) of an end-to-end flow written during AI enrichment.',
+      description: 'The ordered steps of an end-to-end flow.',
       inputSchema: { id: nodeInput },
-      annotations: { readOnlyHint: true },
+      annotations: readOnlyHint,
     },
     async ({ id }) =>
       tool((brain) =>
         withNode(brain, id, (node) =>
-          node.type === 'flow' ? flowSteps(brain.graph, node) : error(`"${node.id}" is a ${node.type}, not a flow.`),
+          node.type === 'flow' ? flowText(brain, node) : error(`"${node.id}" is a ${node.type}, not a flow.`),
         ),
       )(),
-  );
-
-  server.registerTool(
-    'pending_tasks',
-    {
-      title: 'Pending enrichment tasks',
-      description:
-        'AI enrichment work the brain still needs (missing or stale summaries, concepts, flows), with the context and instructions for each task. Do a task by reading the code, then call `submit_task`.',
-      inputSchema: {
-        limit: z.number().int().min(1).max(50).optional().describe('Maximum tasks (default 3).'),
-        phase: z.enum(PHASES).optional().describe('Force a phase: modules, project, concepts or flows.'),
-      },
-      annotations: { readOnlyHint: true },
-    },
-    async ({ limit, phase }) =>
-      tool((brain) => brainTasks(brain.dir, { limit: limit ?? 3, ...(phase && { phase }) }))(),
-  );
-
-  if (!options.readOnly) server.registerTool(
-    'submit_task',
-    {
-      title: 'Submit an enrichment result',
-      description:
-        'Write AI knowledge into the brain: summaries, notes and tags for existing nodes, and concepts or flows. Use node IDs exactly as given by `pending_tasks`.',
-      inputSchema: {
-        taskId: z.string().min(1).optional().describe('ID of the task this result answers.'),
-        result: z
-          .object({
-            summaries: z.record(z.string(), z.string()).optional(),
-            notes: z.record(z.string(), z.string()).optional(),
-            tags: z.record(z.string(), z.array(z.string())).optional(),
-            concepts: z
-              .array(z.object({ name: z.string(), summary: z.string(), members: z.array(z.string()).optional() }))
-              .optional(),
-            flows: z.array(z.object({ name: z.string(), summary: z.string(), steps: z.array(z.string()) })).optional(),
-          })
-          .describe(RESULT_FORMAT),
-      },
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
-    },
-    async ({ taskId, result }) => tool((brain) => writeResult(brain.dir, result, taskId))(),
   );
 
   server.registerTool(
     'source',
     {
       title: 'Read source code',
-      description:
-        "The code behind a file or symbol, with line numbers, read from the brain's own copy of the repositories. Use it to see code from another repository of the system (e.g. the frontend while working in the backend). Defaults to the symbol's lines, or the first 400 lines of a file.",
+      description: "Code of a file or symbol with line numbers, from the brain's copy of the repositories (works for repositories not in your workspace).",
       inputSchema: {
         id: nodeInput,
-        start: z.number().int().min(1).optional().describe('First line (1-based).'),
-        end: z.number().int().min(1).optional().describe('Last line (inclusive; at most 400 lines are returned).'),
+        start: z.number().int().min(1).optional(),
+        end: z.number().int().min(1).optional().describe('At most 400 lines are returned.'),
       },
-      annotations: { readOnlyHint: true },
+      annotations: readOnlyHint,
     },
-    async ({ id, start, end }) =>
-      tool((brain) =>
-        withNode(brain, id, async (node) => {
-          try {
-            return await readNodeSource(brain, node, { ...(start && { start }), ...(end && { end }) });
-          } catch (err) {
-            if (err instanceof SourceError) return error(err.message);
-            throw err;
-          }
-        }),
-      )(),
+    async ({ id, start, end }) => tool((brain) => withNode(brain, id, (node) => sourceText(brain, node, start, end)))(),
   );
 
   server.registerTool(
     'status',
     {
       title: 'Brain freshness',
-      description: 'Indexed commit and branch, how far behind the local source checkout it is, stale nodes, and auto-sync settings.',
-      annotations: { readOnlyHint: true },
+      description: 'Indexed commit, how far behind the source it is, stale nodes and auto-sync settings.',
+      annotations: readOnlyHint,
     },
     async () =>
       tool(async (brain) => {
         const s = await brainStatus(brain.dir);
-        return {
-          source: s.config.source,
-          ...(s.source.head && { sourceHead: s.source.head }),
-          ...(s.source.behind !== undefined && { commitsBehind: s.source.behind }),
-          nodes: s.stats.totalNodes,
-          edges: s.stats.totalEdges,
-          summarized: s.stats.summarized,
-          stale: s.stats.stale,
-          pendingTasks: s.pendingTasks,
-          sync: { ...s.config.sync, ...s.sync },
-        };
+        return [
+          `${s.config.source.name} (${freshness(brain)}${s.source.head ? `, source at ${s.source.head.slice(0, 7)}` : ''}${s.source.behind !== undefined ? `, ${s.source.behind} commit(s) behind` : ''})`,
+          `${s.stats.totalNodes} nodes, ${s.stats.totalEdges} edges, ${s.stats.summarized} summarized, ${s.stats.stale} stale, ${s.pendingTasks} pending tasks`,
+          `auto-sync: ${s.config.sync.autoSync ? `on (${s.config.source.branch}, every ${s.config.sync.intervalMinutes} min)` : 'off'}`,
+        ].join('\n');
       })(),
   );
+
+  if (options.enrich) {
+    server.registerTool(
+      'pending_tasks',
+      {
+        title: 'Pending enrichment tasks',
+        description:
+          'AI enrichment work the brain still needs (missing or stale summaries, concepts, flows), with the context and instructions for each task. Do a task by reading the code, then call `submit_task`.',
+        inputSchema: {
+          limit: z.number().int().min(1).max(50).optional().describe('Maximum tasks (default 3).'),
+          phase: z.enum(PHASES).optional().describe('Force a phase: modules, project, concepts or flows.'),
+        },
+        annotations: readOnlyHint,
+      },
+      async ({ limit, phase }) =>
+        tool((brain) => brainTasks(brain.dir, { limit: limit ?? 3, ...(phase && { phase }) }))(),
+    );
+
+    if (!options.readOnly) server.registerTool(
+      'submit_task',
+      {
+        title: 'Submit an enrichment result',
+        description:
+          'Write AI knowledge into the brain: summaries, notes and tags for existing nodes, and concepts or flows. Use node IDs exactly as given by `pending_tasks`.',
+        inputSchema: {
+          taskId: z.string().min(1).optional().describe('ID of the task this result answers.'),
+          result: z
+            .object({
+              summaries: z.record(z.string(), z.string()).optional(),
+              notes: z.record(z.string(), z.string()).optional(),
+              tags: z.record(z.string(), z.array(z.string())).optional(),
+              concepts: z
+                .array(z.object({ name: z.string(), summary: z.string(), members: z.array(z.string()).optional() }))
+                .optional(),
+              flows: z.array(z.object({ name: z.string(), summary: z.string(), steps: z.array(z.string()) })).optional(),
+            })
+            .describe(RESULT_FORMAT),
+        },
+        annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+      },
+      async ({ taskId, result }) => tool((brain) => writeResult(brain.dir, result, taskId))(),
+    );
+  }
 
   // ── Resources: the notes ─────────────────────────────────────────────
   server.registerResource(
@@ -412,7 +355,5 @@ async function listNotes(dir: string): Promise<string[]> {
     .map((e) => relative(dir, join(e.parentPath, e.name)).replace(/\\/g, '/'))
     .sort();
 }
-
-const round = (n: number): number => Math.round(n * 1000) / 1000;
 
 export type { NodeRef };

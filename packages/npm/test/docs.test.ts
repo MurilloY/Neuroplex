@@ -168,6 +168,11 @@ describe('docs in the brain, freshness and source', () => {
     await expect(
       readNodeSource(b, { id: 'file:backend/.env', type: 'file', name: '.env', path: 'backend/.env', stale: false }),
     ).rejects.toThrow(/secrets/);
+    const fileNode = (path: string) => ({ id: `file:${path}`, type: 'file' as const, name: path, path, stale: false });
+    await expect(readNodeSource(b, fileNode('backend/secrets.json'))).rejects.toThrow(/secrets/);
+    await expect(readNodeSource(b, fileNode('backend/config/db-password.yaml'))).rejects.toThrow(/secrets/);
+    // Code named after what it handles is not a secret (it fails only because it does not exist).
+    await expect(readNodeSource(b, fileNode('backend/recover-password.tsx'))).rejects.not.toThrow(/secrets/);
     await expect(
       readNodeSource(b, { id: 'file:backend/../x.cs', type: 'file', name: 'x', path: 'backend/../../x.cs', stale: false }),
     ).rejects.toThrow(/No copy/);
@@ -186,9 +191,9 @@ describe('docs in the brain, freshness and source', () => {
     const client = new Client({ name: 't', version: '1' });
     await Promise.all([server.connect(s), client.connect(a)]);
     const res = await client.callTool({ name: 'source', arguments: { id: 'backend/docs/giga.md' } });
-    const data = JSON.parse((res.content as { text: string }[])[0]!.text);
-    expect(data.indexedCommit).toBe('backend@local');
-    expect(data.code).toContain('# Giga IA');
+    expect((res.content as { text: string }[])[0]!.text).toContain('# Giga IA');
+    const status = await client.callTool({ name: 'status', arguments: {} });
+    expect((status.content as { text: string }[])[0]!.text).toContain('indexed: backend@local');
     await client.close();
   });
 

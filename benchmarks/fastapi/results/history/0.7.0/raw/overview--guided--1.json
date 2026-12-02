@@ -1,0 +1,183 @@
+{
+  "id": "overview",
+  "mode": "guided",
+  "run": 1,
+  "model": "sonnet",
+  "wallMs": 15025,
+  "duration_api_ms": 11267,
+  "stop_reason": "end_turn",
+  "session_id": "9b1f79e8-2ea1-4485-ae6e-669043b73ca8",
+  "total_cost_usd": 0.0842831,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 15509,
+    "cache_read_input_tokens": 62991,
+    "output_tokens": 1594,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 15509,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1559,
+        "cache_read_input_tokens": 35707,
+        "cache_creation_input_tokens": 7086,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 7086
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 4,
+      "outputTokens": 1594,
+      "cacheReadInputTokens": 62991,
+      "cacheCreationInputTokens": 15509,
+      "webSearchRequests": 0,
+      "costUSD": 0.0842831,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 15509,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 2,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "This is a full-stack template: a FastAPI backend, a React single-page app, and Postgres, run together with Docker Compose. I got this from the Neuroplex graph and didn't open the source files.\n\n## Main parts\n\n**Backend (`backend/app`, FastAPI + SQLModel)**\n- `main.py` builds the ASGI app. It sets up CORS for `FRONTEND_HOST`, optional Sentry, and mounts everything under `/api/v1`. It also serves the built frontend at `/`.\n- `api/main.py` assembles `api_router`. The dev-only `private` router is added only in development.\n- `api/routes/` holds one router per OpenAPI tag: `login`, `users`, `items`, `utils` (test email and health check) and `private`.\n- `api/deps.py` provides the shared FastAPI dependencies: a per-request DB session, the current user decoded from the bearer JWT, and the superuser guard.\n- `models.py` defines SQLModel classes that serve as both the Postgres tables (`user`, `item`) and the API schemas.\n- `crud.py` has the few DB helpers, such as `create_user` and `get_user_by_email`.\n- `core/` holds the settings (loaded from the root `.env`), the SQLAlchemy engine plus first-superuser seeding, and `security.py`. That file does Argon2 hashing through pwdlib and signs the HS256 JWTs.\n- `utils.py` renders Jinja2 email templates, sends them over SMTP, and signs password-reset tokens.\n- `alembic/` holds the migrations. `prestart.sh` applies them and then seeds the first superuser.\n\n**Frontend (`frontend/src`, React + Vite)**\n- TanStack Router uses file-based routes, compiled into `routeTree.gen.ts`. TanStack Query handles data fetching, and the UI is built with Tailwind and shadcn.\n- `client/` is a generated TypeScript client, and it is the only way the frontend calls the API. `scripts/generate-client.sh` dumps the backend's OpenAPI schema and runs `@hey-api/openapi-ts` on it. That produces one `<Tag>Service` class per backend tag.\n- `hooks/useAuth.ts` wraps the login, signup, logout and current-user calls in React Query. It also owns the `access_token` stored in localStorage.\n\n**Emails (`packages/react-email`)**\n- Templates are written in React and exported to HTML with Jinja2 placeholders. The backend fills them in and sends them over SMTP. Mailpit catches them in local development and e2e tests.\n\n**Infrastructure and tests**\n- Docker Compose stacks run Traefik, Postgres, Adminer and Mailpit. There are two deployment paths: FastAPI Cloud or a self-hosted server.\n- Backend tests use pytest against a real database. Frontend e2e tests use Playwright. They seed users through the dev-only private API and read emails from Mailpit.\n\n## How the parts talk to each other\n\n1. **Browser to API.** The SPA calls `/api/v1/...` through the generated client, which sends `Authorization: Bearer <JWT>`.\n2. **Login.** `useAuth` posts an OAuth2 form to `/login/access-token`. The backend verifies the password and rehashes legacy bcrypt hashes to Argon2. It does a constant-time check for unknown emails, so it doesn't reveal which emails exist. It returns a JWT (8-day expiry), and the SPA stores it in localStorage.\n3. **Authenticated requests.** `deps.py` decodes the JWT into the current user on every protected route. Items are scoped to their owner, and superusers can see everything. A 401 or 403 makes the SPA clear the token and redirect to `/login`.\n4. **Frontend route guards.** These only check that a token exists. Role checks happen on `/admin` and in the API.\n5. **API to database.** Routes use `crud.py` and the SQLModel session from `deps.py` to read and write Postgres. Alembic owns the schema.\n6. **Password recovery.** The backend signs a 48-hour reset JWT and emails a link to `/reset-password?token=...`. `POST /reset-password/` later verifies that token. The response is the same whether or not the email is registered.\n7. **Contract between the two sides.** Backend operation IDs follow `<tag>-<function>` and become the client's method names. After changing the API, you have to regenerate the client.\n\nAt runtime, Traefik routes traffic to the frontend and the backend. The backend reads Postgres and SMTP settings from the single root `.env`, which Docker Compose and the Playwright tests also use.",
+  "ttft_ms": 1243,
+  "type": "result",
+  "duration_ms": 12947,
+  "uuid": "86cf6b30-4904-4a7b-9b31-0a15f761b325",
+  "ttft_stream_ms": 978,
+  "time_to_request_ms": 113,
+  "time_to_request_phases_ms": {
+    "other": 6,
+    "system_prompt": 37,
+    "resume_other": 0,
+    "process_user_input": 2,
+    "input_attachments": 12,
+    "input_hooks": 2,
+    "conversation_append": 0,
+    "tool_pool_refresh": 3,
+    "init_message": 16,
+    "init_frame_send": 2,
+    "engine_pickup": 2,
+    "loop_entry": 2,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 2,
+    "request_announcements": 5,
+    "query_setup": 1,
+    "model_gates": 1,
+    "tool_schema_build": 6,
+    "message_normalization": 3,
+    "client_creation": 2,
+    "request_build": 7
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 20,
+  "time_to_request_cpu_ms": 156,
+  "time_to_request_major_faults": 4786,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 4,
+    "cpu_ms": 15,
+    "major_faults": 378,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 4,
+    "ambient_wait_ms": 4,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 4,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 1,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 2,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 978,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

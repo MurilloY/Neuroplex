@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { writeResult } from '../src/enrich/write.js';
 import { symbolId } from '../src/graph/ids.js';
 import {
+  askQuery,
   explainQuery,
   impactQuery,
   neighborsQuery,
@@ -45,6 +46,15 @@ afterAll(async () => {
 });
 
 describe('terminal queries', () => {
+  it('ask answers with relevant code, relationships, concepts and code', async () => {
+    const { text } = await askQuery(brain, 'como funciona a autenticação do login');
+    expect(text).toContain('CONCEPT Autenticação: Quem é o usuário.');
+    expect(text).toContain('- login [function] src/auth/login.ts:2  id=src/auth/login.ts#login');
+    expect(text).toContain('Autentica o usuário e abre uma sessão.');
+    expect(text).toContain('called by: handleLogin');
+    expect(text).toContain('CODE src/auth/login.ts:2-4 of 4');
+  });
+
   it('overview lists counts and concepts', async () => {
     const out = await overviewQuery(brain);
     expect(out.text).toContain('shop @ worktree');
