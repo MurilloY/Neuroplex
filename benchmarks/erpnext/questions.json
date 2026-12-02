@@ -1,0 +1,930 @@
+{
+  "project": "frappe/erpnext",
+  "commit": "8e298358239521f7151f24938d3945a594ea7542",
+  "labels": {
+    "baseline": "Without tool",
+    "graphify": "Graphify",
+    "guided": "Neuroplex"
+  },
+  "compare": [
+    [
+      "guided",
+      "graphify"
+    ],
+    [
+      "guided",
+      "baseline"
+    ],
+    [
+      "graphify",
+      "baseline"
+    ]
+  ],
+  "modeDescriptions": {
+    "baseline": "the assistant explores the code with Read, Grep, Glob, ls and find.",
+    "graphify": "the same, plus Graphify 0.9.125 set up the way `graphify claude install` does it: the `graphify` CLI, its CLAUDE.md section and its PreToolUse hooks. Graph built with `graphify extract --code-only` (AST only, no LLM) and communities named with Claude.",
+    "guided": "the same, plus the Neuroplex MCP server and the one-sentence guidance `neuroplex connect` writes. Brain built with `neuroplex scan` (structural only, no AI enrichment)."
+  },
+  "method": [
+    "- Every mode runs `claude -p` in the ERPNext checkout with no user settings, no other MCP servers (`--strict-mcp-config`), the same read-only tools, the same system prompt and at most 14 turns (as in Graphify's own benchmark). Each mode adds only its own tool and the instructions its installer writes.",
+    "- **Answer coverage** is Graphify's metric: an LLM judge marks each gold fact covered, partial or missing, quoting the answer, and coverage = (covered + 0.5 × partial) / total. The judge never sees which mode answered (tool names are masked). Intervals are 95% bootstrap intervals over questions; the paired comparison resamples the per-question difference.",
+    "- **Answer quality** is the share of gold facts whose name appears in the answer (deterministic cross-check). **Hallucinated citations** are file paths and code identifiers in the answer that do not exist in the checkout.",
+    "- **Ran out of turns** counts runs that hit the 14-turn cap without an answer (they score 0). **Used its tool** is the share of runs that called Graphify or Neuroplex at least once.",
+    "- Questions and gold facts were written from the code before any run and checked by an independent reviewer; see [questions.json](questions.json) and [PLAN.md](PLAN.md). Improvements to Neuroplex were tuned on the dev questions only.",
+    "- **Time** is Claude Code's reported duration. **Tokens** count all input (including cache) and output. **Cost** is Claude Code's reported API-equivalent cost."
+  ],
+  "questions": [
+    {
+      "id": "locate-negative-stock",
+      "kind": "locate",
+      "question": "Where does ERPNext stop a stock transaction that would make stock go negative, and what lets that check be skipped?",
+      "gold": [
+        [
+          "stock_ledger.py"
+        ],
+        [
+          "NegativeStockError"
+        ],
+        [
+          "validate_negative_qty_in_future_sle"
+        ],
+        [
+          "is_negative_stock_allowed"
+        ],
+        [
+          "allow_negative_stock"
+        ],
+        [
+          "update_entries_after",
+          "raise_exceptions"
+        ]
+      ],
+      "split": "dev"
+    },
+    {
+      "id": "locate-exchange-rate",
+      "kind": "locate",
+      "question": "How does ERPNext find the exchange rate between two currencies for a transaction date, and where does it fall back to when no rate is stored?",
+      "gold": [
+        [
+          "setup/utils.py"
+        ],
+        [
+          "get_exchange_rate"
+        ],
+        [
+          "get_stored_exchange_rate",
+          "Currency Exchange record",
+          "Currency Exchange doctype"
+        ],
+        [
+          "Currency Exchange Settings"
+        ],
+        [
+          "stale"
+        ],
+        [
+          "pegged"
+        ],
+        [
+          "reverse",
+          "inverse"
+        ]
+      ],
+      "split": "dev"
+    },
+    {
+      "id": "locate-budget-check",
+      "kind": "locate",
+      "question": "Where and when does ERPNext check expenses against a Budget?",
+      "gold": [
+        [
+          "BudgetValidation",
+          "budget_controller.py"
+        ],
+        [
+          "general_ledger.py"
+        ],
+        [
+          "buying_controller.py",
+          "BuyingController"
+        ],
+        [
+          "validate_expense_against_budget"
+        ],
+        [
+          "use_legacy_budget_controller"
+        ],
+        [
+          "get_actual_expense",
+          "get_ordered_amount",
+          "get_requested_amount"
+        ]
+      ],
+      "split": "held-out"
+    },
+    {
+      "id": "locate-income-account",
+      "kind": "locate",
+      "question": "When an item is added to a Sales Invoice, how is its default income account chosen?",
+      "gold": [
+        [
+          "get_default_income_account"
+        ],
+        [
+          "get_item_defaults"
+        ],
+        [
+          "get_item_group_defaults",
+          "Item Group"
+        ],
+        [
+          "get_brand_defaults",
+          "brand defaults"
+        ],
+        [
+          "get_basic_details"
+        ],
+        [
+          "get_item_details.py"
+        ],
+        [
+          "default_income_account",
+          "Company default"
+        ]
+      ],
+      "split": "held-out"
+    },
+    {
+      "id": "locate-payment-schedule",
+      "kind": "locate",
+      "question": "Where are the payment schedule and due dates of an invoice computed from its payment terms?",
+      "gold": [
+        [
+          "payment_schedule.py",
+          "PaymentScheduleService"
+        ],
+        [
+          "set_payment_schedule"
+        ],
+        [
+          "get_payment_terms"
+        ],
+        [
+          "get_due_date"
+        ],
+        [
+          "due_date_based_on",
+          "credit_days",
+          "credit_months"
+        ],
+        [
+          "fetch_payment_terms_from_order"
+        ]
+      ],
+      "split": "held-out"
+    },
+    {
+      "id": "flow-sales-invoice-submit",
+      "kind": "flow",
+      "question": "What happens, step by step, when a Sales Invoice is submitted? I care most about how the accounting entries get created.",
+      "gold": [
+        [
+          "on_submit"
+        ],
+        [
+          "make_gl_entries"
+        ],
+        [
+          "SalesInvoiceGLComposer",
+          "gl_composer.py"
+        ],
+        [
+          "general_ledger.py"
+        ],
+        [
+          "create_payment_ledger_entry",
+          "Payment Ledger Entry"
+        ],
+        [
+          "update_stock_ledger"
+        ],
+        [
+          "update_prevdoc_status",
+          "status_updater",
+          "StatusUpdater"
+        ]
+      ],
+      "split": "held-out"
+    },
+    {
+      "id": "flow-stock-entry-sle",
+      "kind": "flow",
+      "question": "How does submitting a Stock Entry end up writing Stock Ledger Entries and updating the stock balance?",
+      "gold": [
+        [
+          "update_stock_ledger"
+        ],
+        [
+          "get_sle_for_source_warehouse",
+          "get_sle_for_target_warehouse"
+        ],
+        [
+          "make_sl_entries"
+        ],
+        [
+          "make_entry",
+          "sle.submit"
+        ],
+        [
+          "repost_current_voucher",
+          "update_entries_after"
+        ],
+        [
+          "update_qty_from_sle",
+          "bin.py",
+          "Bin doctype"
+        ],
+        [
+          "repost_future_sle_and_gle"
+        ]
+      ],
+      "split": "dev"
+    },
+    {
+      "id": "flow-so-to-dn",
+      "kind": "flow",
+      "question": "How is a Delivery Note created from a Sales Order? Explain how the items and quantities are carried over.",
+      "gold": [
+        [
+          "sales_order/mapper.py"
+        ],
+        [
+          "make_delivery_note"
+        ],
+        [
+          "get_mapped_doc"
+        ],
+        [
+          "so_detail"
+        ],
+        [
+          "against_sales_order"
+        ],
+        [
+          "set_missing_values"
+        ],
+        [
+          "delivered_qty",
+          "remaining_qty"
+        ]
+      ],
+      "split": "held-out"
+    },
+    {
+      "id": "flow-work-order-manufacture",
+      "kind": "flow",
+      "question": "How does a Work Order turn into a Manufacture stock entry, and how does submitting that entry update the Work Order?",
+      "gold": [
+        [
+          "make_stock_entry"
+        ],
+        [
+          "work_order/mapper.py"
+        ],
+        [
+          "fg_completed_qty"
+        ],
+        [
+          "get_items"
+        ],
+        [
+          "ManufactureStockEntry",
+          "services/manufacturing.py"
+        ],
+        [
+          "update_work_order_qty"
+        ],
+        [
+          "produced_qty"
+        ]
+      ],
+      "split": "dev"
+    },
+    {
+      "id": "flow-item-rate",
+      "kind": "flow",
+      "question": "When a user adds an item to a Sales Order, how is the item's rate determined?",
+      "gold": [
+        [
+          "transaction.js"
+        ],
+        [
+          "get_item_details"
+        ],
+        [
+          "get_price_list_rate"
+        ],
+        [
+          "get_item_price",
+          "Item Price"
+        ],
+        [
+          "get_pricing_rule_for_item",
+          "Pricing Rule"
+        ],
+        [
+          "fallback_to_default_price_list",
+          "default price list"
+        ]
+      ],
+      "split": "held-out"
+    },
+    {
+      "id": "impact-make-gl-entries",
+      "kind": "impact",
+      "question": "If I change the signature of make_gl_entries in erpnext/accounts/general_ledger.py, which parts of the code are affected?",
+      "gold": [
+        [
+          "sales_invoice",
+          "Sales Invoice",
+          "SalesInvoice"
+        ],
+        [
+          "purchase_invoice",
+          "Purchase Invoice",
+          "PurchaseInvoice"
+        ],
+        [
+          "payment_entry",
+          "Payment Entry",
+          "PaymentEntry"
+        ],
+        [
+          "journal_entry",
+          "Journal Entry",
+          "JournalEntry"
+        ],
+        [
+          "stock_controller",
+          "StockController"
+        ],
+        [
+          "period_closing_voucher",
+          "Period Closing Voucher"
+        ]
+      ],
+      "split": "dev"
+    },
+    {
+      "id": "impact-stock-controller",
+      "kind": "impact",
+      "question": "Which classes inherit from StockController and would be affected by a change to it?",
+      "gold": [
+        [
+          "SellingController"
+        ],
+        [
+          "SubcontractingController"
+        ],
+        [
+          "BuyingController"
+        ],
+        [
+          "StockEntry",
+          "Stock Entry"
+        ],
+        [
+          "StockReconciliation",
+          "Stock Reconciliation"
+        ],
+        [
+          "AssetCapitalization",
+          "Asset Capitalization"
+        ],
+        [
+          "SerialNo",
+          "Serial No"
+        ]
+      ],
+      "split": "dev"
+    },
+    {
+      "id": "impact-get-exchange-rate",
+      "kind": "impact",
+      "question": "What would be affected if I change erpnext.setup.utils.get_exchange_rate?",
+      "gold": [
+        [
+          "payment_entry",
+          "Payment Entry",
+          "PaymentEntry"
+        ],
+        [
+          "journal_entry",
+          "Journal Entry",
+          "JournalEntry"
+        ],
+        [
+          "accounts_controller",
+          "AccountsController"
+        ],
+        [
+          "get_item_details"
+        ],
+        [
+          "bank_reconciliation_tool",
+          "Bank Reconciliation Tool"
+        ],
+        [
+          "advances.py",
+          "services/advances"
+        ],
+        [
+          "transaction.js"
+        ]
+      ],
+      "split": "held-out"
+    },
+    {
+      "id": "impact-get-item-details",
+      "kind": "impact",
+      "question": "What calls erpnext.stock.get_item_details.get_item_details, and what would break if its arguments changed?",
+      "gold": [
+        [
+          "transaction.js"
+        ],
+        [
+          "public/js/utils.js",
+          "erpnext/public/js/utils.js"
+        ],
+        [
+          "pos_controller.js"
+        ],
+        [
+          "material_request.js"
+        ],
+        [
+          "_get_item_details"
+        ],
+        [
+          "accounts_controller",
+          "AccountsController"
+        ],
+        [
+          "packed_item.py",
+          "packed_item"
+        ]
+      ],
+      "split": "held-out"
+    },
+    {
+      "id": "impact-get-outstanding-invoices",
+      "kind": "impact",
+      "question": "What depends on get_outstanding_invoices in erpnext/accounts/utils.py?",
+      "gold": [
+        [
+          "payment_entry",
+          "Payment Entry",
+          "PaymentEntry"
+        ],
+        [
+          "get_outstanding_reference_documents"
+        ],
+        [
+          "payment_reconciliation",
+          "Payment Reconciliation",
+          "PaymentReconciliation"
+        ],
+        [
+          "get_invoice_entries"
+        ]
+      ],
+      "split": "held-out"
+    },
+    {
+      "id": "rel-dn-updates-so",
+      "kind": "relationship",
+      "question": "How does submitting a Delivery Note update the delivered quantity and delivery status of its Sales Order?",
+      "gold": [
+        [
+          "StatusUpdater",
+          "status_updater"
+        ],
+        [
+          "update_prevdoc_status"
+        ],
+        [
+          "update_qty"
+        ],
+        [
+          "delivered_qty"
+        ],
+        [
+          "per_delivered"
+        ],
+        [
+          "so_detail"
+        ],
+        [
+          "validate_qty",
+          "check_overflow_with_allowance",
+          "allowance"
+        ],
+        [
+          "delivery_status"
+        ]
+      ],
+      "split": "held-out"
+    },
+    {
+      "id": "rel-sales-invoice-hierarchy",
+      "kind": "relationship",
+      "question": "What is the class hierarchy of the SalesInvoice controller, from the doctype class up to Frappe's Document?",
+      "gold": [
+        [
+          "SellingController"
+        ],
+        [
+          "StockController"
+        ],
+        [
+          "AccountsController"
+        ],
+        [
+          "TransactionBase"
+        ],
+        [
+          "StatusUpdater"
+        ]
+      ],
+      "split": "held-out"
+    },
+    {
+      "id": "rel-payment-reconciliation",
+      "kind": "relationship",
+      "question": "How does the Payment Reconciliation tool link an unallocated payment to an outstanding invoice?",
+      "gold": [
+        [
+          "payment_reconciliation.py",
+          "PaymentReconciliation"
+        ],
+        [
+          "get_outstanding_invoices"
+        ],
+        [
+          "allocate_entries"
+        ],
+        [
+          "reconcile_against_document"
+        ],
+        [
+          "update_reference_in_payment_entry"
+        ],
+        [
+          "create_payment_ledger_entry",
+          "Payment Ledger Entry"
+        ]
+      ],
+      "split": "dev"
+    },
+    {
+      "id": "rel-landed-cost",
+      "kind": "relationship",
+      "question": "How does a Landed Cost Voucher change the valuation of the Purchase Receipt it points to?",
+      "gold": [
+        [
+          "landed_cost_voucher.py",
+          "LandedCostVoucher"
+        ],
+        [
+          "update_landed_cost"
+        ],
+        [
+          "distribute_charges",
+          "set_applicable_charges_on_item"
+        ],
+        [
+          "update_valuation_rate"
+        ],
+        [
+          "via_landed_cost_voucher"
+        ],
+        [
+          "repost_future_sle_and_gle"
+        ],
+        [
+          "landed_cost_voucher_amount",
+          "set_landed_cost_voucher_amount"
+        ]
+      ],
+      "split": "held-out"
+    },
+    {
+      "id": "rel-credit-limit",
+      "kind": "relationship",
+      "question": "How is a customer's credit limit enforced when sales documents are submitted, and who can override it?",
+      "gold": [
+        [
+          "check_credit_limit"
+        ],
+        [
+          "customer.py"
+        ],
+        [
+          "get_credit_limit",
+          "Customer Credit Limit"
+        ],
+        [
+          "get_customer_outstanding"
+        ],
+        [
+          "bypass_credit_limit_check"
+        ],
+        [
+          "credit_controller",
+          "Credit Controller"
+        ]
+      ],
+      "split": "dev"
+    },
+    {
+      "id": "arch-accounting-dimensions",
+      "kind": "architecture",
+      "question": "How are accounting dimensions added to and enforced across ERPNext's doctypes?",
+      "gold": [
+        [
+          "accounting_dimension.py",
+          "AccountingDimension"
+        ],
+        [
+          "make_dimension_in_accounting_doctypes"
+        ],
+        [
+          "accounting_dimension_doctypes",
+          "get_doctypes_with_dimensions"
+        ],
+        [
+          "create_custom_field",
+          "Custom Field"
+        ],
+        [
+          "get_accounting_dimensions",
+          "get_dimensions"
+        ],
+        [
+          "mandatory_for_pl",
+          "mandatory_for_bs",
+          "validate_dimensions_for_pl_and_bs"
+        ]
+      ],
+      "split": "held-out"
+    },
+    {
+      "id": "arch-valuation",
+      "kind": "architecture",
+      "question": "How does ERPNext compute stock valuation, and where are the FIFO, LIFO and Moving Average methods implemented?",
+      "gold": [
+        [
+          "update_entries_after"
+        ],
+        [
+          "process_sle"
+        ],
+        [
+          "get_valuation_method"
+        ],
+        [
+          "valuation.py"
+        ],
+        [
+          "FIFOValuation"
+        ],
+        [
+          "get_moving_average_values"
+        ],
+        [
+          "LIFOValuation"
+        ]
+      ],
+      "split": "dev"
+    },
+    {
+      "id": "arch-regional",
+      "kind": "architecture",
+      "question": "How can country-specific (regional) code replace standard ERPNext behaviour?",
+      "gold": [
+        [
+          "allow_regional"
+        ],
+        [
+          "regional_overrides"
+        ],
+        [
+          "get_region"
+        ],
+        [
+          "hooks.py"
+        ],
+        [
+          "erpnext/regional",
+          "regional/"
+        ],
+        [
+          "update_itemised_tax_data"
+        ]
+      ],
+      "split": "held-out"
+    },
+    {
+      "id": "arch-repost",
+      "kind": "architecture",
+      "question": "How does ERPNext recalculate stock and accounting entries after a backdated stock transaction?",
+      "gold": [
+        [
+          "Repost Item Valuation",
+          "repost_item_valuation.py"
+        ],
+        [
+          "create_repost_item_valuation_entry"
+        ],
+        [
+          "repost_entries",
+          "run_parallel_reposting"
+        ],
+        [
+          "scheduler_events"
+        ],
+        [
+          "repost_future_sle"
+        ],
+        [
+          "repost_gl_entries"
+        ]
+      ],
+      "split": "dev"
+    },
+    {
+      "id": "arch-hooks",
+      "kind": "architecture",
+      "question": "How does ERPNext plug into the Frappe framework through its hooks? Name the main hook types it uses.",
+      "gold": [
+        [
+          "hooks.py"
+        ],
+        [
+          "doc_events"
+        ],
+        [
+          "scheduler_events"
+        ],
+        [
+          "override_whitelisted_methods"
+        ],
+        [
+          "permission_query_conditions",
+          "has_permission"
+        ],
+        [
+          "doctype_js"
+        ]
+      ],
+      "split": "held-out"
+    },
+    {
+      "id": "change-quotation-field",
+      "kind": "change",
+      "question": "I want a new custom field on Quotation items to be copied into the Sales Order items when a Sales Order is made from a Quotation. What do I need to change?",
+      "gold": [
+        [
+          "quotation/mapper.py"
+        ],
+        [
+          "make_sales_order"
+        ],
+        [
+          "get_mapped_doc"
+        ],
+        [
+          "same fieldname",
+          "same field name",
+          "field_map"
+        ],
+        [
+          "sales_order_item.json",
+          "Sales Order Item doctype"
+        ],
+        [
+          "quotation_item.json",
+          "Quotation Item doctype",
+          "Custom Field",
+          "Customize Form"
+        ]
+      ],
+      "split": "held-out"
+    },
+    {
+      "id": "change-tax-calculation",
+      "kind": "change",
+      "question": "I need to change how taxes are calculated for all sales and purchase transactions. Which code do I have to change, on the server and in the browser?",
+      "gold": [
+        [
+          "taxes_and_totals.py"
+        ],
+        [
+          "calculate_taxes_and_totals"
+        ],
+        [
+          "calculate_taxes()",
+          "def calculate_taxes",
+          "get_current_tax_and_net_amount",
+          "get_current_tax_fraction"
+        ],
+        [
+          "taxes_and_totals.js"
+        ],
+        [
+          "accounts_controller.py",
+          "AccountsController"
+        ]
+      ],
+      "split": "held-out"
+    },
+    {
+      "id": "change-pricing-rule-condition",
+      "kind": "change",
+      "question": "I want to add a new condition that restricts when a Pricing Rule applies. Where are pricing rules matched to a transaction?",
+      "gold": [
+        [
+          "pricing_rule/utils.py"
+        ],
+        [
+          "get_pricing_rules(args",
+          "get_pricing_rules()",
+          "def get_pricing_rules",
+          "utils.get_pricing_rules"
+        ],
+        [
+          "_get_pricing_rules",
+          "get_other_conditions"
+        ],
+        [
+          "filter_pricing_rules"
+        ],
+        [
+          "pricing_rule.json"
+        ],
+        [
+          "get_pricing_rule_for_item",
+          "apply_pricing_rule"
+        ],
+        [
+          "filter_pricing_rule_based_on_condition"
+        ]
+      ],
+      "split": "held-out"
+    },
+    {
+      "id": "change-po-validation",
+      "kind": "change",
+      "question": "Where should I add a new validation that runs when a Purchase Order is submitted?",
+      "gold": [
+        [
+          "purchase_order.py"
+        ],
+        [
+          "PurchaseOrder"
+        ],
+        [
+          "on_submit",
+          "before_submit"
+        ],
+        [
+          "BuyingController",
+          "buying_controller.py"
+        ],
+        [
+          "doc_events"
+        ]
+      ],
+      "split": "dev"
+    },
+    {
+      "id": "change-scheduled-job",
+      "kind": "change",
+      "question": "How do I add a new background job that runs every day?",
+      "gold": [
+        [
+          "hooks.py"
+        ],
+        [
+          "scheduler_events"
+        ],
+        [
+          "daily",
+          "cron"
+        ]
+      ],
+      "split": "dev"
+    }
+  ]
+}
