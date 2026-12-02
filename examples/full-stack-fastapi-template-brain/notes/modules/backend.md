@@ -1,0 +1,4 @@
+- Startup sequence (Docker, CI and FastAPI Cloud deploy): `scripts/prestart.sh` runs `alembic upgrade head` then `python app/initial_data.py` (creates the first superuser).
+- Tests run with `FASTAPI_ENV=development` (so the private router is mounted) via `scripts/tests-start.sh` -> `scripts/test.sh` (coverage + pytest).
+- Configuration comes from the repository-root `.env` (`app/core/config.py`).
+- `vite build` writes the SPA into `backend/app/frontend`, which `app.frontend("/")` serves, so one container can host both.

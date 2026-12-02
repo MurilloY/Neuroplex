@@ -1,0 +1,183 @@
+{
+  "id": "overview",
+  "mode": "baseline",
+  "run": 2,
+  "model": "sonnet",
+  "wallMs": 21714,
+  "duration_api_ms": 15561,
+  "stop_reason": "end_turn",
+  "session_id": "4b01bfef-39bd-418c-a81b-abb6f4c779b8",
+  "total_cost_usd": 0.0677015,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 9602,
+    "cache_read_input_tokens": 101715,
+    "output_tokens": 1911,
+    "output_tokens_details": {
+      "thinking_tokens": 27
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9602,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1599,
+        "cache_read_input_tokens": 36988,
+        "cache_creation_input_tokens": 2412,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2412
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 1911,
+      "cacheReadInputTokens": 101715,
+      "cacheCreationInputTokens": 9602,
+      "webSearchRequests": 0,
+      "costUSD": 0.0677015,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 27,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 9602,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 3,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "This is a full-stack template. It has a FastAPI + PostgreSQL backend and a React SPA frontend, and Traefik fronts the stack in Docker Compose.\n\n## Main parts\n\n**Backend** (`backend/app/`, Python, FastAPI + SQLModel)\n- `main.py` creates the `FastAPI` app. It adds CORS (allowing `settings.FRONTEND_HOST`) and optional Sentry. It mounts `api_router` under `/api/v1` and serves the built frontend at `/` with `app.frontend(\"/\", directory=FRONTEND_DIR)`.\n- `api/main.py` assembles the routers from `api/routes/`: `login`, `users`, `utils` (including `/utils/health-check/`) and `items`. The `private` router is only included when `FASTAPI_ENV == \"development\"`.\n- `api/deps.py` holds the dependencies:\n  - `get_db` yields a SQLModel `Session`.\n  - `get_current_user` decodes the JWT bearer token with `SECRET_KEY` and loads the user.\n  - `get_current_active_superuser` adds the superuser check.\n  - These are exposed as `SessionDep`, `TokenDep` and `CurrentUser`.\n- `models.py` holds the SQLModel tables and Pydantic schemas. `crud.py` holds the data-access helpers.\n- `core/` has `config.py` (settings from env vars), `db.py` (the engine) and `security.py` (password hashing and JWT).\n- `alembic/` has the migrations. `initial_data.py` seeds the first superuser. `email-templates/` is used for password-reset and other emails over SMTP.\n\n**Frontend** (`frontend/`, TypeScript, React + Vite)\n- Routing is TanStack Router (`src/routes/`, with the generated `routeTree.gen.ts`). Server state uses TanStack Query. The UI is built from shadcn-style components (`components.json`).\n- `src/client/` is a generated API client (`@hey-api/openapi-ts` with the axios client). It contains `sdk.gen.ts` and `types.gen.ts`.\n- `src/main.tsx` configures the client with `baseURL = VITE_API_URL` and sends the token from `localStorage[\"access_token\"]` as the auth header. A global error handler clears the token and redirects to `/login` on 401/403.\n- Playwright E2E tests are in `frontend/tests`. Biome handles linting.\n\n**Other**\n- `packages/react-email` builds the email templates.\n- `scripts/` has `generate-client.sh`, which regenerates the frontend client, plus the test and release scripts.\n- Compose files: `compose.yml` has the base services (Traefik `proxy`, Postgres 18 `db`, `adminer`, `backend`). `compose.override.yml` adds the dev setup (frontend watch and Playwright). `compose.deploy.yml` is for deployment.\n\n## How they talk\n\n1. **Browser → Traefik → backend.** Traefik reads Docker labels and routes `Host(${DOMAIN})` to the backend on port 8000. It routes `adminer.${DOMAIN}` to Adminer. In production the backend serves both the API and the static SPA, so they share one origin. In dev, CORS covers a separate frontend origin.\n2. **Frontend → API.** The frontend calls `/api/v1/...` over HTTP/JSON through the generated client.\n   - Login hits `/login/access-token` and returns a JWT.\n   - The frontend stores the JWT in `localStorage` and sends it as a bearer token.\n   - FastAPI validates it in `get_current_user`.\n3. **Backend → DB.** Route handlers get a `Session` through `SessionDep` and use SQLModel/`crud.py` against Postgres through `DATABASE_URL`. The `backend` service waits for the `db` healthcheck before starting. Alembic manages the schema.\n4. **API contract.** FastAPI generates `/api/v1/openapi.json`. Operation IDs come from `custom_generate_unique_id` (`{tag}-{name}`). `scripts/generate-client.sh` feeds that spec to openapi-ts, which regenerates `frontend/src/client`. Backend schema changes therefore flow to typed frontend code.\n5. **Backend → SMTP / Sentry.** The backend sends emails (for example password recovery) through the configured SMTP host. It reports errors to Sentry when `SENTRY_DSN` is set and it isn't running in development.\n\nI didn't read the route handlers, `models.py` or the Dockerfiles in detail. The summary above comes from the compose files, `main.py`, `api/main.py`, `deps.py`, the openapi-ts config and the frontend entry point.",
+  "ttft_ms": 1667,
+  "type": "result",
+  "duration_ms": 20427,
+  "uuid": "f7c8077b-8546-4940-a513-2d18561f94e2",
+  "ttft_stream_ms": 1142,
+  "time_to_request_ms": 170,
+  "time_to_request_phases_ms": {
+    "other": 6,
+    "system_prompt": 35,
+    "resume_other": 0,
+    "process_user_input": 2,
+    "input_attachments": 17,
+    "input_hooks": 2,
+    "conversation_append": 0,
+    "tool_pool_refresh": 3,
+    "init_message": 35,
+    "init_frame_send": 2,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 3,
+    "request_announcements": 38,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 6,
+    "message_normalization": 3,
+    "client_creation": 4,
+    "request_build": 7
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 38,
+  "time_to_request_cpu_ms": 219,
+  "time_to_request_major_faults": 10556,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 5,
+    "cpu_ms": 15,
+    "major_faults": 975,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 8,
+    "ambient_wait_ms": 5,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 1,
+    "waits_ms": 0,
+    "placement_ms": 1,
+    "render_ms": 4,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 1,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 11,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 2,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 2,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 1,
+    "sent_build_surrogate_scan_ms": 0
+  },
+  "first_content_frame_ms": 1143,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

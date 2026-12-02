@@ -851,3 +851,32 @@ describe('extractTypeScript: receiver types', () => {
     ]);
   });
 });
+
+describe('generated OpenAPI clients', () => {
+  it('reads the URL from the options object on any receiver', async () => {
+    const r = await extractSource(
+      [
+        'export class ItemsService {',
+        '  public static readItems(options: Options) {',
+        "    return (options.client ?? client).get({ responseType: 'json', url: '/api/v1/items/', ...options });",
+        '  }',
+        '  public static deleteItem(options: Options) {',
+        "    return (options.client ?? client).delete({ url: '/api/v1/items/{id}', ...options });",
+        '  }',
+        '}',
+        'export function legacy() {',
+        "  return __request(OpenAPI, { method: 'PUT', url: '/api/v1/users/me' });",
+        '}',
+        'export function notAUrl() {',
+        "  return cache.get({ url: 'theme' });",
+        '}',
+      ].join('\n'),
+      'typescript',
+    );
+    expect(r.requests.map((q) => [q.caller, q.method, q.url])).toEqual([
+      ['ItemsService.readItems', 'GET', '/api/v1/items/'],
+      ['ItemsService.deleteItem', 'DELETE', '/api/v1/items/{id}'],
+      ['legacy', 'PUT', '/api/v1/users/me'],
+    ]);
+  });
+});

@@ -1,0 +1,5 @@
+- **Boot order** (`main.tsx`): configure `client` (baseURL + auth callback) -> QueryClient with global 401/403 logout -> router from `routeTree.gen.ts` -> providers (theme, query, router, toaster).
+- **Routing** is file-based: add a file under `routes/` and the Vite plugin regenerates `routeTree.gen.ts`. Pages under `routes/_layout/` require login (guard in `_layout.tsx`).
+- **Data access** always goes through `@/client` services wrapped in React Query (`useSuspenseQuery` for lists, `useMutation` for writes, then `invalidateQueries`).
+- **Errors**: business errors become toasts via `handleError`; auth errors force a logout globally.
+- `VITE_API_URL` is empty by default, so in production the SPA calls the same origin that serves it (FastAPI serves the built frontend).

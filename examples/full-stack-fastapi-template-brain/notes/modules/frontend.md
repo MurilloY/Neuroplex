@@ -1,0 +1,3 @@
+- Dev: `bun run dev` serves on :5173 and calls the API at `VITE_API_URL`; prod: `bun run build` emits into `backend/app/frontend` and FastAPI serves it on the same origin.
+- Regenerate `src/client` with `scripts/generate-client.sh` after any backend schema change.
+- E2E tests need a backend running with `FASTAPI_ENV=development` (private user API) and Mailpit for email-based flows.

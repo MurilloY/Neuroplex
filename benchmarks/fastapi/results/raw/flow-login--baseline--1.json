@@ -1,0 +1,183 @@
+{
+  "id": "flow-login",
+  "mode": "baseline",
+  "run": 1,
+  "model": "sonnet",
+  "wallMs": 26551,
+  "duration_api_ms": 21796,
+  "stop_reason": "end_turn",
+  "session_id": "31151c19-112e-498c-b8cc-07c16c2586df",
+  "total_cost_usd": 0.10450869999999998,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 14676,
+    "cache_read_input_tokens": 142687,
+    "output_tokens": 3152,
+    "output_tokens_details": {
+      "thinking_tokens": 46
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 14676,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1471,
+        "cache_read_input_tokens": 43058,
+        "cache_creation_input_tokens": 768,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 768
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 3152,
+      "cacheReadInputTokens": 142687,
+      "cacheCreationInputTokens": 14676,
+      "webSearchRequests": 0,
+      "costUSD": 0.10450869999999998,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 46,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 14676,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 10,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Login runs in four stages. The browser submits the form, the backend checks the password against the database, the backend returns a JWT, and the browser attaches that JWT to later requests.\n\n## 1. Frontend login page\n- **Form** (`frontend/src/routes/login.tsx`): The form has two fields, `username` and `password`. `username` holds the email, because the backend uses the OAuth2 form field names.\n  - A zod schema validates the fields: the email must be valid, and the password must be at least 8 characters.\n  - `onSubmit` calls `loginMutation.mutate(data)`.\n- **Route guard**: `beforeLoad` redirects to `/` if `isLoggedIn()` is true. That function only checks whether `localStorage[\"access_token\"]` exists.\n- **Mutation** (`frontend/src/hooks/useAuth.ts:41-54`): `login()` calls the generated client method `LoginService.loginAccessToken({ body: data })` (in `src/client/sdk.gen.ts`).\n  - On success it stores `response.data.access_token` in `localStorage` and navigates to `/`.\n  - On error it shows a toast through `handleError`.\n\n## 2. HTTP request\nThe client sends `POST /api/v1/login/access-token` as form-encoded data. The prefix `/api/v1` comes from `settings.API_V1_STR`, and the router is mounted in `backend/app/api/main.py`.\n\n## 3. Backend check\nThe handler is `login_access_token` in `backend/app/api/routes/login.py:23`.\n- **Dependencies**: `OAuth2PasswordRequestForm` parses the form, and `SessionDep` (`deps.py:get_db`) opens a SQLModel `Session`.\n- **Authentication**: It calls `crud.authenticate(session, email=form.username, password=form.password)` (`backend/app/crud.py:45`).\n  - `get_user_by_email` runs `select(User).where(User.email == email)` against the database.\n  - If no user is found, it verifies the password against `DUMMY_HASH` anyway and returns `None`. This keeps response time the same whether or not the email exists, which blocks timing attacks.\n  - If a user is found, it calls `security.verify_password`, which uses pwdlib `verify_and_update` with Argon2 and Bcrypt hashers (`core/security.py`).\n  - If the stored hash uses an outdated scheme, it re-hashes the password, saves it and commits.\n- **Failure responses**: The handler returns 400 `\"Incorrect email or password\"` if authentication returned `None`. It returns 400 `\"Inactive user\"` if `user.is_active` is false.\n- **Token**: On success it calls `security.create_access_token(user.id, expires_delta=ACCESS_TOKEN_EXPIRE_MINUTES)`.\n  - That signs an HS256 JWT with `SECRET_KEY` and the claims `{exp, sub: str(user.id)}`.\n  - The handler returns it as `Token(access_token=...)`.\n\n## 4. Later authenticated requests\n- **Token header** (`frontend/src/main.tsx:19`): The client config has `auth: () => localStorage.getItem(\"access_token\")`, so each request gets `Authorization: Bearer <token>`.\n- **Backend dependency** (`backend/app/api/deps.py:30`): `get_current_user` takes the token from `OAuth2PasswordBearer`, whose `tokenUrl` is the login endpoint.\n  - It decodes the JWT with `SECRET_KEY` and builds a `TokenPayload`. An invalid or expired token gives 403.\n  - It then loads the user with `session.get(User, token_data.sub)`. A missing user gives 404, and an inactive user gives 400.\n  - `CurrentUser` is that dependency as an annotated type. `get_current_active_superuser` builds on it for admin-only routes.\n- **Protected pages**: `routes/_layout.tsx` redirects to `/login` if no token is stored. `useAuth` also fetches `UsersService.readUserMe()` into the `currentUser` query once a token exists.\n- **Expired tokens** (`main.tsx:25-27`): A 401 or 403 response removes the stored token, which sends the user back to login.\n- **Logout**: This only removes the token from `localStorage` and navigates to `/login`. Nothing is revoked on the server.",
+  "ttft_ms": 2322,
+  "type": "result",
+  "duration_ms": 25340,
+  "uuid": "61fda404-1d10-462e-b101-762c068b76c7",
+  "ttft_stream_ms": 1047,
+  "time_to_request_ms": 145,
+  "time_to_request_phases_ms": {
+    "other": 5,
+    "system_prompt": 35,
+    "resume_other": 0,
+    "process_user_input": 3,
+    "input_attachments": 12,
+    "input_hooks": 2,
+    "conversation_append": 0,
+    "tool_pool_refresh": 2,
+    "init_message": 23,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 2,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 2,
+    "request_announcements": 34,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 5,
+    "message_normalization": 2,
+    "client_creation": 5,
+    "request_build": 6
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 28,
+  "time_to_request_cpu_ms": 265,
+  "time_to_request_major_faults": 10953,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 3,
+    "cpu_ms": 0,
+    "major_faults": 922,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 6,
+    "ambient_wait_ms": 3,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 11,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 1048,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

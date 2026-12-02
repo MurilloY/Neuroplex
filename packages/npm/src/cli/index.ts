@@ -20,7 +20,7 @@ import { loadConfig } from '../config/config.js';
 import { EDITABLE_KEYS, getConfigValue, setConfigValue } from '../config/edit.js';
 import { addRepo, isMultiRepo, removeRepo, scanRepos } from '../scan/repos.js';
 import { syncOnce } from '../sync/sync.js';
-import { connectMcp, installSkills, type Scope } from '../install/claude.js';
+import { connectMcp, installSkills, writeGuidance, type Scope } from '../install/claude.js';
 import { DEFAULT_HOST, DEFAULT_PORT, HttpServeError, serveHttp } from '../mcp/http.js';
 import { serveStdio } from '../mcp/serve.js';
 import { scanProject } from '../scan/scan.js';
@@ -233,8 +233,10 @@ program
   .addOption(scopeOption())
   .option('-p, --project <dir>', 'project whose .mcp.json gets the server (for --scope project)', '.')
   .option('--dry-run', 'only print what would be done')
-  .action(async (opts: { brain: string; scope: Scope; project: string; dryRun?: boolean }) => {
-    const config = await loadConfig(resolve(opts.brain));
+  .option('--no-guidance', "don't add the \"use the brain first\" note to the project's CLAUDE.md")
+  .action(async (opts: { brain: string; scope: Scope; project: string; dryRun?: boolean; guidance: boolean }) => {
+    const brainDir = resolve(opts.brain);
+    const config = await loadConfig(brainDir);
     const result = await connectMcp({
       brainDir: opts.brain,
       projectName: config.source.name,
@@ -244,10 +246,17 @@ program
     });
     if (result.done) {
       console.log(`Connected MCP server "${result.name}" (${result.scope} scope): ${result.how}`);
-      console.log('Start a new Claude Code session to use it.');
     } else {
       console.log(`Not connected (${result.note}). To connect, run:\n  ${result.how}`);
     }
+    // Tell assistants to use the brain: the projects this brain knows on this machine get a CLAUDE.md note.
+    if (opts.guidance && !opts.dryRun) {
+      const local = await readLocalState(brainDir);
+      const projects = [...new Set([...(local.sourcePath ? [local.sourcePath] : []), ...Object.values(local.repoPaths ?? {})])];
+      for (const project of projects) console.log(`Guidance: ${await writeGuidance(project, result.name)}`);
+      if (!projects.length) console.log('Guidance: no local project known for this brain; run `neuroplex scan` first to get a CLAUDE.md note.');
+    }
+    if (result.done) console.log('Start a new Claude Code session to use it.');
   });
 
 program

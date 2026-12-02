@@ -1,0 +1,6 @@
+- **Request path**: `main.py` -> `api/main.py` (`api_router`) -> `api/routes/*` -> `crud.py` / direct SQLModel queries -> `models.py` tables via the engine in `core/db.py`.
+- **Schema layering in `models.py`**: `*Base` (shared fields) -> `*Create`/`*Update` (input) -> table class -> `*Public` (output). Separate `UserRegister` and `UserUpdateMe` prevent privilege escalation through self-service endpoints.
+- **Operation IDs**: `custom_generate_unique_id` yields `<tag>-<name>`, which is what makes the generated frontend SDK readable; renaming a route function or tag renames the TS method.
+- **Emails**: HTML templates in `email-templates/` are build output of `packages/react-email`; `utils.py` only fills placeholders with Jinja2.
+- **Security details**: `authenticate` uses a dummy hash to avoid user enumeration by timing and transparently rehashes passwords when pwdlib asks to.
+- `initial_data.py` is run from `scripts/prestart.sh` after `alembic upgrade head`.

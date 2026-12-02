@@ -268,16 +268,23 @@ export function requestSegments(url: string): string[] {
  * placeholder matches only a route parameter; a route parameter matches anything.
  */
 export function matchScore(request: string[], route: string[]): number {
-  if (!request.some((s) => s !== '*') || request.length > route.length) return -1;
-  const offset = route.length - request.length;
+  // Paths are aligned at the end. Either side may have extra leading segments:
+  // the request can omit a client base URL (`/api`), and a route can be declared
+  // without the prefix its router is mounted under (`/api/v1` added in main.py).
+  const compared = Math.min(request.length, route.length);
+  if (!compared) return -1;
+  const reqTail = request.slice(request.length - compared);
+  const routeTail = route.slice(route.length - compared);
+  if (!reqTail.some((s) => s !== '*') || !routeTail.some((s) => s !== '*')) return -1; // nothing literal to anchor on
   let score = 0;
-  for (let i = 0; i < request.length; i++) {
-    const r = request[i]!;
-    const t = route[offset + i]!;
+  for (let i = 0; i < compared; i++) {
+    const r = reqTail[i]!;
+    const t = routeTail[i]!;
     if (r === t) score += r === '*' ? 1 : 2;
     else if (t === '*') score += 1;
     else return -1;
   }
+  const offset = Math.abs(route.length - request.length);
   return score * 10 - offset; // prefer full-length matches
 }
 

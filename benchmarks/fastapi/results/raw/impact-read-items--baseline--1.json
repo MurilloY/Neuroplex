@@ -1,0 +1,183 @@
+{
+  "id": "impact-read-items",
+  "mode": "baseline",
+  "run": 1,
+  "model": "sonnet",
+  "wallMs": 16496,
+  "duration_api_ms": 12545,
+  "stop_reason": "end_turn",
+  "session_id": "0e54a6fe-0ace-47d5-8d56-e2cdd4ede97c",
+  "total_cost_usd": 0.0680356,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 10651,
+    "cache_read_input_tokens": 98796,
+    "output_tokens": 1554,
+    "output_tokens_details": {
+      "thinking_tokens": 81
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10651,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 906,
+        "cache_read_input_tokens": 36578,
+        "cache_creation_input_tokens": 1357,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1357
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 1554,
+      "cacheReadInputTokens": 98796,
+      "cacheCreationInputTokens": 10651,
+      "webSearchRequests": 0,
+      "costUSD": 0.0680356,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 81,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 10651,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 4,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "The list endpoint is `GET /api/v1/items/` (`readItems`). It returns `ItemsPublic`, which has `data: list[ItemPublic]` and `count`. It's defined at `backend/app/models.py:103` and served from `backend/app/api/routes/items.py:13`.\n\n**Code that needs a manual update**\n- `frontend/src/routes/_layout/items.tsx` is the only place that calls `ItemsService.readItems`.\n  - Line 15 reads `(await ItemsService.readItems(...)).data`. That is the unwrapped `ItemsPublic` body.\n  - Line 32 puts it in `useSuspenseQuery` under the `[\"items\"]` key.\n  - Lines 34 and 46 read `items.data`, once for `.length === 0` and once as the `DataTable` rows.\n  - If you rename or move `data`, or change it from a wrapper object to a bare list, these lines break. The code never reads `count`.\n- `frontend/src/components/Items/columns.tsx` types its columns as `ColumnDef<..., ItemPublic>`. It is affected only if the per-item shape (`ItemPublic`) changes, not the wrapper.\n- `EditItem.tsx` and `ItemActionsMenu.tsx` take an `item: ItemPublic` prop, which comes from the table rows. They are affected only if `ItemPublic` changes.\n\n**Generated code that you regenerate rather than edit**\n- `frontend/src/client/types.gen.ts` holds `ItemsPublic` (line 104), `ItemPublic` (line 64) and the response type at line 804.\n- `frontend/src/client/sdk.gen.ts` holds `ItemsService.readItems` (line 293).\n- These come from the backend OpenAPI schema. After the backend change, regenerate them. The repo probably has a script for this, but I didn't check. Then fix the compile errors in `items.tsx` and the other consumers above.\n\n**Not affected**\n- `AddItem.tsx`, `DeleteItem.tsx` and the create, update and delete calls use other endpoints. They return `ItemPublic` or `Message`, not `ItemsPublic`. They don't depend on the list wrapper.\n- I found no other references in frontend tests or config. The grep over `frontend/tests/**`, `*.json` and `*.ts` returned nothing, but that search was narrow. It didn't cover `.tsx` files or any e2e setup outside `frontend/`.",
+  "ttft_ms": 2620,
+  "type": "result",
+  "duration_ms": 14989,
+  "uuid": "cc783708-3a38-4c3e-9e84-72042157e88b",
+  "ttft_stream_ms": 1208,
+  "time_to_request_ms": 186,
+  "time_to_request_phases_ms": {
+    "other": 6,
+    "system_prompt": 36,
+    "resume_other": 0,
+    "process_user_input": 2,
+    "input_attachments": 14,
+    "input_hooks": 2,
+    "conversation_append": 1,
+    "tool_pool_refresh": 2,
+    "init_message": 22,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 4,
+    "message_prep": 0,
+    "model_config_wait": 2,
+    "autocompact": 1,
+    "request_announcements": 68,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 7,
+    "message_normalization": 3,
+    "client_creation": 4,
+    "request_build": 7
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 22,
+  "time_to_request_cpu_ms": 328,
+  "time_to_request_major_faults": 11878,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 4,
+    "cpu_ms": 16,
+    "major_faults": 933,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 7,
+    "ambient_wait_ms": 3,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 5,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 1,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 11,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 2,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 1,
+    "sent_build_surrogate_scan_ms": 0
+  },
+  "first_content_frame_ms": 1208,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

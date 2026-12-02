@@ -1,0 +1,26 @@
+---
+id: "concept:database-schema-and-migrations"
+type: "concept"
+tags:
+  - "neuroplex/concept"
+aliases:
+  - "Database schema and migrations"
+---
+
+# Database schema and migrations
+
+SQLModel classes define both the PostgreSQL tables (`user`, `item`) and the API schemas; Alembic migrations evolve the schema (UUID keys, cascade delete, created_at) and are applied by `prestart.sh` before seeding the first superuser.
+
+## Relationships
+
+### Members
+
+- [[files/backend/app/alembic/env.py.md|backend/app/alembic/env.py]]: Alembic runtime configuration: loads logging from `alembic.ini`, imports `app.models` so `SQLModel.metadata` knows every table, takes the URL from settings (no…
+- [[files/backend/app/core/db.py.md|backend/app/core/db.py]]: Creates the global SQLModel/SQLAlchemy `engine` from `settings.DATABASE_URL` (with `pool_pre_ping`) and provides `init_db` to seed the first superuser. Imports…
+- [[files/backend/app/initial_data.py.md|backend/app/initial_data.py]]: Script run by `scripts/prestart.sh` after migrations to seed the database: opens a session on the shared engine and calls `init_db`, which creates the first su…
+- [[files/backend/app/models.py.md|backend/app/models.py]]: All SQLModel classes in one place: the `User` and `Item` tables (UUID keys, `created_at`, one-to-many with cascade delete) plus the request/response schemas de…
+- [[modules/backend/app/alembic/versions|backend/app/alembic/versions]]: The migration history of the `user` and `item` tables, in order: initial integer-keyed tables -> VARCHAR(255) limits -> switch all IDs to UUIDs -> `ON DELETE C…
+- [[symbols/backend/app/api/deps.py/get_current_user|get_current_user]]: Decodes the bearer JWT with `SECRET_KEY`/HS256 into `TokenPayload`, loads the `User` whose id is `sub`, and returns it. Raises 403 "Could not validate credenti…
+- [[symbols/backend/app/core/db.py/init_db|init_db]]: Ensures the superuser from `FIRST_SUPERUSER`/`FIRST_SUPERUSER_PASSWORD` exists, creating it via `crud.create_user` with `is_superuser=True` if not. It does not…
+- [[symbols/backend/app/models.py/Item|Item]]: The `item` database table: UUID key, `created_at`, non-null `owner_id` foreign key to `user.id` with `ON DELETE CASCADE`, and the `owner` relationship.
+- [[symbols/backend/app/models.py/User|User]]: The `user` database table: UUID primary key, `hashed_password`, `created_at` timestamp and an `items` relationship with `cascade_delete=True`, so deleting a us…

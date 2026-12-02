@@ -1,0 +1,4 @@
+- Chain: `e2412789c190` (init) -> `9c0a54914c78` (varchar 255) -> `d98dd8ec85a3` (UUID ids) -> `1a31ce608336` (cascade delete) -> `fe56fa70289e` (created_at) = head.
+- New migrations: change `app/models.py`, then `alembic revision --autogenerate -m ...` inside the backend container; `env.py` imports `app.models` so autogenerate sees the tables.
+- `init_db` deliberately does not call `create_all`; the schema is owned by these migrations.
+- The UUID migration requires the Postgres `uuid-ossp` extension.

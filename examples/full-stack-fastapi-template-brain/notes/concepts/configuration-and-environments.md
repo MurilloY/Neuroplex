@@ -1,0 +1,14 @@
+# Configuration and environments
+
+All backend settings come from the root `.env` through a pydantic-settings class; `FASTAPI_ENV=development` relaxes the default-secret check, mounts the test-only private API and disables Sentry, while deployments must set real secrets. The same file feeds Docker Compose and the Playwright tests.
+
+## Where it lives
+
+- `Settings` (backend/app/core/config.py): All backend configuration as env-backed fields: API prefix `/api/v1`, `SECRET_KEY`, access-token lifetime (8 days), `FRONTEND_HOST` (CORS and email links), `FASTAPI_ENV`, `DATABASE_URL`, Sentry DSN, SMTP options, reset-token lifetime (48 h) and the first superuser credentials. Validators rewrite `postgres://` URLs to `postgresql+psycopg://`, default `EMAILS_FROM_NAME` to the project name, and raise (or only warn in development) if `SECRET_KEY`, the DB password or `FIRST_SUPERUSER_PASSWORD` are still `changethis`.
+- `backend/app/core/config.py`: Defines the pydantic-settings `Settings` class and the module-level `settings` singleton used across the backend; reads the repository-root `.env`, normalizes the database URL to the psycopg driver and refuses default `changethis` secrets outside development.
+- `backend/app/api/main.py`: Builds `api_router` by including the `login`, `users`, `utils` and `items` routers, plus `private` only when `settings.FASTAPI_ENV == "development"`. `app/main.py` mounts it under `/api/v1`.
+- `backend/app/api/routes/private.py`: Router under `/private` (tag `private`) that creates users without authentication. Only mounted when `FASTAPI_ENV == "development"`; the Playwright tests use it to seed accounts.
+- `frontend/tests/config.ts`: Loads the repository-root `.env` with dotenv and exports the first superuser's email and password for the tests.
+- `deployment.md`: Guide to deploying on FastAPI Cloud: create the app with `backend` as application directory, attach PostgreSQL (Neon/Supabase), set required env vars and secrets (`SECRET_KEY`, `FIRST_SUPERUSER_PASSWORD`, `DATABASE_URL`, optional SMTP/Sentry), and use the `deploy.yml` workflow that builds the frontend, migrates the DB and deploys on pushes to `master`.
+- `deployment-docker-compose.md`: Guide to self-hosting with Docker Compose on a server: preparation, copying the code, environment variables and secrets, deploying with `compose.deploy.yml` (Traefik proxy with HTTPS certificates), optional GitHub Actions deployment through a self-hosted runner, and resulting URLs.
+- `development.md`: Local development guide: run `db` and `mailpit` via Docker Compose, the backend with `uv run fastapi dev` after `prestart.sh`, the frontend with `bun run dev`; serving the built frontend from FastAPI, the full Docker Compose stack, Mailpit, the compose files and `.env` variables, and prek pre-commit hooks.

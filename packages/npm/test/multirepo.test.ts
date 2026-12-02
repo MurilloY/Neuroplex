@@ -199,3 +199,12 @@ describe('multi-repo brains', () => {
     expect((await loadConfig(brain)).repos!.find((r) => r.name === 'frontend')!.indexedCommit).toBe(git(frontend, 'rev-parse', 'HEAD'));
   }, 30_000);
 });
+
+describe('routes mounted under a prefix', () => {
+  it('matches a request that carries the prefix the route was declared without', () => {
+    // FastAPI: `APIRouter(prefix="/items")` + `@router.get("/{id}")`, mounted at `/api/v1` in main.py.
+    expect(matchScore(requestSegments('/api/v1/items/{}'), routeSegments('/items/{id}'))).toBeGreaterThan(0);
+    expect(matchScore(requestSegments('/api/v1/items/{}'), routeSegments('/users/{id}'))).toBe(-1);
+    expect(matchScore(requestSegments('/api/v1/items'), routeSegments('/{id}'))).toBe(-1); // nothing literal on the route side
+  });
+});

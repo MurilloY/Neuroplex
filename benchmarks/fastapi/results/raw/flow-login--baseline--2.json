@@ -1,0 +1,183 @@
+{
+  "id": "flow-login",
+  "mode": "baseline",
+  "run": 2,
+  "model": "sonnet",
+  "wallMs": 25250,
+  "duration_api_ms": 21876,
+  "stop_reason": "end_turn",
+  "session_id": "e63cbf45-18e9-4d13-8a03-7fac9681a77e",
+  "total_cost_usd": 0.10454930000000001,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 14358,
+    "cache_read_input_tokens": 143313,
+    "output_tokens": 3277,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 14358,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1409,
+        "cache_read_input_tokens": 43174,
+        "cache_creation_input_tokens": 981,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 981
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 3277,
+      "cacheReadInputTokens": 143313,
+      "cacheCreationInputTokens": 14358,
+      "webSearchRequests": 0,
+      "costUSD": 0.10454930000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 14358,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 11,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Login is a form post that returns a JWT. The frontend stores the JWT in `localStorage` and sends it with later requests.\n\n## Frontend\n\n1. **Login page**, `frontend/src/routes/login.tsx`:\n   - The `/login` route's `beforeLoad` redirects to `/` if `isLoggedIn()` is true. That function only checks whether `localStorage` has an `access_token`.\n   - The form uses react-hook-form with a zod schema. The email field is named `username` to match OAuth2. The password must be at least 8 characters.\n   - `onSubmit` calls `loginMutation.mutate(data)`.\n\n2. **Auth hook**, `frontend/src/hooks/useAuth.ts`:\n   - `loginMutation` runs `login()`, which calls `LoginService.loginAccessToken({ body: data })`.\n   - On success it writes `response.data.access_token` to `localStorage[\"access_token\"]`, then navigates to `/`.\n   - On error it shows a toast through `handleError`.\n\n3. **Generated client**, `frontend/src/client/sdk.gen.ts:27`:\n   - It sends `POST /api/v1/login/access-token`, form-encoded (`application/x-www-form-urlencoded`).\n   - The base URL is `VITE_API_URL`.\n\n4. **After login**:\n   - `frontend/src/main.tsx:17` configures the client with `auth: () => localStorage.getItem(\"access_token\")`, so later requests carry the Bearer token.\n   - The `currentUser` query in `useAuth` is enabled once logged in. It calls `UsersService.readUserMe()`.\n   - In `main.tsx`, `handleApiError` clears the token and redirects to `/login` on any 401 or 403 response.\n   - `logout` just removes the token and navigates to `/login`.\n\n## Backend\n\n1. **Endpoint**, `backend/app/api/routes/login.py:23`, `login_access_token`:\n   - It takes `OAuth2PasswordRequestForm` (`username` and `password`) and a DB session from `get_db` in `deps.py`.\n   - It calls `crud.authenticate(session, email=form_data.username, password=...)`.\n   - It returns 400 \"Incorrect email or password\" if that returns nothing, and 400 \"Inactive user\" if `is_active` is false.\n   - Otherwise it returns `Token(access_token=security.create_access_token(user.id, expires_delta=...))`. The expiry is `settings.ACCESS_TOKEN_EXPIRE_MINUTES`.\n\n2. **Database check**, `backend/app/crud.py:45`, `authenticate`:\n   - `get_user_by_email` runs `select(User).where(User.email == email)`.\n   - If no user is found, it still verifies the password against `DUMMY_HASH` and returns `None`. This keeps response time the same whether or not the email exists, which blocks timing attacks.\n   - If the user exists, it calls `verify_password(password, db_user.hashed_password)`.\n   - `verify_password` in `core/security.py` uses `pwdlib`'s `verify_and_update` with Argon2 and Bcrypt hashers. If the stored hash is outdated (for example bcrypt), it is rehashed and committed to the DB.\n\n3. **Token creation**, `core/security.py:22`: it builds a JWT with `{exp, sub: str(user.id)}`, signed HS256 with `settings.SECRET_KEY`.\n\n## Later authenticated requests\n\n- `deps.py` defines `reusable_oauth2 = OAuth2PasswordBearer(tokenUrl=\".../login/access-token\")`, which reads the Bearer header.\n- `get_current_user` decodes the JWT and builds a `TokenPayload`. A bad or expired token returns 403 \"Could not validate credentials\".\n- It then calls `session.get(User, token_data.sub)`, which is a second DB lookup. It returns 404 if the user is missing and 400 if the user is inactive.\n- `CurrentUser` is the resulting dependency, and `get_current_active_superuser` builds on it to check `is_superuser`.\n- `POST /login/test-token` returns the current user and can be used to validate a token.",
+  "ttft_ms": 2245,
+  "type": "result",
+  "duration_ms": 24167,
+  "uuid": "4d7581b6-d4a3-4d41-b619-bc5f0e93fd5c",
+  "ttft_stream_ms": 936,
+  "time_to_request_ms": 155,
+  "time_to_request_phases_ms": {
+    "other": 5,
+    "system_prompt": 35,
+    "resume_other": 0,
+    "process_user_input": 2,
+    "input_attachments": 13,
+    "input_hooks": 1,
+    "conversation_append": 1,
+    "tool_pool_refresh": 2,
+    "init_message": 23,
+    "init_frame_send": 2,
+    "engine_pickup": 1,
+    "loop_entry": 2,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 2,
+    "request_announcements": 45,
+    "query_setup": 0,
+    "model_gates": 1,
+    "tool_schema_build": 5,
+    "message_normalization": 3,
+    "client_creation": 4,
+    "request_build": 6
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 37,
+  "time_to_request_cpu_ms": 218,
+  "time_to_request_major_faults": 11228,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 4,
+    "cpu_ms": 0,
+    "major_faults": 901,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 6,
+    "ambient_wait_ms": 3,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 1,
+    "messages": 11,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 2,
+    "plans_ms": 0,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 937,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

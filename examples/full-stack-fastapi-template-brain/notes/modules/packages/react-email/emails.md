@@ -1,0 +1,4 @@
+- Edit the `.tsx` sources, then run the package's `export` script (`email export --outDir ../../backend/app/email-templates`); the backend never runs React.
+- Default prop values are literal Jinja2 placeholders, which is the trick that makes the exported HTML a Jinja2 template.
+- `bun run dev` (port 3333) previews the templates in the react-email dev server.
+- The new-account email contains the plaintext password the admin chose; it is only sent when SMTP is configured (`settings.emails_enabled`).

@@ -1,0 +1,3 @@
+- Auth state is just the presence of `access_token` in localStorage; there is no refresh token. Expiry or revocation surfaces as a 401/403 from any query, which `main.tsx` handles by clearing the token and redirecting to `/login`.
+- `isLoggedIn()` is used synchronously in route `beforeLoad` guards (`_layout`, `login`, `signup`, ...), while `useAuth().user` is the async React Query cache entry `["currentUser"]` that other components (sidebar, admin page, settings) read or invalidate.
+- Error toasts use the pattern `onError: handleError.bind(showErrorToast)`.

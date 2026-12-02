@@ -85,6 +85,22 @@ Neuroplex links the frontend's HTTP calls to the backend routes that serve them,
 
 **Client calls** are recognized for fetch, axios and similar clients, `HttpClient` (C#), RestTemplate, WebClient and `HttpRequest` (Java), net/http and resty (Go), reqwest (Rust), Laravel `Http` and Guzzle (PHP), and requests/httpx (Python).
 
+## Benchmark
+
+We built a brain of [fastapi/full-stack-fastapi-template](examples/full-stack-fastapi-template-brain) and had Claude Code answer 8 questions about it, 16 runs per mode ([full results](benchmarks/fastapi/RESULTS.md)):
+
+| | Without brain | Brain + guidance |
+|---|---|---|
+| Answer quality (gold facts found) | 92% | **97%** |
+| "What breaks in the frontend if I change this endpoint?" | 50% | **100%** |
+| Time to answer | 14.8 s | 14.0 s |
+| Input tokens | 115k | 145k |
+
+What we learned:
+- **Accuracy is the gain.** Cross-stack and impact questions improve the most, because the graph links frontend calls to backend routes that grep can't connect.
+- **Guidance matters.** With the MCP server merely available, Claude often ignored it, so `neuroplex connect` now adds a one-line "use the brain first" note to `CLAUDE.md`.
+- **Tokens were not saved on a project this size** (about 135 files): Claude consulted the brain *and* confirmed in the files. Larger codebases, where grep gets expensive, are next to measure.
+
 ## Share it with your team
 
 Run one brain for everyone, on a VM or in Docker, and let each teammate's AI connect to it over HTTP:
