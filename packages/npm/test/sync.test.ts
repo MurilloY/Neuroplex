@@ -97,7 +97,8 @@ describe('config set / get', () => {
   });
 });
 
-describe('syncOnce', () => {
+// Real git clones, scans and brain commits: give slow machines and CI runners room.
+describe('syncOnce', { timeout: 30_000 }, () => {
   it('does nothing when the tracked branch has not moved', async () => {
     const before = (await loadConfig(brain)).source.indexedCommit;
     const result = await syncOnce(brain);
