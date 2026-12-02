@@ -295,15 +295,21 @@ my-project-brain/
 
 ## 8. MCP server
 
-Transport: **stdio** by default (works with every MCP client). Streamable HTTP can come later for shared or team setups.
+Transport: **stdio** by default (works with every MCP client), or Streamable HTTP for a shared team brain (§8.4).
+
+**Built for cheap sessions.** An assistant re-reads every earlier tool result on each new turn, so the number of turns and the size of each result decide what a session costs. The server is shaped around that:
+
+- **`ask` answers in one call.** Most questions need several lookups (find the code, see who calls it, what depends on it, read it); `ask` does them all server-side and returns one compact answer of at most ~2.3k tokens.
+- **Compact text, not JSON.** Results are plain lines with short handles (`app/crud.py#authenticate`) that every tool accepts back, about a quarter of the size of the equivalent JSON.
+- **Few, short tool definitions.** Tool definitions are sent with every request; the enrichment tools are left out unless asked for (`serve --enrich`).
 
 ### 8.1 Read tools
 
 | Tool | Returns |
 |---|---|
-| `overview()` | Project summary, top modules, key concepts and flows. The best first call. |
-| `search(query, type?)` | Ranked nodes matching a full-text query. |
-| `get_node(id)` | One node with its summary and note. |
+| `ask(question)` | The best first call. The nodes most relevant to the question (identifiers it names first) with summaries, callers, callees, HTTP links and two levels of dependents; the matching flows (with steps) and concepts (with members); and the code of the top two functions. Capped at ~9k characters. |
+| `overview()` | Project summary, size, languages, core modules, concepts and flows. |
+| `search(query, types?, limit?)` | Ranked nodes matching a full-text query (8 by default). |
 | `neighbors(id, edgeTypes?, depth?)` | Connected nodes. |
 | `explain(id)` | Node summary, dependencies, dependents and related concepts, in one call. |
 | `impact(id, depth?)` | Everything that transitively depends on a symbol, file or module. |
@@ -312,7 +318,7 @@ Transport: **stdio** by default (works with every MCP client). Streamable HTTP c
 | `source(id, start?, end?)` | The code of a file or symbol, with line numbers (at most 400 lines), read from this machine's checkouts or the auto-sync clones. Read-only, confined to the brain's repositories, refuses likely secret files (`.env`, keys), and warns when the file changed since the scan. |
 | `status()` | Freshness: indexed commit (one per repository for multi-repo brains), stale nodes, last sync. |
 
-### 8.2 Write tools (enrichment)
+### 8.2 Enrichment tools (only with `serve --enrich`, or `--allow-write` over HTTP)
 
 | Tool | Purpose |
 |---|---|
@@ -330,14 +336,14 @@ Transport: **stdio** by default (works with every MCP client). Streamable HTTP c
 - **Streamable HTTP** (`serve --http`): a shared brain for a team. Details:
   - **Stateless:** a new MCP server and transport for each `POST /mcp`, all sharing one loaded, hot-reloading brain.
   - **Auth:** Bearer token required (constant-time compare). The server refuses to bind a non-loopback host without one; an explicit empty token turns auth off on purpose, with a warning.
-  - **Read-only by default:** no `submit_task` unless `--allow-write`.
+  - **Read-only by default:** no enrichment tools unless `--allow-write`.
   - **Health:** `GET /health` returns project and indexed commit, with no auth.
   - **Auto-sync** runs inside the server when enabled.
   - **Docker:** the image and entrypoint live in `docker/`, and the guide is [DEPLOY.md](DEPLOY.md).
 
 ### 8.5 Freshness in every response
 
-Every tool response includes `indexedCommit`, and each returned node carries its `stale` flag. The AI always knows when to trust the brain and when to double-check the source.
+`ask`, `overview` and `status` show the indexed commit (one per repository for multi-repo brains), and every node with an outdated summary is marked `(stale)`. The AI always knows when to trust the brain and when to double-check the source.
 
 ---
 

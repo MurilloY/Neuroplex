@@ -10,8 +10,8 @@ const log = (msg: string): void => console.error(`neuroplex: ${msg}`);
  * `sync.autoSync` is on, keeps it in sync with the tracked branch (§9).
  * stdout carries the MCP protocol, so all logging goes to stderr.
  */
-export async function serveStdio(brainDir: string): Promise<void> {
-  const server = await createServer(brainDir);
+export async function serveStdio(brainDir: string, options: { enrich?: boolean } = {}): Promise<void> {
+  const server = await createServer(brainDir, { enrich: options.enrich ?? false });
   await server.connect(new StdioServerTransport());
   log(`serving brain ${brainDir} over stdio`);
 

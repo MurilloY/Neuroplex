@@ -49,6 +49,9 @@ export function resolveRef(graph: Graph, search: SearchIndex, input: string): Re
   const q = input.trim();
   const direct = graph.getNode(q);
   if (direct) return { node: direct };
+  // Compact handles (`app/crud.py#authenticate`) drop the `symbol:` prefix.
+  const symbol = q.includes('#') ? graph.getNode(`symbol:${q}`) : undefined;
+  if (symbol) return { node: symbol };
 
   for (const make of [fileId, moduleId]) {
     try {

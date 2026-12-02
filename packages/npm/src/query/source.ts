@@ -18,7 +18,12 @@ import type { Brain } from './brain.js';
  */
 
 export const MAX_SOURCE_LINES = 400;
-const SENSITIVE = /^\.env(\..*)?$|secret|credential|password|\.pem$|\.key$|\.pfx$|\.p12$|^id_(rsa|ed25519|ecdsa)/i;
+/** Key and env files, and data files named after secrets (`secrets.json`, `passwords.txt`). */
+const SENSITIVE = /^\.env(\..*)?$|\.pem$|\.key$|\.pfx$|\.p12$|^id_(rsa|ed25519|ecdsa)|^(secrets?|credentials?)\.\w+$/i;
+const SECRET_WORDS = /secret|credential|password/i;
+/** Code files may be named after what they handle (`recover-password.tsx`, `ClientSecretForm.cs`). */
+const CODE = /\.(ts|tsx|js|jsx|mjs|cjs|py|cs|java|go|rs|php|rb|kt|swift|md)$/i;
+const isSensitive = (name: string): boolean => SENSITIVE.test(name) || (SECRET_WORDS.test(name) && !CODE.test(name));
 
 export interface SourceResult {
   id: string;
@@ -50,7 +55,7 @@ export async function readNodeSource(brain: Brain, node: GraphNode, options: Sou
   if (!node.path || (node.type !== 'file' && node.type !== 'symbol')) {
     throw new SourceError(`"${node.id}" is a ${node.type}; source is available for files and symbols (use explain to list its files).`);
   }
-  if (SENSITIVE.test(basename(node.path))) throw new SourceError(`Refusing to show ${node.path}: it may contain secrets.`);
+  if (isSensitive(basename(node.path))) throw new SourceError(`Refusing to show ${node.path}: it may contain secrets.`);
 
   const { file, origin } = await locate(brain, node.path);
   const text = await readFile(file, 'utf8');

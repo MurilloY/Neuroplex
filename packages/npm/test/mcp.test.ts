@@ -47,7 +47,7 @@ async function put(files: Record<string, string>): Promise<void> {
 async function call(name: string, args: Record<string, unknown> = {}) {
   const result = await client.callTool({ name, arguments: args });
   const text = (result.content as { type: string; text: string }[])[0]!.text;
-  return { isError: result.isError === true, text, data: result.isError ? undefined : JSON.parse(text) };
+  return { isError: result.isError === true, text };
 }
 
 beforeAll(async () => {
@@ -81,120 +81,138 @@ afterAll(async () => {
 });
 
 describe('MCP server', () => {
-  it('advertises the tools and usage instructions', async () => {
+  it('advertises the read tools and usage instructions', async () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual(
-      [
-        'explain', 'flow', 'get_node', 'impact', 'neighbors', 'overview', 'path', 'pending_tasks', 'search', 'source', 'status',
-        'submit_task',
-      ].sort(),
+      ['ask', 'explain', 'flow', 'impact', 'neighbors', 'overview', 'path', 'search', 'source', 'status'].sort(),
     );
-    const writers = tools.filter((t) => !t.annotations?.readOnlyHint).map((t) => t.name);
-    expect(writers).toEqual(['submit_task']);
-    expect(client.getInstructions()).toContain('Call `overview` first');
+    expect(tools.every((t) => t.annotations?.readOnlyHint)).toBe(true);
+    expect(client.getInstructions()).toContain('Start with `ask`');
   });
 
-  it('overview summarizes the project', async () => {
-    const { data } = await call('overview');
-    expect(data.project.name).toBe('shop');
-    expect(data.counts).toMatchObject({ file: 5, concept: 1, flow: 1 });
-    expect(data.coreModules.map((m: { id: string }) => m.id)).toContain('module:src/auth');
-    expect(data.concepts).toEqual([{ id: 'concept:authentication', type: 'concept', name: 'Authentication' }]);
-    expect(data).toHaveProperty('indexedCommit', null); // not a git repo
+  it('offers the enrichment tools only when asked', async () => {
+    const tools = async (options: Parameters<typeof createServer>[1]) => {
+      const server = await createServer(brain, options);
+      const [a, b] = InMemoryTransport.createLinkedPair();
+      const c = new Client({ name: 'test', version: '1.0.0' });
+      await Promise.all([server.connect(b), c.connect(a)]);
+      const names = (await c.listTools()).tools.map((t) => t.name);
+      await c.close();
+      return names;
+    };
+    expect(await tools({ enrich: true })).toEqual(expect.arrayContaining(['pending_tasks', 'submit_task']));
+    const readOnly = await tools({ enrich: true, readOnly: true });
+    expect(readOnly).toContain('pending_tasks');
+    expect(readOnly).not.toContain('submit_task');
   });
 
-  it('search finds symbols by name and by AI summary', async () => {
+  it('ask returns the relevant code, relationships, flows and code in one call', async () => {
+    const { text } = await call('ask', { question: 'how does sign in work' });
+    expect(text).toContain('FLOW Sign in');
+    expect(text).toMatch(/1\. handleLogin \[function\] src\/api\/routes\.ts/);
+    const byName = await call('ask', { question: 'what breaks if I change Session' });
+    expect(byName.text).toContain('- Session [class] src/auth/session.ts:1  id=src/auth/session.ts#Session');
+    expect(byName.text).toContain('affects: login, handleLogin');
+    expect(byName.text).toContain('members: refresh, validate');
+    expect(byName.text).toContain('CODE src/auth/session.ts:1-4');
+    expect(byName.text).toContain('export class Session {');
+    const nothing = await call('ask', { question: 'zzzz' });
+    expect(nothing.text).toContain('Nothing in the brain matches');
+  });
+
+  it('overview summarizes the project compactly', async () => {
+    const { text } = await call('overview');
+    expect(text).toMatch(/^shop \(indexed: worktree\)/);
+    expect(text).toContain('5 file');
+    expect(text).toContain('Core modules: src/auth');
+    expect(text).toContain('Concepts:\n  Authentication');
+    expect(text).toContain('Flows:\n  Sign in');
+  });
+
+  it('search finds symbols by name and by AI summary, with reusable handles', async () => {
     const byName = await call('search', { query: 'session refresh' });
-    expect(byName.data.results[0].id).toBe(symbolId('src/auth/session.ts', 'Session.refresh'));
-
+    expect(byName.text.split('\n')[0]).toBe('1. Session.refresh [method] src/auth/session.ts:2  id=src/auth/session.ts#Session.refresh');
     const bySummary = await call('search', { query: 'authenticates', types: ['symbol'] });
-    expect(bySummary.data.results[0].id).toBe(symbolId('src/auth/login.ts', 'login'));
+    expect(bySummary.text).toMatch(/^1\. login \[function\] src\/auth\/login\.ts:2  id=src\/auth\/login\.ts#login\n   Authenticates a user/);
+    // The handle works as an id everywhere.
+    const again = await call('explain', { id: 'src/auth/session.ts#Session.refresh' });
+    expect(again.text).toMatch(/^Session\.refresh \[method\]/);
   });
 
   it('explain shows what a node uses and what uses it', async () => {
-    const { data } = await call('explain', { id: 'src/auth/login.ts' });
-    expect(data.node.id).toBe('file:src/auth/login.ts');
-    expect(data.parent.id).toBe('module:src/auth');
-    expect(data.uses.imports.nodes.map((n: { id: string }) => n.id)).toEqual(['file:src/auth/session.ts']);
-    expect(data.usedBy.imports.nodes.map((n: { id: string }) => n.id)).toEqual(['file:src/api/routes.ts']);
+    const { text } = await call('explain', { id: 'src/auth/login.ts' });
+    expect(text).toContain('src/auth/login.ts [file]');
+    expect(text).toContain('in: src/auth');
+    expect(text).toContain('imports (1): src/auth/session.ts');
+    expect(text).toContain('imported by (1): src/api/routes.ts');
   });
 
-  it('explain lists concepts and flows of a symbol', async () => {
-    const { data } = await call('explain', { id: symbolId('src/auth/login.ts', 'login') });
-    expect(data.node.summary).toBe('Authenticates a user and opens a session.');
+  it('explain lists summary, calls, concepts and flows of a symbol', async () => {
+    const { text } = await call('explain', { id: symbolId('src/auth/login.ts', 'login') });
+    expect(text).toContain('Authenticates a user and opens a session.');
     // `new Session()` resolves, and so does `s.refresh()` through the local's type (`const s = new Session()`).
-    expect(data.uses.calls.nodes.map((n: { id: string }) => n.id)).toEqual([
-      symbolId('src/auth/session.ts', 'Session'),
-      symbolId('src/auth/session.ts', 'Session.refresh'),
-    ]);
-    expect(data.concepts[0].id).toBe('concept:authentication');
-    expect(data.flows[0].id).toBe(flowId('Sign in'));
+    expect(text).toContain('calls (2): Session, Session.refresh');
+    expect(text).toContain('concepts: Authentication');
+    expect(text).toContain('flows: Sign in');
   });
 
   it('answers "what depends on X?" with impact, nearest first', async () => {
-    const { data } = await call('impact', { id: 'Session' });
-    expect(data.target.id).toBe(symbolId('src/auth/session.ts', 'Session'));
-    expect(data.affected.map((a: { id: string; depth: number }) => [a.id, a.depth])).toEqual([
-      [symbolId('src/auth/login.ts', 'login'), 1],
-      [symbolId('src/api/routes.ts', 'handleLogin'), 2],
-      [symbolId('src/api/admin.ts', 'adminLogin'), 3],
-    ]);
-    expect(data.files).toBe(3);
-
+    const { text } = await call('impact', { id: 'Session' });
+    expect(text).toContain('may affect 3 node(s) in 3 file(s)');
+    expect(text).toMatch(/depth 1: login \[function\][^\n]*\ndepth 2: handleLogin [^\n]*\ndepth 3: adminLogin /);
     const shallow = await call('impact', { id: 'Session', depth: 1 });
-    expect(shallow.data.total).toBe(1);
+    expect(shallow.text).toContain('may affect 1 node(s)');
   });
 
   it('impact on a file follows importers', async () => {
-    const { data } = await call('impact', { id: 'src/auth/login.ts' });
-    expect(data.affected.map((a: { id: string }) => a.id)).toEqual(['file:src/api/routes.ts', 'file:src/api/admin.ts']);
+    const { text } = await call('impact', { id: 'src/auth/login.ts' });
+    expect(text).toMatch(/depth 1: src\/api\/routes\.ts \[file\][^\n]*\ndepth 2: src\/api\/admin\.ts \[file\]/);
   });
 
   it('path shows how two nodes are connected', async () => {
-    const { data } = await call('path', { from: 'adminLogin', to: 'Session' });
-    expect(data.found).toBe(true);
-    expect(data.direction).toBe('forward');
-    expect(data.steps.map((s: { node: { name: string }; edge?: string }) => [s.node.name, s.edge ?? null])).toEqual([
-      ['adminLogin', null],
-      ['handleLogin', 'calls'],
-      ['login', 'calls'],
-      ['Session', 'calls'],
+    const { text } = await call('path', { from: 'adminLogin', to: 'Session' });
+    expect(text.split('\n').map((l) => l.replace(/ \[.*$/, ''))).toEqual([
+      'adminLogin',
+      '--calls--> handleLogin',
+      '--calls--> login',
+      '--calls--> Session',
     ]);
     const reverse = await call('path', { from: 'Session', to: 'adminLogin' });
-    expect(reverse.data.direction).toBe('reverse');
+    expect(reverse.text).toMatch(/^\(reverse direction\)/);
   });
 
   it('neighbors filters by direction and relationship', async () => {
-    const { data } = await call('neighbors', { id: 'module:src/auth', direction: 'in', edgeTypes: ['depends_on'] });
-    expect(data.neighbors.map((n: { id: string }) => n.id)).toEqual(['module:src/api']);
+    const { text } = await call('neighbors', { id: 'module:src/auth', direction: 'in', edgeTypes: ['depends_on'] });
+    expect(text.split('\n').slice(1)).toEqual(['<-- depends_on src/api [module]']);
   });
 
   it('flow returns ordered steps', async () => {
-    const { data } = await call('flow', { id: 'Sign in' });
-    expect(data.steps.map((s: { step: number; name: string }) => [s.step, s.name])).toEqual([
-      [1, 'handleLogin'],
-      [2, 'login'],
-    ]);
+    const { text } = await call('flow', { id: 'Sign in' });
+    expect(text).toMatch(/^Sign in\n1\. handleLogin [^\n]*\n2\. login /);
     const notFlow = await call('flow', { id: 'Session' });
     expect(notFlow.isError).toBe(true);
   });
 
+  it('source shows code with line numbers', async () => {
+    const { text } = await call('source', { id: 'Session.refresh' });
+    expect(text).toContain('src/auth/session.ts:2-2 of 4');
+    expect(text).toContain('refresh() { return this.validate(); }');
+  });
+
   it('returns candidates for ambiguous names and an error for unknown ones', async () => {
     const ambiguous = await call('explain', { id: 'login' });
-    expect(ambiguous.data.ambiguous).toBe(true);
-    expect(ambiguous.data.candidates.map((c: { id: string }) => c.id)).toEqual([
-      symbolId('src/auth/login.ts', 'login'),
-      symbolId('src/util/format.ts', 'login'),
-    ]);
+    expect(ambiguous.text).toContain('matches several nodes');
+    expect(ambiguous.text).toContain('src/auth/login.ts#login');
+    expect(ambiguous.text).toContain('src/util/format.ts#login');
     const missing = await call('explain', { id: 'zzzz-nothing' });
     expect(missing.isError).toBe(true);
-    expect(missing.text).toContain('Try `search` first');
+    expect(missing.text).toContain('Try `ask` or `search` first');
   });
 
   it('status reports freshness and sync settings', async () => {
-    const { data } = await call('status');
-    expect(data.sync.autoSync).toBe(false);
-    expect(data.stale).toBe(0);
+    const { text } = await call('status');
+    expect(text).toContain('0 stale');
+    expect(text).toContain('auto-sync: off');
   });
 
   it('serves the notes as resources', async () => {
@@ -209,10 +227,10 @@ describe('MCP server', () => {
   it('reloads automatically after a rescan', async () => {
     await put({ 'src/auth/logout.ts': `export function logout() {}\n` });
     await scanProject({ projectDir: project, brainDir: brain });
-    const { data } = await call('explain', { id: 'logout' });
-    expect(data.node.id).toBe(symbolId('src/auth/logout.ts', 'logout'));
+    const { text } = await call('explain', { id: 'logout' });
+    expect(text).toMatch(/^logout \[function\] src\/auth\/logout\.ts/);
     // AI knowledge survived the rescan.
-    const login = await call('get_node', { id: symbolId('src/auth/login.ts', 'login') });
-    expect(login.data.node.summary).toBe('Authenticates a user and opens a session.');
+    const login = await call('explain', { id: symbolId('src/auth/login.ts', 'login') });
+    expect(login.text).toContain('Authenticates a user and opens a session.');
   });
 });

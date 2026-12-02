@@ -70,7 +70,7 @@ export async function serveHttp(options: HttpServeOptions): Promise<HttpServer> 
       return sendJson(res, 400, rpcError(-32700, 'Parse error: invalid JSON body.'));
     }
 
-    const server = await createServer(handle, { readOnly });
+    const server = await createServer(handle, { readOnly, enrich: !readOnly });
     // No `sessionIdGenerator` = stateless mode (exactOptionalPropertyTypes forbids spelling it `undefined`).
     const transport = new StreamableHTTPServerTransport({
       enableJsonResponse: true,

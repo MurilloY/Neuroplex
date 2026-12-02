@@ -7,6 +7,7 @@ import { buildBrain } from '../brain/build.js';
 import { brainStatus } from '../brain/status.js';
 import { readLocalState } from '../brain/local.js';
 import {
+  askQuery,
   explainQuery,
   impactQuery,
   neighborsQuery,
@@ -109,6 +110,9 @@ program
 const print = (out: QueryOutput, json?: boolean) => console.log(json ? JSON.stringify(out.json, null, 2) : out.text);
 const brainOpt = (cmd: Command) => cmd.option('-b, --brain <dir>', 'brain directory', '.').option('--json', 'print JSON');
 
+brainOpt(program.command('ask').description('Answer a question in one call: relevant code, relationships, flows and key code').argument('<question...>', 'question or keywords')).action(
+  async (words: string[], opts: { brain: string; json?: boolean }) => print(await askQuery(opts.brain, words.join(' ')), opts.json),
+);
 brainOpt(program.command('overview').description('Project summary, core modules, concepts and flows')).action(
   async (opts: { brain: string; json?: boolean }) => print(await overviewQuery(opts.brain), opts.json),
 );
@@ -356,12 +360,13 @@ program
   .option('--host <host>', 'HTTP host to bind (use 0.0.0.0 to accept other machines)', DEFAULT_HOST)
   .option('--port <port>', 'HTTP port', (v) => Number.parseInt(v, 10), DEFAULT_PORT)
   .option('--token <token>', 'Bearer token clients must send (default: $NEUROPLEX_TOKEN)')
-  .option('--allow-write', 'let HTTP clients write enrichment results (submit_task)')
+  .option('--enrich', 'also offer the enrichment tools (pending_tasks, submit_task) over stdio')
+  .option('--allow-write', 'let HTTP clients do enrichment (pending_tasks, submit_task)')
   .action(
-    async (opts: { brain: string; http?: boolean; host: string; port: number; token?: string; allowWrite?: boolean }) => {
+    async (opts: { brain: string; http?: boolean; host: string; port: number; token?: string; enrich?: boolean; allowWrite?: boolean }) => {
       const brainDir = resolve(opts.brain);
       if (!opts.http) {
-        await serveStdio(brainDir);
+        await serveStdio(brainDir, { enrich: opts.enrich ?? false });
         return;
       }
       // An empty NEUROPLEX_TOKEN means "no auth" on purpose (see docs/DEPLOY.md); unset means none given.

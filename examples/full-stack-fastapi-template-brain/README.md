@@ -47,9 +47,9 @@ Enrichment is a one-time cost. Later changes only re-summarize what changed (`ne
 
 See the benchmark: [benchmarks/fastapi/RESULTS.md](../../benchmarks/fastapi/RESULTS.md). The same 8 questions are answered by Claude Code without the brain, with the brain merely available, and with the brain plus a one-line instruction to use it. In short:
 
-- **Answer quality** went from 92% to 97%. On the impact question ("which frontend code is affected if the items endpoint changes?") it went from 50% to 100%.
-- **Time** was 6% faster.
-- **Input tokens** were 27% higher on this medium-sized project, because Claude used the brain and still confirmed in the files.
+- **Answer quality** went from 94% to 100%. On the impact question ("which frontend code is affected if the items endpoint changes?") it went from 50% to 100%.
+- **Time** was 18% faster, with 21% fewer turns, and each question cost 10% less.
+- **Input tokens** were 11% higher on this medium-sized project: every turn re-reads Claude Code's own context, and loading the MCP tool costs one extra turn.
 
 ## Use it yourself
 
