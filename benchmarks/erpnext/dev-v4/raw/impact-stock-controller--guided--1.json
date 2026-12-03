@@ -1,0 +1,219 @@
+{
+  "id": "impact-stock-controller",
+  "mode": "guided",
+  "run": 1,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 16500,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask,mcp__neuroplex__impact\",\"max_results\":5}"
+    },
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"question\":\"Which classes inherit from StockController (extends StockController)?\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"class \\\\w+\\\\(.*StockController.*\\\\)\",\"output_mode\":\"content\",\"glob\":\"*.py\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"class \\\\w+\\\\(.*(SellingController|SubcontractingController|BuyingController).*\\\\)\",\"output_mode\":\"content\",\"glob\":\"*.py\"}"
+    }
+  ],
+  "duration_api_ms": 10250,
+  "stop_reason": "end_turn",
+  "session_id": "0a5995c5-9550-4c34-b7dd-693222f31fad",
+  "total_cost_usd": 0.0734988,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 11576,
+    "cache_read_input_tokens": 140748,
+    "output_tokens": 1310,
+    "output_tokens_details": {
+      "thinking_tokens": 52
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11576,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 849,
+        "cache_read_input_tokens": 39959,
+        "cache_creation_input_tokens": 886,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 886
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 1310,
+      "cacheReadInputTokens": 140748,
+      "cacheCreationInputTokens": 11576,
+      "webSearchRequests": 0,
+      "costUSD": 0.0734988,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 52,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11576,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 5,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "`StockController` is defined at `erpnext/controllers/stock_controller.py:65`. It extends `AccountsController`. I found the subclasses with a grep for `class X(...StockController...)`, then a second grep on the intermediate controllers. I didn't open any of the classes, so I haven't checked which methods each one overrides or calls.\n\n**Direct subclasses**\n- `SubcontractingController` (`erpnext/controllers/subcontracting_controller.py:38`)\n- `SellingController` (`erpnext/controllers/selling_controller.py:25`)\n- `AssetCapitalization` (`erpnext/assets/doctype/asset_capitalization/asset_capitalization.py:47`)\n- `SerialNo` (`erpnext/stock/doctype/serial_no/serial_no.py:41`)\n- `StockReconciliation` (`erpnext/stock/doctype/stock_reconciliation/stock_reconciliation.py:50`)\n- `StockEntry` (`erpnext/stock/doctype/stock_entry/stock_entry.py:125`). It also inherits `SubcontractingInwardController`.\n\n**Indirect subclasses through `SellingController`**\n- `SalesInvoice`\n- `DeliveryNote`\n- `SalesOrder`\n- `Quotation`\n- `Lead` (declared as `Lead(SellingController, CRMNote)`)\n\n**Indirect subclasses through `SubcontractingController`**\n- `SubcontractingReceipt`\n- `SubcontractingOrder`\n- `SubcontractingInwardOrder`\n- `BuyingController`, which in turn is the base of:\n  - `PurchaseOrder`\n  - `PurchaseInvoice`\n  - `PurchaseReceipt`\n  - `SupplierQuotation`\n  - `RequestforQuotation`\n  - `MaterialRequest`\n\n**What a change would touch**\n- `StockController.validate` (line 66) runs for every subclass above. It handles serial and batch validation, putaway capacity, and the stock UOM rate. A change there affects all of them.\n- The class also has about 50 other members. Examples are the GL entry builders (`get_gl_entries`, `add_gl_entry`), the reservation methods (`update_stock_reservation_entries` and `rebuild_reservation_usage`), and the repost-item-valuation helpers.\n- Other files import the module directly: `job_card.py`, `stock_ledger.py`, and one patch (`add_missing_fg_item_for_stock_entry.py`).",
+  "ttft_ms": 1308,
+  "type": "result",
+  "duration_ms": 13422,
+  "uuid": "6cfa5f54-4c57-434a-8f8d-8917e52be831",
+  "ttft_stream_ms": 877,
+  "time_to_request_ms": 100,
+  "time_to_request_phases_ms": {
+    "other": 5,
+    "system_prompt": 31,
+    "resume_other": 0,
+    "process_user_input": 2,
+    "input_attachments": 10,
+    "input_hooks": 2,
+    "conversation_append": 1,
+    "tool_pool_refresh": 2,
+    "init_message": 14,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 1,
+    "model_config_wait": 0,
+    "autocompact": 2,
+    "request_announcements": 5,
+    "query_setup": 0,
+    "model_gates": 1,
+    "tool_schema_build": 6,
+    "message_normalization": 2,
+    "client_creation": 3,
+    "request_build": 6
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 10,
+  "time_to_request_cpu_ms": 94,
+  "time_to_request_major_faults": 4187,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 4,
+    "cpu_ms": 15,
+    "major_faults": 364,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 3,
+    "ambient_wait_ms": 4,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 4,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 2,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 877,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 1310,
+      "cacheReadInputTokens": 140748,
+      "cacheCreationInputTokens": 11576,
+      "webSearchRequests": 0,
+      "costUSD": 0.0734988,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 52,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11576,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

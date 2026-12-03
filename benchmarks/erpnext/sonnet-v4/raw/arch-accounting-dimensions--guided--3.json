@@ -1,0 +1,239 @@
+{
+  "id": "arch-accounting-dimensions",
+  "mode": "guided",
+  "run": 3,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 34286,
+  "toolCalls": [
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"query\":\"accounting dimensions added to doctypes and enforced (custom fields, mandatory validation)\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"^def |^\\\\tdef |^class \",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\doctype\\\\accounting_dimension\\\\accounting_dimension.py\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"mandatory_for_(bs|pl)|check_if_dimension_mandatory|get_dimension_filter_map|validate_accounting_dimension|Accounting Dimension Filter\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\",\"glob\":\"*.py\",\"output_mode\":\"content\",\"head_limit\":40}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\doctype\\\\accounting_dimension\\\\accounting_dimension.py\",\"offset\":40,\"limit\":170}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\general_ledger.py\",\"offset\":385,\"limit\":40}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\general_ledger.py\",\"offset\":580,\"limit\":50}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def validate_allowed_dimensions|def validate_dimensions|def validate_accounting_dimensions|def get_doctypes_with_dimensions|def get_accounting_dimensions\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\",\"glob\":\"*.py\",\"output_mode\":\"content\",\"-A\":28,\"head_limit\":150}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"accounting_dimension_doctypes\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\hooks.py\",\"output_mode\":\"content\",\"-A\":3}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"get_accounting_dimensions\\\\(|dimension\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\controllers\\\\accounts_controller.py\",\"output_mode\":\"content\",\"head_limit\":20}"
+    }
+  ],
+  "duration_api_ms": 26026,
+  "stop_reason": "end_turn",
+  "session_id": "f5e37fb3-c827-4fcf-b340-43df3305be23",
+  "total_cost_usd": 0.1652321,
+  "usage": {
+    "input_tokens": 12,
+    "cache_creation_input_tokens": 26618,
+    "cache_read_input_tokens": 242461,
+    "output_tokens": 3449,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 26618,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1910,
+        "cache_read_input_tokens": 53009,
+        "cache_creation_input_tokens": 893,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 893
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 12,
+      "outputTokens": 3449,
+      "cacheReadInputTokens": 242461,
+      "cacheCreationInputTokens": 26618,
+      "webSearchRequests": 0,
+      "costUSD": 0.1652321,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 26618,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 10,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Accounting dimensions work in two stages. A hook list decides which doctypes get a dimension field. Enforcement then happens when GL and Payment Ledger entries are written.\n\n## Adding dimensions to doctypes\n\n- **The doctype list** is the `accounting_dimension_doctypes` hook in `erpnext/hooks.py:641`. It starts with GL Entry, Payment Ledger Entry, Sales Invoice and so on. `get_doctypes_with_dimensions()` in `accounting_dimension.py:288` reads it with `frappe.get_hooks`. Apps can append their own doctypes to this hook.\n- **The trigger** is `AccountingDimension.on_update` in `erpnext/accounts/doctype/accounting_dimension/accounting_dimension.py:120`. It calls `make_dimension_in_accounting_doctypes(doc)`. It runs inline in tests and is enqueued on the `long` queue otherwise. It also calls `update_dimension_filter_options()`.\n- **What `make_dimension_in_accounting_doctypes` does** (line 145):\n  - For each hooked doctype, it skips doctypes that already have the fieldname. Otherwise it calls `create_custom_field` to add a Link field.\n  - The field points at `document_type` and is placed after `accounting_dimensions_section` or `dimension_col_break`, so the dimensions alternate between the two columns.\n  - `allow_on_submit` is set only for doctypes that are repostable, according to `get_allowed_types_from_settings`.\n- **Budget** is a special case. `add_dimension_to_budget_doctype` (line 182) places the field after `cost_center`. It sets `depends_on` to `budget_against == <doctype>` and appends the doctype to the `Budget.budget_against` options through a Property Setter.\n- **Deleting a dimension** runs `on_trash`, which calls `delete_accounting_dimension` (line 214). That also deletes the related Accounting Dimension Filter records.\n- **Validation of the dimension itself** (`validate`, line 47):\n  - `validate_doctype` blocks core doctypes, Project, Cost Center, Company, Account and Finance Book. It also blocks child and single doctypes and duplicate dimensions.\n  - It also forbids changing the reference doctype after creation.\n  - `validate_fieldname_conflict` only warns. If a doctype already has a field with that name, no new field is added, and GL entries use the existing field's value.\n  - `validate_dimension_defaults` rejects a company listed twice in the defaults table.\n- **Inventory Dimension is separate.** `InventoryDimension.add_custom_fields` in `erpnext/stock/doctype/inventory_dimension/inventory_dimension.py:246` does the equivalent for stock documents, Stock Ledger Entry and Stock Closing Balance.\n\n## Enforcement\n\n1. **Mandatory per account type.** The per-company defaults live in the child doctype Accounting Dimension Detail. It has `mandatory_for_pl`, `mandatory_for_bs` and `default_dimension` fields. `get_checks_for_pl_and_bs_accounts()` loads them with a cache.\n   - `GLEntry.validate_dimensions_for_pl_and_bs` (`erpnext/accounts/doctype/gl_entry/gl_entry.py:189`) throws if the entry's company matches and the account's `report_type` is Profit and Loss or Balance Sheet with the matching flag set. This check is skipped for cancelled entries.\n   - `update_accounting_dimensions` in `general_ledger.py:583` fills `default_dimension` on the round-off GL entry. It does this when the voucher doctype lacks all the dimension fields and the account type is flagged mandatory.\n2. **Per-account allow or restrict rules.** The Accounting Dimension Filter doctype (`accounting_dimension_filter.py`) feeds `get_dimension_filter_map()`.\n   - `save_entries` in `general_ledger.py:390` loads the map and calls `validate_allowed_dimensions(entry, map)` on each GL entry before `make_entry` runs. That function is in `erpnext/accounts/services/gl_validator.py:152`.\n   - It throws `MandatoryAccountDimensionError` if the filter says the dimension is mandatory for the account and the value is missing.\n   - It throws `InvalidAccountDimensionError` if the value is not in the allowed list for an \"Allow\" filter, or is in the list for a \"Restrict\" filter.\n   - `PaymentLedgerEntry.validate_allowed_dimensions` repeats the same logic for Payment Ledger Entries.\n3. **Company consistency.** `AccountsController.validate_company_in_accounting_dimension` (`erpnext/controllers/accounts_controller.py:585`) checks each dimension value, plus Project and Cost Center, on the parent and its child rows. If the linked document has a `company`, it must match the voucher's company.\n4. **Propagation to GL entries.** Many places call `get_accounting_dimensions()` (line 292) so the dimension values flow from vouchers into GL entries. These include Landed Cost Voucher (`get_lcv_dimension_fields`), Period Closing Voucher, Payment Request, Invoice Discounting, budget validation and the financial report queries.\n5. **Offsetting entries.** If `automatically_post_balancing_accounting_entry` is set, `get_accounting_dimensions_for_offsetting_entry` (`general_ledger.py:113`) adds balancing entries to the `offsetting_account` whenever a voucher's GL map has more than one value for a dimension.",
+  "ttft_ms": 1613,
+  "type": "result",
+  "duration_ms": 31256,
+  "uuid": "60a11af8-d6a0-4815-b069-62fd234556c8",
+  "ttft_stream_ms": 1229,
+  "time_to_request_ms": 98,
+  "time_to_request_phases_ms": {
+    "other": 4,
+    "system_prompt": 32,
+    "resume_other": 0,
+    "process_user_input": 2,
+    "input_attachments": 10,
+    "input_hooks": 2,
+    "conversation_append": 0,
+    "tool_pool_refresh": 2,
+    "init_message": 15,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 0,
+    "model_config_wait": 1,
+    "autocompact": 2,
+    "request_announcements": 4,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 6,
+    "message_normalization": 2,
+    "client_creation": 3,
+    "request_build": 5
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 11,
+  "time_to_request_cpu_ms": 125,
+  "time_to_request_major_faults": 4089,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 4,
+    "cpu_ms": 31,
+    "major_faults": 364,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 4,
+    "ambient_wait_ms": 3,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 1,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 2,
+    "plans_ms": 0,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 1230,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 12,
+      "outputTokens": 3449,
+      "cacheReadInputTokens": 242461,
+      "cacheCreationInputTokens": 26618,
+      "webSearchRequests": 0,
+      "costUSD": 0.1652321,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 26618,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

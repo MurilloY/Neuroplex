@@ -1,0 +1,224 @@
+{
+  "id": "arch-hooks",
+  "mode": "baseline",
+  "run": 1,
+  "model": "claude-opus-5-5",
+  "wallMs": 22947,
+  "toolCalls": [
+    {
+      "name": "Bash",
+      "input": "{\"command\":\"cd \\\"<workspace>/erpnext-bench-2\\\"; f=$(ls erpnext/hooks.py); wc -l $f; grep -nE \\\"^[a-z_]+ *=\\\" $f\",\"description\":\"List top-level hook assignments in hooks.py\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"^[a-z_]+\\\\s*=\",\"path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\hooks.py\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\hooks.py\",\"offset\":435,\"limit\":175}"
+    }
+  ],
+  "duration_api_ms": 19559,
+  "stop_reason": "end_turn",
+  "session_id": "85899d56-9a31-42eb-a023-94bee65ffeb3",
+  "total_cost_usd": 0.1698602,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 12413,
+    "cache_read_input_tokens": 137421,
+    "output_tokens": 2152,
+    "output_tokens_details": {
+      "thinking_tokens": 61
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 12413,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1697,
+        "cache_read_input_tokens": 37725,
+        "cache_creation_input_tokens": 3874,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 3874
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 2152,
+      "cacheReadInputTokens": 137421,
+      "cacheCreationInputTokens": 12413,
+      "webSearchRequests": 0,
+      "costUSD": 0.1698602,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 61,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 12413,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_01DjhUhUpbnvgochY5j38odx",
+      "tool_input": {
+        "command": "cd \"<workspace>/erpnext-bench-2\"; f=$(ls erpnext/hooks.py); wc -l $f; grep -nE \"^[a-z_]+ *=\" $f",
+        "description": "List top-level hook assignments in hooks.py"
+      }
+    }
+  ],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 4,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ERPNext connects to Frappe through one file, `erpnext/hooks.py`. It has no special entry point. Frappe reads the module-level variables in that file when it loads the app, and each variable is a hook. Most values are dotted paths to Python functions, so Frappe can import and call them, or asset paths that Frappe bundles into the UI. ERPNext also calls hooks it defines itself, such as `regional_overrides` and the bank-reconciliation hooks.\n\n## Main hook types in `erpnext/hooks.py`\n\n**1. App metadata and the desk UI**\n- `app_name`, `app_title`, `app_logo_url`, `app_home` and `add_to_apps_screen` (lines 1–24).\n- Assets loaded on every page: `app_include_js` / `app_include_css` (`erpnext.bundle.js/.css`), `web_include_css` and `app_include_icons` (lines 50–62).\n- Per-DocType client scripts: `doctype_js` and `doctype_list_js` (lines 64–89), and `page_js` (line 91).\n- `treeviews`, `calendars` and `standard_navbar_items` (lines 129, 159, 269).\n\n**2. Document lifecycle: `doc_events` (line 435)**\nThese attach ERPNext handlers to events on documents, including DocTypes that ERPNext does not own:\n- `\"*\"` → `validate` runs the SLA check, the transaction-deletion guard and the company-restriction check on every DocType.\n- `User`, `Communication`, `Contact`, `Lead` and `Address` (core Frappe DocTypes) get `after_insert`, `on_update`, `validate` and `on_trash` handlers.\n- `Sales Invoice` → `on_submit` / `on_cancel` add Italian e-invoicing logic.\n\n**3. Background jobs: `scheduler_events` (line 535)**\n- `cron` entries, for example `0/15 * * * *` resumes BOM cost updates and runs parallel stock reposting.\n- Named schedules: `hourly`, `hourly_maintenance`, `daily_maintenance`, `weekly` and `monthly_long`. These cover jobs such as stock reposting, auto-closing issues and opportunities, depreciation posting, deferred revenue, reorder and email digests.\n\n**4. Permissions**\n- `permission_query_conditions` (line 354) adds SQL row-level filters.\n- `has_permission` (line 376) and `has_website_permission` (line 398) add per-document checks.\n\n**5. Overriding or extending Frappe code**\n- `extend_doctype_class` (line 93) mixes `erpnext.accounts.custom.address.ERPNextAddress` into Frappe's `Address` DocType class.\n- `override_whitelisted_methods` (line 95) replaces Frappe API endpoints.\n- `regional_overrides` (line 714) holds country-specific function overrides.\n\n**6. Install, migrate and setup lifecycle**\n- `before_install` and `after_install` (`erpnext.setup.install.after_install`).\n- `after_app_install` / `after_app_uninstall`.\n- `before_migrate` and `after_migrate`.\n- `setup_wizard_requires` and `setup_wizard_stages` (lines 103–113).\n\n**7. Session and boot**\n- `boot_session` (`erpnext.startup.boot.boot_session`) and `extend_bootinfo` (line 782).\n- `on_session_creation`, which creates a customer or supplier for portal users (line 127).\n- `notification_config` and `filters_config` (lines 122, 124).\n\n**8. Website and portal**\n- `website_generators` (`BOM`, `Sales Partner`), `website_route_rules`, `website_context`, `standard_portal_menu_items` and `webform_list_context` (lines 157–280).\n\n**9. Templating and naming**\n- `jinja` (line 150) adds methods and filters for print formats and templates.\n- `naming_series_variables` (line 515) adds the FY, ABBR and similar tokens to naming series.\n\n**10. Hooks ERPNext defines for itself and other apps**\n- `accounting_dimension_doctypes`, `period_closing_doctypes`, `invoice_doctypes`, `bank_reconciliation_doctypes` and `repost_allowed_doctypes`.\n- `get_matching_queries` and the other bank-reconciliation hooks (lines 700–712).\n- ERPNext code reads these with `frappe.get_hooks(...)`, so other apps such as HRMS or India Compliance can extend ERPNext the same way ERPNext extends Frappe.\n\n**Other Frappe hooks it sets:** `auto_cancel_exempted_doctypes` (ledger entries are reversed instead of cancelled), `global_search_doctypes`, `user_data_fields`, `ignore_links_on_delete`, `default_log_clearing_doctypes` and `require_type_annotated_api_methods`.",
+  "ttft_ms": 1804,
+  "type": "result",
+  "duration_ms": 21645,
+  "uuid": "b368a653-1b82-46b4-a572-aac69402a021",
+  "ttft_stream_ms": 880,
+  "time_to_request_ms": 204,
+  "time_to_request_phases_ms": {
+    "other": 5,
+    "system_prompt": 55,
+    "resume_other": 0,
+    "process_user_input": 4,
+    "input_attachments": 21,
+    "input_hooks": 3,
+    "conversation_append": 0,
+    "tool_pool_refresh": 4,
+    "init_message": 35,
+    "init_frame_send": 3,
+    "engine_pickup": 0,
+    "loop_entry": 3,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 2,
+    "request_announcements": 37,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 18,
+    "message_normalization": 2,
+    "client_creation": 3,
+    "request_build": 6
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 62,
+  "time_to_request_cpu_ms": 345,
+  "time_to_request_major_faults": 12247,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 6,
+    "cpu_ms": 16,
+    "major_faults": 870,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 10,
+    "ambient_wait_ms": 6,
+    "render_ms": 2,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 0,
+    "render_ms": 16,
+    "after_ms": 1,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 11,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 880,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-opus-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 2152,
+      "cacheReadInputTokens": 137421,
+      "cacheCreationInputTokens": 12413,
+      "webSearchRequests": 0,
+      "costUSD": 0.1698602,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 61,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 12413,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

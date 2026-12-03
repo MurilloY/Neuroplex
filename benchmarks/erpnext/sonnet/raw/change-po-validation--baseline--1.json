@@ -1,0 +1,219 @@
+{
+  "id": "change-po-validation",
+  "mode": "baseline",
+  "run": 1,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 12886,
+  "toolCalls": [
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def (validate|on_submit|before_submit)\\\\b\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\buying\\\\doctype\\\\purchase_order\\\\purchase_order.py\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"Purchase Order\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\hooks.py\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\buying\\\\doctype\\\\purchase_order\\\\purchase_order.py\",\"offset\":465,\"limit\":40}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def before_submit|def validate_for_subcontracting|def validate_minimum_order\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\buying\\\\doctype\\\\purchase_order\\\\purchase_order.py\",\"output_mode\":\"content\"}"
+    }
+  ],
+  "duration_api_ms": 9526,
+  "stop_reason": "end_turn",
+  "session_id": "d78beb80-cb23-40aa-81c4-767e96f67fc1",
+  "total_cost_usd": 0.050603499999999996,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 7232,
+    "cache_read_input_tokens": 99435,
+    "output_tokens": 1172,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 7232,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 568,
+        "cache_read_input_tokens": 35490,
+        "cache_creation_input_tokens": 852,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 852
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 1172,
+      "cacheReadInputTokens": 99435,
+      "cacheCreationInputTokens": 7232,
+      "webSearchRequests": 0,
+      "costUSD": 0.050603499999999996,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 7232,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 5,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Add it to the `PurchaseOrder` controller in `erpnext/buying/doctype/purchase_order/purchase_order.py`. There are two places in that file, depending on when the check should run.\n\n- **`on_submit()` (line 469):** this is the best fit if the check should run only at submit time. It already runs submit-time checks such as `self.validate_budget()` and `Authorization Control.validate_approving_authority(...)`. Put your check before the side effects like `update_ordered_qty()` and `update_blanket_order()`. Frappe runs the whole submit in one transaction, so a `frappe.throw` rolls everything back either way.\n\n- **`before_submit()`:** this method doesn't exist on this class yet. Add `def before_submit(self):` if the check should run before `on_submit()`, so nothing has been updated by the time it throws. Call `super().before_submit()` first if the parent class defines it. I didn't check whether it does.\n\n`validate()` (line 204) runs on every save, including drafts. Only use it if the rule should also apply to drafts, and guard it with `self.docstatus` if it shouldn't.\n\nFor the code itself, write the check as its own `validate_xxx` method and raise with `frappe.throw(_(\"...\"))`. `validate_minimum_order_qty` at line 327 is an example of that pattern.\n\nUse `hooks.py` only if the logic lives outside ERPNext, for example in a custom app. Add `doc_events = {\"Purchase Order\": {\"before_submit\": \"myapp.module.fn\"}}` in that app's `hooks.py`. ERPNext's own `erpnext/hooks.py` has no Purchase Order event handlers. It only has the route, permission and doctype-list entries.",
+  "ttft_ms": 1893,
+  "type": "result",
+  "duration_ms": 11600,
+  "uuid": "8370fb89-98db-48a3-8da2-9540f0f862c8",
+  "ttft_stream_ms": 992,
+  "time_to_request_ms": 222,
+  "time_to_request_phases_ms": {
+    "other": 5,
+    "system_prompt": 44,
+    "resume_other": 0,
+    "process_user_input": 4,
+    "input_attachments": 23,
+    "input_hooks": 3,
+    "conversation_append": 0,
+    "tool_pool_refresh": 5,
+    "init_message": 57,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 2,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 2,
+    "request_announcements": 40,
+    "query_setup": 0,
+    "model_gates": 1,
+    "tool_schema_build": 19,
+    "message_normalization": 3,
+    "client_creation": 2,
+    "request_build": 6
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 77,
+  "time_to_request_cpu_ms": 375,
+  "time_to_request_major_faults": 12189,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 8,
+    "cpu_ms": 46,
+    "major_faults": 1083,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 10,
+    "ambient_wait_ms": 8,
+    "render_ms": 2,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 17,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 1,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 11,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 992,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 1172,
+      "cacheReadInputTokens": 99435,
+      "cacheCreationInputTokens": 7232,
+      "webSearchRequests": 0,
+      "costUSD": 0.050603499999999996,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 7232,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

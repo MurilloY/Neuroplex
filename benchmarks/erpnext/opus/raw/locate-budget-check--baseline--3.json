@@ -1,0 +1,235 @@
+{
+  "id": "locate-budget-check",
+  "mode": "baseline",
+  "run": 3,
+  "model": "claude-opus-5-5",
+  "wallMs": 27679,
+  "toolCalls": [
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"validate_expense_against_budget|def validate_budget|check_budget|BudgetValidation\",\"output_mode\":\"content\",\"glob\":\"*.py\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\accounts\\\\general_ledger.py\",\"limit\":200,\"offset\":30}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\controllers\\\\buying_controller.py\",\"limit\":35,\"offset\":1700}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\accounts\\\\doctype\\\\budget\\\\budget.py\",\"limit\":200,\"offset\":370}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\controllers\\\\budget_controller.py\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"validate_budget\\\\(\\\\)|def validate_expense_against_budget|validate_expense_against_budget\\\\(args\\\\)\",\"output_mode\":\"content\",\"glob\":\"*.py\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\accounts\\\\general_ledger.py\",\"offset\":395,\"limit\":35}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def on_submit|def on_update_after_submit|def update_status|validate_budget\\\\(\\\\)\",\"path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\",\"glob\":\"{purchase_order.py,material_request.py,child_item_update.py}\",\"output_mode\":\"content\",\"-B\":3}"
+    }
+  ],
+  "duration_api_ms": 24104,
+  "stop_reason": "end_turn",
+  "session_id": "39dc787a-6d84-4ac3-9a9b-8a4acec42cc1",
+  "total_cost_usd": 0.286359,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 24228,
+    "cache_read_input_tokens": 196375,
+    "output_tokens": 2661,
+    "output_tokens_details": {
+      "thinking_tokens": 69
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 24228,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1495,
+        "cache_read_input_tokens": 52085,
+        "cache_creation_input_tokens": 1981,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1981
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 2661,
+      "cacheReadInputTokens": 196375,
+      "cacheCreationInputTokens": 24228,
+      "webSearchRequests": 0,
+      "costUSD": 0.286359,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 69,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 24228,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 9,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Budget checks happen at three points: when a Purchase Order is submitted, when a Purchase-type Material Request is submitted, and whenever GL entries are posted for an actual expense. Two code paths do the checking, and the **Accounts Settings → `use_legacy_budget_controller`** checkbox decides which one runs.\n\n## 1. When a Purchase Order or Material Request is submitted (committed spend)\n- **Purchase Order**: `PurchaseOrder.on_submit` calls `self.validate_budget()` (`erpnext/buying/doctype/purchase_order/purchase_order.py:482`).\n- **Material Request**: `MaterialRequest.on_submit` calls it (`erpnext/stock/doctype/material_request/material_request.py:371`). This only happens when the type is \"Purchase\" and at least one submitted Budget has `applicable_on_material_request` set.\n- **Updating items on a submitted PO**: the check runs again through `parent.validate_budget()` in `erpnext/accounts/services/child_item_update.py:230`.\n- `BuyingController.validate_budget` (`erpnext/controllers/buying_controller.py:1707`) picks the path:\n  - **Default (setting off):** `BudgetValidation(doc=self).validate()`.\n  - **Legacy (setting on):** calls `validate_expense_against_budget(args)` once per item, using `schedule_date` for a Material Request and `transaction_date` otherwise.\n\n## 2. When GL entries are posted (actual expense)\nAny document that posts to the ledger goes through `make_gl_entries` in `erpnext/accounts/general_ledger.py`: Purchase Invoice, Journal Entry, Expense Claim, stock entries and so on.\n- **Default (setting off, lines 43–49):** before anything is written, `BudgetValidation(gl_map=gl_map).validate()` checks the whole GL map. It is skipped on cancel and for Period Closing Voucher.\n- **Legacy (setting on):** after each GL Entry is submitted, `make_entry` (line 426) calls `validate_expense_against_budget(args)`. It is skipped on repost and for Period Closing Voucher. Cancelled entries are skipped too, except for Journal Entries.\n- **Cost Center Allocation:** `distribute_gl_based_on_cost_center_allocation` (line 180) checks the entry against the main cost center with `validate_expense_against_budget(...)` before splitting it, unless it is a repost. This call is not behind the legacy setting.\n\n## The two checking engines\n**New: `BudgetValidation`** (`erpnext/controllers/budget_controller.py`)\n- It matches submitted Budgets to the document's lines using a key of (dimension field, dimension value, account). The dimensions are cost center, project and any custom accounting dimensions. A group node in a tree dimension covers its child nodes.\n- `validate_for_overbooking` adds up:\n  - ordered amounts: open, unbilled PO amounts (`get_ordered_amount`)\n  - requested amounts: unordered Purchase MR quantities (`get_requested_amount`)\n  - actual expense: GL debit minus credit for the fiscal year (`get_actual_expense`)\n- `handle_actions` compares those totals with the annual budget and the accumulated monthly budget. It checks PO, MR and actual expense separately, and also checks their combined total.\n- When a limit is exceeded, `execute_action` either warns (`msgprint`) or stops (raises `BudgetError`). Users holding the Company's `exception_budget_approver_role` only get a warning.\n\n**Legacy: `validate_expense_against_budget`** (`erpnext/accounts/doctype/budget/budget.py:377`)\n- It only applies to accounts whose root type is Expense.\n- For each dimension it looks up matching Budgets, then runs `validate_budget_records` and `compare_expense_with_budget` (line 540) against the annual and accumulated monthly limits, using the same Stop/Warn actions.\n\nThe Budget doctype's flags (`applicable_on_material_request`, `applicable_on_purchase_order`, `applicable_on_booking_actual_expenses`, `applicable_on_cumulative_expense`) and its `action_if_*` fields set which stages are checked and whether each one warns or stops.",
+  "ttft_ms": 2051,
+  "type": "result",
+  "duration_ms": 26390,
+  "uuid": "2d5db367-033f-4450-a3ae-1b6dd698d65b",
+  "ttft_stream_ms": 1141,
+  "time_to_request_ms": 276,
+  "time_to_request_phases_ms": {
+    "other": 6,
+    "system_prompt": 58,
+    "resume_other": 0,
+    "process_user_input": 4,
+    "input_attachments": 24,
+    "input_hooks": 3,
+    "conversation_append": 0,
+    "tool_pool_refresh": 5,
+    "init_message": 59,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 2,
+    "message_prep": 1,
+    "model_config_wait": 2,
+    "autocompact": 1,
+    "request_announcements": 41,
+    "query_setup": 0,
+    "model_gates": 0,
+    "tool_schema_build": 19,
+    "message_normalization": 3,
+    "client_creation": 23,
+    "request_build": 21
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 93,
+  "time_to_request_cpu_ms": 359,
+  "time_to_request_major_faults": 13733,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 8,
+    "cpu_ms": 46,
+    "major_faults": 1218,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 10,
+    "ambient_wait_ms": 8,
+    "render_ms": 3,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 17,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 1,
+    "messages": 11,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 5,
+    "record_attempt_ms": 12,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 1,
+    "sent_build_surrogate_scan_ms": 0
+  },
+  "first_content_frame_ms": 1141,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-opus-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 2661,
+      "cacheReadInputTokens": 196375,
+      "cacheCreationInputTokens": 24228,
+      "webSearchRequests": 0,
+      "costUSD": 0.286359,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 69,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 24228,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

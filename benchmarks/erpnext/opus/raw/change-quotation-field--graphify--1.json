@@ -1,0 +1,232 @@
+{
+  "id": "change-quotation-field",
+  "mode": "graphify",
+  "run": 1,
+  "model": "claude-opus-5-5",
+  "wallMs": 55244,
+  "toolCalls": [
+    {
+      "name": "Bash",
+      "input": "{\"command\":\"graphify query \\\"make_sales_order from Quotation item mapping\\\" 2>&1 | head -60\",\"description\":\"Query knowledge graph for quotation to sales order mapping\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def make_sales_order|def _make_sales_order|get_mapped_doc|table_map|Quotation Item|field_map|field_no_map\",\"path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\selling\\\\doctype\\\\quotation\",\"output_mode\":\"content\",\"glob\":\"*.py\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\selling\\\\doctype\\\\quotation\\\\mapper.py\",\"offset\":50,\"limit\":160}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\":\"ls .. | head; f=$(ls -d ../*/apps/frappe/frappe/model/mapper.py ../frappe/frappe/model/mapper.py 2>/dev/null | head -1); echo \\\"$f\\\"; [ -n \\\"$f\\\" ] && grep -n \\\"no_copy\\\\|def map_fields\\\\|no_copy_fields\\\\|field_map\\\" \\\"$f\\\" | head -30\",\"description\":\"Locate frappe mapper and check field "
+    },
+    {
+      "name": "Glob",
+      "input": "{\"pattern\":\"**/frappe/model/mapper.py\",\"path\":\"<workspace>\"}"
+    }
+  ],
+  "duration_api_ms": 22555,
+  "stop_reason": "end_turn",
+  "session_id": "fb468c4a-8476-4377-baa1-5bc318900f6a",
+  "total_cost_usd": 0.19631320000000002,
+  "usage": {
+    "input_tokens": 12,
+    "cache_creation_input_tokens": 13250,
+    "cache_read_input_tokens": 228826,
+    "output_tokens": 2225,
+    "output_tokens_details": {
+      "thinking_tokens": 281
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 13250,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1252,
+        "cache_read_input_tokens": 42693,
+        "cache_creation_input_tokens": 188,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 188
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 12,
+      "outputTokens": 2225,
+      "cacheReadInputTokens": 228826,
+      "cacheCreationInputTokens": 13250,
+      "webSearchRequests": 0,
+      "costUSD": 0.19631320000000002,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 281,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 13250,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_013jUSiwwk2b848eDcBSPnVZ",
+      "tool_input": {
+        "command": "ls .. | head; f=$(ls -d ../*/apps/frappe/frappe/model/mapper.py ../frappe/frappe/model/mapper.py 2>/dev/null | head -1); echo \"$f\"; [ -n \"$f\" ] && grep -n \"no_copy\\|def map_fields\\|no_copy_fields\\|field_map\" \"$f\" | head -30",
+        "description": "Locate frappe mapper and check field copy rules"
+      }
+    }
+  ],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 6,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "I found the Quotation-to-Sales-Order mapping code. You may not need to change any code at all.\n\n**Where the mapping happens**\n\n`erpnext/selling/doctype/quotation/mapper.py` holds two functions:\n- `make_sales_order()` (line 55) is the whitelisted method that the Quotation's **Create → Sales Order** button calls. The Sales Order's **Get Items From → Quotation** goes through the same function.\n- `_make_sales_order()` (line 62) does the work by calling `frappe.model.mapper.get_mapped_doc()` at line 150. The item rows are mapped here:\n\n```python\n\"Quotation Item\": {\n    \"doctype\": \"Sales Order Item\",\n    \"field_map\": {\"parent\": \"prevdoc_docname\", \"name\": \"quotation_item\"},\n    \"postprocess\": update_item,\n    \"condition\": lambda d: can_map_row(d) and select_item(d),\n},\n```\n\n**Option 1: same fieldname on both tables (no code needed)**\n\n`get_mapped_doc` automatically copies every field whose fieldname exists on both the source and target row. Custom fields count too. So you only need to:\n1. Add a Custom Field on **Quotation Item**, e.g. `custom_my_field`.\n2. Add a Custom Field with the **same fieldname and a compatible type** on **Sales Order Item**.\n3. Leave **No Copy** unchecked on both. A field marked No Copy on either side is skipped. A field listed in `field_no_map` is also skipped, but that list isn't set for Quotation Item.\n\nTo ship the fields with your app, export them as fixtures or create them in an `after_install`/patch with `create_custom_fields`.\n\n**Option 2: different fieldnames or a computed value**\n\nDon't edit `mapper.py` in core. Override the whitelisted method from your custom app's `hooks.py`:\n\n```python\noverride_whitelisted_methods = {\n    \"erpnext.selling.doctype.quotation.mapper.make_sales_order\":\n        \"my_app.overrides.make_sales_order\"\n}\n```\n\n```python\n# my_app/overrides.py\nimport frappe\nfrom erpnext.selling.doctype.quotation.mapper import make_sales_order as _orig\n\n@frappe.whitelist()\ndef make_sales_order(source_name, target_doc=None, args=None):\n    so = _orig(source_name, target_doc, args=args)\n    for row in so.items:\n        if row.quotation_item:\n            row.custom_so_field = frappe.db.get_value(\n                \"Quotation Item\", row.quotation_item, \"custom_qtn_field\")\n    return so\n```\n\nEach Sales Order Item already stores a link back to its source row in `quotation_item`, so you can always look up the original Quotation Item.\n\nAlternatively, a `validate` / `before_insert` doc_event on Sales Order can fill the field from `quotation_item`. That also covers Sales Orders built some other way.\n\nI didn't check the frappe source here (it isn't in this repo, and the search for it timed out). The rule above, matching fieldnames copy unless marked No Copy, is how `get_mapped_doc`'s `map_fields` normally works. A quick test after adding the fields will confirm it.\n\n**My recommendation:** use the same fieldname on both item tables with No Copy off. It needs no code and keeps working across upgrades.",
+  "ttft_ms": 1139,
+  "type": "result",
+  "duration_ms": 54097,
+  "uuid": "6a1efe80-720b-4883-b853-c4bfbfb60d90",
+  "ttft_stream_ms": 810,
+  "time_to_request_ms": 240,
+  "time_to_request_phases_ms": {
+    "other": 6,
+    "system_prompt": 52,
+    "resume_other": 0,
+    "process_user_input": 3,
+    "input_attachments": 23,
+    "input_hooks": 3,
+    "conversation_append": 0,
+    "tool_pool_refresh": 3,
+    "init_message": 40,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 2,
+    "message_prep": 1,
+    "model_config_wait": 2,
+    "autocompact": 1,
+    "request_announcements": 37,
+    "query_setup": 1,
+    "model_gates": 46,
+    "tool_schema_build": 6,
+    "message_normalization": 2,
+    "client_creation": 2,
+    "request_build": 6
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 65,
+  "time_to_request_cpu_ms": 344,
+  "time_to_request_major_faults": 14315,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 7,
+    "cpu_ms": 47,
+    "major_faults": 868,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 11,
+    "ambient_wait_ms": 7,
+    "render_ms": 2,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 1,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 11,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 2,
+    "plans_ms": 0,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 0,
+    "other_ms": 1,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 811,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-opus-5-5": {
+      "inputTokens": 12,
+      "outputTokens": 2225,
+      "cacheReadInputTokens": 228826,
+      "cacheCreationInputTokens": 13250,
+      "webSearchRequests": 0,
+      "costUSD": 0.19631320000000002,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 281,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 13250,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

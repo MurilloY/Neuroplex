@@ -1,0 +1,231 @@
+{
+  "id": "locate-income-account",
+  "mode": "guided",
+  "run": 1,
+  "model": "claude-opus-5-5",
+  "wallMs": 24838,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask,mcp__neuroplex__source\",\"max_results\":2}"
+    },
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"question\":\"How is the default income account chosen when an item is added to a Sales Invoice? get_item_details get_default_income_account\"}"
+    },
+    {
+      "name": "mcp__neuroplex__source",
+      "input": "{\"id\":\"erpnext/stock/get_item_details.py\",\"start\":1150,\"end\":1240}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"income_account|get_item_defaults|get_item_group_defaults|get_brand_defaults|item_defaults =|item_group_defaults =|brand_defaults =\",\"path\":\"erpnext/stock/get_item_details.py\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\stock\\\\get_item_details.py\",\"offset\":735,\"limit\":115}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"income_account|disposal\",\"path\":\"erpnext/accounts/doctype/sales_invoice_item/sales_invoice_item.py\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"set_income_account_for_fixed_asset\\\\(\",\"path\":\"erpnext\",\"output_mode\":\"content\"}"
+    }
+  ],
+  "duration_api_ms": 18738,
+  "stop_reason": "end_turn",
+  "session_id": "60d090b8-f3b4-40ac-a642-c4f1b5daba36",
+  "total_cost_usd": 0.20367559999999998,
+  "usage": {
+    "input_tokens": 14,
+    "cache_creation_input_tokens": 14965,
+    "cache_read_input_tokens": 225598,
+    "output_tokens": 1939,
+    "output_tokens_details": {
+      "thinking_tokens": 114
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 14965,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 977,
+        "cache_read_input_tokens": 43972,
+        "cache_creation_input_tokens": 338,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 338
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 14,
+      "outputTokens": 1939,
+      "cacheReadInputTokens": 225598,
+      "cacheCreationInputTokens": 14965,
+      "webSearchRequests": 0,
+      "costUSD": 0.20367559999999998,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 114,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 14965,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 8,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "The income account comes from a fixed fallback order: the Item's own default first, then its Item Group, then its Brand, then whatever the client already sent, and finally the Company default. All of this happens server-side when the item's details are fetched.\n\n**What triggers it**\n- In the UI, choosing an item on a Sales Invoice row calls the whitelisted endpoint `erpnext.stock.get_item_details.get_item_details` (`erpnext/stock/get_item_details.py:84`). That calls `_get_item_details`, which calls `get_basic_details` (`get_item_details.py:611`).\n- On the server, the same chain runs from `AccountsController.set_missing_item_details` (filling missing fields during validation) and from `TransactionBase.process_item_selection` / `fetch_item_details`.\n\n**How the account is resolved, inside `get_basic_details`**\n1. It loads the per-company default rows for the item (`get_item_details.py:652-654`):\n   - `get_item_defaults(item, company)`: the Item's \"Item Default\" child table for that company.\n   - `get_item_group_defaults(item, company)`: the Item Group's defaults.\n   - `get_brand_defaults(item, company)`: the Brand's defaults.\n2. It calls `get_default_income_account(ctx, item_defaults, item_group_defaults, brand_defaults)` (`get_item_details.py:743`, defined at `:1211`), which returns the first value that is set:\n   ```python\n   item.get(\"income_account\")\n   or item_group.get(\"income_account\")\n   or brand.get(\"income_account\")\n   or ctx.income_account          # value passed in by the caller/row\n   ```\n3. If that is still empty, it falls back to the Company's `default_income_account` (`get_item_details.py:832-839`). The code comment there says this also covers the case where the item's default belongs to another company.\n4. The result is returned as `out.income_account` and written to the Sales Invoice Item's `income_account` field.\n\n**Two exceptions that override or skip this lookup**\n- **Fixed assets:** when a fixed asset is being sold, `erpnext/accounts/doctype/sales_invoice/services/fixed_assets.py:109` calls `SalesInvoiceItem.set_income_account_for_fixed_asset` (`sales_invoice_item.py:120`). That replaces the account with the company's asset disposal account, taken from `_get_disposal_account_and_cost_center`.\n- **Deferred revenue:** if the item has `enable_deferred_revenue`, `calculate_service_end_date` (`get_item_details.py:1181`) also sets a `deferred_revenue_account`. That is a separate field, so `income_account` is unchanged.\n\nWhen the invoice is posted, `SalesInvoiceGLComposer.get_item_income_account` (`services/gl_composer.py:409`) reads the stored row account to build the income GL entries. It does not choose the default.",
+  "ttft_ms": 1349,
+  "type": "result",
+  "duration_ms": 21773,
+  "uuid": "fdcb1586-5fdf-4090-b1b9-3889b05d4199",
+  "ttft_stream_ms": 852,
+  "time_to_request_ms": 96,
+  "time_to_request_phases_ms": {
+    "other": 5,
+    "system_prompt": 30,
+    "resume_other": 0,
+    "process_user_input": 2,
+    "input_attachments": 10,
+    "input_hooks": 2,
+    "conversation_append": 0,
+    "tool_pool_refresh": 3,
+    "init_message": 14,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 2,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 1,
+    "request_announcements": 5,
+    "query_setup": 0,
+    "model_gates": 1,
+    "tool_schema_build": 5,
+    "message_normalization": 2,
+    "client_creation": 3,
+    "request_build": 5
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 9,
+  "time_to_request_cpu_ms": 125,
+  "time_to_request_major_faults": 4137,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 3,
+    "cpu_ms": 16,
+    "major_faults": 349,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 3,
+    "ambient_wait_ms": 3,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 2,
+    "plans_ms": 0,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 2,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 852,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-opus-5-5": {
+      "inputTokens": 14,
+      "outputTokens": 1939,
+      "cacheReadInputTokens": 225598,
+      "cacheCreationInputTokens": 14965,
+      "webSearchRequests": 0,
+      "costUSD": 0.20367559999999998,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 114,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 14965,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

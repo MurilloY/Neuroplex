@@ -168,6 +168,29 @@ We built a brain of [fastapi/full-stack-fastapi-template](examples/full-stack-fa
 
 Full numbers and method: [benchmarks/fastapi/RESULTS.md](benchmarks/fastapi/RESULTS.md).
 
+### Large codebase: ERPNext, against Graphify
+
+We also ran a pre-registered head-to-head on [ERPNext](https://github.com/frappe/erpnext) (about 700k lines) against [Graphify](https://github.com/Graphify-Labs/graphify) and plain grep/read. The setup:
+
+- **Questions:** 30 published questions with gold facts, split into dev and held-out sets.
+- **Runs:** 3 per question and mode.
+- **Grading:** two LLM judges, with bootstrap confidence intervals.
+
+On the held-out questions with Opus 5.5:
+
+| | Without tool | Graphify | Neuroplex |
+|---|---|---|---|
+| Answer coverage | 100% | 99% | 99% |
+| Hallucinated citations | 0.6% | 0.7% | **0.3%** |
+| Time to answer | 31.6 s | 38.2 s | **26.6 s** |
+| Cost per answer | $0.275 | $0.255 | **$0.225** |
+| Graph build | none | 853 s, 1.3M LLM tokens | **184 s, 0 tokens** |
+
+- **Accuracy:** a tie. Every mode answers almost every fact on these questions, so coverage cannot separate the tools.
+- **Efficiency:** Neuroplex is faster, cheaper and cites fewer things that do not exist, from a graph built without an LLM.
+
+Full results, including the Sonnet runs and the misses we found: [benchmarks/erpnext/RESULTS.md](benchmarks/erpnext/RESULTS.md).
+
 ## Explore your brain
 
 **In Obsidian:** open `your-project-brain/vault/` with *Open folder as vault* and turn on graph view. Modules, files, symbols, concepts and flows are linked notes, colored by type.

@@ -1,0 +1,235 @@
+{
+  "id": "flow-sales-invoice-submit",
+  "mode": "guided",
+  "run": 1,
+  "model": "claude-opus-5-5",
+  "wallMs": 38784,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask,mcp__neuroplex__source\",\"max_results\":2}"
+    },
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"question\":\"Sales Invoice on_submit make_gl_entries accounting entries flow\"}"
+    },
+    {
+      "name": "mcp__neuroplex__source",
+      "input": "{\"id\":\"erpnext/accounts/doctype/sales_invoice/sales_invoice.py#SalesInvoice.on_submit\"}"
+    },
+    {
+      "name": "mcp__neuroplex__source",
+      "input": "{\"id\":\"erpnext/accounts/doctype/sales_invoice/services/gl_composer.py\",\"start\":1,\"end\":260}"
+    },
+    {
+      "name": "mcp__neuroplex__source",
+      "input": "{\"id\":\"erpnext/accounts/doctype/sales_invoice/sales_invoice.py\",\"start\":1175,\"end\":1215}"
+    },
+    {
+      "name": "mcp__neuroplex__source",
+      "input": "{\"id\":\"erpnext/accounts/doctype/sales_invoice/services/gl_composer.py\",\"start\":257,\"end\":470}"
+    },
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"question\":\"general_ledger make_gl_entries process_gl_map save_entries make_entry validate debit credit round off\"}"
+    },
+    {
+      "name": "mcp__neuroplex__source",
+      "input": "{\"id\":\"erpnext/accounts/general_ledger.py\",\"start\":30,\"end\":430}"
+    }
+  ],
+  "duration_api_ms": 33889,
+  "stop_reason": "end_turn",
+  "session_id": "6cbe3fe7-d97a-4b55-a1bf-ecdd4dbc0d79",
+  "total_cost_usd": 0.3638078,
+  "usage": {
+    "input_tokens": 14,
+    "cache_creation_input_tokens": 29902,
+    "cache_read_input_tokens": 239579,
+    "output_tokens": 3831,
+    "output_tokens_details": {
+      "thinking_tokens": 109
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 29902,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 2920,
+        "cache_read_input_tokens": 52912,
+        "cache_creation_input_tokens": 6281,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 6281
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 14,
+      "outputTokens": 3831,
+      "cacheReadInputTokens": 239579,
+      "cacheCreationInputTokens": 29902,
+      "webSearchRequests": 0,
+      "costUSD": 0.3638078,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 109,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 29902,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 9,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "When a Sales Invoice is submitted, Frappe calls `SalesInvoice.on_submit`. The accounting work happens in one call inside it, `self.make_gl_entries()`. That call builds a list of entry dicts in a composer class, then sends the list through `erpnext/accounts/general_ledger.py`, which validates it and writes the GL Entry and Payment Ledger Entry documents.\n\n## 1. What `on_submit` does (`sales_invoice.py:452`), in order\n\n1. **Checks before posting:** POS paid amount, the Authorization Control approval limit, and `check_prev_docstatus`.\n2. **Tax withholding:** `SalesTaxWithholding(self).on_submit()`.\n3. **Linked documents:** updates the billing status of the linked Sales Order and Delivery Note (`update_prevdoc_status`, `update_billing_status_in_dn`).\n4. **Stock, only if `update_stock == 1`:** creates serial/batch bundles, updates stock reservations, then calls `update_stock_ledger()`. The Stock Ledger Entries are written here, before the GL entries, because the cost-of-goods entries need their valuations.\n5. **Fixed assets:** `FixedAssetService` splits assets by quantity sold, runs depreciation up to the sale date, and stores the disposal values.\n6. **`self.make_gl_entries()`**, covered in sections 2 to 4.\n7. **After posting:**\n   - For a return, asset depreciation is processed here.\n   - If stock was updated, `repost_future_sle_and_gle`.\n   - Credit limit and overdue-billing checks.\n   - `update_against_document_in_jv`: links advance Journal Entries.\n   - Timesheets, company monthly sales, project, coupon count.\n   - Loyalty point entries and redemption.\n   - `process_common_party_accounting`.\n   - Status of the original invoice if this is a return.\n\n## 2. `SalesInvoice.make_gl_entries` (`sales_invoice.py:1146`)\n\n- Calls `get_gl_entries()`, which only returns `SalesInvoiceGLComposer(self).compose()`.\n- Sets `update_outstanding = \"No\"` if the invoice is POS, has a write-off account, or redeems loyalty points. Otherwise it is `\"Yes\"`.\n- If `docstatus == 1`, it calls `general_ledger.make_gl_entries(gl_entries, update_outstanding=..., merge_entries=False)` and then `make_exchange_gain_loss_journal()`.\n- If `docstatus == 2` (cancel), it calls `make_reverse_gl_entries` instead.\n- When `update_outstanding == \"No\"`, it recalculates the outstanding amount itself with `update_voucher_outstanding(...)`. That runs on the original invoice if this is a return.\n\n## 3. Building the entries: `SalesInvoiceGLComposer.compose` (`services/gl_composer.py:25`)\n\nEach step below appends entries to one list, in this order:\n\n| Step | Method | Entry |\n|---|---|---|\n| 1 | `make_customer_gl_entry` (:257) | **Dr** `debit_to` (Receivable), party = Customer, for the rounded or grand total. `against_voucher` is the invoice itself, or the original invoice for a return. Skipped for internal transfers. |\n| 2 | `make_tax_gl_entries` (:296) | **Cr** each tax row's `account_head`, for the tax amount after discount (amounts come from `TaxService`). |\n| 3 | `make_internal_transfer_gl_entries` (:329) | **Dr** the unrealized profit/loss account for taxes, internal transfers only. |\n| 4 | `make_item_gl_entries` (:348) | Per item, **Cr** the income account. If deferred revenue is enabled, the deferred revenue account is used instead (`get_item_income_account`). Fixed-asset items get disposal or regain entries from `get_gl_entries_on_asset_disposal`/`_regain`. If `update_stock` is on and perpetual inventory is enabled, the stock and COGS entries are added via `StockController.get_gl_entries()` (the `super(SalesInvoice, doc).get_gl_entries()` call). |\n| 5 | `stock_delivered_but_not_billed_gl_entries` (:166) | For items billed from a Delivery Note, when the company setting is enabled: reverses the \"Stock Delivered But Not Billed\" (SDBNB) account into the item's expense account. |\n| 6 | `make_precision_loss_gl_entry` (:63) | Posts any currency-conversion precision loss on the net total to the round-off account. |\n| 7 | `make_discount_gl_entries` (:92) | When discount accounting is enabled: **Dr** the item discount account and **Cr** income, plus **Dr** the additional discount account. |\n| 8 | `make_regional_gl_entries` | Country-specific hook. |\n| 9 | `merge_similar_entries` | Merges entries that share a key, before payments are added. |\n| 10 | `make_loyalty_point_redemption_gle`, `make_pos_gl_entries` (:526) | For POS: **Cr** Receivable and **Dr** each mode-of-payment account, plus change-amount entries. |\n| 11 | `make_write_off_gl_entry`, `make_gle_for_rounding_adjustment` | Write-off and rounding entries. |\n| 12 | `set_transaction_currency_and_rate_in_gl_map` | Fills in transaction currency and exchange rate on every entry. |\n\nEvery entry is built with `get_gl_dict`, which adds the common fields: company, posting date, voucher type/no, accounting dimensions, and so on.\n\n## 4. Posting: `general_ledger.make_gl_entries` (`general_ledger.py:34`)\n\n1. **Budget check:** `BudgetValidation(gl_map).validate()`, unless the legacy budget controller is enabled.\n2. **Dimension offsets:** `make_acc_dimensions_offsetting_entry` adds balancing entries for accounting dimensions that are set to auto-offset.\n3. **Validation:** `validate_accounting_period` and `validate_disabled_accounts`.\n4. **`process_gl_map` (:141):**\n   - Splits entries across Cost Center Allocation percentages.\n   - Merges similar entries (skipped here because the invoice passes `merge_entries=False`).\n   - `toggle_debit_credit_if_negative` turns a negative debit into a credit and vice versa.\n5. If only one entry is left, it throws \"Incorrect number of General Ledger Entries\".\n6. **`create_payment_ledger_entry(...)`** writes the Payment Ledger Entries for the receivable lines. Outstanding amounts are tracked from these.\n7. **`save_entries` (:390):**\n   - `validate_cwip_accounts`.\n   - `process_debit_credit_difference`: if debits and credits differ by more than the allowance it throws; otherwise `make_round_off_gle` adds a balancing round-off entry.\n   - `check_freezing_date` and `validate_against_pcv` (Period Closing Voucher).\n   - Per entry, `validate_allowed_dimensions`, then `make_entry`.\n8. **`make_entry` (:408):** creates `frappe.new_doc(\"GL Entry\")`, sets flags (`update_outstanding`, `adv_adj`, `ignore_permissions`), calls `gle.submit()` (so the GL Entry doctype's own validations run), then `validate_expense_against_budget`.\n\nOn cancel, the same `make_gl_entries` path calls `make_reverse_gl_entries` (:647). It loads the original GL entries, swaps debit and credit, marks the originals as cancelled, and still applies the freeze-date and period-closing checks.\n\n**Summary:** `on_submit` calls `make_gl_entries`, which calls `get_gl_entries`, which runs `SalesInvoiceGLComposer.compose` (Dr Receivable, Cr Income, Cr Tax, plus stock/COGS, asset, discount, POS, write-off and rounding entries). The list then goes to `general_ledger.make_gl_entries`, which validates and normalizes it, creates the Payment Ledger Entries, balances any round-off, and submits one GL Entry per line. Afterwards the invoice books exchange gain/loss and updates the outstanding amount.",
+  "ttft_ms": 1317,
+  "type": "result",
+  "duration_ms": 35845,
+  "uuid": "7e27fad9-5997-4562-9903-5f135067eeec",
+  "ttft_stream_ms": 825,
+  "time_to_request_ms": 95,
+  "time_to_request_phases_ms": {
+    "other": 5,
+    "system_prompt": 31,
+    "resume_other": 0,
+    "process_user_input": 2,
+    "input_attachments": 10,
+    "input_hooks": 1,
+    "conversation_append": 0,
+    "tool_pool_refresh": 2,
+    "init_message": 14,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 0,
+    "model_config_wait": 1,
+    "autocompact": 2,
+    "request_announcements": 4,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 5,
+    "message_normalization": 3,
+    "client_creation": 2,
+    "request_build": 5
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 8,
+  "time_to_request_cpu_ms": 156,
+  "time_to_request_major_faults": 4179,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 3,
+    "cpu_ms": 0,
+    "major_faults": 329,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 3,
+    "ambient_wait_ms": 3,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 1,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 2,
+    "plans_ms": 0,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 2,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 825,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-opus-5-5": {
+      "inputTokens": 14,
+      "outputTokens": 3831,
+      "cacheReadInputTokens": 239579,
+      "cacheCreationInputTokens": 29902,
+      "webSearchRequests": 0,
+      "costUSD": 0.3638078,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 109,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 29902,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

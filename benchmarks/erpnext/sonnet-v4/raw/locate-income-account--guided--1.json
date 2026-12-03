@@ -1,0 +1,227 @@
+{
+  "id": "locate-income-account",
+  "mode": "guided",
+  "run": 1,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 16436,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask\",\"max_results\":1}"
+    },
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"question\":\"Sales Invoice item default income account when item is added (get_item_details, get_default_income_account)\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\\\\get_item_details.py\",\"offset\":1205,\"limit\":40}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"get_default_income_account|income_account\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\\\\get_item_details.py\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\\\\get_item_details.py\",\"offset\":822,\"limit\":25}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\\\\get_item_details.py\",\"offset\":1815,\"limit\":20}"
+    }
+  ],
+  "duration_api_ms": 11027,
+  "stop_reason": "end_turn",
+  "session_id": "8673bdfe-b367-4641-b529-c3c09392a61c",
+  "total_cost_usd": 0.0762427,
+  "usage": {
+    "input_tokens": 12,
+    "cache_creation_input_tokens": 11233,
+    "cache_read_input_tokens": 178267,
+    "output_tokens": 1346,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11233,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 635,
+        "cache_read_input_tokens": 39382,
+        "cache_creation_input_tokens": 1120,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1120
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 12,
+      "outputTokens": 1346,
+      "cacheReadInputTokens": 178267,
+      "cacheCreationInputTokens": 11233,
+      "webSearchRequests": 0,
+      "costUSD": 0.0762427,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11233,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 7,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "When you add an item to a Sales Invoice, the income account comes from a fallback chain in `get_default_income_account` (`erpnext/stock/get_item_details.py:1211`). The first value found wins:\n\n1. The Item's own `income_account`.\n2. The Item Group's `income_account`.\n3. The Brand's `income_account`.\n4. `ctx.income_account`, which is any value already on the incoming item row.\n\n**Trigger.** Choosing an item on the invoice calls `TransactionBase.process_item_selection`, then `fetch_item_details`, then `_get_item_details`, then `get_basic_details`. `get_basic_details` sets `\"income_account\"` at line 743 using `get_default_income_account`. The same function runs when the invoice calls `AccountsController.set_missing_item_details`. The whitelisted `get_item_details` endpoint (line 84) is the client-facing entry.\n\n**Company fallback.** If the chain returns nothing, `get_basic_details` fills the field from the Company. It reads `default_income_account` from the Company (lines 832–839). This also covers an item default that belongs to a different company.\n\n**POS invoices.** `get_pos_profile_item_details_` (line 1817) can apply the POS Profile's `income_account`. This only happens if the row has none, or if `update_data` is set.\n\n**Fixed assets.** `SalesInvoiceItem.set_income_account_for_fixed_asset` (`sales_invoice_item.py:120`) sets the income account for fixed-asset items from the company's disposal account.\n\n**GL entries.** `SalesInvoiceGLComposer.get_item_income_account` (`gl_composer.py:409`) reads the account that ended up on the row. It uses it for the income and discount GL entries at submit.\n\nI didn't open `gl_composer.py` or `sales_invoice_item.py`. Those two points come from the graph summaries, not from the code itself.",
+  "ttft_ms": 1406,
+  "type": "result",
+  "duration_ms": 13308,
+  "uuid": "aa7878e8-5d07-4e80-b229-926c8438c281",
+  "ttft_stream_ms": 1001,
+  "time_to_request_ms": 94,
+  "time_to_request_phases_ms": {
+    "other": 4,
+    "system_prompt": 30,
+    "resume_other": 0,
+    "process_user_input": 2,
+    "input_attachments": 11,
+    "input_hooks": 2,
+    "conversation_append": 0,
+    "tool_pool_refresh": 2,
+    "init_message": 14,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 0,
+    "model_config_wait": 1,
+    "autocompact": 1,
+    "request_announcements": 4,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 5,
+    "message_normalization": 3,
+    "client_creation": 2,
+    "request_build": 5
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 9,
+  "time_to_request_cpu_ms": 141,
+  "time_to_request_major_faults": 4064,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 4,
+    "cpu_ms": 32,
+    "major_faults": 355,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 4,
+    "ambient_wait_ms": 4,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 1,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 2,
+    "plans_ms": 0,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 2,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 0
+  },
+  "first_content_frame_ms": 1001,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 12,
+      "outputTokens": 1346,
+      "cacheReadInputTokens": 178267,
+      "cacheCreationInputTokens": 11233,
+      "webSearchRequests": 0,
+      "costUSD": 0.0762427,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11233,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

@@ -1,0 +1,223 @@
+{
+  "id": "change-tax-calculation",
+  "mode": "graphify",
+  "run": 2,
+  "model": "claude-opus-5-5",
+  "wallMs": 39978,
+  "toolCalls": [
+    {
+      "name": "Bash",
+      "input": "{\"command\":\"graphify query \\\"tax calculation for sales and purchase transactions server and client\\\" 2>&1 | head -80\",\"description\":\"Query knowledge graph for tax calculation code\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"^\\\\s*(class |def |calculate_taxes\\\\(|calculate_taxes_and_totals\\\\(|get_current_tax_amount|determine_exclusive_rate|_get_tax_rate|get_itemised_tax|set_cumulative_total|calculate_totals\\\\(|initialize_taxes|round_off_totals|adjust_grand_total_for_inclusive_tax|class erpnext)\",\"path\":\"C:\\\\Us"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"^\\\\s*(class \\\\w+|def (calculate_taxes|get_current_tax_amount|determine_exclusive_rate|initialize_taxes|calculate_totals|adjust_grand_total_for_inclusive_tax|_calculate|calculate_item_values|get_itemised_tax)\\\\w*|(calculate_taxes|get_current_tax_amount|determine_exclusive_rate|initialize_"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def (get_current_tax_amount|get_current_tax_and_net_amount|calculate_taxes_and_totals)\\\\b|calculate_taxes_and_totals\\\\(self|extends erpnext\\\\.taxes_and_totals|^erpnext\\\\.TransactionController = \",\"path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\",\"glob\":\"{controllers/"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def get_current_tax|def calculate_taxes_and_totals|calculate_taxes_and_totals\\\\(self|extends erpnext\\\\.taxes_and_totals\",\"path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\",\"output_mode\":\"content\"}"
+    }
+  ],
+  "duration_api_ms": 27101,
+  "stop_reason": "end_turn",
+  "session_id": "eadc83ae-9cb6-4a0e-a7aa-d1b58a90d16d",
+  "total_cost_usd": 0.1940868,
+  "usage": {
+    "input_tokens": 12,
+    "cache_creation_input_tokens": 11568,
+    "cache_read_input_tokens": 226374,
+    "output_tokens": 2811,
+    "output_tokens_details": {
+      "thinking_tokens": 297
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11568,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1279,
+        "cache_read_input_tokens": 41165,
+        "cache_creation_input_tokens": 712,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 712
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 12,
+      "outputTokens": 2811,
+      "cacheReadInputTokens": 226374,
+      "cacheCreationInputTokens": 11568,
+      "webSearchRequests": 0,
+      "costUSD": 0.1940868,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 297,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11568,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 6,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Tax calculation for every sales and purchase transaction lives in two parallel files: one Python class on the server and one JavaScript class in the browser that mirrors it. Change both in the same way, or the form will show different totals from what gets saved.\n\n## Server (Python): `erpnext/controllers/taxes_and_totals.py`\n- `class calculate_taxes_and_totals` (`taxes_and_totals.py:37`). This is the calculation engine.\n  - `_calculate()` (`:88`) runs the whole sequence.\n  - `calculate_item_values()` (`:273`)\n  - `initialize_taxes()` (`:365`)\n  - `determine_exclusive_rate()` (`:414`) handles prices that already include tax, using `get_current_tax_fraction()` (`:480`).\n  - `calculate_taxes()` (`:557`) is the main per-row tax loop, using `get_current_tax_and_net_amount()` (`:752`).\n  - `adjust_grand_total_for_inclusive_tax()` (`:895`)\n  - `calculate_totals()` (`:927`)\n- The per-item tax breakup shown on documents is built by `get_itemised_tax()` and `get_itemised_tax_breakup_data()` (`:1490`–`1500`). Update these if the shape of the result changes.\n- Every Sales/Purchase Order, Invoice, Quotation, Delivery Note and Purchase Receipt reaches this class through `AccountsController.calculate_taxes_and_totals()` in `erpnext/controllers/accounts_controller.py:782`, which runs on validate. Changing the class covers all of them, so you shouldn't need to touch each doctype.\n\n## Browser (JS): `erpnext/public/js/controllers/taxes_and_totals.js`\n- `erpnext.taxes_and_totals` (`taxes_and_totals.js:11`) is a near line-for-line copy of the Python class:\n  - `_calculate_taxes_and_totals()` (`:116`)\n  - `calculate_item_values()` (`:267`)\n  - `initialize_taxes()` (`:306`)\n  - `determine_exclusive_rate()` (`:373`)\n  - `calculate_taxes()` (`:560`)\n  - `get_current_tax_amount()` (`:725`)\n  - `adjust_grand_total_for_inclusive_tax()` (`:818`)\n  - `calculate_totals()` (`:869`)\n- `erpnext.TransactionController` in `erpnext/public/js/controllers/transaction.js:37` extends this class, and every sales and purchase form uses that controller. That's how the change reaches all transaction forms in the browser.\n\n## Separate paths these files don't cover\n- **Landed Cost:** `init_landed_taxes_and_totals` (`taxes_and_totals.py:1581`).\n- **Payment Entry:** has its own `get_current_tax_amount()` and `get_current_tax_fraction()` in `erpnext/accounts/doctype/payment_entry/payment_entry.py:1835` and `:1862`.\n- **Tax withholding (TDS/TCS):** has its own `calculate_taxes_and_totals()` in `erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py` (around `:1235`, `:1299` and `:1414`), which runs on top of the main calculation.\n\nIf what you want to change is configuration rather than the calculation logic (charge types, the tax templates, or the per-row fields), that's in the `sales_taxes_and_charges` and `purchase_taxes_and_charges` doctypes and their templates under `erpnext/accounts/doctype/`.",
+  "ttft_ms": 1412,
+  "type": "result",
+  "duration_ms": 38865,
+  "uuid": "dc28bb6e-c179-4746-aa55-0c015ed4f1a5",
+  "ttft_stream_ms": 1085,
+  "time_to_request_ms": 216,
+  "time_to_request_phases_ms": {
+    "other": 6,
+    "system_prompt": 52,
+    "resume_other": 0,
+    "process_user_input": 3,
+    "input_attachments": 17,
+    "input_hooks": 2,
+    "conversation_append": 0,
+    "tool_pool_refresh": 3,
+    "init_message": 54,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 2,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 2,
+    "request_announcements": 39,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 19,
+    "message_normalization": 2,
+    "client_creation": 3,
+    "request_build": 5
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 72,
+  "time_to_request_cpu_ms": 265,
+  "time_to_request_major_faults": 12000,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 5,
+    "cpu_ms": 15,
+    "major_faults": 910,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 8,
+    "ambient_wait_ms": 4,
+    "render_ms": 2,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 16,
+    "after_ms": 0,
+    "other_ms": 1,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 11,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 1085,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-opus-5-5": {
+      "inputTokens": 12,
+      "outputTokens": 2811,
+      "cacheReadInputTokens": 226374,
+      "cacheCreationInputTokens": 11568,
+      "webSearchRequests": 0,
+      "costUSD": 0.1940868,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 297,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11568,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

@@ -1,0 +1,215 @@
+{
+  "id": "flow-stock-entry-sle",
+  "mode": "guided",
+  "run": 3,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 17833,
+  "toolCalls": [
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"query\":\"Stock Entry on_submit update_stock_ledger make_sl_entries stock balance\"}"
+    },
+    {
+      "name": "mcp__neuroplex__source",
+      "input": "{\"query\":\"make_sl_entries\"}"
+    },
+    {
+      "name": "mcp__neuroplex__source",
+      "input": "{\"query\":\"StockEntry.on_submit\"}"
+    }
+  ],
+  "duration_api_ms": 9482,
+  "stop_reason": "end_turn",
+  "session_id": "2eafefef-9bf4-4343-8094-6afff63bad88",
+  "total_cost_usd": 0.062644,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 10251,
+    "cache_read_input_tokens": 103180,
+    "output_tokens": 1131,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10251,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 925,
+        "cache_read_input_tokens": 37878,
+        "cache_creation_input_tokens": 2255,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2255
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 1131,
+      "cacheReadInputTokens": 103180,
+      "cacheCreationInputTokens": 10251,
+      "webSearchRequests": 0,
+      "costUSD": 0.062644,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 10251,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 4,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Submitting a Stock Entry posts its Stock Ledger Entries (SLEs) and updates the stock balance through four steps. I read the code for these steps but didn't run it.\n\n1. **`StockEntry.on_submit`** (`erpnext/stock/doctype/stock_entry/stock_entry.py:531`)\n   - It first makes serial/batch bundles and runs the purpose-specific `on_submit` hook.\n   - It then adjusts stock reservations and calls `self.update_stock_ledger()`.\n   - After that it calls `make_gl_entries()` for the accounting side and `repost_future_sle_and_gle()` for later vouchers.\n\n2. **`StockEntry.update_stock_ledger`** (`stock_entry.py:1478`)\n   - It builds a list of SLE dicts. `get_sle_for_source_warehouse` produces the outgoing legs and `get_sle_for_target_warehouse` produces the incoming legs.\n   - It posts the source legs first.\n   - It then calls `recalculate_for_bundles_picked_while_posting` once for bundles picked during that posting.\n   - It posts the target legs last.\n   - Each posting goes through `make_sl_entries`.\n\n3. **`make_sl_entries`** (`erpnext/stock/stock_ledger.py:248`)\n   - It checks stock-closing and frozen-date rules and for each row skips zero-quantity entries.\n   - It calls `make_entry` to create and submit each `Stock Ledger Entry` document.\n   - `StockLedgerEntry.on_submit` (`stock_ledger_entry.py:301`) then checks the frozen date and validates the serial/batch bundle.\n   - For stock items it gets or creates the `Bin` with `get_or_make_bin`.\n   - It then calls `repost_current_voucher`, which runs the `update_entries_after` valuation logic. That logic computes `qty_after_transaction`, `valuation_rate` and `stock_value`, and updates the rates on the Stock Entry rows through `update_outgoing_rate_on_transaction`. It also reposts later SLEs.\n   - Finally it calls `update_qty_from_sle(bin_name, args)`, which updates the `Bin` (the per-item, per-warehouse stock balance).\n   - Cancellation uses the same function with `is_cancelled` set. It negates the quantities and marks the old SLEs cancelled.\n\n4. **`StockLedgerService.make_sl_entries`** (`erpnext/stock/services/stock_ledger_service.py:204`) is a service wrapper that calls `update_batch_qty` and the serial/batch validation before delegating to `make_sl_entries`. I didn't open it, so I can't say whether Stock Entry's path goes through it.",
+  "ttft_ms": 1463,
+  "type": "result",
+  "duration_ms": 11830,
+  "uuid": "99fd3507-32f1-4414-a6a1-9e737ed7eefa",
+  "ttft_stream_ms": 1038,
+  "time_to_request_ms": 185,
+  "time_to_request_phases_ms": {
+    "other": 8,
+    "system_prompt": 62,
+    "resume_other": 0,
+    "process_user_input": 4,
+    "input_attachments": 18,
+    "input_hooks": 4,
+    "conversation_append": 0,
+    "tool_pool_refresh": 4,
+    "init_message": 28,
+    "init_frame_send": 6,
+    "engine_pickup": 2,
+    "loop_entry": 5,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 3,
+    "request_announcements": 10,
+    "query_setup": 1,
+    "model_gates": 1,
+    "tool_schema_build": 9,
+    "message_normalization": 5,
+    "client_creation": 4,
+    "request_build": 9
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 19,
+  "time_to_request_cpu_ms": 297,
+  "time_to_request_major_faults": 4592,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 7,
+    "cpu_ms": 31,
+    "major_faults": 554,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 6,
+    "ambient_wait_ms": 7,
+    "render_ms": 2,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 1,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 6,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 3,
+    "images_ms": 1,
+    "post_process_ms": 0,
+    "after_ms": 1,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 2,
+    "cache_break_record_ms": 2,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 3,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 1,
+    "sent_build_surrogate_scan_ms": 0
+  },
+  "first_content_frame_ms": 1038,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 1131,
+      "cacheReadInputTokens": 103180,
+      "cacheCreationInputTokens": 10251,
+      "webSearchRequests": 0,
+      "costUSD": 0.062644,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 10251,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

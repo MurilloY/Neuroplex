@@ -1,0 +1,223 @@
+{
+  "id": "flow-item-rate",
+  "mode": "baseline",
+  "run": 1,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 17635,
+  "toolCalls": [
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def get_item_details|def get_price_list_rate|def get_pricing_rule_for_item\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\",\"output_mode\":\"content\",\"glob\":\"*.py\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\\\\get_item_details.py\",\"offset\":1339,\"limit\":340}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"get_price_list_rate|get_pricing_rule_for_item|apply_price_list|\\\\.rate = |\\\\\\\"rate\\\\\\\"\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\\\\get_item_details.py\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\\\\get_item_details.py\",\"offset\":165,\"limit\":80}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def calculate_taxes_and_totals|def calculate_net_total|def _calculate|price_list_rate|discount_percentage|margin\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\controllers\\\\taxes_and_totals.py\",\"output_mode\":\"content\",\"head_limit\":30}"
+    }
+  ],
+  "duration_api_ms": 13490,
+  "stop_reason": "end_turn",
+  "session_id": "36c48afb-9ae5-4422-be6d-bbacfc1ff906",
+  "total_cost_usd": 0.0995751,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 16703,
+    "cache_read_input_tokens": 143571,
+    "output_tokens": 1839,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 16703,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1019,
+        "cache_read_input_tokens": 43383,
+        "cache_creation_input_tokens": 2430,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2430
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 1839,
+      "cacheReadInputTokens": 143571,
+      "cacheCreationInputTokens": 16703,
+      "webSearchRequests": 0,
+      "costUSD": 0.0995751,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 16703,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 6,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "When a user adds an item to a Sales Order, the rate comes from a server call that finds a price list rate and then applies pricing rules and discounts. The client script calls `erpnext.stock.get_item_details.get_item_details` (`erpnext/stock/get_item_details.py:86`). The steps below follow the code I read; I didn't run it.\n\n1. **Locked rate, if there is one.** `get_rate_locked_source_row` (called at `get_item_details.py:173`) checks whether the row copies from a source document, such as a Quotation or Sales Order. If it does, `lock_source_rate` (`:306-307`) keeps the source row's `price_list_rate` and `rate`. In that case the price list lookup and pricing rules are skipped (`:205`).\n\n2. **Price list rate.** Otherwise `get_price_list_rate` (`:1339`) calls `get_price_list_rate_for` (`:1606`), which calls `get_item_price` (`:1515`) to query the `Item Price` doctype.\n   - **Query filters:** price list, item, UOM or blank UOM, batch, and `valid_from`/`valid_upto` against the transaction date.\n   - **Party filter:** a customer-specific price is preferred over a general one (`apply_item_price_party_filter`, `:1556`).\n   - **Ordering:** `apply_item_price_order` (`:1572`) puts batch-specific prices first, then the latest `valid_from`, then UOM, then name.\n   - **Packing unit:** `get_prices_fitting_packing_unit` picks the price whose packing unit fits the quantity.\n   - **UOM conversion:** if the matched price is in a different UOM, the rate is multiplied by `conversion_factor`. This is skipped when the price list has `price_not_uom_dependent` set.\n   - **Variants:** if the item has no price, the lookup retries with its template item (`variant_of`, `:1364`).\n   - **Currency:** the result is converted as `price_list_rate * plc_conversion_rate / conversion_rate` (`:1376`).\n\n3. **Fallback price list.** If no price is found and the Selling Settings option `fallback_to_default_price_list` is on, the lookup repeats with the default `selling_price_list` (`:179-187`).\n\n4. **Pricing Rules.** `get_pricing_rule_for_item` (`erpnext/accounts/doctype/pricing_rule/pricing_rule.py:470`) is called at `:206`. It can set a rate, a discount percentage or amount, a margin, or free items.\n\n5. **Final rate calculation.** `calculate_taxes_and_totals` runs on the document (`erpnext/controllers/taxes_and_totals.py`, around lines 226-270).\n   - The calculation is rate with margin, minus the discount, equals `rate`.\n   - If the user edits `rate` by hand, it preserves their rate. It resets the discount, or converts the difference into a margin.\n\nWhen the price list is changed on the document, `apply_price_list` (`:1996`) reruns the same lookup for every row.",
+  "ttft_ms": 2014,
+  "type": "result",
+  "duration_ms": 16494,
+  "uuid": "477326ea-1056-4a65-817a-dff3113122b9",
+  "ttft_stream_ms": 1157,
+  "time_to_request_ms": 212,
+  "time_to_request_phases_ms": {
+    "other": 6,
+    "system_prompt": 43,
+    "resume_other": 1,
+    "process_user_input": 3,
+    "input_attachments": 19,
+    "input_hooks": 3,
+    "conversation_append": 0,
+    "tool_pool_refresh": 4,
+    "init_message": 48,
+    "init_frame_send": 2,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 0,
+    "model_config_wait": 2,
+    "autocompact": 1,
+    "request_announcements": 46,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 19,
+    "message_normalization": 2,
+    "client_creation": 3,
+    "request_build": 5
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 60,
+  "time_to_request_cpu_ms": 391,
+  "time_to_request_major_faults": 12017,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 7,
+    "cpu_ms": 31,
+    "major_faults": 850,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 8,
+    "ambient_wait_ms": 6,
+    "render_ms": 2,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 16,
+    "after_ms": 0,
+    "other_ms": 1,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 11,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 1157,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 1839,
+      "cacheReadInputTokens": 143571,
+      "cacheCreationInputTokens": 16703,
+      "webSearchRequests": 0,
+      "costUSD": 0.0995751,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 16703,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

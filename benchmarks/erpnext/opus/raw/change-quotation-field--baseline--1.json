@@ -1,0 +1,227 @@
+{
+  "id": "change-quotation-field",
+  "mode": "baseline",
+  "run": 1,
+  "model": "claude-opus-5-5",
+  "wallMs": 28175,
+  "toolCalls": [
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def _make_sales_order|def make_sales_order|Quotation Item|field_map|def update_item|postprocess\",\"path\":\"<workspace>\\\\erpnext-bench-2\",\"glob\":\"**/selling/doctype/quotation/quotation.py\",\"output_mode\":\"content\",\"-n\":true}"
+    },
+    {
+      "name": "Glob",
+      "input": "{\"pattern\":\"**/doctype/quotation/quotation.py\",\"path\":\"<workspace>\\\\erpnext-bench-2\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def _make_sales_order|def make_sales_order|\\\"Quotation Item\\\"|field_map|def update_item|postprocess|get_mapped_doc\",\"path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\selling\\\\doctype\\\\quotation\\\\quotation.py\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def |Sales Order\",\"path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\selling\\\\doctype\\\\quotation\\\\quotation.py\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def (_)?make_sales_order\",\"path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\selling\\\\doctype\\\\quotation\\\\mapper.py\"}"
+    }
+  ],
+  "duration_api_ms": 23995,
+  "stop_reason": "end_turn",
+  "session_id": "aaeecaad-0c73-4ae3-8450-1857d4649d05",
+  "total_cost_usd": 0.20808379999999999,
+  "usage": {
+    "input_tokens": 14,
+    "cache_creation_input_tokens": 14021,
+    "cache_read_input_tokens": 245899,
+    "output_tokens": 2334,
+    "output_tokens_details": {
+      "thinking_tokens": 544
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 14021,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1320,
+        "cache_read_input_tokens": 37809,
+        "cache_creation_input_tokens": 5398,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 5398
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 14,
+      "outputTokens": 2334,
+      "cacheReadInputTokens": 245899,
+      "cacheCreationInputTokens": 14021,
+      "webSearchRequests": 0,
+      "costUSD": 0.20808379999999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 544,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 14021,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 7,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "You probably don't need to change any code. Create a field with the same `fieldname` on **Sales Order Item** and the value will be copied automatically.\n\n**How it works**\n\nWhen you click Create → Sales Order on a Quotation (or use Get Items From → Quotation on a Sales Order), the whitelisted method `erpnext.selling.doctype.quotation.mapper.make_sales_order` runs. It calls `_make_sales_order` in `erpnext/selling/doctype/quotation/mapper.py:62`, which uses Frappe's `get_mapped_doc` (`mapper.py:150-171`):\n\n```python\n\"Quotation Item\": {\n    \"doctype\": \"Sales Order Item\",\n    \"field_map\": {\"parent\": \"prevdoc_docname\", \"name\": \"quotation_item\"},\n    \"postprocess\": update_item,\n    \"condition\": lambda d: can_map_row(d) and select_item(d),\n},\n```\n\n`get_mapped_doc` copies every field that has the same `fieldname` on both the source and the target child doctype. `field_map` is only for fields whose names differ.\n\n**What to do**\n\n1. Create the custom field on Quotation Item, for example `custom_my_field`.\n2. Create a matching Custom Field on Sales Order Item with the exact same fieldname, and a compatible fieldtype and options. Ship it as a fixture or in your app's custom fields.\n3. Leave **No Copy** unchecked on both fields. `get_mapped_doc` skips any field marked No Copy on either the source or the target.\n\n**If the fieldnames have to differ, or you need extra logic**\n\nDon't edit `mapper.py` in ERPNext itself. Use one of these from your own app:\n\n- **Sales Order hook (recommended):** add a `doc_events` hook on Sales Order (`before_validate` or `validate`). Each Sales Order Item stores the Quotation Item name in `quotation_item` and the Quotation in `prevdoc_docname`, so you can look up the value and set it. This also catches orders created some other way.\n- **Wrap the method:** use `override_whitelisted_methods` in your `hooks.py` for `\"erpnext.selling.doctype.quotation.mapper.make_sales_order\"`. Your wrapper calls the original and then sets your field on each item in `doclist.items`, matching rows by `item.quotation_item`.\n\nThe same automatic copying applies to `_make_sales_invoice` (`mapper.py:192`), so a same-named field on Sales Invoice Item will also be filled when an invoice is made from a Quotation.",
+  "ttft_ms": 1533,
+  "type": "result",
+  "duration_ms": 26858,
+  "uuid": "88ded5cc-1697-4dcf-8d34-53f5c4ab7d64",
+  "ttft_stream_ms": 1220,
+  "time_to_request_ms": 237,
+  "time_to_request_phases_ms": {
+    "other": 5,
+    "system_prompt": 52,
+    "resume_other": 0,
+    "process_user_input": 4,
+    "input_attachments": 19,
+    "input_hooks": 2,
+    "conversation_append": 1,
+    "tool_pool_refresh": 3,
+    "init_message": 54,
+    "init_frame_send": 2,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 1,
+    "request_announcements": 42,
+    "query_setup": 0,
+    "model_gates": 1,
+    "tool_schema_build": 19,
+    "message_normalization": 2,
+    "client_creation": 17,
+    "request_build": 7
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 68,
+  "time_to_request_cpu_ms": 484,
+  "time_to_request_major_faults": 13037,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 6,
+    "cpu_ms": 32,
+    "major_faults": 885,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 8,
+    "ambient_wait_ms": 5,
+    "render_ms": 2,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 17,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 11,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 2,
+    "record_attempt_ms": 0,
+    "other_ms": 1,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 1220,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-opus-5-5": {
+      "inputTokens": 14,
+      "outputTokens": 2334,
+      "cacheReadInputTokens": 245899,
+      "cacheCreationInputTokens": 14021,
+      "webSearchRequests": 0,
+      "costUSD": 0.20808379999999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 544,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 14021,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

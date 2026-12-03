@@ -1,0 +1,227 @@
+{
+  "id": "locate-payment-schedule",
+  "mode": "guided",
+  "run": 1,
+  "model": "claude-opus-5-5",
+  "wallMs": 31066,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask\",\"max_results\":1}"
+    },
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"question\":\"payment schedule due dates computed from payment terms template on invoice\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\accounts\\\\services\\\\payment_schedule.py\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"validate_all_documents_schedule|PaymentScheduleService\\\\(\",\"path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\controllers\\\\accounts_controller.py\",\"offset\":320,\"limit\":18}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\controllers\\\\accounts_controller.py\",\"offset\":115,\"limit\":12}"
+    }
+  ],
+  "duration_api_ms": 24304,
+  "stop_reason": "end_turn",
+  "session_id": "9e8c29cf-a37e-45be-8226-a83240dae2fb",
+  "total_cost_usd": 0.25843679999999997,
+  "usage": {
+    "input_tokens": 16,
+    "cache_creation_input_tokens": 18913,
+    "cache_read_input_tokens": 282544,
+    "output_tokens": 2528,
+    "output_tokens_details": {
+      "thinking_tokens": 98
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 18913,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1743,
+        "cache_read_input_tokens": 47906,
+        "cache_creation_input_tokens": 352,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 352
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 16,
+      "outputTokens": 2528,
+      "cacheReadInputTokens": 282544,
+      "cacheCreationInputTokens": 18913,
+      "webSearchRequests": 0,
+      "costUSD": 0.25843679999999997,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 98,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 18913,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 7,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "The schedule and its due dates are built in `erpnext/accounts/services/payment_schedule.py`, mainly in `PaymentScheduleService`. A separate header due-date default lives in `erpnext/accounts/party.py`.\n\n## What triggers it\n- **On save:** `AccountsController.validate` calls `PaymentScheduleService(self).validate_all_documents_schedule()` (`erpnext/controllers/accounts_controller.py:334`). For Sales and Purchase Invoices this goes to `validate_invoice_documents_schedule()` (`payment_schedule.py:331`), which runs these steps in order:\n  1. `validate_payment_schedule_dates()` (line 243) rejects duplicate due dates. For Sales Orders and Quotations it also rejects dates before the transaction date.\n  2. `set_due_date()` (line 238) sets `doc.due_date` to the latest `due_date` in the schedule rows.\n  3. `set_payment_schedule()` (line 18) builds or updates the rows (details below).\n  4. `validate_payment_schedule_amount()` (line 275) and `doc.validate_due_date()` run unless `ignore_default_payment_terms_template` is set.\n- **Other callers:** `accounts_controller.py:125` calls `set_payment_schedule()` directly for Quotation, Purchase Order, Sales Order, Purchase Invoice and Sales Invoice. The document mappers also call it (for example `selling/doctype/sales_order/mapper.py:666` and `buying/doctype/purchase_order/mapper.py:143`).\n- **From the form:** the whitelisted endpoints `get_payment_terms` (line 368) and `get_payment_term_details` (line 405) let the client fill the table when a template or term is picked.\n\n## The functions that do the work\n- **`PaymentScheduleService.set_payment_schedule`** (line 18):\n  - It returns early, and blanks the template, for POS invoices and opening entries.\n  - It takes the base date as `bill_date`, then `posting_date`, then `transaction_date`.\n  - It reduces the totals by write-off and `total_advance`.\n  - If `payment_schedule` is empty, it fills it in one of three ways:\n    - **From the linked order:** if the Accounts Settings option `automatically_fetch_payment_terms` is on and the linked Sales/Purchase Order has terms, it calls `fetch_payment_terms_from_order` (line 160). That copies the order's schedule rows and recalculates `due_date` and `discount_date` from the invoice date.\n    - **From the template:** otherwise, if `payment_terms_template` is set, it calls `_get_payment_terms` (line 384). That loads the template and runs `get_payment_term_details` (line 405) for each term.\n    - **Fallback:** otherwise it adds a single row: 100% of the total, due on `doc.due_date` (or the posting date if that is empty).\n  - It then recalculates `payment_amount` and `base_payment_amount` from `invoice_portion`. It also sets `outstanding` and `base_outstanding` through `set_term_outstanding` (line 115).\n- **`get_payment_term_details`** (line 405) copies each term's fields and computes:\n  - the amounts (portion × grand total),\n  - `due_date` via `get_due_date`, never earlier than the posting date,\n  - `discount_date` via `get_discount_date`.\n- **`get_due_date(term, posting_date, bill_date)`** (line 453) is where each term's due date is calculated:\n  - \"Day(s) after invoice date\": `add_days(date, credit_days)`\n  - \"Day(s) after the end of the invoice month\": `add_days(get_last_day(date), credit_days)`\n  - \"Month(s) after the end of the invoice month\": `get_last_day(add_months(date, credit_months))`\n- **`get_discount_date`** (line 465) uses the same rules with `discount_validity`.\n\n## Header due date default (`erpnext/accounts/party.py`)\n- **`get_due_date(posting_date, party_type, party, company, bill_date, template_name)`** (line 742) is whitelisted. It's called from `SalesInvoice`, `PurchaseInvoice` and `POSInvoice` `set_missing_values`, and from `set_account_and_due_date`.\n  - If no template is given, it looks one up with `get_payment_terms_template`. For a supplier with no template of their own, it falls back to the Supplier Group's template.\n- **`get_due_date_from_template`** (line 771) walks every term in the template and keeps the latest resulting date. `validate_due_date_with_template` also uses it to check a due date the user typed in.\n\n## What gets written\n- On the invoice: the `payment_schedule` child rows (Payment Schedule doctype) with `payment_term`, `due_date`, `invoice_portion`, `payment_amount`, `base_payment_amount`, `outstanding`, `base_outstanding`, `discount_date` and the credit and discount settings.\n- On the invoice header: `due_date` (the latest row due date), `payment_terms_template` when copied from the order, and `ignore_default_payment_terms_template`.",
+  "ttft_ms": 1304,
+  "type": "result",
+  "duration_ms": 28101,
+  "uuid": "896c80d6-9a6f-48ef-8f02-fb3073547277",
+  "ttft_stream_ms": 908,
+  "time_to_request_ms": 93,
+  "time_to_request_phases_ms": {
+    "other": 5,
+    "system_prompt": 30,
+    "resume_other": 0,
+    "process_user_input": 1,
+    "input_attachments": 11,
+    "input_hooks": 1,
+    "conversation_append": 0,
+    "tool_pool_refresh": 2,
+    "init_message": 14,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 2,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 1,
+    "request_announcements": 4,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 6,
+    "message_normalization": 2,
+    "client_creation": 2,
+    "request_build": 5
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 7,
+  "time_to_request_cpu_ms": 94,
+  "time_to_request_major_faults": 4107,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 4,
+    "cpu_ms": 16,
+    "major_faults": 371,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 3,
+    "ambient_wait_ms": 3,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 1,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 2,
+    "plans_ms": 0,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 2,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 908,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-opus-5-5": {
+      "inputTokens": 16,
+      "outputTokens": 2528,
+      "cacheReadInputTokens": 282544,
+      "cacheCreationInputTokens": 18913,
+      "webSearchRequests": 0,
+      "costUSD": 0.25843679999999997,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 98,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 18913,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

@@ -1,0 +1,219 @@
+{
+  "id": "impact-get-outstanding-invoices",
+  "mode": "guided",
+  "run": 2,
+  "model": "claude-opus-5-5",
+  "wallMs": 26179,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask,mcp__neuroplex__impact\",\"max_results\":2}"
+    },
+    {
+      "name": "mcp__neuroplex__impact",
+      "input": "{\"id\":\"erpnext/accounts/utils.py#get_outstanding_invoices\",\"depth\":2}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"get_outstanding_invoices\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"get_outstanding_reference_documents|get_unreconciled_entries|_get_outstanding_reference_documents\",\"output_mode\":\"content\",\"glob\":\"!**/locale/**\"}"
+    }
+  ],
+  "duration_api_ms": 17897,
+  "stop_reason": "end_turn",
+  "session_id": "68047de8-759c-4e84-b1ef-4ba9a177d4e6",
+  "total_cost_usd": 0.2347722,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 20958,
+    "cache_read_input_tokens": 145041,
+    "output_tokens": 1903,
+    "output_tokens_details": {
+      "thinking_tokens": 176
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 20958,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1399,
+        "cache_read_input_tokens": 42857,
+        "cache_creation_input_tokens": 8107,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 8107
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 1903,
+      "cacheReadInputTokens": 145041,
+      "cacheCreationInputTokens": 20958,
+      "webSearchRequests": 0,
+      "costUSD": 0.2347722,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 176,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 20958,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 5,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Two production call sites in Python call `get_outstanding_invoices` (`erpnext/accounts/utils.py:1358`) directly. Everything else reaches it through one of those two. The JS events and form buttons also named `get_outstanding_invoices` are different things (see the end).\n\n## Direct callers\n\n1. **`_get_outstanding_reference_documents`**, `erpnext/accounts/doctype/payment_entry/payment_entry.py:2327`. When `args[\"get_outstanding_invoices\"]` is set (line 2410), it calls the utility at line 2411. If neither flag is passed, it sets that flag itself (lines 2335–2336).\n2. **`PaymentReconciliation.get_invoice_entries`**, `erpnext/accounts/doctype/payment_reconciliation/payment_reconciliation.py:386`, at line 396 (imported at line 25).\n\n## Indirect callers, by path\n\n**Payment Entry**\n- `get_outstanding_reference_documents` (`payment_entry.py:2297`) is the whitelisted API that wraps `_get_outstanding_reference_documents`. It is called by:\n  - the \"Get Outstanding\" button in `payment_entry.js` (line 469). The event at line 1344 goes to `get_outstanding_documents`, which calls the method at line 1400.\n  - `erpnext/accounts/bulk_payment.py:165`.\n  - the external **banking** app: `banking/src/components/features/BankReconciliation/RecordPaymentModalContent.tsx:938`, which passes `get_outstanding_invoices: true`.\n- `PaymentEntry.validate_allocated_amount_with_latest_data` (`payment_entry.py:552`) calls `_get_outstanding_reference_documents` at line 558. It re-fetches the current outstanding amounts to check allocations when a Payment Entry is validated.\n\n**Payment Reconciliation**\n- `PaymentReconciliation.get_unreconciled_entries` (`payment_reconciliation.py:137`) calls `get_invoice_entries`. It is called by:\n  - the client side, `payment_reconciliation.js:269`, which runs it on party/account changes and refresh (lines 99, 162, 230, 234).\n  - the same file at `payment_reconciliation.py:639`, which re-fetches entries after reconciling.\n  - the background job at `erpnext/accounts/doctype/process_payment_reconciliation/process_payment_reconciliation.py:349`.\n\n## Tests\n- One test calls it directly: `test_payment_reconciliation.py:372` (`test_invoice_limit_keeps_a_voucher_outstanding_on_one_account`), with the import at line 378.\n- Many tests reach it indirectly through `get_outstanding_reference_documents` (`test_payment_entry.py`) and `pr.get_unreconciled_entries()`. Those calls are spread across `test_payment_reconciliation.py`, `test_accounts_controller.py`, `test_sales_invoice.py`, `test_customer.py`, several report tests, and others.\n\n## Same name, but not this function\n- `JournalEntry.get_outstanding_invoices` (`journal_entry.py:959`) is a separate method. It is tied to a button field in `journal_entry.json`.\n- The `get_outstanding_invoices` button fields in `payment_entry.json` and `journal_entry.json`, and the matching JS events, are UI names. In the Payment Entry case, the button leads to the utility only through `get_outstanding_reference_documents`.\n- `get_outstanding_invoices_for_customer` (`selling/doctype/customer/customer.py:787`) is an unrelated function with a similar name.\n\nSo any change to its signature or what it returns affects allocation on Payment Entry (both the UI fetch and the validation step), bulk payments, the banking app's Record Payment modal, and manual and scheduled Payment Reconciliation.",
+  "ttft_ms": 1323,
+  "type": "result",
+  "duration_ms": 23186,
+  "uuid": "609d8b61-210c-435c-89be-ec28474f1b40",
+  "ttft_stream_ms": 829,
+  "time_to_request_ms": 94,
+  "time_to_request_phases_ms": {
+    "other": 4,
+    "system_prompt": 29,
+    "resume_other": 1,
+    "process_user_input": 2,
+    "input_attachments": 10,
+    "input_hooks": 2,
+    "conversation_append": 0,
+    "tool_pool_refresh": 2,
+    "init_message": 13,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 2,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 1,
+    "request_announcements": 5,
+    "query_setup": 0,
+    "model_gates": 1,
+    "tool_schema_build": 5,
+    "message_normalization": 2,
+    "client_creation": 3,
+    "request_build": 6
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 7,
+  "time_to_request_cpu_ms": 141,
+  "time_to_request_major_faults": 4202,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 4,
+    "cpu_ms": 31,
+    "major_faults": 348,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 3,
+    "ambient_wait_ms": 3,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 2,
+    "plans_ms": 0,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 829,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-opus-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 1903,
+      "cacheReadInputTokens": 145041,
+      "cacheCreationInputTokens": 20958,
+      "webSearchRequests": 0,
+      "costUSD": 0.2347722,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 176,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 20958,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

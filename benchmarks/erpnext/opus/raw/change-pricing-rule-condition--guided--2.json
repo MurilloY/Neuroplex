@@ -1,0 +1,219 @@
+{
+  "id": "change-pricing-rule-condition",
+  "mode": "guided",
+  "run": 2,
+  "model": "claude-opus-5-5",
+  "wallMs": 24545,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask\",\"max_results\":1}"
+    },
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"question\":\"Where are pricing rules matched/filtered to a transaction? get_pricing_rules filter conditions\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\accounts\\\\doctype\\\\pricing_rule\\\\utils.py\",\"offset\":68,\"limit\":420}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"^def (apply_pricing_rule|get_pricing_rule_for_item|get_args_for_pricing_rule)|get_pricing_rules\\\\(|^def select_pricing_rules\",\"path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\",\"output_mode\":\"content\"}"
+    }
+  ],
+  "duration_api_ms": 18935,
+  "stop_reason": "end_turn",
+  "session_id": "728066b1-a586-4403-8f04-6bf873ae2988",
+  "total_cost_usd": 0.2061068,
+  "usage": {
+    "input_tokens": 12,
+    "cache_creation_input_tokens": 16197,
+    "cache_read_input_tokens": 185114,
+    "output_tokens": 1973,
+    "output_tokens_details": {
+      "thinking_tokens": 159
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 16197,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1358,
+        "cache_read_input_tokens": 45079,
+        "cache_creation_input_tokens": 1081,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1081
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 12,
+      "outputTokens": 1973,
+      "cacheReadInputTokens": 185114,
+      "cacheCreationInputTokens": 16197,
+      "webSearchRequests": 0,
+      "costUSD": 0.2061068,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 159,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 16197,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 5,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Matching happens in `erpnext/accounts/doctype/pricing_rule/utils.py`. There are two paths: one for item-level rules and one for transaction-level rules. Both use the same SQL condition builder.\n\n## Item-level path (one row at a time)\n\n1. **Entry point:** `apply_pricing_rule()` at `pricing_rule.py:402`. It is whitelisted and the client calls it when an item row changes. It calls `get_pricing_rule_for_item()` (`pricing_rule.py:470`), then `select_pricing_rules()` (`pricing_rule.py:658`).\n2. **`get_pricing_rules(args, doc)`** at `utils.py:39` runs the matching. It loops over apply_on = Item Code, Item Group, Brand. For each one it:\n   - fetches candidates with SQL through `_get_pricing_rules()`,\n   - drops coupon-based rules unless the coupon matches,\n   - runs `filter_pricing_rule_based_on_condition()`,\n   - then picks the winner with `filter_pricing_rules()` (or `sorted_by_priority()` when several rules can apply together).\n3. **`_get_pricing_rules(apply_on, args, values)`** at `utils.py:126` builds the SQL query. It matches on item, UOM and variant, warehouse (via `_get_tree_conditions`), `for_price_list`, `disable = 0` and buying/selling.\n4. **`get_other_conditions(conditions, values, args)`** at `utils.py:260` adds the party and context filters:\n   - company, customer, supplier, campaign and sales_partner, each using the \"blank or equal\" pattern\n   - Customer Group, Territory and Supplier Group as tree conditions\n   - the valid_from / valid_upto date range\n   - selling vs buying, based on the doctype\n5. **`filter_pricing_rules(args, pricing_rules, doc)`** at `utils.py:307` filters in Python after the query. It checks qty and amount (`filter_pricing_rules_for_qty_amount`), mixed and cumulative conditions, currency, priority and price list, and raises an error if more than one rule is still left.\n\n## Transaction-level path (whole document)\n\n`apply_pricing_rule_on_transaction(doc)` at `utils.py:629` is called from `AccountsController.validate`. It uses `get_transaction_pricing_rules()` at `utils.py:722`, which calls the same `get_other_conditions()`, then `filter_pricing_rule_based_on_condition()` and `filter_pricing_rules_for_qty_amount()`.\n\n## Where to add your condition\n\n- **A simple equality or blank match on a header field** (like customer or sales_partner): add the field to the Pricing Rule doctype JSON, then add it to the loop at `utils.py:261` in `get_other_conditions()`. Both paths pick it up from there. Make sure the value reaches `args`. Item-level args come from the client and item-details code; transaction-level args come from the doc fields.\n- **A tree field:** add it to the `parenttype` list at `utils.py:273`.\n- **Logic that needs the whole document or can't be written in SQL:** put it in `filter_pricing_rule_based_on_condition()` (`utils.py:104`). That function already evaluates the free-text `condition` field with `frappe.safe_eval` against `doc.as_dict()`. A rule's existing `condition` field may already cover your case without any code change. One limit: this filter only runs when a `doc` is passed in.\n- **Qty or amount style limits:** add them to `filter_pricing_rules()` / `filter_pricing_rules_for_qty_amount()`.\n\nRules can also be generated from a Promotional Scheme. If you want the new field settable there too, copy it across in `promotional_scheme.py` (the `_get_pricing_rules` / `get_args_for_pricing_rule` area around lines 399–504).",
+  "ttft_ms": 1351,
+  "type": "result",
+  "duration_ms": 21562,
+  "uuid": "6829ce62-7b11-4ccd-8e13-22ff311ab778",
+  "ttft_stream_ms": 902,
+  "time_to_request_ms": 95,
+  "time_to_request_phases_ms": {
+    "other": 5,
+    "system_prompt": 30,
+    "resume_other": 0,
+    "process_user_input": 2,
+    "input_attachments": 11,
+    "input_hooks": 1,
+    "conversation_append": 1,
+    "tool_pool_refresh": 2,
+    "init_message": 14,
+    "init_frame_send": 2,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 0,
+    "model_config_wait": 1,
+    "autocompact": 2,
+    "request_announcements": 4,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 5,
+    "message_normalization": 3,
+    "client_creation": 2,
+    "request_build": 5
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 8,
+  "time_to_request_cpu_ms": 126,
+  "time_to_request_major_faults": 4154,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 4,
+    "cpu_ms": 16,
+    "major_faults": 377,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 3,
+    "ambient_wait_ms": 3,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 1,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 2,
+    "plans_ms": 0,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 2,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 902,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-opus-5-5": {
+      "inputTokens": 12,
+      "outputTokens": 1973,
+      "cacheReadInputTokens": 185114,
+      "cacheCreationInputTokens": 16197,
+      "webSearchRequests": 0,
+      "costUSD": 0.2061068,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 159,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 16197,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

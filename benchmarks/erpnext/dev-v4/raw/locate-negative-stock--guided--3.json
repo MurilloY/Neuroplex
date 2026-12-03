@@ -1,0 +1,223 @@
+{
+  "id": "locate-negative-stock",
+  "mode": "guided",
+  "run": 3,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 18552,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask\",\"max_results\":1}"
+    },
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"question\":\"negative stock check validation, allow_negative_stock skip, NegativeStockError\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"allow_negative_stock|NegativeStockError|def raise_exceptions|def validate_negative_qty_in_future_sle\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\\\\stock_ledger.py\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\\\\stock_ledger.py\",\"offset\":2635,\"limit\":52}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\\\\stock_ledger.py\",\"offset\":1570,\"limit\":12}"
+    }
+  ],
+  "duration_api_ms": 13823,
+  "stop_reason": "end_turn",
+  "session_id": "51335ced-8762-49a6-a1e7-efb199f7419d",
+  "total_cost_usd": 0.0785806,
+  "usage": {
+    "input_tokens": 12,
+    "cache_creation_input_tokens": 10606,
+    "cache_read_input_tokens": 178226,
+    "output_tokens": 1831,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10606,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1220,
+        "cache_read_input_tokens": 39045,
+        "cache_creation_input_tokens": 1498,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1498
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 12,
+      "outputTokens": 1831,
+      "cacheReadInputTokens": 178226,
+      "cacheCreationInputTokens": 10606,
+      "webSearchRequests": 0,
+      "costUSD": 0.0785806,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 10606,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 6,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Stock Ledger posting stops a negative balance in `erpnext/stock/stock_ledger.py`. Several flags and settings can turn that check off.\n\n**Where the check runs**\n\n- `make_sl_entries(sl_entries, allow_negative_stock=False, …)` (line 249) is the entry point that Stock Entry, Delivery Note and the other vouchers call when they post ledger entries. It passes `allow_negative_stock` down to `repost_current_voucher` and `update_entries_after`.\n- `update_entries_after` (the class around lines 870–2680) replays the ledger entries in posting order.\n  - `set_item_settings` (line 916) sets `self.allow_negative_stock = self.force_negative_stock or is_negative_stock_allowed(item_code=…)`.\n  - In `process_sle` (around line 1575), the code `if (sle.serial_no and not via_landed_cost_voucher) or not cint(self.allow_negative_stock)` calls `validate_negative_stock(sle)`. A negative balance is recorded in `self.exceptions`.\n  - `raise_exceptions` (line 2635) then throws `NegativeStockError` with the \"units of X needed in Y to complete this transaction\" message and the title \"Insufficient Stock\". It also appends a note when stock is reserved for sales orders.\n- `update_qty_in_future_sle` (line 3186) calls `validate_negative_qty_in_future_sle(args, allow_negative_stock)` (line 3429). This checks that a backdated or changed entry doesn't make a later entry's balance negative. It throws `NegativeStockError` at line 3458 (\"Insufficient Stock\") and at line 3473 (\"Insufficient Stock for Batch\").\n\n**What lets the check be skipped**\n\n- **Stock Settings.** `is_negative_stock_allowed(item_code=None)` (line 3572) returns True if `Stock Settings.allow_negative_stock` is set.\n- **Item setting.** The same function also returns True if the Item has `allow_negative_stock` set.\n- **Caller flag.** `make_sl_entries(..., allow_negative_stock=True)` becomes `force_negative_stock`. It is also checked directly in `validate_negative_qty_in_future_sle` (line 3438). The one exception is that a drawn reserved-stock case can still be checked.\n- **Serial numbers.** The `sle.serial_no` condition at line 1575 forces validation even when negative stock is allowed, unless the entry comes from a Landed Cost Voucher (`via_landed_cost_voucher`).\n- **Batches.** Batch-level checks live in `erpnext/stock/doctype/serial_and_batch_bundle/services/batch_stock.py`.\n  - `BundleBatchStock.throw_negative_batch` raises `BatchNegativeStockError`.\n  - `allow_negative_stock_for_batch` (line 237) skips that error when the Batch has `allow_negative_stock_for_batch` set. The batch setting takes priority over Stock Settings.\n- **Inventory dimensions.** `StockLedgerEntry.validate_inventory_dimension_negative_stock` in `stock_ledger_entry.py` raises `InventoryDimensionNegativeStockError`. I only saw its error class and `throw_validation_error` in the graph, so I don't know what conditions skip it.\n\n**Other callers of the same helper**\n\n`is_negative_stock_allowed` is also used by:\n- `is_negative_stock_allowed_in_pos`, via `get_stock_availability` for POS Invoice.\n- `Lot.get_material_error`, which I didn't open.",
+  "ttft_ms": 1363,
+  "type": "result",
+  "duration_ms": 15621,
+  "uuid": "a1274386-6e1d-454a-ab0a-148548b78f18",
+  "ttft_stream_ms": 931,
+  "time_to_request_ms": 101,
+  "time_to_request_phases_ms": {
+    "other": 5,
+    "system_prompt": 32,
+    "resume_other": 0,
+    "process_user_input": 3,
+    "input_attachments": 11,
+    "input_hooks": 2,
+    "conversation_append": 0,
+    "tool_pool_refresh": 2,
+    "init_message": 16,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 2,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 1,
+    "request_announcements": 5,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 5,
+    "message_normalization": 2,
+    "client_creation": 3,
+    "request_build": 5
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 13,
+  "time_to_request_cpu_ms": 125,
+  "time_to_request_major_faults": 3974,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 4,
+    "cpu_ms": 15,
+    "major_faults": 313,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 4,
+    "ambient_wait_ms": 4,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 0,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 931,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 12,
+      "outputTokens": 1831,
+      "cacheReadInputTokens": 178226,
+      "cacheCreationInputTokens": 10606,
+      "webSearchRequests": 0,
+      "costUSD": 0.0785806,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 10606,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

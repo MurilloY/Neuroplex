@@ -1,0 +1,219 @@
+{
+  "id": "locate-negative-stock",
+  "mode": "guided",
+  "run": 2,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 17040,
+  "toolCalls": [
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"query\":\"negative stock validation, allow_negative_stock, NegativeStockError\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"allow_negative_stock|def raise_exceptions|def validate_negative_qty_in_future_sle|NegativeStockError\\\\(|def set_item_settings\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\\\\stock_ledger.py\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\\\\stock_ledger.py\",\"offset\":1570,\"limit\":12}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\\\\stock_ledger.py\",\"offset\":2635,\"limit\":55}"
+    }
+  ],
+  "duration_api_ms": 11508,
+  "stop_reason": "end_turn",
+  "session_id": "808b3af4-6d5e-4cc8-a0ee-37c4f7391bf5",
+  "total_cost_usd": 0.07083600000000001,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 10280,
+    "cache_read_input_tokens": 141700,
+    "output_tokens": 1553,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10280,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1021,
+        "cache_read_input_tokens": 38648,
+        "cache_creation_input_tokens": 1569,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1569
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 1553,
+      "cacheReadInputTokens": 141700,
+      "cacheCreationInputTokens": 10280,
+      "webSearchRequests": 0,
+      "costUSD": 0.07083600000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 10280,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 5,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "The main check is in `erpnext/stock/stock_ledger.py`. Batch and inventory-dimension checks sit alongside it. I didn't read `validate_negative_stock` itself, so I haven't confirmed exactly where it records the exceptions.\n\n**Where it stops negative stock**\n- **Entry point:** `make_sl_entries` (line 249) posts ledger entries. It goes through `repost_current_voucher` and then `update_entries_after.build` (line 871 onward). That class replays the ledger entries in posting order.\n- **Per-entry check:** in `process_sle` (around line 1575), `validate_negative_stock(sle)` runs when the entry is serialized, or when `self.allow_negative_stock` is false. If a warehouse would drop below zero, the entry is recorded in `self.exceptions`.\n- **The error:** `raise_exceptions` (line 2635) turns those exceptions into the \"N units of X needed in WH…\" message. It throws `NegativeStockError` (class at line 79) with the title \"Insufficient Stock\". The message also mentions reserved stock if some of the quantity is reserved.\n- **Later entries:** `update_qty_in_future_sle` (line 3186) calls `validate_negative_qty_in_future_sle` (line 3429). This stops a backdated or cancelled entry from making a later entry negative.\n\n**Other places with the same kind of check**\n- **Batches:** `BundleBatchStock.throw_negative_batch` in `stock/doctype/serial_and_batch_bundle/services/batch_stock.py:105` raises `BatchNegativeStockError`.\n- **Inventory dimensions:** `StockLedgerEntry.throw_validation_error` in `stock_ledger_entry.py:188` raises `InventoryDimensionNegativeStockError`.\n\n**What lets the check be skipped**\n1. **Stock Settings:** the global `allow_negative_stock` flag.\n2. **Item:** the `allow_negative_stock` field on the Item. Both settings 1 and 2 are read by `is_negative_stock_allowed(item_code=...)` (line 3572).\n3. **Caller override:** the `allow_negative_stock` argument on `make_sl_entries` (line 249). It is passed through `repost_current_voucher` and `update_qty_in_future_sle`. In `update_entries_after` it is stored as `force_negative_stock` (line 885). `set_item_settings` (line 912) ORs it with `is_negative_stock_allowed`.\n4. **Batch:** `allow_negative_stock_for_batch` (`batch_stock.py:237`). The Batch's own flag takes priority, and it otherwise falls back to Stock Settings.\n5. **Serial numbers:** the skip does not apply to serialized entries. `sle.serial_no` forces the check unless the entry comes from a landed cost voucher (`via_landed_cost_voucher`).\n\nPOS availability checks use the same helper through `is_negative_stock_allowed_in_pos` (`pos_invoice.py:1054`).",
+  "ttft_ms": 1303,
+  "type": "result",
+  "duration_ms": 14118,
+  "uuid": "5415ef7b-0e7e-40fc-8f36-d415a8d30ac1",
+  "ttft_stream_ms": 899,
+  "time_to_request_ms": 106,
+  "time_to_request_phases_ms": {
+    "other": 6,
+    "system_prompt": 33,
+    "resume_other": 0,
+    "process_user_input": 2,
+    "input_attachments": 11,
+    "input_hooks": 1,
+    "conversation_append": 1,
+    "tool_pool_refresh": 2,
+    "init_message": 15,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 1,
+    "request_announcements": 6,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 6,
+    "message_normalization": 3,
+    "client_creation": 3,
+    "request_build": 6
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 12,
+  "time_to_request_cpu_ms": 172,
+  "time_to_request_major_faults": 4199,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 4,
+    "cpu_ms": 16,
+    "major_faults": 299,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 4,
+    "ambient_wait_ms": 3,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 4,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 1,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 2,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 899,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 1553,
+      "cacheReadInputTokens": 141700,
+      "cacheCreationInputTokens": 10280,
+      "webSearchRequests": 0,
+      "costUSD": 0.07083600000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 10280,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

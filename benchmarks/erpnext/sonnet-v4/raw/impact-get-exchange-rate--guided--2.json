@@ -1,0 +1,215 @@
+{
+  "id": "impact-get-exchange-rate",
+  "mode": "guided",
+  "run": 2,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 20227,
+  "toolCalls": [
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"query\":\"erpnext.setup.utils.get_exchange_rate callers and dependents\"}"
+    },
+    {
+      "name": "mcp__neuroplex__impact",
+      "input": "{\"target\":\"erpnext/setup/utils.py#get_exchange_rate\"}"
+    },
+    {
+      "name": "mcp__neuroplex__impact",
+      "input": "{\"id\":\"erpnext/setup/utils.py#get_exchange_rate\",\"depth\":1}"
+    }
+  ],
+  "duration_api_ms": 14718,
+  "stop_reason": "end_turn",
+  "session_id": "74faf8d4-c1fe-40ea-83a7-4a67af656f13",
+  "total_cost_usd": 0.0841553,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 13144,
+    "cache_read_input_tokens": 104973,
+    "output_tokens": 2107,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 13144,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1856,
+        "cache_read_input_tokens": 39541,
+        "cache_creation_input_tokens": 3532,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 3532
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 2107,
+      "cacheReadInputTokens": 104973,
+      "cacheCreationInputTokens": 13144,
+      "webSearchRequests": 0,
+      "costUSD": 0.0841553,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 13144,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 4,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "`erpnext.setup.utils.get_exchange_rate` (`erpnext/setup/utils.py:100`) is a `@frappe.whitelist()` function. A change reaches Python callers across about 35 files, and it also reaches the client-side and HTTP callers of that endpoint. The impact tool lists 62 affected nodes, of which 60 were shown. I haven't checked the JS callers, because the graph only shows Python call edges.\n\n**What the function does**\n- It returns nothing if either currency is missing.\n- It throws if either currency isn't a valid `Currency`.\n- It returns `1` when both currencies are the same.\n- It throws if the transaction date is invalid.\n- It reads `Accounts Settings` (`allow_stale`, `stale_days`) to work out a stale-rate cutoff.\n- It looks up the rate through `get_stored_exchange_rate` (line 66), which queries `Currency Exchange` by date and by the `for_buying`/`for_selling` flag passed in `args`.\n- It falls back to pegged-currency handling (`get_pegged_currencies`, `get_pegged_rate`) and then to the Currency Exchange Settings provider API (`get_auth_params`, `format_ces_api`).\n\nPegged-currency logic lives in `get_pegged_rate` (`utils.py:35`), which also calls `get_exchange_rate`. A change to the function can therefore feed back into that logic.\n\n**Direct callers, grouped by area**\n\n- **Controllers (the biggest blast radius)**\n  - `AccountsController.set_price_list_currency` and `refresh_exchange_rates` (`accounts_controller.py:846` and `:889`).\n  - `BuyingController.set_transaction_date_exchange_rate` (`buying_controller.py:509`).\n  - These run on essentially every selling, buying and stock transaction.\n- **Accounts**\n  - `PaymentEntry`: `set_source_exchange_rate`, `set_target_exchange_rate`, `get_party_exchange_rate`, `get_reference_details`, `set_paid_amount_and_received_amount`, `get_orders_to_be_billed`.\n  - `GLEntry.set_amount_in_reporting_currency`.\n  - `ExchangeRateRevaluation.calculate_new_account_balance`.\n  - `Dunning.validate_currency`.\n  - `journal_entry.get_exchange_rate`.\n  - Bank Reconciliation Tool: `create_journal_entry_bts`, `set_multi_currency_amounts`.\n  - `account_closing_balance.get_reporting_currency_exchange_rate`.\n  - `services/advances.py`: `create_advance_and_reconcile`, `set_advance_payment_status`.\n  - `JournalTaxWithholding._create_or_update_tds_row`.\n  - `TimesheetBillingService.get_exchange_rate`.\n- **Reports**\n  - `accounts/report/utils.get_rate_as_at`.\n  - Consolidated Trial Balance: `get_company_wise_tb_data`.\n  - CRM reports: Opportunity Summary by Sales Stage and Sales Pipeline Analytics (`get_conversion_rate`).\n- **CRM**\n  - `Opportunity.set_exchange_rate`.\n  - `opportunity/mapper.make_quotation`.\n- **Manufacturing**\n  - `BOM.set_conversion_rate` and `set_plc_conversion_rate`.\n  - `MaterialCost.set_exchange_rates`.\n  - `blanket_order_pricing.get_exchange_rate_to_company`.\n- **Projects**\n  - `Timesheet.set_exchange_rate`, `get_timesheet_detail_rate`, `_get_activity_cost`.\n- **Stock and selling**\n  - `Item.add_price`.\n  - `sales_order/mapper.make_purchase_order`.\n- **Patches**\n  - `v12_0/update_price_list_currency_in_bom`, `v14_0/update_opportunity_currency_fields`.\n  - `v16_0/set_reporting_currency` (`check_exchange_rate_availability`, `set_reporting_currency_by_doctype`).\n\n**Tests that exercise it**\n- `setup/doctype/currency_exchange/test_currency_exchange.py` covers:\n  - direct versus reverse records;\n  - side-specific (buying/selling) precedence;\n  - strict rates;\n  - the exchangerate.host provider and its access key;\n  - the cache refresh;\n  - the no-record case.\n- `currency_exchange_settings/test_currency_exchange_settings.py` covers provider cache isolation and website-user access.\n- Other tests that depend on it include `test_payment_request`, `test_sales_invoice`, `test_customer` and `test_consolidated_trial_balance`.\n\n**What to watch for if you change it**\n- **Signature or return type:** many callers pass `args=\"for_buying\"` or `\"for_selling\"`, rely on the `None`/falsy return when no rate is found, or rely on the `1` for same-currency pairs.\n- **Exceptions:** the invalid-currency and invalid-date throws now propagate into document validation.\n- **Whitelisting:** because the function is whitelisted, JS forms and other clients call it by dotted path. I didn't search the JS for those calls.\n- **Stale-rate logic:** this is controlled by `Accounts Settings`.\n- **Patches:** the migration patches call it, so a behaviour change can affect `bench migrate`.",
+  "ttft_ms": 1220,
+  "type": "result",
+  "duration_ms": 17320,
+  "uuid": "201abf3c-a528-45b7-a479-09d0f946f873",
+  "ttft_stream_ms": 915,
+  "time_to_request_ms": 99,
+  "time_to_request_phases_ms": {
+    "other": 4,
+    "system_prompt": 30,
+    "resume_other": 0,
+    "process_user_input": 3,
+    "input_attachments": 13,
+    "input_hooks": 2,
+    "conversation_append": 0,
+    "tool_pool_refresh": 3,
+    "init_message": 14,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 2,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 1,
+    "request_announcements": 4,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 5,
+    "message_normalization": 3,
+    "client_creation": 2,
+    "request_build": 6
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 13,
+  "time_to_request_cpu_ms": 140,
+  "time_to_request_major_faults": 4213,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 5,
+    "cpu_ms": 32,
+    "major_faults": 316,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 4,
+    "ambient_wait_ms": 5,
+    "render_ms": 2,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 1,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 2,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 916,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 2107,
+      "cacheReadInputTokens": 104973,
+      "cacheCreationInputTokens": 13144,
+      "webSearchRequests": 0,
+      "costUSD": 0.0841553,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 13144,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

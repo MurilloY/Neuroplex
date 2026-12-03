@@ -1,0 +1,231 @@
+{
+  "id": "flow-item-rate",
+  "mode": "graphify",
+  "run": 1,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 28154,
+  "toolCalls": [
+    {
+      "name": "Bash",
+      "input": "{\"command\":\"graphify query \\\"Sales Order item rate determined get_item_details price list\\\" 2>&1 | head -60\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\":\"cd erpnext/stock 2>/dev/null || cd <workspace>/graphify-erpnext/erpnext/stock; grep -n \\\"def get_item_details\\\\|def get_basic_details\\\\|def process_args\\\\|def get_price_list_rate\\\\|def get_pos_profile_item_details\\\\|price_list_rate\\\\|\\\\\\\"rate\\\\\\\"\\\\|\\\\.rate\\\\b\\\\|apply_"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def get_price_list_rate|price_list_rate|def get_item_details|def apply_price_list|apply_pricing_rule|def get_price_list_rate_for|def get_item_price\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\\\\get_item_details.py\",\"output_mode\":\"content\",\"head_limit\":70}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\\\\get_item_details.py\",\"offset\":165,\"limit\":80}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"get_item_details|price_list_rate|pricing_rule\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\public\\\\js\\\\controllers\\\\transaction.js\",\"output_mode\":\"content\",\"head_limit\":30}"
+    }
+  ],
+  "duration_api_ms": 15066,
+  "stop_reason": "end_turn",
+  "session_id": "b1405d04-cbb9-4fbb-9579-13e4c912bcc5",
+  "total_cost_usd": 0.090668,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 13732,
+    "cache_read_input_tokens": 182900,
+    "output_tokens": 1743,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 13732,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 906,
+        "cache_read_input_tokens": 40827,
+        "cache_creation_input_tokens": 2460,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2460
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 1743,
+      "cacheReadInputTokens": 182900,
+      "cacheCreationInputTokens": 13732,
+      "webSearchRequests": 0,
+      "costUSD": 0.090668,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 13732,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_01PNdtPqWrzqPLE6GSDbbdS6",
+      "tool_input": {
+        "command": "cd erpnext/stock 2>/dev/null || cd <workspace>/graphify-erpnext/erpnext/stock; grep -n \"def get_item_details\\|def get_basic_details\\|def process_args\\|def get_price_list_rate\\|def get_pos_profile_item_details\\|price_list_rate\\|\\\"rate\\\"\\|\\.rate\\b\\|apply_pricing_rule\\|def get_item_price\\|def get_price_list_rate_for\\|def apply_price_list\" get_item_details.py | head -80"
+      }
+    }
+  ],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 6,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "The rate comes from a price list lookup, then pricing rules and discounts adjust it. The client asks the server for the lookup when an item is added, and the final `rate` is calculated on the client.\n\n**1. Item selection (client).** In `erpnext/public/js/controllers/transaction.js`, `item_code` handling (around lines 831–918) calls the whitelisted `erpnext.stock.get_item_details.get_item_details`. It passes the customer, price list, currency, qty, UOM and similar fields. It then fires the `price_list_rate` trigger.\n\n**2. Server lookup** (`erpnext/stock/get_item_details.py:86`, `get_item_details`):\n- **Rate-locked source row** (lines 173–175). If a source row exists, such as an item copied from a Quotation, `lock_source_rate` reuses its `price_list_rate` or `rate`. The price list and pricing rules are then skipped.\n- **Price list rate** (line 177). Otherwise `get_price_list_rate` (line 1339) calls `get_price_list_rate_for` (line 1606). That calls `get_item_price` (line 1515), which queries the **Item Price** records. It filters by:\n  - price list\n  - customer or supplier (party-specific prices take priority)\n  - UOM and packing unit\n  - qty\n  - validity dates\n  - batch\n\n  If nothing matches, it retries with a general price. It also tries `variant_of` for variants. The result is converted with `plc_conversion_rate / conversion_rate`.\n- **Fallback price list** (lines 179–187). If there is no price and Selling Settings has `fallback_to_default_price_list`, it retries with the default `selling_price_list`.\n- **POS** (line 191). With POS and a customer, `get_pos_profile_item_details_` can override values.\n- **Pricing rules** (line 206). `get_pricing_rule_for_item` can then override the rate, discount percentage or margin.\n\n**3. Client calculation** (`transaction.js:1010`, `price_list_rate()`). The rate is `price_list_rate * (1 - discount_percentage/100)`. Margin and `apply_pricing_rule_on_item` are applied here. If the user types a rate that differs from the price list rate, the margin or discount is recalculated from it (lines 71–85). If an item has no price list rate, `rate` is used directly.\n\nThe server's `get_item_details` only returns `price_list_rate` and pricing-rule fields. It sets `rate` itself only for Material Request (line 234). For other doctypes, including Sales Order, the client works out `rate`.\n\nI didn't confirm the exact final-rate assignment in the client's `price_list_rate` handler. I only read that handler as far as the discount line.",
+  "ttft_ms": 1495,
+  "type": "result",
+  "duration_ms": 26990,
+  "uuid": "2452c1e7-c321-45a9-acd5-d5c7164f9cee",
+  "ttft_stream_ms": 1033,
+  "time_to_request_ms": 210,
+  "time_to_request_phases_ms": {
+    "other": 6,
+    "system_prompt": 44,
+    "resume_other": 0,
+    "process_user_input": 3,
+    "input_attachments": 19,
+    "input_hooks": 3,
+    "conversation_append": 1,
+    "tool_pool_refresh": 4,
+    "init_message": 52,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 0,
+    "model_config_wait": 2,
+    "autocompact": 1,
+    "request_announcements": 38,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 19,
+    "message_normalization": 2,
+    "client_creation": 2,
+    "request_build": 6
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 68,
+  "time_to_request_cpu_ms": 375,
+  "time_to_request_major_faults": 11946,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 6,
+    "cpu_ms": 48,
+    "major_faults": 981,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 9,
+    "ambient_wait_ms": 5,
+    "render_ms": 2,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 16,
+    "after_ms": 0,
+    "other_ms": 1,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 11,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 1033,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 1743,
+      "cacheReadInputTokens": 182900,
+      "cacheCreationInputTokens": 13732,
+      "webSearchRequests": 0,
+      "costUSD": 0.090668,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 13732,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

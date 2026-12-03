@@ -1,0 +1,211 @@
+{
+  "id": "change-quotation-field",
+  "mode": "guided",
+  "run": 1,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 17344,
+  "toolCalls": [
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"query\":\"make Sales Order from Quotation: map item fields, make_sales_order, field_map for Quotation Item\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"\\\"Quotation Item\\\"|field_map|\\\"name\\\": \\\"quotation_item\\\"\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\selling\\\\doctype\\\\quotation\\\\mapper.py\",\"output_mode\":\"content\",\"-n\":true,\"-A\":12}"
+    }
+  ],
+  "duration_api_ms": 12116,
+  "stop_reason": "end_turn",
+  "session_id": "e7651ab3-7819-4b2a-9820-dc6ea3e28a29",
+  "total_cost_usd": 0.0574901,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 9227,
+    "cache_read_input_tokens": 102301,
+    "output_tokens": 1034,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9227,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 738,
+        "cache_read_input_tokens": 37508,
+        "cache_creation_input_tokens": 988,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 988
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 1034,
+      "cacheReadInputTokens": 102301,
+      "cacheCreationInputTokens": 9227,
+      "webSearchRequests": 0,
+      "costUSD": 0.0574901,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 9227,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 3,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "You need to make two changes: add the custom field to both doctypes, and make sure the mapper copies it.\n\n**1. Add the field to both doctypes**\n- Create a Custom Field on **Quotation Item** and another on **Sales Order Item**. Give them the same fieldname and a compatible fieldtype. In a custom app, put them in a fixture or in `custom_fields` in the app's install/patch code.\n- If you add the field to the core doctype JSON instead, that means `erpnext/selling/doctype/quotation_item/quotation_item.json` and `erpnext/selling/doctype/sales_order_item/sales_order_item.json`. The Python stubs are `quotation_item.py` and `sales_order_item.py`.\n\n**2. Check the mapper**\n- Quotation → Sales Order runs through `make_sales_order` → `_make_sales_order` in `erpnext/selling/doctype/quotation/mapper.py:54-91`. The item mapping is at line 159:\n  ```python\n  \"Quotation Item\": {\n      \"doctype\": \"Sales Order Item\",\n      \"field_map\": {\"parent\": \"prevdoc_docname\", \"name\": \"quotation_item\"},\n      \"postprocess\": update_item,\n      \"condition\": ...\n  }\n  ```\n- `get_mapped_doc` copies any field that has the same fieldname in both the source and the target doctype. So if the custom field has the same name on both, **no code change is needed**.\n- If the fieldnames differ, add an entry to `field_map`, for example `\"custom_src\": \"custom_dest\"`. You can also set the value in the `update_item` postprocess function.\n- Fields that are `no_copy`, or that sit in the mapper's skip list, are not copied by default. Leave **No Copy** unchecked on the target field.\n\nIf you don't use `get_mapped_doc`'s default same-name behavior, the Sales Order → Sales Invoice mapper in `erpnext/selling/doctype/sales_order/mapper.py` is a separate mapping. You'd need to add the field there too if you want it carried down the chain.\n\nI didn't read `update_item` or `get_mapped_doc` themselves. The same-name copy behavior comes from my knowledge of Frappe, not from this repo.",
+  "ttft_ms": 2605,
+  "type": "result",
+  "duration_ms": 14446,
+  "uuid": "816a2e1f-968c-45ee-8bd4-c0836f42cd04",
+  "ttft_stream_ms": 2117,
+  "time_to_request_ms": 97,
+  "time_to_request_phases_ms": {
+    "other": 5,
+    "system_prompt": 32,
+    "resume_other": 0,
+    "process_user_input": 2,
+    "input_attachments": 10,
+    "input_hooks": 2,
+    "conversation_append": 0,
+    "tool_pool_refresh": 2,
+    "init_message": 14,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 2,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 1,
+    "request_announcements": 5,
+    "query_setup": 0,
+    "model_gates": 1,
+    "tool_schema_build": 5,
+    "message_normalization": 2,
+    "client_creation": 2,
+    "request_build": 6
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 9,
+  "time_to_request_cpu_ms": 125,
+  "time_to_request_major_faults": 4206,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 4,
+    "cpu_ms": 16,
+    "major_faults": 349,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 4,
+    "ambient_wait_ms": 3,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 2117,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 1034,
+      "cacheReadInputTokens": 102301,
+      "cacheCreationInputTokens": 9227,
+      "webSearchRequests": 0,
+      "costUSD": 0.0574901,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 9227,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

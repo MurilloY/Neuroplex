@@ -1,0 +1,215 @@
+{
+  "id": "locate-payment-schedule",
+  "mode": "baseline",
+  "run": 2,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 14934,
+  "toolCalls": [
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def (get_payment_term_details|get_due_date|set_payment_schedule|validate_payment_schedule_dates|get_payment_term_details)\",\"path\":\"<workspace>\\\\erpnext-bench\",\"output_mode\":\"content\",\"glob\":\"*.py\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\services\\\\payment_schedule.py\",\"offset\":1,\"limit\":130}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\services\\\\payment_schedule.py\",\"offset\":400,\"limit\":80}"
+    }
+  ],
+  "duration_api_ms": 9702,
+  "stop_reason": "end_turn",
+  "session_id": "c3d23e63-df82-4be6-873b-f74a5f23c5d4",
+  "total_cost_usd": 0.0600783,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 9214,
+    "cache_read_input_tokens": 99903,
+    "output_tokens": 1322,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9214,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 861,
+        "cache_read_input_tokens": 35296,
+        "cache_creation_input_tokens": 3687,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 3687
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 1322,
+      "cacheReadInputTokens": 99903,
+      "cacheCreationInputTokens": 9214,
+      "webSearchRequests": 0,
+      "costUSD": 0.0600783,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 9214,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 4,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "The payment schedule and due dates are computed in `erpnext/accounts/services/payment_schedule.py`. I read that file and `party.py` only by searching for function names, so I haven't traced every caller.\n\n**Building the schedule: `PaymentScheduleService.set_payment_schedule()` (line 18)**\n- The posting date is `bill_date`, else `posting_date`, else `transaction_date`.\n- If the document has no `payment_schedule` rows yet, it fills them in one of three ways:\n  - If `automatically_fetch_payment_terms` is set in Accounts Settings and the linked order has payment terms, it copies them with `fetch_payment_terms_from_order`.\n  - If the document has a `payment_terms_template`, it calls `_get_payment_terms(template, posting_date, grand_total, base_grand_total)` and appends one row per term.\n  - Otherwise it appends a single row at 100% with `due_date = doc.due_date or posting_date`. Purchase Receipt is skipped.\n- It then recalculates each row. `payment_amount` and `base_payment_amount` are `grand_total * invoice_portion / 100`. The grand total is net of write-off and advance. `set_term_outstanding` sets the outstanding amounts.\n- POS invoices and opening entries clear the template and skip all of this.\n\n**Computing each term's dates: `get_payment_term_details()` (line 405, whitelisted)**\n- It copies the term's fields, including `due_date_based_on`, `credit_days`, `credit_months` and the discount settings.\n- It computes the amounts from `invoice_portion`.\n- It sets `due_date = get_due_date(term, date)` and `discount_date = get_discount_date(...)` when there is a discount.\n- If the resulting due date falls before the invoice or bill date, it is raised to that date.\n\n**Due-date rules: `get_due_date(term, ...)` (line 453)**\n- \"Day(s) after invoice date\": `add_days(date, credit_days)`\n- \"Day(s) after the end of the invoice month\": `add_days(get_last_day(date), credit_days)`\n- \"Month(s) after the end of the invoice month\": `get_last_day(add_months(date, credit_months))`\n- `get_discount_date` (line 465) follows the same three rules, using `discount_validity`.\n\n**Related**\n- `validate_payment_schedule_dates` (line 243) validates the resulting dates.\n- `erpnext/accounts/party.py:743` has a separate `get_due_date`, and `get_due_date_from_template` (line 771) computes the header due date from a template.",
+  "ttft_ms": 2140,
+  "type": "result",
+  "duration_ms": 12701,
+  "uuid": "8be88942-d7d1-453e-9924-ae4ff2d78966",
+  "ttft_stream_ms": 1194,
+  "time_to_request_ms": 426,
+  "time_to_request_phases_ms": {
+    "other": 10,
+    "system_prompt": 100,
+    "resume_other": 0,
+    "process_user_input": 7,
+    "input_attachments": 47,
+    "input_hooks": 4,
+    "conversation_append": 0,
+    "tool_pool_refresh": 5,
+    "init_message": 100,
+    "init_frame_send": 5,
+    "engine_pickup": 2,
+    "loop_entry": 4,
+    "message_prep": 1,
+    "model_config_wait": 2,
+    "autocompact": 4,
+    "request_announcements": 76,
+    "query_setup": 1,
+    "model_gates": 1,
+    "tool_schema_build": 35,
+    "message_normalization": 5,
+    "client_creation": 6,
+    "request_build": 11
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 194,
+  "time_to_request_cpu_ms": 844,
+  "time_to_request_major_faults": 8751,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 16,
+    "cpu_ms": 94,
+    "major_faults": 499,
+    "setup_ms": 2,
+    "prompt_producers_ms": 1,
+    "ambient_start_ms": 22,
+    "ambient_wait_ms": 15,
+    "render_ms": 3,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 1,
+    "waits_ms": 0,
+    "placement_ms": 2,
+    "render_ms": 32,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 3,
+    "images_ms": 1,
+    "post_process_ms": 1,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 11,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 1,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 2,
+    "plans_ms": 2,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 3,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 1,
+    "sent_build_surrogate_scan_ms": 0
+  },
+  "first_content_frame_ms": 1194,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 1322,
+      "cacheReadInputTokens": 99903,
+      "cacheCreationInputTokens": 9214,
+      "webSearchRequests": 0,
+      "costUSD": 0.0600783,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 9214,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

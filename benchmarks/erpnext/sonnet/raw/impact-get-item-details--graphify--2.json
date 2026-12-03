@@ -1,0 +1,227 @@
+{
+  "id": "impact-get-item-details",
+  "mode": "graphify",
+  "run": 2,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 34156,
+  "toolCalls": [
+    {
+      "name": "Bash",
+      "input": "{\"command\":\"graphify query \\\"callers of get_item_details in erpnext/stock/get_item_details.py\\\" 2>&1 | head -60\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"get_item_details\\\\(\",\"glob\":\"*.{py,js}\",\"output_mode\":\"content\",\"head_limit\":80}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\\\\get_item_details.py\",\"offset\":70,\"limit\":50}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"stock\\\\.get_item_details(\\\\s+import|\\\\.get_item_details\\\\b)\",\"glob\":\"*.{py,js,json,md}\",\"output_mode\":\"content\",\"head_limit\":120}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"stock\\\\.get_item_details\\\\.get_item_details|normalize_ctx_input\",\"output_mode\":\"content\",\"-n\":true,\"head_limit\":40}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\public\\\\js\\\\controllers\\\\transaction.js\",\"offset\":800,\"limit\":70}"
+    }
+  ],
+  "duration_api_ms": 21629,
+  "stop_reason": "end_turn",
+  "session_id": "febe1d7d-d997-43f0-a83d-486f00a65079",
+  "total_cost_usd": 0.1263629,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 20898,
+    "cache_read_input_tokens": 156249,
+    "output_tokens": 2713,
+    "output_tokens_details": {
+      "thinking_tokens": 227
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 20898,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1798,
+        "cache_read_input_tokens": 48240,
+        "cache_creation_input_tokens": 2884,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2884
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 2713,
+      "cacheReadInputTokens": 156249,
+      "cacheCreationInputTokens": 20898,
+      "webSearchRequests": 0,
+      "costUSD": 0.1263629,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 227,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 20898,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 7,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "`erpnext.stock.get_item_details.get_item_details` is called from three JS form handlers, plus a handful of tests. In production Python code, the internal work goes through the private `_get_item_details` instead.\n\n**The function** is at `erpnext/stock/get_item_details.py:84-98`. Its signature is `get_item_details(ctx: ItemDetailsCtx, doc=None, for_validate=False, overwrite_warehouse=True)`. It has two decorators:\n- `@frappe.whitelist()` makes it a public RPC endpoint.\n- `@erpnext.normalize_ctx_input(ItemDetailsCtx)` (defined at `erpnext/__init__.py:171`) coerces a dict or JSON `ctx` into an `ItemDetailsCtx`.\n\nThe body calls `validate_pricing_context(ctx)` and then `_get_item_details`. Afterwards it runs `erpnext.require_user_permission(\"Warehouse\", ...)` on both `out.warehouse` and `ctx.warehouse`.\n\n**Direct callers of the public function**\n- **JS, over RPC:**\n  - `erpnext/public/js/controllers/transaction.js:837` is `process_item_selection`. It is the main path for every selling and buying document. It sends `doc` plus a large `ctx` object (item_code, barcode, serial_no, warehouse, customer, price_list, plc_conversion_rate, company, doctype, and more) and writes the result into the child row.\n  - `erpnext/public/js/utils.js:892` makes the same RPC call from the shared utils. The calls at `utils.js:984` and `utils.js:1057` appear to be a separate JS `get_item_details` helper, so I'd check whether they reach the endpoint.\n  - `erpnext/selling/page/point_of_sale/pos_controller.js:653` is the POS page.\n  - `erpnext/stock/doctype/material_request/material_request.js:306` is the Material Request form.\n- **Python tests:**\n  - `erpnext/stock/tests/test_get_item_details.py` has many calls, including `get_item_details(ctx, doc=doc)` and `get_item_details(ctx, overwrite_warehouse=False)`.\n  - `erpnext/accounts/doctype/pricing_rule/test_pricing_rule.py`, `erpnext/stock/doctype/batch/test_batch.py`, `erpnext/stock/doctype/item/test_item.py` and `erpnext/stock/doctype/purchase_receipt/test_purchase_receipt.py:5478` also call it.\n  - `erpnext/buying/doctype/purchase_order/test_purchase_order.py:3160` calls it as `get_item_details(ctx, frappe.new_doc(\"Purchase Order\"))`.\n\n**Callers of the private `_get_item_details`**\n- `erpnext/controllers/accounts_controller.py:961` calls `_get_item_details(ctx, self, for_validate=for_validate, overwrite_warehouse=False)`. It is imported at line 58.\n- `erpnext/utilities/transaction_base.py:400` also calls `_get_item_details`.\n\nChanges to `_get_item_details` therefore affect server-side validation of every transaction doctype that goes through `AccountsController`, and `get_item_details` inherits those changes. Changes to the public wrapper affect only the RPC and test callers.\n\nMany other `get_item_details` functions exist and are unrelated. Examples are the ones in `budget.py`, `asset.py`, `opportunity.py`, `work_order/mapper.py` and several reports.\n\n**What would break if the arguments changed**\n- **Renaming or removing `ctx`, `doc`, `for_validate` or `overwrite_warehouse`:** the JS callers send `ctx` and `doc` as named RPC args. Renaming either breaks item selection in all transaction forms, POS and Material Request, and the failure only shows up at runtime. `for_validate` and `overwrite_warehouse` are passed by keyword from Python, so a rename breaks `accounts_controller.py:961` and the tests.\n- **Changing the position or type of `ctx`:** several tests pass it positionally, as `get_item_details(ctx, doc)` or `get_item_details(ctx, pr)`. The decorator also expects `ctx` to be coercible to `ItemDetailsCtx`.\n- **Adding or removing fields in `ItemDetailsCtx`:** the JS `ctx` payloads and the test contexts, such as `get_uom_rate_context` in `test_get_item_details.py`, have to match. The JS payload sends a large fixed set of keys.\n- **Changing `overwrite_warehouse` or `for_validate` defaults:** this changes warehouse overwrite behavior and validate-time pricing behavior. The public default is `True`, while the validate path explicitly passes `False`.\n- **Changing the return shape:** callers use attribute access such as `.price_list_rate`, `.serial_no`, `.warehouse` and `.get(\"price_list_rate\")`, and the JS writes the result into the child row.",
+  "ttft_ms": 1448,
+  "type": "result",
+  "duration_ms": 33049,
+  "uuid": "eba5c18a-7cfd-41e4-a8f7-01bcb1a046dd",
+  "ttft_stream_ms": 1001,
+  "time_to_request_ms": 213,
+  "time_to_request_phases_ms": {
+    "other": 6,
+    "system_prompt": 57,
+    "resume_other": 0,
+    "process_user_input": 3,
+    "input_attachments": 19,
+    "input_hooks": 2,
+    "conversation_append": 1,
+    "tool_pool_refresh": 3,
+    "init_message": 44,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 2,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 2,
+    "request_announcements": 38,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 19,
+    "message_normalization": 2,
+    "client_creation": 3,
+    "request_build": 5
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 71,
+  "time_to_request_cpu_ms": 250,
+  "time_to_request_major_faults": 12041,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 6,
+    "cpu_ms": 47,
+    "major_faults": 916,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 8,
+    "ambient_wait_ms": 6,
+    "render_ms": 2,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 16,
+    "after_ms": 0,
+    "other_ms": 1,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 11,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 1001,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 2713,
+      "cacheReadInputTokens": 156249,
+      "cacheCreationInputTokens": 20898,
+      "webSearchRequests": 0,
+      "costUSD": 0.1263629,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 227,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 20898,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

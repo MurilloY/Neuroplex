@@ -1,0 +1,223 @@
+{
+  "id": "impact-get-exchange-rate",
+  "mode": "guided",
+  "run": 1,
+  "model": "claude-opus-5-5",
+  "wallMs": 24595,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__impact,mcp__neuroplex__ask\",\"max_results\":2}"
+    },
+    {
+      "name": "mcp__neuroplex__impact",
+      "input": "{\"id\":\"erpnext/setup/utils.py#get_exchange_rate\",\"depth\":2}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"get_exchange_rate\\\\b\",\"path\":\"apps/erpnext/erpnext\",\"output_mode\":\"files_with_matches\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"erpnext\\\\.setup\\\\.utils\\\\.get_exchange_rate\",\"output_mode\":\"files_with_matches\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\setup\\\\utils.py\",\"offset\":95,\"limit\":25}"
+    }
+  ],
+  "duration_api_ms": 19777,
+  "stop_reason": "end_turn",
+  "session_id": "2dfab496-f7b6-4869-9da8-cc88a8f2dbbd",
+  "total_cost_usd": 0.1661226,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 11577,
+    "cache_read_input_tokens": 141333,
+    "output_tokens": 2260,
+    "output_tokens_details": {
+      "thinking_tokens": 40
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11577,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1687,
+        "cache_read_input_tokens": 40036,
+        "cache_creation_input_tokens": 832,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 832
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 2260,
+      "cacheReadInputTokens": 141333,
+      "cacheCreationInputTokens": 11577,
+      "webSearchRequests": 0,
+      "costUSD": 0.1661226,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 40,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11577,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 6,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Changing `get_exchange_rate` (`erpnext/setup/utils.py:100`) has a wide reach. The knowledge graph finds 144 dependent nodes across 51 files within two levels of callers. It's also a `@frappe.whitelist()` function, so client-side JavaScript calls it over HTTP as well as Python code.\n\n**1. HTTP endpoint `/api/method/erpnext.setup.utils.get_exchange_rate`**, called from these JS files:\n- `erpnext/public/js/controllers/transaction.js`: the shared sales and purchase transaction controller, so `conversion_rate` and `plc_conversion_rate` on every sales or purchase document.\n- `erpnext/accounts/doctype/payment_entry/payment_entry.js`, `sales_invoice/sales_invoice.js`, `dunning/dunning.js`\n- `erpnext/crm/doctype/opportunity/opportunity.js`, `erpnext/projects/doctype/timesheet/timesheet.js`\n- `erpnext/public/js/utils/record_payment_dialog.js`\n\nIts signature (`from_currency`, `to_currency`, `transaction_date`, `args`) and its return values (`None` when a currency is missing, `1` when both currencies are the same, otherwise a float) are an API contract with these callers.\n\n**2. Python callers (direct)**\n- **Controllers:** `AccountsController.set_price_list_currency` and `refresh_exchange_rates` (`controllers/accounts_controller.py:846/889`), and `BuyingController.set_transaction_date_exchange_rate`. Through these, the change reaches every sales and purchase document: Quotation, Sales Order, Sales Invoice, Purchase Order, Purchase Invoice, and so on.\n- **Payments:** in `payment_entry.py`, `set_source_exchange_rate`, `set_target_exchange_rate`, `get_reference_details`, `get_orders_to_be_billed`, `get_party_exchange_rate` and `set_paid_amount_and_received_amount`. Also `accounts/services/advances.py` (advance reconciliation and status).\n- **Journal Entry and GL:** `journal_entry.py#get_exchange_rate`, `GLEntry.set_amount_in_reporting_currency`, `account_closing_balance.get_reporting_currency_exchange_rate`, `ExchangeRateRevaluation.calculate_new_account_balance`, `tax_withholding_entry._create_or_update_tds_row`, and the Bank Reconciliation Tool (`create_journal_entry_bts`, `set_multi_currency_amounts`).\n- **Other doctypes:** Dunning, Opportunity (plus `crm/doctype/opportunity/mapper.make_quotation`), Timesheet (`set_exchange_rate`, `get_timesheet_detail_rate`, `_get_activity_cost`), Sales Invoice timesheet billing, BOM (`set_conversion_rate`, `set_plc_conversion_rate`), BOM Creator `MaterialCost`, Blanket Order pricing, `Item.add_price`, and `sales_order/mapper.make_purchase_order`.\n- **Reports:** `accounts/report/utils.get_rate_as_at` (shared by the financial statements), Consolidated Trial Balance, Opportunity Summary by Sales Stage, and Sales Pipeline Analytics.\n- **Same module:** `get_pegged_rate` (`setup/utils.py:35`).\n- **Patches:** `v12_0/update_price_list_currency_in_bom`, `v14_0/update_opportunity_currency_fields`, and `v16_0/set_reporting_currency`. These run on migrate, so a change in behaviour affects upgrades.\n\n**3. Tests to rerun**\n- `setup/doctype/currency_exchange/test_currency_exchange.py`: about 12 tests covering strict mode, reverse records, the exchangerate.host provider, caching and side-specific rates.\n- `accounts/doctype/currency_exchange_settings/test_currency_exchange_settings.py`: provider caching per site, and the check that website users can use local rates but can't call the provider.\n- `test_payment_request.py`, `test_sales_invoice.py` (common-party foreign-currency tests), `test_consolidated_trial_balance.py` and `selling/doctype/customer/test_customer.py`.\n\n**Things that would break callers**\n- Renaming or moving the function breaks the JS `frappe.call` method paths.\n- Changing the parameter names breaks the JS callers, which pass keyword arguments.\n- Changing the return values breaks code that relies on getting `1` for the same currency or `None`/0 when no rate exists.\n- Changing the currency/date validation or the permission behaviour of the whitelisted endpoint affects what website users can do.\n\nThe list above is from the graph's first 60 hits; the remaining nodes are mostly further-up callers of these functions.",
+  "ttft_ms": 1311,
+  "type": "result",
+  "duration_ms": 21622,
+  "uuid": "fa3274ff-bc0c-4864-8136-d47a7a19522d",
+  "ttft_stream_ms": 817,
+  "time_to_request_ms": 96,
+  "time_to_request_phases_ms": {
+    "other": 5,
+    "system_prompt": 31,
+    "resume_other": 0,
+    "process_user_input": 2,
+    "input_attachments": 10,
+    "input_hooks": 2,
+    "conversation_append": 0,
+    "tool_pool_refresh": 2,
+    "init_message": 14,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 0,
+    "model_config_wait": 1,
+    "autocompact": 2,
+    "request_announcements": 4,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 5,
+    "message_normalization": 3,
+    "client_creation": 2,
+    "request_build": 5
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 9,
+  "time_to_request_cpu_ms": 156,
+  "time_to_request_major_faults": 4229,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 4,
+    "cpu_ms": 31,
+    "major_faults": 355,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 3,
+    "ambient_wait_ms": 4,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 1,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 0,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 817,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-opus-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 2260,
+      "cacheReadInputTokens": 141333,
+      "cacheCreationInputTokens": 11577,
+      "webSearchRequests": 0,
+      "costUSD": 0.1661226,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 40,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11577,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

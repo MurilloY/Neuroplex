@@ -1,0 +1,231 @@
+{
+  "id": "rel-landed-cost",
+  "mode": "guided",
+  "run": 3,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 24783,
+  "toolCalls": [
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"query\":\"Landed Cost Voucher updates valuation of Purchase Receipt\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\\\\doctype\\\\landed_cost_voucher\\\\landed_cost_voucher.py\",\"offset\":420,\"limit\":200}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"landed_cost_voucher_amount|def set_landed_cost_voucher_amount\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\",\"glob\":\"*.py\",\"output_mode\":\"content\",\"head_limit\":40}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\\\\doctype\\\\landed_cost_voucher\\\\landed_cost_voucher.py\",\"offset\":785,\"limit\":50}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def update_valuation_rate\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\controllers\\\\buying_controller.py\",\"offset\":804,\"limit\":60}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\controllers\\\\buying_controller.py\",\"offset\":863,\"limit\":40}"
+    }
+  ],
+  "duration_api_ms": 19275,
+  "stop_reason": "end_turn",
+  "session_id": "036192c3-e9de-4bec-bfee-87f7ac61c561",
+  "total_cost_usd": 0.11974359999999999,
+  "usage": {
+    "input_tokens": 12,
+    "cache_creation_input_tokens": 17722,
+    "cache_read_input_tokens": 241116,
+    "output_tokens": 2472,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 17722,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1495,
+        "cache_read_input_tokens": 46858,
+        "cache_creation_input_tokens": 797,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 797
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 12,
+      "outputTokens": 2472,
+      "cacheReadInputTokens": 241116,
+      "cacheCreationInputTokens": 17722,
+      "webSearchRequests": 0,
+      "costUSD": 0.11974359999999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 17722,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 8,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Tracing the last pieces now. I've followed the Landed Cost Voucher submit path into the receipt's valuation recalculation, and I'm about to answer.\n\nA Landed Cost Voucher (LCV) doesn't edit the Purchase Receipt (PR) in a single step. On submit or cancel it writes its charges onto the PR's item rows, recomputes each row's valuation rate, and then re-posts the PR's stock and GL entries.\n\n**Trigger**\n- `LandedCostVoucher.on_submit` and `on_cancel` (`erpnext/stock/doctype/landed_cost_voucher/landed_cost_voucher.py:463-472`) both call `update_landed_cost()`.\n- Submit also runs `validate_applicable_charges_for_item`, `update_claimed_landed_cost` (which writes `claimed_landed_cost_amount` on the vendor Purchase Invoices) and `update_project_purchase_cost`.\n- Before that, `validate` fills the LCV's `items` table from each PR through `get_items_from_purchase_receipts`. It then spreads the total charges across those rows as `applicable_charges`, in `distribute_charges` and `set_applicable_charges_on_item`.\n\n**What `update_landed_cost` does (`landed_cost_voucher.py:525-568`)**\n\nFor each receipt in `purchase_receipts`:\n1. **Set the charge on each PR item.** `set_landed_cost_voucher_amount(doc)` (`:789`) calls `get_landed_cost_by_receipt_row` (`:799`). That sums `applicable_charges` from all submitted LCV items (`docstatus == 1`) that point at each `purchase_receipt_item`. The result goes into `Purchase Receipt Item.landed_cost_voucher_amount`. Cancelling an LCV drops its rows from that sum, so the amount shrinks.\n2. **Recompute the valuation rate.** `doc.update_valuation_rate(reset_outgoing_rate=False)` is in `BuyingController` (`erpnext/controllers/buying_controller.py:804`). It sets this on each row:\n\n   `valuation_rate = (base_net_amount + item_tax_amount + landed_cost_voucher_amount + amount_difference_with_purchase_invoice) / stock_qty`\n\n   Subcontracting Receipts call `calculate_items_qty_and_amount()` instead. Rows for items that aren't stock or asset items get a valuation rate of 0.\n3. **Save the rows.** Each item gets `item.db_update()`, which writes `landed_cost_voucher_amount` and `valuation_rate` straight to the DB. The PR isn't re-saved or re-validated.\n4. **Update serial numbers.** For non-asset items, `update_rate_in_serial_no_for_non_asset_items` sets `Serial No.purchase_rate` to the new valuation rate. Stock Entries and Subcontracting Receipts skip this step.\n\n**Re-posting the PR's ledgers (`:553-568`)**\n- The PR is temporarily set to `docstatus = 2`. `update_stock_ledger(allow_negative_stock=True, via_landed_cost_voucher=True)` and `make_gl_entries_on_cancel(from_repost=True)` reverse its old Stock Ledger Entries and GL entries.\n- It is then set back to `docstatus = 1`, and the PR's items are re-posted with the new rate:\n  - `make_bundle_using_old_serial_batch_fields` rebuilds the serial/batch bundles.\n  - `update_stock_ledger` writes new SLEs at the higher incoming rate.\n  - `make_gl_entries(via_landed_cost_voucher=True)` posts the GL entries.\n  - `repost_future_sle_and_gle` re-values later stock transactions.\n- For PRs, the GL side is in `purchase_receipt/services/gl_composer.py` (around lines 194-377). It adds `landed_cost_voucher_amount` to the stock-in-hand debit. It credits the LCV's expense account with that amount, and it handles fixed assets separately.\n\n**Where the new rate is picked up**\n- `stock_ledger.py:2049-2076` sums `landed_cost_voucher_amount` into the incoming rate.\n- `serial_and_batch_bundle/services/valuation.py:275-285` does the same per unit for bundles.\n\nI read these code paths but didn't run any of it.",
+  "ttft_ms": 1349,
+  "type": "result",
+  "duration_ms": 21806,
+  "uuid": "7a49b6bb-c874-4f9e-9c3a-f3608b0c7ba0",
+  "ttft_stream_ms": 950,
+  "time_to_request_ms": 95,
+  "time_to_request_phases_ms": {
+    "other": 5,
+    "system_prompt": 31,
+    "resume_other": 0,
+    "process_user_input": 2,
+    "input_attachments": 10,
+    "input_hooks": 1,
+    "conversation_append": 1,
+    "tool_pool_refresh": 2,
+    "init_message": 14,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 2,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 1,
+    "request_announcements": 5,
+    "query_setup": 0,
+    "model_gates": 1,
+    "tool_schema_build": 5,
+    "message_normalization": 2,
+    "client_creation": 2,
+    "request_build": 5
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 9,
+  "time_to_request_cpu_ms": 172,
+  "time_to_request_major_faults": 4147,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 4,
+    "cpu_ms": 0,
+    "major_faults": 307,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 3,
+    "ambient_wait_ms": 3,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 1,
+    "images_ms": 1,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 2,
+    "plans_ms": 0,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 2,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 950,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 12,
+      "outputTokens": 2472,
+      "cacheReadInputTokens": 241116,
+      "cacheCreationInputTokens": 17722,
+      "webSearchRequests": 0,
+      "costUSD": 0.11974359999999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 17722,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

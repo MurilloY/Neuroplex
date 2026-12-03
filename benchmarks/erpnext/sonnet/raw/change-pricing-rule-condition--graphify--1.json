@@ -1,0 +1,207 @@
+{
+  "id": "change-pricing-rule-condition",
+  "mode": "graphify",
+  "run": 1,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 18383,
+  "toolCalls": [
+    {
+      "name": "Bash",
+      "input": "{\"command\":\"graphify query \\\"where are pricing rules matched to a transaction\\\" 2>&1 | head -40\"}"
+    }
+  ],
+  "duration_api_ms": 7355,
+  "stop_reason": "end_turn",
+  "session_id": "3d77f236-d6c9-44df-8b2e-d47d682816ed",
+  "total_cost_usd": 0.0486414,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 8257,
+    "cache_read_input_tokens": 64854,
+    "output_tokens": 912,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 8257,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 836,
+        "cache_read_input_tokens": 35299,
+        "cache_creation_input_tokens": 2513,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2513
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 4,
+      "outputTokens": 912,
+      "cacheReadInputTokens": 64854,
+      "cacheCreationInputTokens": 8257,
+      "webSearchRequests": 0,
+      "costUSD": 0.0486414,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 8257,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 2,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Pricing rules are matched in `erpnext/accounts/doctype/pricing_rule/utils.py`. I took the function names and line numbers from the graph query and didn't open the file.\n\n**Item-level matching**\n- `get_pricing_rules()` (L39) is the entry point. It fetches candidate rules and picks the winners.\n- `_get_pricing_rules()` (L126) builds the SQL query. It filters by item, item group, brand, customer, supplier, territory, campaign, company, dates and similar fields. `_get_tree_conditions()` (L213) handles the tree-structured fields.\n- `filter_pricing_rules()` (L307) narrows the candidates after the query. It checks qty/amount thresholds, applies priority and resolves conflicts. If rules still conflict, it raises `MultiplePricingRuleConflict`.\n- `filter_pricing_rule_based_on_condition()` (L104) evaluates the rule's free-form `condition` field against the document. It is the existing hook for custom restrictions.\n- `get_other_conditions()` (L260) holds the extra SQL conditions on rule fields. Look here first if your new condition is a column or field on the rule.\n- `filter_pricing_rules_for_qty_amount()` (L424) and the cumulative helpers (L546–L622) cover qty/amount and cumulative-total matching.\n\n**Transaction-level matching**\n- `apply_pricing_rule_on_transaction()` (L629) and `get_transaction_pricing_rules()` (L722) cover rules that apply to the whole document.\n- `get_product_discount_rule()` (L840) and `apply_pricing_rule_for_free_items()` (L905) cover free-item rules.\n\n**Where to add your condition**\n- If it's a new field on the Pricing Rule doctype, add the field to `pricing_rule.json`. Then add the condition in `get_other_conditions()` for SQL filtering, or in `filter_pricing_rules()` for Python-side filtering.\n- If the check depends on the transaction, `filter_pricing_rule_based_on_condition()` already receives the document context. Check there whether the doc's values are accessible.\n- Rules are also invoked from `erpnext/accounts/doctype/pricing_rule/pricing_rule.py` (`apply_pricing_rule`). Check there that your new field reaches the `args` dict passed into `get_pricing_rules()`. On the client side, `erpnext/public/js/controllers/transaction.js` builds the item args for that call.",
+  "ttft_ms": 1498,
+  "type": "result",
+  "duration_ms": 17264,
+  "uuid": "3e5dfb36-0687-4131-8794-13d4764b6c56",
+  "ttft_stream_ms": 1077,
+  "time_to_request_ms": 215,
+  "time_to_request_phases_ms": {
+    "other": 5,
+    "system_prompt": 45,
+    "resume_other": 0,
+    "process_user_input": 3,
+    "input_attachments": 23,
+    "input_hooks": 3,
+    "conversation_append": 0,
+    "tool_pool_refresh": 4,
+    "init_message": 51,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 0,
+    "model_config_wait": 2,
+    "autocompact": 1,
+    "request_announcements": 40,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 19,
+    "message_normalization": 3,
+    "client_creation": 2,
+    "request_build": 6
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 65,
+  "time_to_request_cpu_ms": 250,
+  "time_to_request_major_faults": 12042,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 8,
+    "cpu_ms": 16,
+    "major_faults": 878,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 10,
+    "ambient_wait_ms": 7,
+    "render_ms": 2,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 17,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 1,
+    "messages": 11,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 0,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 0,
+    "other_ms": 1,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 1078,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 4,
+      "outputTokens": 912,
+      "cacheReadInputTokens": 64854,
+      "cacheCreationInputTokens": 8257,
+      "webSearchRequests": 0,
+      "costUSD": 0.0486414,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 8257,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}
