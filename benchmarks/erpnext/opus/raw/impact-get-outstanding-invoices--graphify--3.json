@@ -1,0 +1,236 @@
+{
+  "id": "impact-get-outstanding-invoices",
+  "mode": "graphify",
+  "run": 3,
+  "model": "claude-opus-5-5",
+  "wallMs": 25975,
+  "toolCalls": [
+    {
+      "name": "PowerShell",
+      "input": "{\"command\":\"graphify query \\\"What depends on get_outstanding_invoices in erpnext/accounts/utils.py?\\\"\",\"description\":\"Query knowledge graph for dependents\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"get_outstanding_invoices\",\"output_mode\":\"content\",\"glob\":\"!graphify-out/**\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"^\\\\s*def |get_outstanding_invoices\\\\(\",\"path\":\"erpnext/accounts/doctype/payment_entry/payment_entry.py\",\"output_mode\":\"content\",\"offset\":0,\"head_limit\":0}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"^\\\\s*def |get_outstanding_invoices\\\\(\",\"path\":\"erpnext/accounts/doctype/payment_reconciliation/payment_reconciliation.py\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\accounts\\\\doctype\\\\journal_entry\\\\journal_entry.py\",\"offset\":955,\"limit\":25}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"get_outstanding_reference_documents|\\\\.get_invoice_entries\\\\(|get_unreconciled_entries\",\"output_mode\":\"content\",\"glob\":\"!{graphify-out/**,**/locale/**}\"}"
+    }
+  ],
+  "duration_api_ms": 19568,
+  "stop_reason": "end_turn",
+  "session_id": "513e321a-fc61-475d-ad86-77b60a67e29b",
+  "total_cost_usd": 0.2733086,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 24654,
+    "cache_read_input_tokens": 154523,
+    "output_tokens": 2257,
+    "output_tokens_details": {
+      "thinking_tokens": 234
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 24654,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1250,
+        "cache_read_input_tokens": 46737,
+        "cache_creation_input_tokens": 8213,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 8213
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 2257,
+      "cacheReadInputTokens": 154523,
+      "cacheCreationInputTokens": 24654,
+      "webSearchRequests": 0,
+      "costUSD": 0.2733086,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 234,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 24654,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [
+    {
+      "tool_name": "PowerShell",
+      "tool_use_id": "toolu_012YpiG17CJWNxn8SVCAg4Yx",
+      "tool_input": {
+        "command": "graphify query \"What depends on get_outstanding_invoices in erpnext/accounts/utils.py?\"",
+        "description": "Query knowledge graph for dependents"
+      }
+    }
+  ],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 7,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Only **two production modules** call `erpnext.accounts.utils.get_outstanding_invoices` (defined at `erpnext/accounts/utils.py:1358`). Everything else reaches it through them. I found this by grep because the `graphify query` command needed approval and didn't run.\n\n### Direct callers\n\n**1. Payment Entry**: `erpnext/accounts/doctype/payment_entry/payment_entry.py`\n- Imported at line 51.\n- Called in `_get_outstanding_reference_documents()` (line 2327), at line 2411, when `args[\"get_outstanding_invoices\"]` is set. That flag defaults to on when neither it nor `get_orders_to_be_billed` is given (lines 2335–2336).\n\n**2. Payment Reconciliation**: `erpnext/accounts/doctype/payment_reconciliation/payment_reconciliation.py`\n- Imported at line 25.\n- Called in `PaymentReconciliation.get_invoice_entries()` (line 386), at line 396.\n\n### Indirect dependents\n\n**Through Payment Entry:**\n- **Whitelisted endpoint** `get_outstanding_reference_documents` (`payment_entry.py:2297`). Three things call it:\n  - The Payment Entry form, through `frm.call` at `payment_entry.js:1400`. This runs from the \"Get Outstanding\" button and the `get_outstanding_invoices` / `get_outstanding_invoices_or_orders` events (lines 469, 1228, 1344).\n  - `erpnext/accounts/bulk_payment.py:165`.\n  - The banking app's `RecordPaymentModalContent.tsx:938`, which passes `get_outstanding_invoices: true`.\n- **Validation**: `PaymentEntry.validate_allocated_amount_with_latest_data()` (line 552) calls `_get_outstanding_reference_documents` at line 558, so every Payment Entry validation depends on it.\n\n**Through Payment Reconciliation:**\n- `get_unreconciled_entries()` (line 137) calls `get_invoice_entries()` at line 141. That method is triggered from `payment_reconciliation.js` (lines 99, 162, 230, 234, 269) and by `reconcile()` (line 639).\n- **Process Payment Reconciliation**, the background auto-reconcile job, at `process_payment_reconciliation.py:349` (`get_unreconciled_entries`) and `:419` (`get_invoice_entries`).\n\n### Tests\n- **Direct call:** `test_payment_reconciliation.py:378` and `:415`.\n- **Indirect calls:** many tests in `test_payment_entry.py`, `test_payment_reconciliation.py`, `test_accounts_controller.py`, `test_unreconcile_payment.py`, `test_process_payment_reconciliation.py`, `test_sales_invoice.py` and `test_customer.py`, plus several ledger report tests. They go through `get_outstanding_reference_documents` or `pr.get_unreconciled_entries()`.\n\n### Same name, but not a dependent\n- `JournalEntry.get_outstanding_invoices()` (`journal_entry.py:959`, the write-off button) has its own implementation using `self.get_values()`.\n- `get_outstanding_invoices_for_customer` in `selling/doctype/customer/customer.py:787` is a separate function.\n- The `get_outstanding_invoices` fields in the Journal Entry and Payment Entry `.json` files, and the locale `.po` entries, are only field and label names.",
+  "ttft_ms": 1680,
+  "type": "result",
+  "duration_ms": 24647,
+  "uuid": "7e2c1cb7-694a-4527-9241-66dffa7687eb",
+  "ttft_stream_ms": 951,
+  "time_to_request_ms": 230,
+  "time_to_request_phases_ms": {
+    "other": 6,
+    "system_prompt": 47,
+    "resume_other": 0,
+    "process_user_input": 4,
+    "input_attachments": 26,
+    "input_hooks": 4,
+    "conversation_append": 0,
+    "tool_pool_refresh": 4,
+    "init_message": 52,
+    "init_frame_send": 2,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 1,
+    "request_announcements": 45,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 20,
+    "message_normalization": 3,
+    "client_creation": 3,
+    "request_build": 6
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 77,
+  "time_to_request_cpu_ms": 297,
+  "time_to_request_major_faults": 12990,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 9,
+    "cpu_ms": 16,
+    "major_faults": 863,
+    "setup_ms": 1,
+    "prompt_producers_ms": 1,
+    "ambient_start_ms": 11,
+    "ambient_wait_ms": 8,
+    "render_ms": 2,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 18,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 1,
+    "other_ms": 0,
+    "messages": 11,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 951,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-opus-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 2257,
+      "cacheReadInputTokens": 154523,
+      "cacheCreationInputTokens": 24654,
+      "webSearchRequests": 0,
+      "costUSD": 0.2733086,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 234,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 24654,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

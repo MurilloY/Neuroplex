@@ -1,0 +1,211 @@
+{
+  "id": "impact-get-item-details",
+  "mode": "guided",
+  "run": 1,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 16834,
+  "toolCalls": [
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"query\":\"erpnext.stock.get_item_details.get_item_details callers\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"stock\\\\.get_item_details\\\\.get_item_details\\\\b|import get_item_details\\\\b|get_item_details\\\\(\",\"glob\":\"!**/test_*.py\",\"output_mode\":\"content\",\"head_limit\":40}"
+    }
+  ],
+  "duration_api_ms": 10894,
+  "stop_reason": "end_turn",
+  "session_id": "50736b45-a15b-4464-b042-8d5a921939b1",
+  "total_cost_usd": 0.0707991,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 11682,
+    "cache_read_input_tokens": 103591,
+    "output_tokens": 1370,
+    "output_tokens_details": {
+      "thinking_tokens": 56
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11682,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1077,
+        "cache_read_input_tokens": 38816,
+        "cache_creation_input_tokens": 2135,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2135
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 1370,
+      "cacheReadInputTokens": 103591,
+      "cacheCreationInputTokens": 11682,
+      "webSearchRequests": 0,
+      "costUSD": 0.0707991,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 56,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11682,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 3,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "`get_item_details` (`erpnext/stock/get_item_details.py:84`) is a thin `@frappe.whitelist()` wrapper. It validates the pricing context, calls `_get_item_details`, and then checks the user's Warehouse permission on `out.warehouse` and `ctx.warehouse`. Most server-side code calls `_get_item_details` directly and skips this wrapper. I didn't read every caller, so the lists below are partial.\n\n## What calls it\n\n**Client-side, through the whitelisted dotted path.** These are the main callers.\n- `erpnext/public/js/controllers/transaction.js:837` is the item-selection handler on all transaction forms.\n- `erpnext/public/js/utils.js:892` is a `get_item_details` helper used by the item dialogs and update-items flows (around lines 984 and 1057).\n- `erpnext/selling/page/point_of_sale/pos_controller.js:653`.\n\n**Server-side, directly.**\n- `get_items_from_product_bundle` (in the same file) calls it.\n- About 25 tests call it.\n\n**Callers of the inner `_get_item_details`, which a signature change would also hit.**\n- `AccountsController.set_missing_item_details` (`erpnext/controllers/accounts_controller.py:961`) passes `for_validate` and `overwrite_warehouse=False`.\n- `TransactionBase.fetch_item_details` (`erpnext/utilities/transaction_base.py:400`), reached from `process_item_selection`.\n\n**Name collisions.** Many other functions are also named `get_item_details` (assets, budget, reports, work_order mapper, opportunity). They are unrelated and unaffected.\n\n## What would break if its arguments changed\n\n- **Signature.** The parameters are `ctx`, `doc`, `for_validate` and `overwrite_warehouse`, and both functions use `@erpnext.normalize_ctx_input(ItemDetailsCtx)`. Frappe passes the JS call's `args` and `doc` by keyword. Renaming or removing any of them breaks `transaction.js`, `utils.js` and the POS controller silently, at runtime.\n- **Internal keyword calls.** Renaming `for_validate` or `overwrite_warehouse` breaks the keyword calls from `AccountsController` and `TransactionBase`.\n- **`ctx` keys.** `ctx` carries `item_code`, `warehouse`, `customer`, `supplier`, `conversion_rate`, price-list fields, `doctype`, `name`, `transaction_date`, `ignore_pricing_rule`, `project` and `set_warehouse`. These are consumed by `_preprocess_ctx`, `get_basic_details`, `get_pricing_rule_for_item`, `get_item_tax_template` and `get_pos_profile_item_details_`. Changing a key or the `ItemDetailsCtx` shape affects all of them, plus `validate_pricing_context`.\n- **Return value.** The result `out` has `.warehouse` and other fields that the JS handlers write onto child rows. Changing its fields breaks the form updates and the permission check in the wrapper.\n- **Tests.** About 45 tests are downstream, according to the graph.",
+  "ttft_ms": 1266,
+  "type": "result",
+  "duration_ms": 13814,
+  "uuid": "d2ec043b-1fa7-4e34-b78d-80ff595e5b0c",
+  "ttft_stream_ms": 883,
+  "time_to_request_ms": 96,
+  "time_to_request_phases_ms": {
+    "other": 4,
+    "system_prompt": 31,
+    "resume_other": 0,
+    "process_user_input": 2,
+    "input_attachments": 10,
+    "input_hooks": 2,
+    "conversation_append": 0,
+    "tool_pool_refresh": 2,
+    "init_message": 14,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 1,
+    "model_config_wait": 0,
+    "autocompact": 2,
+    "request_announcements": 4,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 6,
+    "message_normalization": 2,
+    "client_creation": 2,
+    "request_build": 6
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 9,
+  "time_to_request_cpu_ms": 125,
+  "time_to_request_major_faults": 4147,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 4,
+    "cpu_ms": 15,
+    "major_faults": 368,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 3,
+    "ambient_wait_ms": 3,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 1,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 2,
+    "plans_ms": 0,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 0,
+    "other_ms": 1,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 884,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 1370,
+      "cacheReadInputTokens": 103591,
+      "cacheCreationInputTokens": 11682,
+      "webSearchRequests": 0,
+      "costUSD": 0.0707991,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 56,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11682,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

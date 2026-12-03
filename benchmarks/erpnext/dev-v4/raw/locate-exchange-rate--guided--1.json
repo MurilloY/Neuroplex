@@ -1,0 +1,211 @@
+{
+  "id": "locate-exchange-rate",
+  "mode": "guided",
+  "run": 1,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 16363,
+  "toolCalls": [
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"query\":\"get exchange rate between currencies for transaction date, fallback when no rate stored\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\setup\\\\utils.py\",\"offset\":95,\"limit\":130}"
+    }
+  ],
+  "duration_api_ms": 11424,
+  "stop_reason": "end_turn",
+  "session_id": "6d87dbb6-eee1-4fbb-a2d8-b942b24ceeb7",
+  "total_cost_usd": 0.07039039999999999,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 11647,
+    "cache_read_input_tokens": 103604,
+    "output_tokens": 1343,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11647,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1133,
+        "cache_read_input_tokens": 38814,
+        "cache_creation_input_tokens": 2102,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2102
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 1343,
+      "cacheReadInputTokens": 103604,
+      "cacheCreationInputTokens": 11647,
+      "webSearchRequests": 0,
+      "costUSD": 0.07039039999999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11647,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 3,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "The lookup is `get_exchange_rate()` in `erpnext/setup/utils.py:100`. It's whitelisted, so client scripts can call it. Server code such as `AccountsController.set_price_list_currency`, `BuyingController.set_transaction_date_exchange_rate`, `Timesheet.set_exchange_rate`, `create_journal_entry_bts` and `ExchangeRateRevaluation.calculate_new_account_balance` also calls it. It only reads data and writes nothing to the database. Its one side effect is a 6-hour cache entry for provider-fetched rates.\n\n**Lookup order**\n\n1. **Short-circuits.**\n   - It returns nothing if either currency is missing.\n   - It throws \"Invalid currency\" if a currency doesn't exist.\n   - It returns `1` if the two currencies are the same.\n   - It throws \"Invalid transaction date\" if the date can't be parsed.\n2. **Stale-rate limit.** Unless `Accounts Settings.allow_stale` is set, only rates newer than `transaction_date - stale_days` count. This is the `checkpoint_date`.\n3. **Direct stored rate.** `get_stored_exchange_rate()` (`utils.py:66`) queries `Currency Exchange` for the `from_currency`→`to_currency` record with the latest `date <= transaction_date`. Its `args` parameter takes `for_buying` or `for_selling`.\n   - On the same date, a record flagged only for the requested side beats a record flagged for both.\n   - Ties go to the most recent `name`.\n   - It returns `None` if nothing matches.\n4. **Inverse stored rate.** If there's no direct record, it looks up the opposite direction, swapping the buying and selling flags. If it finds one, it returns `1 / reverse_rate`.\n\n**Fallbacks when no rate is stored**\n\n5. **Disabled provider.** If `Currency Exchange Settings.disabled` is set, it returns `0.00`.\n6. **Pegged currencies.** If `Accounts Settings.allow_pegged_currencies_exchange_rates` is on, it calls `get_pegged_currencies()` and `get_pegged_rate()`. A matching peg returns its rate directly.\n7. **External API.**\n   - It first checks the cache key `currency_exchange_rate_{date}:{from}:{to}`.\n   - On a miss, only system users may fetch. Anyone else gets a `PermissionError`.\n   - It builds the request from the `Currency Exchange Settings` doc: `api_endpoint`, `req_params` and `get_auth_params`. These go through `format_ces_api`, and the call is `requests.get` with a timeout. The default is 10 seconds, and `currency_exchange_request_timeout` in site config overrides it.\n   - It reads the rate out of the response using `result_key`, requires a positive finite number, and caches it for 6 hours.\n   - For pegged currencies it queries the pegged-against currency instead, then adjusts the result by the peg ratio.\n8. **Last resort.** If the fetch fails, it logs \"Unable to fetch exchange rate\" and shows a message asking the user to create a `Currency Exchange` record manually. It then returns `0.0`.\n\nCallers have to handle a `0` result. `Timesheet.set_exchange_rate`, for example, avoids defaulting to `1` when no rate exists.",
+  "ttft_ms": 1743,
+  "type": "result",
+  "duration_ms": 13311,
+  "uuid": "0958cc22-4773-45dd-a36f-374a6614b923",
+  "ttft_stream_ms": 1408,
+  "time_to_request_ms": 99,
+  "time_to_request_phases_ms": {
+    "other": 5,
+    "system_prompt": 31,
+    "resume_other": 0,
+    "process_user_input": 2,
+    "input_attachments": 10,
+    "input_hooks": 3,
+    "conversation_append": 0,
+    "tool_pool_refresh": 2,
+    "init_message": 14,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 0,
+    "model_config_wait": 1,
+    "autocompact": 2,
+    "request_announcements": 5,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 6,
+    "message_normalization": 2,
+    "client_creation": 2,
+    "request_build": 6
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 10,
+  "time_to_request_cpu_ms": 188,
+  "time_to_request_major_faults": 4138,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 4,
+    "cpu_ms": 32,
+    "major_faults": 296,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 4,
+    "ambient_wait_ms": 3,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 1,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 2,
+    "plans_ms": 0,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 1408,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 1343,
+      "cacheReadInputTokens": 103604,
+      "cacheCreationInputTokens": 11647,
+      "webSearchRequests": 0,
+      "costUSD": 0.07039039999999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11647,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

@@ -1,0 +1,235 @@
+{
+  "id": "arch-regional",
+  "mode": "graphify",
+  "run": 2,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 29701,
+  "toolCalls": [
+    {
+      "name": "Bash",
+      "input": "{\"command\":\"graphify query \\\"regional country-specific code override standard behaviour\\\" 2>&1 | head -60\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"erpnext\\\\.regional|regional_overrides|get_regional_(address|round)|erpnext_regional\",\"glob\":\"*.py\",\"output_mode\":\"files_with_matches\",\"head_limit\":30}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"regional|overrid\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\hooks.py\",\"output_mode\":\"content\",\"-n\":true}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"erpnext\\\\.regional|regional\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\setup\\\\doctype\\\\company\\\\company.py\",\"output_mode\":\"content\",\"-n\":true,\"-C\":3}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"erpnext\\\\.regional|regional\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\setup\\\\setup_wizard\\\\operations\\\\install_fixtures.py\",\"output_mode\":\"content\",\"-n\":true,\"-C\":3}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"regional_overrides|def erpnext_regional|def (validate_regional|make_regional_gl_entries|update_itemised_tax_data)\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\",\"glob\":\"*.py\",\"output_mode\":\"content\",\"-n\":true,\"-C\":2,\"head_limit\":60}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\hooks.py\",\"offset\":710,\"limit\":20}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\__init__.py\",\"offset\":110,\"limit\":50}"
+    }
+  ],
+  "duration_api_ms": 18780,
+  "stop_reason": "end_turn",
+  "session_id": "32231dad-de32-4a3a-a0f0-c61d8e6474aa",
+  "total_cost_usd": 0.10271840000000002,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 14114,
+    "cache_read_input_tokens": 189324,
+    "output_tokens": 2731,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 14114,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1416,
+        "cache_read_input_tokens": 43610,
+        "cache_creation_input_tokens": 720,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 720
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 2731,
+      "cacheReadInputTokens": 189324,
+      "cacheCreationInputTokens": 14114,
+      "webSearchRequests": 0,
+      "costUSD": 0.10271840000000002,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 14114,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 9,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Regional code replaces standard behaviour through the `@erpnext.allow_regional` decorator and a `regional_overrides` hook.\n\n**1. Mark the standard function as overridable.** `allow_regional` is defined in `erpnext/__init__.py:134`. The decorated function gets wrapped, and each call does three things:\n- It looks up `frappe.get_hooks(\"regional_overrides\")` and picks the entry for the current region.\n- It builds the function's dotted path as `module.fn_name`.\n- If an override is registered for that path, it calls the override with the same arguments. Otherwise it runs the original function.\n\nIf several apps register an override for the same path, the last installed app wins (`overrides[path][-1]`).\n\n**2. Resolve the region.** `get_region(company=None)` (`erpnext/__init__.py:119`) returns the first of these that is set:\n- the country of `frappe.flags.company`, or of the company passed in;\n- `frappe.flags.country`;\n- the System Settings country.\n\n**3. Register the override.** `regional_overrides` in `erpnext/hooks.py:714` maps a country to `{standard_function_path: regional_function_path}`. Current entries:\n- **Italy**:\n  - `taxes_and_totals.update_itemised_tax_data` is replaced by `regional.italy.utils.update_itemised_tax_data`.\n  - `accounts_controller.validate_regional` is replaced by `regional.italy.utils.sales_invoice_validate`.\n- **United Arab Emirates**:\n  - `update_itemised_tax_data` is replaced by `regional.united_arab_emirates.utils.update_itemised_tax_data`.\n  - `purchase_invoice.make_regional_gl_entries` is replaced by `regional.united_arab_emirates.utils.make_regional_gl_entries`.\n- **Saudi Arabia**: `update_itemised_tax_data` reuses the UAE implementation.\n- **France**: only a test stub, which `erpnext/tests/test_regional.py` exercises.\n\n**Decorated extension points in the standard code** (most are empty stubs):\n- `controllers/accounts_controller.py:2039` has `validate_regional(doc)`, which is `pass`.\n- `controllers/taxes_and_totals.py:1479` has `update_itemised_tax_data(doc)`, which is `pass`.\n- `accounts/doctype/sales_invoice/sales_invoice.py:1368` has `make_regional_gl_entries(gl_entries, doc)`, which returns `gl_entries` unchanged.\n- `accounts/doctype/purchase_invoice/purchase_invoice.py:1142` has the same function.\n\nAn override has the same signature as the function it replaces. For example, the UAE version of `make_regional_gl_entries` (`regional/united_arab_emirates/utils.py:148`) appends its own GL entries to the list and returns it.\n\n**Other regional mechanisms** that don't go through the decorator:\n- **Doc event hooks.** `hooks.py` registers handlers directly, such as `erpnext.regional.italy.utils.sales_invoice_on_submit`, `...on_cancel` and `set_state_code`, and the UAE `update_grand_total_for_rcm` and `validate_returns`. These run for every site, and the handlers check the country themselves.\n- **Country fixtures at company setup.** `install_country_fixtures` in `erpnext/setup/doctype/company/company.py:1074` dynamically imports `erpnext.regional.<scrubbed_country>.setup.setup` and calls it with `(company, False)`. That is where custom fields, accounts and similar are created. If the module doesn't exist, the `ImportError` is ignored.\n- **Address templates.** `erpnext/regional/address_template/setup.py` installs per-country HTML templates.\n\n**To add a new country:**\n1. Put the code in `erpnext/regional/<country>/` and add a `setup.py` with a `setup(company, patch)` function.\n2. Add a `regional_overrides[\"<Country>\"]` entry in `hooks.py`.\n3. If no suitable extension point exists, add `@erpnext.allow_regional` to the standard function. Keep its signature stable, because overrides must match it.",
+  "ttft_ms": 1450,
+  "type": "result",
+  "duration_ms": 28507,
+  "uuid": "13fdd9c0-a0dc-4c0c-b8c1-938c4b0cc950",
+  "ttft_stream_ms": 987,
+  "time_to_request_ms": 207,
+  "time_to_request_phases_ms": {
+    "other": 6,
+    "system_prompt": 37,
+    "resume_other": 0,
+    "process_user_input": 4,
+    "input_attachments": 17,
+    "input_hooks": 3,
+    "conversation_append": 0,
+    "tool_pool_refresh": 3,
+    "init_message": 52,
+    "init_frame_send": 2,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 1,
+    "request_announcements": 45,
+    "query_setup": 0,
+    "model_gates": 1,
+    "tool_schema_build": 19,
+    "message_normalization": 3,
+    "client_creation": 2,
+    "request_build": 6
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 53,
+  "time_to_request_cpu_ms": 391,
+  "time_to_request_major_faults": 12058,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 5,
+    "cpu_ms": 31,
+    "major_faults": 852,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 8,
+    "ambient_wait_ms": 5,
+    "render_ms": 2,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 17,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 1,
+    "other_ms": 0,
+    "messages": 11,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 987,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 2731,
+      "cacheReadInputTokens": 189324,
+      "cacheCreationInputTokens": 14114,
+      "webSearchRequests": 0,
+      "costUSD": 0.10271840000000002,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 14114,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

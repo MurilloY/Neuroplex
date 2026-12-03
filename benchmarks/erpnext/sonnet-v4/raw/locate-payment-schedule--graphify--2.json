@@ -1,0 +1,243 @@
+{
+  "id": "locate-payment-schedule",
+  "mode": "graphify",
+  "run": 2,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 41971,
+  "toolCalls": [
+    {
+      "name": "Bash",
+      "input": "{\"command\":\"graphify query \\\"payment schedule due date computed from payment terms\\\" 2>&1 | head -40\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\":\"cd <workspace>/erpnext-bench 2>/dev/null; f=erpnext/accounts/services/payment_schedule.py; grep -n \\\"def \\\\|^class \\\" $f | head -50; grep -rn \\\"PaymentScheduleService\\\\|payment_schedule import\\\" --include=*.py erpnext | grep -v \\\"^$f\\\" | head\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"^\\\\s*def |^class \",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\services\\\\payment_schedule.py\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"PaymentScheduleService|services.payment_schedule\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\",\"glob\":\"*.py\",\"output_mode\":\"content\",\"head_limit\":20}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\services\\\\payment_schedule.py\",\"offset\":14,\"limit\":105}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\services\\\\payment_schedule.py\",\"offset\":236,\"limit\":8}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\services\\\\payment_schedule.py\",\"offset\":366,\"limit\":120}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\controllers\\\\accounts_controller.py\",\"offset\":112,\"limit\":20}"
+    }
+  ],
+  "duration_api_ms": 16385,
+  "stop_reason": "end_turn",
+  "session_id": "a27c4ada-303e-49ef-b945-6583f06627a8",
+  "total_cost_usd": 0.094605,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 14030,
+    "cache_read_input_tokens": 180650,
+    "output_tokens": 2040,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 14030,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 925,
+        "cache_read_input_tokens": 39754,
+        "cache_creation_input_tokens": 4494,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 4494
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 2040,
+      "cacheReadInputTokens": 180650,
+      "cacheCreationInputTokens": 14030,
+      "webSearchRequests": 0,
+      "costUSD": 0.094605,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 14030,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_01U7XVJYmyzHhhMb62wTJAUK",
+      "tool_input": {
+        "command": "cd <workspace>/erpnext-bench 2>/dev/null; f=erpnext/accounts/services/payment_schedule.py; grep -n \"def \\|^class \" $f | head -50; grep -rn \"PaymentScheduleService\\|payment_schedule import\" --include=*.py erpnext | grep -v \"^$f\" | head"
+      }
+    }
+  ],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 9,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "The payment schedule and due dates are computed in `erpnext/accounts/services/payment_schedule.py`.\n\n**Entry point**\n- `PaymentScheduleService.set_payment_schedule()` (line 18) builds the invoice's `payment_schedule` child table.\n- `AccountsController` calls it for new Quotation, Purchase Order, Sales Order, Purchase Invoice and Sales Invoice documents (`erpnext/controllers/accounts_controller.py:122-125`). The Sales Order and Purchase Order mappers, `child_item_update.py` and the UAE regional utils also call it.\n\n**How the schedule is built**\n1. The method takes `posting_date` from `bill_date`, then `posting_date`, then `transaction_date`. It takes the grand totals from the rounded totals when they exist, less write-off and advances.\n2. Only when `payment_schedule` is empty does it pick one of three paths:\n   - If \"Automatically fetch payment terms\" is set in Accounts Settings and a linked order has terms, it copies them via `fetch_payment_terms_from_order()` (line 160).\n   - Otherwise, if the document has a `payment_terms_template`, it calls `_get_payment_terms()` (line 384), which loops over the template's terms.\n   - Otherwise, it adds a single row with 100% of the total, due on `due_date` or the posting date.\n3. For each row it recomputes `payment_amount` and `base_payment_amount` as `invoice_portion` % of the totals, then sets outstanding via `set_term_outstanding()` (line 115).\n\n**Due date calculation**\n- `get_payment_term_details()` (line 405) builds each row. It copies the term fields, computes the amounts, and sets `due_date = get_due_date(term, date)`. It also sets `discount_date` through `get_discount_date()` when the term has a discount.\n- If the computed due date falls before the posting date, it is clamped to the posting date.\n- `get_due_date()` (line 453) handles the three `due_date_based_on` options:\n  - \"Day(s) after invoice date\" is the date plus `credit_days`.\n  - \"Day(s) after the end of the invoice month\" is the last day of the month plus `credit_days`.\n  - \"Month(s) after the end of the invoice month\" is the last day of the month `credit_months` after the invoice date.\n- `get_discount_date()` (line 465) does the same using `discount_validity_based_on` and `discount_validity`.\n\n**Document-level due date**\n- `set_due_date()` (line 238) sets `doc.due_date` to the latest `due_date` in the schedule.\n\n`get_payment_terms()` (line 368) is the whitelisted wrapper that the client JS calls. It checks permissions and then calls `_get_payment_terms()`.",
+  "ttft_ms": 3717,
+  "type": "result",
+  "duration_ms": 40021,
+  "uuid": "e1fe2ed0-3f50-4ca1-8473-4266a57ce2fd",
+  "ttft_stream_ms": 3253,
+  "time_to_request_ms": 420,
+  "time_to_request_phases_ms": {
+    "other": 9,
+    "system_prompt": 90,
+    "resume_other": 0,
+    "process_user_input": 5,
+    "input_attachments": 29,
+    "input_hooks": 5,
+    "conversation_append": 0,
+    "tool_pool_refresh": 4,
+    "init_message": 110,
+    "init_frame_send": 5,
+    "engine_pickup": 1,
+    "loop_entry": 5,
+    "message_prep": 1,
+    "model_config_wait": 2,
+    "autocompact": 3,
+    "request_announcements": 93,
+    "query_setup": 2,
+    "model_gates": 0,
+    "tool_schema_build": 35,
+    "message_normalization": 5,
+    "client_creation": 5,
+    "request_build": 11
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 172,
+  "time_to_request_cpu_ms": 687,
+  "time_to_request_major_faults": 6991,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 11,
+    "cpu_ms": 46,
+    "major_faults": 529,
+    "setup_ms": 1,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 12,
+    "ambient_wait_ms": 10,
+    "render_ms": 3,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 1,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 32,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 3,
+    "images_ms": 0,
+    "post_process_ms": 1,
+    "after_ms": 1,
+    "other_ms": 0,
+    "messages": 11,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 2,
+    "headers_ms": 1,
+    "cache_break_record_ms": 2,
+    "plans_ms": 1,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 3,
+    "record_attempt_ms": 0,
+    "other_ms": 1,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 1,
+    "sent_build_surrogate_scan_ms": 0
+  },
+  "first_content_frame_ms": 3253,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 2040,
+      "cacheReadInputTokens": 180650,
+      "cacheCreationInputTokens": 14030,
+      "webSearchRequests": 0,
+      "costUSD": 0.094605,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 14030,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

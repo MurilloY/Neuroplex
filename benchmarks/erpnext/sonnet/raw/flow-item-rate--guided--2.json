@@ -1,0 +1,211 @@
+{
+  "id": "flow-item-rate",
+  "mode": "guided",
+  "run": 2,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 13726,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask\",\"max_results\":1}"
+    },
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"question\":\"Sales Order item rate determined: get_item_details, pricing rule, price list rate\"}"
+    }
+  ],
+  "duration_api_ms": 8948,
+  "stop_reason": "end_turn",
+  "session_id": "1d8e7c4c-310b-414b-9752-89391ce4b2ab",
+  "total_cost_usd": 0.0558212,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 9081,
+    "cache_read_input_tokens": 101012,
+    "output_tokens": 938,
+    "output_tokens_details": {
+      "thinking_tokens": 41
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9081,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 770,
+        "cache_read_input_tokens": 35727,
+        "cache_creation_input_tokens": 3226,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 3226
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 938,
+      "cacheReadInputTokens": 101012,
+      "cacheCreationInputTokens": 9081,
+      "webSearchRequests": 0,
+      "costUSD": 0.0558212,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 41,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 9081,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 3,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "When a user picks an item in a Sales Order, the form calls `get_item_details`, and the rate comes out of that flow. I read the call graph and summaries from the knowledge graph. I did not open the source to confirm the exact order of the steps.\n\n1. **Entry point.** `erpnext/stock/get_item_details.py` defines `get_item_details`, which calls `_get_item_details` (line 101). The same function is used server-side by `AccountsController.set_missing_item_details` and `TransactionBase.fetch_item_details`.\n\n2. **Price list rate.** `_get_item_details` calls `get_price_list_rate` (line 1339). That function does three things:\n   - It gets the price list currency and conversion rate through `get_price_list_currency_and_exchange_rate` (line 2081).\n   - It calls `get_price_list_rate_for` (line 1605) to find the price. That function looks up the **Item Price** record through `get_item_price` (line 1515). `apply_item_price_party_filter` narrows the match to the customer, and `apply_item_price_order` ranks the candidates. The lookup also takes account of UOM, qty, packing unit and valid dates. Tests cover batch-specific prices and customer-specific prices winning over newer general prices.\n   - The result is stored as `price_list_rate`. If no price is found, it can fall back to the last purchase details, and `insert_item_price` may create an Item Price record.\n\n3. **Pricing Rules.** `_get_item_details` also calls `get_pricing_rule_for_item`. A matching Pricing Rule can replace the rate, apply a discount percentage or amount, or add a margin. When a rule applies, its discount or margin is worked out on top of `price_list_rate`.\n\n4. **Final rate.** The `rate` field starts from `price_list_rate`, then has the discount or margin applied. Currency conversion uses `plc_conversion_rate`, and the result is converted to the selling UOM. The user can then edit `rate` by hand on the form, unless the selling setting that validates rates against the price list or valuation blocks it.\n\nProduct Bundle items and packed items go through `update_packed_item_price_data`, which also calls `get_price_list_rate`.",
+  "ttft_ms": 1722,
+  "type": "result",
+  "duration_ms": 10620,
+  "uuid": "a9bba25c-e60f-4edb-89f1-1908ea60a988",
+  "ttft_stream_ms": 1342,
+  "time_to_request_ms": 94,
+  "time_to_request_phases_ms": {
+    "other": 5,
+    "system_prompt": 31,
+    "resume_other": 0,
+    "process_user_input": 2,
+    "input_attachments": 9,
+    "input_hooks": 2,
+    "conversation_append": 0,
+    "tool_pool_refresh": 2,
+    "init_message": 14,
+    "init_frame_send": 3,
+    "engine_pickup": 0,
+    "loop_entry": 3,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 1,
+    "request_announcements": 4,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 6,
+    "message_normalization": 2,
+    "client_creation": 2,
+    "request_build": 5
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 8,
+  "time_to_request_cpu_ms": 172,
+  "time_to_request_major_faults": 4091,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 4,
+    "cpu_ms": 0,
+    "major_faults": 308,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 3,
+    "ambient_wait_ms": 3,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 1,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 2,
+    "plans_ms": 0,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 2,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 1342,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 938,
+      "cacheReadInputTokens": 101012,
+      "cacheCreationInputTokens": 9081,
+      "webSearchRequests": 0,
+      "costUSD": 0.0558212,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 41,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 9081,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

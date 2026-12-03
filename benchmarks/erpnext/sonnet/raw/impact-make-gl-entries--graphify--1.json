@@ -1,0 +1,215 @@
+{
+  "id": "impact-make-gl-entries",
+  "mode": "graphify",
+  "run": 1,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 29619,
+  "toolCalls": [
+    {
+      "name": "Bash",
+      "input": "{\"command\":\"graphify query \\\"make_gl_entries callers\\\" 2>&1 | head -60; grep -rn \\\"make_gl_entries\\\" --include=*.py . | grep -v \\\"def make_gl_entries\\\" | wc -l\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def make_gl_entries\",\"path\":\"erpnext/accounts/general_ledger.py\",\"output_mode\":\"content\",\"-A\":12}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\":\"grep -rnE \\\"make_gl_entries\\\\b\\\" --include=*.py --include=*.js --include=*.json . 2>/dev/null | grep -v \\\"^./graphify-out\\\" | grep -v \\\"def make_gl_entries(self\\\" | sed -E 's/\\\\s+/ /g' | cut -c1-170\"}"
+    }
+  ],
+  "duration_api_ms": 15695,
+  "stop_reason": "end_turn",
+  "session_id": "bafe2863-8169-4dac-8f14-75c48bf746a7",
+  "total_cost_usd": 0.08591019999999999,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 13161,
+    "cache_read_input_tokens": 103642,
+    "output_tokens": 2289,
+    "output_tokens_details": {
+      "thinking_tokens": 137
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 13161,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1873,
+        "cache_read_input_tokens": 38787,
+        "cache_creation_input_tokens": 3929,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 3929
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 2289,
+      "cacheReadInputTokens": 103642,
+      "cacheCreationInputTokens": 13161,
+      "webSearchRequests": 0,
+      "costUSD": 0.08591019999999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 137,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 13161,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 4,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Changing `make_gl_entries(gl_map, cancel=False, adv_adj=False, merge_entries=True, update_outstanding=\"Yes\", from_repost=False)` at `erpnext/accounts/general_ledger.py:34` directly affects the callers below. I got them by grep. The graphify query returned only unrelated frontend nodes.\n\n**Direct callers of the function**\n\nThese import it from `erpnext.accounts.general_ledger`, either at module level or inside a function.\n\n| File | Line | Arguments passed |\n|---|---|---|\n| `accounts/deferred_revenue.py` | 744 | `cancel`, `merge_entries` |\n| `accounts/deferred_revenue.py` | 683 | defines its own wrapper, also named `make_gl_entries`, which imports the real one |\n| `accounts/doctype/invoice_discounting/invoice_discounting.py` | 190 | `cancel`, `update_outstanding` |\n| `accounts/doctype/journal_entry/journal_entry.py` | 908 | not inspected |\n| `accounts/doctype/payment_entry/payment_entry.py` | 1575 | `cancel`, `adv_adj`, `merge_entries` |\n| `accounts/doctype/payment_entry/payment_entry.py` | 1593 | `update_outstanding` |\n| `accounts/doctype/period_closing_voucher/period_closing_voucher.py` | 424, 1034 | `merge_entries=False` |\n| `accounts/doctype/process_deferred_accounting/process_deferred_accounting.py` | 68 | `gl_map=` (keyword), `cancel=1` |\n| `accounts/doctype/process_period_closing_voucher/process_period_closing_voucher.py` | 500 | `merge_entries=False` |\n| `accounts/doctype/purchase_invoice/purchase_invoice.py` | 868 | not inspected |\n| `accounts/doctype/sales_invoice/sales_invoice.py` | 1161 | not inspected |\n| `assets/doctype/asset/asset.py` | 1116 | `gl_entries` only |\n| `assets/doctype/asset_capitalization/asset_capitalization.py` | 452 | `merge_entries=False`, `from_repost` |\n| `assets/doctype/asset_repair/asset_repair.py` | 412 | `gl_entries, cancel`, both positional |\n| `controllers/stock_controller.py` | 251 | `from_repost` |\n\n- **Keyword arguments:** renaming or removing any of `cancel`, `adv_adj`, `merge_entries`, `update_outstanding`, `from_repost` or `gl_map` breaks the callers above that pass it by name.\n- **Positional arguments:** reordering parameters breaks `asset_repair.py:412`, which passes `cancel` positionally. If `gl_map` is renamed, `process_deferred_accounting.py:68` breaks because it passes `gl_map=`.\n\n**Indirect callers**\n\nMany doctypes define their own `make_gl_entries(self, ...)` method and call the function from inside it. A signature change doesn't break their callers directly, but you'd need to change those methods if the new arguments have to pass through. Examples:\n\n- **Accounts:** Journal Entry, Payment Entry, Sales Invoice, Purchase Invoice, Period Closing Voucher.\n- **Stock and subcontracting:** Delivery Note, Purchase Receipt, Stock Entry, Stock Reconciliation, Subcontracting Receipt, through the `StockController` flow at `controllers/stock_controller.py:466`.\n- **Assets:** Asset, Asset Capitalization, Asset Repair.\n\nCode that calls those methods generically is only affected if you also change the method signatures:\n\n- `accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py:413-440` uses `inspect.getfullargspec(...).args` to check whether the method accepts `cancel`, then calls `make_gl_entries(cancel=1)` or `make_gl_entries(from_repost=True)`.\n- `accounts/utils.py:1836` calls `voucher_obj.make_gl_entries(gl_entries=expected_gle, from_repost=True)`.\n- `controllers/ledger_preview.py:186`.\n- `assets/doctype/asset/mapper.py:373-375`.\n- `stock/doctype/landed_cost_voucher/landed_cost_voucher.py:565-567`, which passes `via_landed_cost_voucher=True`.\n- Old patches under `patches/v12_0`, `v13_0` and `v15_0` call `doc.make_gl_entries()`.\n\n**Tests**\n\n`assets/doctype/asset/test_asset.py:1467-1476` patches `Asset.make_gl_entries`, not the function itself.\n\n**Not checked**\n\nI didn't grep for dynamic access such as `frappe.get_attr(\"...make_gl_entries\")`. I also didn't check the `hooks.py` override mechanism, and I didn't search for callers outside this repo, such as other apps like HRMS, Payments or Lending. Those would also need a check.",
+  "ttft_ms": 1649,
+  "type": "result",
+  "duration_ms": 28387,
+  "uuid": "b940525b-b96d-4ab7-aa08-a43346ee19f7",
+  "ttft_stream_ms": 1152,
+  "time_to_request_ms": 207,
+  "time_to_request_phases_ms": {
+    "other": 5,
+    "system_prompt": 54,
+    "resume_other": 0,
+    "process_user_input": 3,
+    "input_attachments": 18,
+    "input_hooks": 3,
+    "conversation_append": 0,
+    "tool_pool_refresh": 4,
+    "init_message": 44,
+    "init_frame_send": 2,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 0,
+    "model_config_wait": 1,
+    "autocompact": 2,
+    "request_announcements": 36,
+    "query_setup": 0,
+    "model_gates": 1,
+    "tool_schema_build": 18,
+    "message_normalization": 3,
+    "client_creation": 3,
+    "request_build": 6
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 66,
+  "time_to_request_cpu_ms": 390,
+  "time_to_request_major_faults": 12149,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 5,
+    "cpu_ms": 31,
+    "major_faults": 853,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 8,
+    "ambient_wait_ms": 5,
+    "render_ms": 2,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 16,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 1,
+    "other_ms": 0,
+    "messages": 11,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 1152,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 2289,
+      "cacheReadInputTokens": 103642,
+      "cacheCreationInputTokens": 13161,
+      "webSearchRequests": 0,
+      "costUSD": 0.08591019999999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 137,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 13161,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

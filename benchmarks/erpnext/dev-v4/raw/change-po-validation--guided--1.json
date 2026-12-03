@@ -1,0 +1,211 @@
+{
+  "id": "change-po-validation",
+  "mode": "guided",
+  "run": 1,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 12713,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask\",\"max_results\":1}"
+    },
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"question\":\"Purchase Order on_submit validation\"}"
+    }
+  ],
+  "duration_api_ms": 7641,
+  "stop_reason": "end_turn",
+  "session_id": "fc93b3b2-db1c-429c-994a-16dc95e9b0fd",
+  "total_cost_usd": 0.051124499999999996,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 8375,
+    "cache_read_input_tokens": 100585,
+    "output_tokens": 755,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 8375,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 602,
+        "cache_read_input_tokens": 35815,
+        "cache_creation_input_tokens": 1829,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1829
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 755,
+      "cacheReadInputTokens": 100585,
+      "cacheCreationInputTokens": 8375,
+      "webSearchRequests": 0,
+      "costUSD": 0.051124499999999996,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 8375,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 3,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Add it in the `PurchaseOrder` controller, in `erpnext/buying/doctype/purchase_order/purchase_order.py`.\n\n**Where to put it**\n- **`PurchaseOrder.on_submit` (line 469):** this runs only on submit. It already holds submit-time checks, such as `self.validate_budget()` and `Authorization Control.validate_approving_authority(...)`. Write your check as a new method, for example `validate_my_rule()`. Call it near the top of `on_submit`, before the side-effect calls like `update_prevdoc_status`, `update_requested_qty` and `update_ordered_qty`. Raise with `frappe.throw(...)` when the check fails.\n- **`PurchaseOrder.validate`:** use this instead if the rule should also run on every save or draft update. It runs on submit too.\n- **`before_submit`:** use this if you want a check that runs before submission starts. `on_submit` runs inside the submit transaction, and a `frappe.throw` there rolls the submit back. Both work, but `before_submit` fails earlier.\n\n**Things to keep in mind**\n- `on_submit` calls `super().on_submit()` first, which goes to `BuyingController` and then the shared controllers. Put your check before or after that call depending on whether it needs the state those parents set up.\n- Keep your check ahead of the side effects. That avoids doing work (stock and ordered-quantity updates) that gets rolled back anyway.\n- If the rule is custom to one site and not part of core, don't edit the controller. Add a `doc_events` hook for `\"Purchase Order\": {\"on_submit\": ...}` in your own app's `hooks.py`.\n\nI only read the `on_submit` flow the graph returned. I didn't check whether `before_submit` is already defined on `PurchaseOrder`.",
+  "ttft_ms": 1305,
+  "type": "result",
+  "duration_ms": 9632,
+  "uuid": "35fda3fc-e0d7-454d-b531-34a8d3d1bf14",
+  "ttft_stream_ms": 911,
+  "time_to_request_ms": 92,
+  "time_to_request_phases_ms": {
+    "other": 4,
+    "system_prompt": 30,
+    "resume_other": 0,
+    "process_user_input": 2,
+    "input_attachments": 10,
+    "input_hooks": 1,
+    "conversation_append": 0,
+    "tool_pool_refresh": 2,
+    "init_message": 14,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 2,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 1,
+    "request_announcements": 4,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 5,
+    "message_normalization": 2,
+    "client_creation": 3,
+    "request_build": 5
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 7,
+  "time_to_request_cpu_ms": 141,
+  "time_to_request_major_faults": 4068,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 4,
+    "cpu_ms": 16,
+    "major_faults": 353,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 3,
+    "ambient_wait_ms": 3,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 1,
+    "images_ms": 1,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 2,
+    "plans_ms": 0,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 2,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 911,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 755,
+      "cacheReadInputTokens": 100585,
+      "cacheCreationInputTokens": 8375,
+      "webSearchRequests": 0,
+      "costUSD": 0.051124499999999996,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 8375,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

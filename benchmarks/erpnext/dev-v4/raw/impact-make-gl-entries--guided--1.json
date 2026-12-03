@@ -1,0 +1,211 @@
+{
+  "id": "impact-make-gl-entries",
+  "mode": "guided",
+  "run": 1,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 17415,
+  "toolCalls": [
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"query\":\"make_gl_entries callers in general_ledger.py\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"make_gl_entries\",\"output_mode\":\"count\",\"glob\":\"*.py\"}"
+    }
+  ],
+  "duration_api_ms": 11633,
+  "stop_reason": "end_turn",
+  "session_id": "3f6e41b9-38a0-4eab-b0cd-0c8a74bd7b4c",
+  "total_cost_usd": 0.06422710000000001,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 10430,
+    "cache_read_input_tokens": 64791,
+    "output_tokens": 1602,
+    "output_tokens_details": {
+      "thinking_tokens": 59
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10430,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1430,
+        "cache_read_input_tokens": 35522,
+        "cache_creation_input_tokens": 4177,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 4177
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 4,
+      "outputTokens": 1602,
+      "cacheReadInputTokens": 64791,
+      "cacheCreationInputTokens": 10430,
+      "webSearchRequests": 0,
+      "costUSD": 0.06422710000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 59,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 10430,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 3,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Changing `make_gl_entries` (`erpnext/accounts/general_ledger.py:34`) affects every place that imports and calls the module-level function. It does not affect the many same-named `make_gl_entries` methods on doctypes, except for the call each one makes inside it.\n\nThe graph lists 14 direct callers of the function. I didn't open every call site, so keyword vs. positional arguments and any `**kwargs` use are unchecked.\n\n**Direct callers (the graph shows these):**\n- **Accounts doctypes**\n  - `JournalEntry.make_gl_entries` (`journal_entry.py:896`) passes `cancel`, `adv_adj`, `merge_entries` and `update_outstanding` as keywords.\n  - `PaymentEntry.make_gl_entries` (`payment_entry.py:1569`) passes `cancel`, `adv_adj` and `merge_entries`.\n  - `PaymentEntry.make_advance_gl_entries`.\n  - `SalesInvoice.make_gl_entries` (`sales_invoice.py:1146`).\n  - `PurchaseInvoice.make_gl_entries` (`purchase_invoice.py:860`).\n  - `InvoiceDiscounting.make_gl_entries`.\n  - `PeriodClosingVoucher.post_closing_entries`.\n  - `ProcessDeferredAccounting.on_cancel`.\n- **Other callers**\n  - `post_summarized_ledger` and `summarize_and_post_ledger_entries`.\n  - `Asset.make_gl_entries`.\n  - `AssetCapitalization.make_gl_entries` (`asset_capitalization.py:444`).\n  - `StockController.make_gl_entries` (`stock_controller.py:224`).\n- Two test callers also depend on it.\n\n**Indirect impact:**\n- These wrappers are triggered by `on_submit` and `on_cancel` on Journal Entry, Payment Entry, Sales Invoice, Purchase Invoice and Asset Capitalization. `StockController.make_gl_entries_on_cancel` also reaches it.\n- Because `StockController.make_gl_entries` is the shared stock path, the stock doctypes inherit the dependency. That covers Delivery Note, Purchase Receipt, Stock Entry, Stock Reconciliation and Subcontracting Receipt. A signature change can break those flows even though they don't import the function themselves.\n\n**Files that mention `make_gl_entries` and are worth checking by hand:**\n- `accounts/utils.py`\n- `controllers/ledger_preview.py`\n- `accounts/deferred_revenue.py`\n- `assets/doctype/asset_repair/asset_repair.py`\n- `assets/doctype/asset/mapper.py`\n- `repost_accounting_ledger.py` (10 mentions)\n- `process_period_closing_voucher.py`\n- `landed_cost_voucher.py`\n- `purchase_invoice/services/gl_composer.py`\n- patches: `v12_0/repost_stock_ledger_entries_for_target_warehouse.py`, `v13_0/modify_invalid_gain_loss_gl_entries.py`, `v15_0/repost_gl_entries_with_no_account_subcontracting.py`\n- tests: `asset/test_asset.py`, `repost_accounting_ledger/test_repost_accounting_ledger.py`\n\n**Related function:** `make_reverse_gl_entries` (`general_ledger.py:647`) is called from `make_gl_entries` when `cancel` is set. If the change touches `cancel`, `adv_adj` or `voucher_type`/`voucher_no`, it affects that function too. It is also called from `Asset.on_cancel`, `PeriodClosingVoucher.reverse_closing_entries` and `_repost_allowed_hook_doctypes`.\n\n**Outside the repo:** any other Frappe app that imports `erpnext.accounts.general_ledger.make_gl_entries` (for example, India or HRMS) is also affected. Neither the graph nor this repo shows those.",
+  "ttft_ms": 1207,
+  "type": "result",
+  "duration_ms": 14561,
+  "uuid": "bb6a2ad3-d886-4524-9299-edc50c344f3f",
+  "ttft_stream_ms": 881,
+  "time_to_request_ms": 92,
+  "time_to_request_phases_ms": {
+    "other": 5,
+    "system_prompt": 30,
+    "resume_other": 0,
+    "process_user_input": 2,
+    "input_attachments": 9,
+    "input_hooks": 2,
+    "conversation_append": 0,
+    "tool_pool_refresh": 2,
+    "init_message": 14,
+    "init_frame_send": 3,
+    "engine_pickup": 0,
+    "loop_entry": 3,
+    "message_prep": 1,
+    "model_config_wait": 0,
+    "autocompact": 2,
+    "request_announcements": 4,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 5,
+    "message_normalization": 2,
+    "client_creation": 2,
+    "request_build": 5
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 6,
+  "time_to_request_cpu_ms": 141,
+  "time_to_request_major_faults": 4073,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 3,
+    "cpu_ms": 0,
+    "major_faults": 432,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 3,
+    "ambient_wait_ms": 3,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 2,
+    "plans_ms": 0,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 2,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 881,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 4,
+      "outputTokens": 1602,
+      "cacheReadInputTokens": 64791,
+      "cacheCreationInputTokens": 10430,
+      "webSearchRequests": 0,
+      "costUSD": 0.06422710000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 59,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 10430,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

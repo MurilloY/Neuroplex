@@ -9,6 +9,8 @@ import { fileId, symbolId } from '../src/graph/ids.js';
 import { readGraph, writeGraph } from '../src/graph/jsonl.js';
 import { allowedLanguages, detectLanguage, discoverFiles } from '../src/scan/discover.js';
 import { scanProject } from '../src/scan/scan.js';
+import { Brain } from '../src/query/brain.js';
+import { askText } from '../src/query/compact.js';
 
 let root: string;
 let project: string;
@@ -72,6 +74,47 @@ describe('discoverFiles', () => {
 });
 
 describe('scanProject → buildBrain → brainStatus', () => {
+  it('links Python config tables to the functions their dotted strings name', async () => {
+    await put({
+      'app/__init__.py': '',
+      'app/hooks.py': [
+        'app_name = "app"',
+        'scheduler_events = {"daily": ["app.jobs.cleanup.run_daily", "app.jobs.missing.nope"]}',
+        'doc_events = {"Invoice": {"on_submit": "app.jobs.cleanup.after_submit"}}',
+        'app_include_js = ["app.bundle.js"]',
+        'external = ["frappe.utils.now"]',
+        '',
+      ].join('\n'),
+      'app/jobs/__init__.py': '',
+      'app/jobs/cleanup.py': ['def run_daily():', '    pass', '', 'def after_submit(doc, method):', '    pass', ''].join('\n'),
+    });
+    await scanProject({ projectDir: project, brainDir: brain });
+    const graph = await readGraph(brain);
+    const hooks = (name: string) => symbolId('app/hooks.py', name);
+    expect(graph.hasNode(hooks('scheduler_events'))).toBe(true);
+    expect(graph.hasNode(hooks('app_name'))).toBe(false); // a plain string is not a table
+    expect(graph.hasEdge(hooks('scheduler_events'), 'calls', symbolId('app/jobs/cleanup.py', 'run_daily'))).toBe(true);
+    expect(graph.hasEdge(hooks('doc_events'), 'calls', symbolId('app/jobs/cleanup.py', 'after_submit'))).toBe(true);
+    // file names and outside code are text, not dependencies
+    expect(graph.hasNode('package:app')).toBe(false);
+    expect(graph.hasNode('package:frappe')).toBe(false);
+  });
+
+  it('ask walks callers up to entry points and keeps tests out of caller lists', async () => {
+    await put({
+      'app/__init__.py': '',
+      'app/hooks.py': 'scheduler_events = {"daily": ["app.jobs.repost.repost_entries"]}\n',
+      'app/jobs/__init__.py': '',
+      'app/jobs/repost.py': ['def repost_entries():', '    repost_ledger()', '', 'def repost_ledger():', '    pass', ''].join('\n'),
+      'app/tests/test_repost.py': ['from app.jobs.repost import repost_ledger', '', 'def test_repost_ledger():', '    repost_ledger()', ''].join('\n'),
+    });
+    await scanProject({ projectDir: project, brainDir: brain });
+    const text = await askText(await Brain.load(brain), 'repost_ledger');
+    expect(text).toContain('ENTRY POINTS');
+    expect(text).toContain('scheduler_events (app/hooks.py) → repost_entries → repost_ledger');
+    expect(text).toMatch(/called by: repost_entries \(\+1 test\)/);
+  });
+
   it('creates a valid brain from scratch', async () => {
     const result = await scanProject({ projectDir: project, brainDir: brain });
     expect(result.files).toBe(4);

@@ -1,0 +1,236 @@
+{
+  "id": "impact-get-exchange-rate",
+  "mode": "graphify",
+  "run": 3,
+  "model": "claude-opus-5-5",
+  "wallMs": 43463,
+  "toolCalls": [
+    {
+      "name": "Bash",
+      "input": "{\"command\":\"ls graphify-out/ && graphify query \\\"who calls erpnext.setup.utils.get_exchange_rate\\\" 2>&1 | head -80\",\"description\":\"Query knowledge graph for get_exchange_rate callers\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\":\"graphify query \\\"who calls erpnext.setup.utils.get_exchange_rate\\\"\",\"description\":\"Query knowledge graph for get_exchange_rate callers\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\":\"graphify explain \\\"get_exchange_rate()\\\" --budget 3000\",\"description\":\"Explain get_exchange_rate node in graph\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"get_exchange_rate\\\\b\",\"output_mode\":\"content\",\"glob\":\"!graphify-out/**\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"setup\\\\.utils import .*get_exchange_rate|setup\\\\.utils\\\\.get_exchange_rate|import get_exchange_rate\",\"output_mode\":\"content\",\"glob\":\"!graphify-out/**\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\setup\\\\utils.py\",\"offset\":60,\"limit\":140}"
+    }
+  ],
+  "duration_api_ms": 26217,
+  "stop_reason": "end_turn",
+  "session_id": "4284cee7-abb3-44e5-9b69-c20b7e06b229",
+  "total_cost_usd": 0.21825100000000003,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 15463,
+    "cache_read_input_tokens": 181935,
+    "output_tokens": 2906,
+    "output_tokens_details": {
+      "thinking_tokens": 155
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 15463,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 2097,
+        "cache_read_input_tokens": 41086,
+        "cache_creation_input_tokens": 4672,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 4672
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 2906,
+      "cacheReadInputTokens": 181935,
+      "cacheCreationInputTokens": 15463,
+      "webSearchRequests": 0,
+      "costUSD": 0.21825100000000003,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 155,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 15463,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [
+    {
+      "tool_name": "Bash",
+      "tool_use_id": "toolu_012igbWtebaC8QTfwT2JoLaF",
+      "tool_input": {
+        "command": "ls graphify-out/ && graphify query \"who calls erpnext.setup.utils.get_exchange_rate\" 2>&1 | head -80",
+        "description": "Query knowledge graph for get_exchange_rate callers"
+      }
+    }
+  ],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 7,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Changing `erpnext.setup.utils.get_exchange_rate` (`erpnext/setup/utils.py:100-…`) affects a lot. It is the main currency-conversion function in ERPNext, and it is also `@frappe.whitelist()`ed, so the browser calls it directly as an API endpoint. I found every caller by searching for its imports and its dotted path; the knowledge graph query was too noisy to help with this one.\n\n## How it works\n1. Empty currency → returns `None`. Unknown currency → throws. Same currency → returns `1`.\n2. Rejects stale rates unless \"Allow Stale\" is on in Accounts Settings (it uses the `stale_days` setting).\n3. Looks for a stored `Currency Exchange` record (`get_stored_exchange_rate`), then the inverse of a record in the opposite direction. It respects the buying/selling flag via `args`.\n4. Returns `0.00` if Currency Exchange Settings is disabled.\n5. Tries a pegged rate (`get_pegged_rate`).\n6. Fetches from the external API in Currency Exchange Settings, cached in Redis under `currency_exchange_rate_{date}:{from}:{to}`. Only system users may trigger this fetch.\n\nIf you change the return type, the order of these fallbacks, the `0.00`/`None` returns, the cache key or the permission check, every caller below is affected.\n\n## Called from the browser (`method: \"erpnext.setup.utils.get_exchange_rate\"`)\n- `public/js/controllers/transaction.js:1769`: the shared controller for all sales and purchase transactions (Quotation, Sales Order, Invoices, Purchase Order, Purchase Receipt, etc.). This one has the biggest reach.\n- `accounts/doctype/sales_invoice/sales_invoice.js:1139`\n- `accounts/doctype/payment_entry/payment_entry.js:1047`\n- `accounts/doctype/dunning/dunning.js:129`\n- `crm/doctype/opportunity/opportunity.js:164`\n- `projects/doctype/timesheet/timesheet.js:488`\n- `public/js/utils/record_payment_dialog.js:432` (through `frappe.xcall`)\n\nIf you rename it, change its parameters (`from_currency`, `to_currency`, `transaction_date`, `args`) or remove the whitelist decorator, these calls break.\n\n## Python callers\n- **Core controllers:** `controllers/accounts_controller.py`, `controllers/buying_controller.py`, `stock/get_item_details.py` (sets `conversion_rate` and `plc_conversion_rate` on every transaction), `stock/doctype/item/item.py`\n- **Accounting:**\n  - `accounts/doctype/payment_entry/payment_entry.py`\n  - `journal_entry/journal_entry.py`: imported as `_get_exchange_rate`. Its own wrapper `get_exchange_rate` is what `controllers/taxes_and_totals.py` and `journal_entry/mapper.py` use, so those are affected indirectly.\n  - `gl_entry/gl_entry.py`\n  - `exchange_rate_revaluation/exchange_rate_revaluation.py`\n  - `bank_reconciliation_tool/bank_reconciliation_tool.py`\n  - `dunning/dunning.py`\n  - `account_closing_balance/account_closing_balance.py`\n  - `tax_withholding_entry/tax_withholding_entry.py:1512`\n  - `accounts/services/advances.py` (advance allocation)\n  - `sales_invoice/services/timesheet_billing.py`\n- **Reports:**\n  - `accounts/report/utils.py:112` (currency conversion for financial reports)\n  - `consolidated_trial_balance.py`\n  - `crm/report/sales_pipeline_analytics`\n  - `crm/report/opportunity_summary_by_sales_stage`\n- **CRM / Selling / Projects:**\n  - `crm/doctype/opportunity/opportunity.py` and `opportunity/mapper.py`\n  - `selling/doctype/sales_order/mapper.py:734`\n  - `projects/doctype/timesheet/timesheet.py`\n- **Manufacturing:**\n  - `bom/bom.py`\n  - `bom_creator/material_cost.py`\n  - `blanket_order/blanket_order_pricing.py`\n- **Patches** (these run during migrations, so behaviour changes alter historical data fixes):\n  - `patches/v12_0/update_price_list_currency_in_bom.py`\n  - `v14_0/update_opportunity_currency_fields.py`\n  - `v16_0/set_reporting_currency.py`\n\n## Tests that exercise it directly\n- `setup/doctype/currency_exchange/test_currency_exchange.py`\n- `accounts/doctype/currency_exchange_settings/test_currency_exchange_settings.py`\n- `payment_request/test_payment_request.py`\n- `sales_invoice/test_sales_invoice.py` (lines 6339 and 6421)\n- `selling/doctype/customer/test_customer.py`\n- `consolidated_trial_balance/test_consolidated_trial_balance.py`\n\n`projects/doctype/timesheet/test_timesheet.py` also has its own patched `get_exchange_rate`.\n\n## Things to watch when changing it\n- Some callers treat `0` or `None` as \"no rate found\" (for example, `get_item_details` and the JS controllers fall back or prompt the user). Changing those returns changes behaviour in the UI.\n- The permission check for the external fetch matters because the function is a public endpoint that triggers outbound HTTP requests. Keep that check, and keep the validation of the API response.\n- Start with `test_currency_exchange.py` and `test_currency_exchange_settings.py`, then run the sales invoice, payment entry and payment request suites.",
+  "ttft_ms": 1567,
+  "type": "result",
+  "duration_ms": 42403,
+  "uuid": "89960e3e-760e-4897-bbfc-4fbc476266f6",
+  "ttft_stream_ms": 1252,
+  "time_to_request_ms": 228,
+  "time_to_request_phases_ms": {
+    "other": 5,
+    "system_prompt": 51,
+    "resume_other": 0,
+    "process_user_input": 3,
+    "input_attachments": 24,
+    "input_hooks": 3,
+    "conversation_append": 0,
+    "tool_pool_refresh": 4,
+    "init_message": 46,
+    "init_frame_send": 2,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 0,
+    "model_config_wait": 2,
+    "autocompact": 1,
+    "request_announcements": 54,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 17,
+    "message_normalization": 2,
+    "client_creation": 3,
+    "request_build": 6
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 72,
+  "time_to_request_cpu_ms": 220,
+  "time_to_request_major_faults": 12509,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 8,
+    "cpu_ms": 47,
+    "major_faults": 851,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 10,
+    "ambient_wait_ms": 7,
+    "render_ms": 2,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 0,
+    "render_ms": 16,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 11,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 2,
+    "plans_ms": 0,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 1252,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-opus-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 2906,
+      "cacheReadInputTokens": 181935,
+      "cacheCreationInputTokens": 15463,
+      "webSearchRequests": 0,
+      "costUSD": 0.21825100000000003,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 155,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 15463,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

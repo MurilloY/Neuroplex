@@ -135,14 +135,16 @@ export function assembleGraph(files: readonly ScannedFile[], options: AssembleOp
         if (pkg) linkImport(graph, file.path, { kind: 'package', name: pkg }, moduleDeps);
         continue;
       }
-      const target = resolver.resolve(file.path, file.language, imp.specifier);
+      const resolved = resolver.resolve(file.path, file.language, imp.specifier);
+      // A dotted string that names no project file is just text, not a dependency on a package.
+      const target = imp.reference && resolved?.kind !== 'file' ? undefined : resolved;
       if (target) linkImport(graph, file.path, target, moduleDeps);
 
       for (const b of imp.bindings) {
         let bindingTarget = target;
         let imported = b.imported;
         // Python `from pkg import submodule`: the name may be a module, not a symbol.
-        if (file.language === 'python' && b.imported !== '*') {
+        if (file.language === 'python' && b.imported !== '*' && target) {
           const sep = imp.specifier.endsWith('.') ? '' : '.';
           const sub = resolver.resolve(file.path, 'python', `${imp.specifier}${sep}${b.imported}`);
           if (sub?.kind === 'file') {

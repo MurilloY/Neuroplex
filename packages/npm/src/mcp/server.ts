@@ -27,7 +27,7 @@ import { VERSION } from '../version.js';
 
 export const SERVER_INSTRUCTIONS = `Neuroplex is a knowledge graph ("brain") of this codebase: modules, files, symbols, HTTP routes, concepts and flows, with AI summaries and their relationships (imports, calls, HTTP requests, extends, implements).
 
-Start with \`ask\`: one call returns the relevant code with summaries, callers, callees, dependents, matching flows and the key code. It is usually enough to answer; only then use \`explain\`, \`impact\`, \`path\` or \`source\` for a specific node, and fall back to grep or file reads only for details the brain does not show. Don't re-read code the brain already showed you.
+Start with \`ask\`: one call maps the relevant code with summaries, callers, callees, entry points, dependents, matching flows and the key code. Before answering, check that you cover what triggers the code, the functions that do the work and what they write; use \`explain\`, \`impact\`, \`path\` or \`source\` on the nodes \`ask\` named for anything it does not show, and fall back to grep or file reads only for details the brain does not show. Don't re-read code the brain already showed you.
 
 Nodes are referred to by handles like \`app/crud.py#authenticate\` or a file path; every tool accepts them, plus plain symbol names. Nodes marked (stale) have summaries that may be outdated.`;
 
@@ -80,6 +80,9 @@ const error = (message: string): CallToolResult => ({
 });
 
 const nodeInput = z.string().min(1).describe('Handle, file/module path or symbol name.');
+/** Models sometimes name the argument `query`; accept it rather than fail a turn. */
+const alias = z.string().min(1).optional();
+const missing = (name: string): CallToolResult => error(`Pass \`${name}\`.`);
 
 type Node = NonNullable<ReturnType<Brain['graph']['getNode']>>;
 
@@ -112,7 +115,8 @@ export async function createServer(brain: string | BrainHandle, options: ServerO
   };
 
   /** Resolves a node argument, or explains what matched instead. */
-  const withNode = (brain: Brain, input: string, fn: (node: Node) => unknown) => {
+  const withNode = (brain: Brain, input: string | undefined, fn: (node: Node) => unknown) => {
+    if (!input) return missing('id');
     const resolved = resolveRef(brain.graph, brain.search, input);
     if ('node' in resolved) return fn(resolved.node);
     if ('candidates' in resolved) {
@@ -129,10 +133,16 @@ export async function createServer(brain: string | BrainHandle, options: ServerO
       title: 'Ask the brain',
       description:
         'Best first call. Given a question or keywords, returns the relevant code with summaries, callers/callees, HTTP links, dependents, matching flows/concepts, and the key code. Usually enough to answer.',
-      inputSchema: { question: z.string().min(1).describe('The question, or keywords such as "delete item permissions".') },
+      inputSchema: {
+        question: z.string().min(1).optional().describe('The question, or keywords such as "delete item permissions".'),
+        query: alias,
+      },
       annotations: readOnlyHint,
     },
-    async ({ question }) => tool((brain) => askText(brain, question))(),
+    async ({ question, query }) => {
+      const q = question ?? query;
+      return q ? tool((brain) => askText(brain, q))() : missing('question');
+    },
   );
 
   server.registerTool(
@@ -165,12 +175,12 @@ export async function createServer(brain: string | BrainHandle, options: ServerO
     {
       title: 'Explain a node',
       description: 'A node with its summary, parent, children, what it uses and what uses it, concepts and flows.',
-      inputSchema: { id: nodeInput },
+      inputSchema: { id: nodeInput.optional(), query: alias },
       annotations: readOnlyHint,
     },
-    async ({ id }) =>
+    async ({ id, query }) =>
       tool(async (brain) =>
-        withNode(brain, id, async (node) => {
+        withNode(brain, id ?? query, async (node) => {
           const base = explainText(brain, node);
           const note = node.note ? await brain.readNote(node.note) : undefined;
           return note ? `${base}\n\n${note.length > 1500 ? `${note.slice(0, 1500)}…` : note}` : base;
@@ -184,12 +194,13 @@ export async function createServer(brain: string | BrainHandle, options: ServerO
       title: 'Impact of a change',
       description: 'What may break if this node changes: its transitive callers, importers, HTTP clients and dependents.',
       inputSchema: {
-        id: nodeInput,
+        id: nodeInput.optional(),
+        query: alias,
         depth: z.number().int().min(1).max(10).optional().describe('Default 3.'),
       },
       annotations: readOnlyHint,
     },
-    async ({ id, depth }) => tool((brain) => withNode(brain, id, (node) => impactText(brain, node, depth ?? 3)))(),
+    async ({ id, query, depth }) => tool((brain) => withNode(brain, id ?? query, (node) => impactText(brain, node, depth ?? 3)))(),
   );
 
   server.registerTool(
@@ -210,15 +221,16 @@ export async function createServer(brain: string | BrainHandle, options: ServerO
       title: 'Neighbors of a node',
       description: 'Nodes directly connected to a node, optionally by relationship and direction.',
       inputSchema: {
-        id: nodeInput,
+        id: nodeInput.optional(),
+        query: alias,
         direction: z.enum(['out', 'in', 'both']).optional(),
         edgeTypes: z.array(z.enum(EDGE_TYPES)).optional(),
         depth: z.number().int().min(1).max(5).optional(),
       },
       annotations: readOnlyHint,
     },
-    async ({ id, direction, edgeTypes, depth }) =>
-      tool((brain) => withNode(brain, id, (node) => neighborsText(brain, node, depth ?? 1, 40, edgeTypes, direction)))(),
+    async ({ id, query, direction, edgeTypes, depth }) =>
+      tool((brain) => withNode(brain, id ?? query, (node) => neighborsText(brain, node, depth ?? 1, 40, edgeTypes, direction)))(),
   );
 
   server.registerTool(
@@ -226,12 +238,12 @@ export async function createServer(brain: string | BrainHandle, options: ServerO
     {
       title: 'Steps of a flow',
       description: 'The ordered steps of an end-to-end flow.',
-      inputSchema: { id: nodeInput },
+      inputSchema: { id: nodeInput.optional(), query: alias },
       annotations: readOnlyHint,
     },
-    async ({ id }) =>
+    async ({ id, query }) =>
       tool((brain) =>
-        withNode(brain, id, (node) =>
+        withNode(brain, id ?? query, (node) =>
           node.type === 'flow' ? flowText(brain, node) : error(`"${node.id}" is a ${node.type}, not a flow.`),
         ),
       )(),
@@ -243,13 +255,14 @@ export async function createServer(brain: string | BrainHandle, options: ServerO
       title: 'Read source code',
       description: "Code of a file or symbol with line numbers, from the brain's copy of the repositories (works for repositories not in your workspace).",
       inputSchema: {
-        id: nodeInput,
+        id: nodeInput.optional(),
+        query: alias,
         start: z.number().int().min(1).optional(),
         end: z.number().int().min(1).optional().describe('At most 400 lines are returned.'),
       },
       annotations: readOnlyHint,
     },
-    async ({ id, start, end }) => tool((brain) => withNode(brain, id, (node) => sourceText(brain, node, start, end)))(),
+    async ({ id, query, start, end }) => tool((brain) => withNode(brain, id ?? query, (node) => sourceText(brain, node, start, end)))(),
   );
 
   server.registerTool(

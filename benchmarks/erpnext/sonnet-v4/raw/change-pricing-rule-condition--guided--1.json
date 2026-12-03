@@ -1,0 +1,211 @@
+{
+  "id": "change-pricing-rule-condition",
+  "mode": "guided",
+  "run": 1,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 16607,
+  "toolCalls": [
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"query\":\"pricing rule matching applied to transaction item conditions\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"^def (get_pricing_rules|_get_pricing_rules|get_other_conditions|filter_pricing_rule_based_on_condition|filter_pricing_rules|apply_multiple_pricing_rules|get_pricing_rule_items)|def get_other_conditions\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\doctyp"
+    }
+  ],
+  "duration_api_ms": 10847,
+  "stop_reason": "end_turn",
+  "session_id": "3499dc13-2201-4f2f-9d5d-3c57d49de6c7",
+  "total_cost_usd": 0.061046500000000004,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 9628,
+    "cache_read_input_tokens": 103225,
+    "output_tokens": 1220,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9628,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 914,
+        "cache_read_input_tokens": 38440,
+        "cache_creation_input_tokens": 457,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 457
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 1220,
+      "cacheReadInputTokens": 103225,
+      "cacheCreationInputTokens": 9628,
+      "webSearchRequests": 0,
+      "costUSD": 0.061046500000000004,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 9628,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 3,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Pricing rules are matched in `erpnext/accounts/doctype/pricing_rule/utils.py`. The best place for a new condition is `get_other_conditions`.\n\n**Item-level matching**\n- `get_pricing_rules(args, doc)` (line 39) is the entry point. `get_pricing_rule_for_item` in `pricing_rule.py:470` calls it during `apply_pricing_rule` and `get_item_details`.\n- `_get_pricing_rules(apply_on, args, values)` (line 126) runs the SQL query on `tabPricing Rule`. It does this once per `apply_on` type: Item Code, Item Group or Brand.\n- `get_other_conditions(conditions, values, args)` (line 260) adds the SQL `WHERE` clauses for the other fields on the rule. These are the party-related fields, the transaction type, `company`, the valid-from/valid-upto dates, `currency`, `price_list` and the coupon code.\n- `filter_pricing_rules(args, pricing_rules, doc)` (line 307) then filters the rows in Python. It handles the qty/amount ranges (via `filter_pricing_rules_for_qty_amount`, line 424), the UOM and the best-match priority.\n- `filter_pricing_rule_based_on_condition(pricing_rules, doc)` (line 104) evaluates the rule's custom `condition` field against the doc.\n- `apply_multiple_pricing_rules` (line 205) handles rules that apply together.\n\n**Transaction-level matching**\n- `AccountsController.validate` calls `apply_pricing_rule_on_transaction(doc)` (line 629).\n- That function uses `get_other_conditions`, `filter_pricing_rule_based_on_condition` and `filter_pricing_rules_for_qty_amount`.\n- `get_transaction_pricing_rules` (line 722) finds the rules already applied to the transaction.\n\n**Where to add a condition**\n1. Add the field to the Pricing Rule doctype (`pricing_rule.json`), and validate it in `pricing_rule.py`.\n2. If the condition can be written as SQL, add it in `get_other_conditions`. Both item-level and transaction-level matching use it, so it applies to both. It also runs in the coupon fallback in `get_transaction_pricing_rules`.\n3. If the condition needs Python logic, add it in `filter_pricing_rules`, or in `filter_pricing_rule_based_on_condition` if it works from the doc. Make sure `args` carries any value you need. The args are built in `get_item_details`.\n\nI haven't read the bodies of `get_other_conditions` or `filter_pricing_rules`. I took their roles from the graph and their names, so read them before you edit.",
+  "ttft_ms": 1356,
+  "type": "result",
+  "duration_ms": 13414,
+  "uuid": "7754d9ab-b7aa-4cd5-a7d3-f0c939e8f7fe",
+  "ttft_stream_ms": 945,
+  "time_to_request_ms": 98,
+  "time_to_request_phases_ms": {
+    "other": 4,
+    "system_prompt": 33,
+    "resume_other": 1,
+    "process_user_input": 1,
+    "input_attachments": 11,
+    "input_hooks": 1,
+    "conversation_append": 1,
+    "tool_pool_refresh": 2,
+    "init_message": 13,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 1,
+    "model_config_wait": 0,
+    "autocompact": 2,
+    "request_announcements": 4,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 6,
+    "message_normalization": 2,
+    "client_creation": 2,
+    "request_build": 6
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 11,
+  "time_to_request_cpu_ms": 140,
+  "time_to_request_major_faults": 4093,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 4,
+    "cpu_ms": 31,
+    "major_faults": 373,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 3,
+    "ambient_wait_ms": 3,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 1,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 2,
+    "plans_ms": 0,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 2,
+    "record_attempt_ms": 0,
+    "other_ms": 1,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 945,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 1220,
+      "cacheReadInputTokens": 103225,
+      "cacheCreationInputTokens": 9628,
+      "webSearchRequests": 0,
+      "costUSD": 0.061046500000000004,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 9628,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

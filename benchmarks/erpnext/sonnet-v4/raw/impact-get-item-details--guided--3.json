@@ -1,0 +1,219 @@
+{
+  "id": "impact-get-item-details",
+  "mode": "guided",
+  "run": 3,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 23294,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask,mcp__neuroplex__impact\",\"max_results\":5}"
+    },
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"question\":\"What calls erpnext.stock.get_item_details.get_item_details and what depends on its arguments?\"}"
+    },
+    {
+      "name": "mcp__neuroplex__impact",
+      "input": "{\"id\":\"erpnext/stock/get_item_details.py#get_item_details\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\":\"sed -n 78,100p erpnext/stock/get_item_details.py; grep -rn \\\"stock.get_item_details.get_item_details\\\\\\\"\\\" --include=*.js --include=*.py --include=*.json . | grep -v test_ | head -30; grep -rn \\\"get_item_details(\\\" --include=*.py erpnext | grep -v \\\"test_\\\\|def \\\\|_get_item_details(\\\" | "
+    }
+  ],
+  "duration_api_ms": 14219,
+  "stop_reason": "end_turn",
+  "session_id": "d64bc8f7-09c6-4a13-9d49-391a8465a20f",
+  "total_cost_usd": 0.0881527,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 14003,
+    "cache_read_input_tokens": 144207,
+    "output_tokens": 1770,
+    "output_tokens_details": {
+      "thinking_tokens": 24
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 14003,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1285,
+        "cache_read_input_tokens": 42721,
+        "cache_creation_input_tokens": 1218,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1218
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 1770,
+      "cacheReadInputTokens": 144207,
+      "cacheCreationInputTokens": 14003,
+      "webSearchRequests": 0,
+      "costUSD": 0.0881527,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 24,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 14003,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 5,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "`get_item_details` (`erpnext/stock/get_item_details.py:84`) is a whitelisted endpoint. The graph shows one Python caller, `get_items_from_product_bundle`, and four JavaScript callers. Everything else reaches the same logic through `_get_item_details`. I did not trace the other Python callers of `_get_item_details` beyond the names the graph gave.\n\n**Direct callers**\n- **Python:** `get_items_from_product_bundle` (`erpnext/stock/doctype/packed_item/packed_item.py:858`) is the only non-test caller the graph shows.\n- **Client-side JS** calls it as the RPC method `erpnext.stock.get_item_details.get_item_details`:\n  - `erpnext/public/js/controllers/transaction.js:837`, the main item-row fetch on transaction forms\n  - `erpnext/public/js/utils.js:892`\n  - `erpnext/selling/page/point_of_sale/pos_controller.js:653`\n  - `erpnext/stock/doctype/material_request/material_request.js:306`\n- **Tests:** about 25 call it directly, mainly in `stock/tests/test_get_item_details.py`, `pricing_rule/test_pricing_rule.py`, `test_item.py`, `test_batch.py`, `test_purchase_order.py`, `test_purchase_receipt.py` and `test_packed_item.py`.\n\n**What it does**\n- It is decorated with `@frappe.whitelist()` and `@erpnext.normalize_ctx_input(ItemDetailsCtx)`. The signature is `(ctx, doc=None, for_validate=False, overwrite_warehouse=True)`.\n- It calls `validate_pricing_context(ctx)`, then `_get_item_details`, then `erpnext.require_user_permission(\"Warehouse\", ...)` for both `out.warehouse` and `ctx.warehouse`.\n- It only reads and computes. It writes nothing itself.\n\n**Sibling callers of `_get_item_details`**\nThe non-whitelisted `_get_item_details` is also called by `AccountsController.set_missing_item_details` and `TransactionBase.fetch_item_details`, which `TransactionBase.process_item_selection` uses. These server-side paths skip the wrapper's permission and pricing checks. They would still break if the `ctx` shape changed, but not if the wrapper's signature changed.\n\n**What would break if the arguments changed**\n- **JS callers:** they send `args`/`doc` as JSON, and `normalize_ctx_input` turns them into `ItemDetailsCtx`. Renaming or removing a `ctx` key, or a parameter like `for_validate` or `overwrite_warehouse`, would silently break form behaviour in selling, buying, stock, POS and Material Request. Changing the RPC method path would break all four JS callers.\n- **ctx keys:** these feed `get_basic_details` and everything under it:\n  - pricing rules (`get_pricing_rule_for_item`)\n  - tax templates (`get_item_tax_template`)\n  - warehouse/bin lookup\n  - batch/serial picking\n  - price list and UOM handling\n  - POS defaults (`get_pos_profile_item_details_`)\n- **Transitive impact:** the graph lists 48 affected nodes across 8 files, all callers or tests. Those include pricing-rule tests, packed-item/product-bundle tests, and the batch, serial, UOM, price-list and warehouse-permission tests in `test_get_item_details.py`.\n- **Return shape:** `out` carries `warehouse`, rates, discounts, tax maps and similar fields. The wrapper reads `out.warehouse`, and `get_items_from_product_bundle` and the JS handlers read other fields, so changing the return keys is as risky as changing the arguments.",
+  "ttft_ms": 1659,
+  "type": "result",
+  "duration_ms": 20313,
+  "uuid": "b45f54db-1693-4adf-bed6-7bc2e1395d30",
+  "ttft_stream_ms": 1259,
+  "time_to_request_ms": 100,
+  "time_to_request_phases_ms": {
+    "other": 5,
+    "system_prompt": 31,
+    "resume_other": 0,
+    "process_user_input": 2,
+    "input_attachments": 11,
+    "input_hooks": 2,
+    "conversation_append": 0,
+    "tool_pool_refresh": 2,
+    "init_message": 14,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 1,
+    "request_announcements": 5,
+    "query_setup": 1,
+    "model_gates": 1,
+    "tool_schema_build": 5,
+    "message_normalization": 3,
+    "client_creation": 2,
+    "request_build": 6
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 10,
+  "time_to_request_cpu_ms": 188,
+  "time_to_request_major_faults": 4172,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 4,
+    "cpu_ms": 16,
+    "major_faults": 352,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 4,
+    "ambient_wait_ms": 3,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 1,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 2,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 1259,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 1770,
+      "cacheReadInputTokens": 144207,
+      "cacheCreationInputTokens": 14003,
+      "webSearchRequests": 0,
+      "costUSD": 0.0881527,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 24,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 14003,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

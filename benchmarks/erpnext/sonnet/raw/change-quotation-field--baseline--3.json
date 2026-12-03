@@ -1,0 +1,231 @@
+{
+  "id": "change-quotation-field",
+  "mode": "baseline",
+  "run": 3,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 21906,
+  "toolCalls": [
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def make_sales_order|def _make_sales_order|\\\"Quotation Item\\\"\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\selling\\\\doctype\\\\quotation\\\\quotation.py\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def _make_sales_order|def make_sales_order\",\"glob\":\"**/quotation.py\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\":\"ls && git ls-files | grep -i \\\"quotation.py\\\"\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\":\"cd <workspace>/erpnext-bench/erpnext/selling/doctype/quotation && grep -n \\\"sales_order\\\\|Sales Order\\\\|field_map\\\\|def \\\\|postprocess\\\" quotation.py | sed -n 1,200p\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\":\"cd <workspace>/erpnext-bench/erpnext/selling/doctype && grep -n \\\"def make_sales_order\\\\|def _make_sales_order\\\" -r . ; grep -n \\\"Quotation Item\\\" sales_order/sales_order.py\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\selling\\\\doctype\\\\quotation\\\\mapper.py\",\"limit\":140}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\selling\\\\doctype\\\\quotation\\\\mapper.py\",\"offset\":140,\"limit\":60}"
+    }
+  ],
+  "duration_api_ms": 15732,
+  "stop_reason": "end_turn",
+  "session_id": "4832e07b-15bd-4c47-a63e-7747179c0b73",
+  "total_cost_usd": 0.0895093,
+  "usage": {
+    "input_tokens": 16,
+    "cache_creation_input_tokens": 11160,
+    "cache_read_input_tokens": 284973,
+    "output_tokens": 1634,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11160,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 707,
+        "cache_read_input_tokens": 39911,
+        "cache_creation_input_tokens": 1039,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1039
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 16,
+      "outputTokens": 1634,
+      "cacheReadInputTokens": 284973,
+      "cacheCreationInputTokens": 11160,
+      "webSearchRequests": 0,
+      "costUSD": 0.0895093,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11160,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 8,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "You need the custom field on both doctypes, and usually nothing else.\n\n**1. Create the field on both child doctypes.** Add a Custom Field to Quotation Item and another to Sales Order Item, with the same `fieldname` and a compatible fieldtype. This is the step people miss. If Sales Order Item has no matching field, the value is dropped.\n\n**2. The mapper copies it automatically.** The mapping is in `erpnext/selling/doctype/quotation/mapper.py`. `_make_sales_order()` (line 62) calls `get_mapped_doc` with a `\"Quotation Item\"` → `\"Sales Order Item\"` entry (lines 159–164). Frappe's `get_mapped_doc` copies every field whose name exists on both source and target. It skips only standard excluded fields such as `name`, `parent` and `idx`. Your custom field is therefore copied with no code change.\n\n**3. Code changes are only needed in these cases:**\n- **Different fieldnames on the two doctypes:** add them to the `field_map` in that entry. For example: `\"field_map\": {\"parent\": \"prevdoc_docname\", \"name\": \"quotation_item\", \"custom_src\": \"custom_dest\"}`.\n- **A value that needs logic or recalculation:** set it in the `update_item(obj, target, source_parent)` postprocess (line 109). That function already sets `qty`, `stock_qty` and the blanket order fields.\n- **A mapper in your own app:** if you don't want to touch ERPNext core, override `erpnext.selling.doctype.quotation.mapper.make_sales_order` through the `override_whitelisted_methods` hook. You can also set the field from a hook such as `before_validate` on Sales Order.\n\n**4. Other paths to check:**\n- `erpnext/selling/doctype/sales_order/sales_order.py` (around line 515) has another `\"Quotation Item\"` mapping, in the Sales Order code path. Check whether it needs the same treatment if you use that flow.\n- If the field is a fetch-from or standard-fetched value, make sure it isn't cleared by `set_missing_values`. That function is called at line 106.",
+  "ttft_ms": 1770,
+  "type": "result",
+  "duration_ms": 20738,
+  "uuid": "6014c7c7-cf70-49c8-bb41-60041bd05813",
+  "ttft_stream_ms": 1024,
+  "time_to_request_ms": 249,
+  "time_to_request_phases_ms": {
+    "other": 7,
+    "system_prompt": 44,
+    "resume_other": 0,
+    "process_user_input": 4,
+    "input_attachments": 24,
+    "input_hooks": 3,
+    "conversation_append": 1,
+    "tool_pool_refresh": 3,
+    "init_message": 50,
+    "init_frame_send": 2,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 0,
+    "model_config_wait": 2,
+    "autocompact": 1,
+    "request_announcements": 42,
+    "query_setup": 1,
+    "model_gates": 36,
+    "tool_schema_build": 9,
+    "message_normalization": 4,
+    "client_creation": 4,
+    "request_build": 8
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 68,
+  "time_to_request_cpu_ms": 375,
+  "time_to_request_major_faults": 12893,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 8,
+    "cpu_ms": 47,
+    "major_faults": 946,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 11,
+    "ambient_wait_ms": 8,
+    "render_ms": 2,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 1,
+    "waits_ms": 0,
+    "placement_ms": 2,
+    "render_ms": 5,
+    "after_ms": 1,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 3,
+    "images_ms": 0,
+    "post_process_ms": 1,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 11,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 2,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 2,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 2,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 1024,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 16,
+      "outputTokens": 1634,
+      "cacheReadInputTokens": 284973,
+      "cacheCreationInputTokens": 11160,
+      "webSearchRequests": 0,
+      "costUSD": 0.0895093,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11160,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

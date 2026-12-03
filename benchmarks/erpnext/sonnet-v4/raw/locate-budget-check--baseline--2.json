@@ -1,0 +1,235 @@
+{
+  "id": "locate-budget-check",
+  "mode": "baseline",
+  "run": 2,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 21272,
+  "toolCalls": [
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"validate_expense_against_budget\",\"path\":\"<workspace>\\\\erpnext-bench\",\"output_mode\":\"content\",\"glob\":\"*.py\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\general_ledger.py\",\"offset\":160,\"limit\":40}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\general_ledger.py\",\"offset\":395,\"limit\":40}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\doctype\\\\budget\\\\budget.py\",\"offset\":370,\"limit\":90}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\controllers\\\\buying_controller.py\",\"offset\":1700,\"limit\":40}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"validate_budget\\\\(|BudgetValidation\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\",\"output_mode\":\"content\",\"glob\":\"*.py\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def validate|def (on_submit|on_cancel)|def get_(ordered|actual)|def (handle|stop|warn)|frappe.throw|msgprint\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\controllers\\\\budget_controller.py\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\general_ledger.py\",\"offset\":38,\"limit\":25}"
+    }
+  ],
+  "duration_api_ms": 15547,
+  "stop_reason": "end_turn",
+  "session_id": "588876e3-25a0-42fb-ad93-d33b03ef728b",
+  "total_cost_usd": 0.0825064,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 11027,
+    "cache_read_input_tokens": 179084,
+    "output_tokens": 2047,
+    "output_tokens_details": {
+      "thinking_tokens": 32
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11027,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 849,
+        "cache_read_input_tokens": 40260,
+        "cache_creation_input_tokens": 529,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 529
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 2047,
+      "cacheReadInputTokens": 179084,
+      "cacheCreationInputTokens": 11027,
+      "webSearchRequests": 0,
+      "costUSD": 0.0825064,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 32,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11027,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 9,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ERPNext checks budgets in two places. One checks actual expense when GL entries are posted. The other checks commitments (Material Requests and Purchase Orders) when those documents are submitted. Which code runs depends on the **Accounts Settings → `use_legacy_budget_controller`** flag.\n\n**Current path (flag off)**\n\nThe logic is in `BudgetValidation` in `erpnext/controllers/budget_controller.py`.\n- `validate()` runs the checks. `get_ordered_amount` and `get_actual_expense` collect the amounts to compare.\n- The `handle_*_overlimit` and `handle_actions` methods decide the outcome. `stop()` throws a `BudgetError` titled \"Budget Exceeded\". `warn()` shows a message instead.\n- **Actual expense, at GL posting.** `make_gl_entries()` in `erpnext/accounts/general_ledger.py:42-49` creates `BudgetValidation(gl_map=gl_map)` and calls `.validate()`. This happens before the GL entries are written. It is skipped on cancel and for Period Closing Vouchers.\n- **Commitments, at document submit.** `BuyingController.validate_budget()` (`erpnext/controllers/buying_controller.py:1707`) creates `BudgetValidation(doc=self)`. It is called from:\n  - `purchase_order.py:482`\n  - `material_request.py:371`\n  - `accounts/services/child_item_update.py:230`, when items are updated after submit.\n\n**Legacy path (flag on)**\n\nThe function is `validate_expense_against_budget(params, expense_amount=0)` in `erpnext/accounts/doctype/budget/budget.py:377`.\n- It returns early if no submitted Budget for the company overlaps the posting date's fiscal year.\n- It only applies to accounts whose `root_type` is Expense.\n- It checks the Project and Cost Center dimensions, plus any accounting dimensions, against the matching Budget.\n- It is called from:\n  - `general_ledger.py:426`, in `make_entry()`, right after each GL Entry is submitted. This is skipped when `from_repost` is set, for Period Closing Vouchers, and for cancelled entries other than Journal Entry.\n  - `general_ledger.py:180`, in the cost-center-allocation branch of `process_gl_map`. It checks the main cost center before the entry is split.\n  - `buying_controller.py:1729`, which loops over `items` when `docstatus == 1`. This covers Purchase Order and Material Request.",
+  "ttft_ms": 2290,
+  "type": "result",
+  "duration_ms": 19260,
+  "uuid": "e2c94e0a-2b77-4599-8d02-91e2a1682a7b",
+  "ttft_stream_ms": 1586,
+  "time_to_request_ms": 434,
+  "time_to_request_phases_ms": {
+    "other": 9,
+    "system_prompt": 101,
+    "resume_other": 0,
+    "process_user_input": 5,
+    "input_attachments": 34,
+    "input_hooks": 5,
+    "conversation_append": 0,
+    "tool_pool_refresh": 5,
+    "init_message": 100,
+    "init_frame_send": 5,
+    "engine_pickup": 1,
+    "loop_entry": 4,
+    "message_prep": 1,
+    "model_config_wait": 3,
+    "autocompact": 3,
+    "request_announcements": 126,
+    "query_setup": 1,
+    "model_gates": 1,
+    "tool_schema_build": 10,
+    "message_normalization": 4,
+    "client_creation": 4,
+    "request_build": 12
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 182,
+  "time_to_request_cpu_ms": 781,
+  "time_to_request_major_faults": 7208,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 12,
+    "cpu_ms": 78,
+    "major_faults": 512,
+    "setup_ms": 1,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 16,
+    "ambient_wait_ms": 11,
+    "render_ms": 3,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 1,
+    "waits_ms": 0,
+    "placement_ms": 2,
+    "render_ms": 6,
+    "after_ms": 1,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 3,
+    "images_ms": 0,
+    "post_process_ms": 1,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 11,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 2,
+    "headers_ms": 1,
+    "cache_break_record_ms": 2,
+    "plans_ms": 2,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 3,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 1,
+    "sent_build_surrogate_scan_ms": 0
+  },
+  "first_content_frame_ms": 1586,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 2047,
+      "cacheReadInputTokens": 179084,
+      "cacheCreationInputTokens": 11027,
+      "webSearchRequests": 0,
+      "costUSD": 0.0825064,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 32,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11027,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

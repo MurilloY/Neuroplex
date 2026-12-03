@@ -1,0 +1,219 @@
+{
+  "id": "impact-make-gl-entries",
+  "mode": "guided",
+  "run": 1,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 24233,
+  "toolCalls": [
+    {
+      "name": "mcp__neuroplex__impact",
+      "input": "{}"
+    },
+    {
+      "name": "mcp__neuroplex__impact",
+      "input": "{\"id\":\"erpnext/accounts/general_ledger.py#make_gl_entries\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"\\\\bmake_gl_entries\\\\b\",\"output_mode\":\"count\",\"glob\":\"*.{py,js,json,md}\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"(import .*make_gl_entries|general_ledger\\\\.make_gl_entries|[^.\\\\w]make_gl_entries\\\\()\",\"output_mode\":\"content\",\"glob\":\"*.py\",\"head_limit\":60}"
+    }
+  ],
+  "duration_api_ms": 18437,
+  "stop_reason": "end_turn",
+  "session_id": "325a4e4a-6cbf-4456-96a3-688f9107ca58",
+  "total_cost_usd": 0.085497,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 11982,
+    "cache_read_input_tokens": 139030,
+    "output_tokens": 2365,
+    "output_tokens_details": {
+      "thinking_tokens": 128
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11982,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1847,
+        "cache_read_input_tokens": 38674,
+        "cache_creation_input_tokens": 2523,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2523
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 2365,
+      "cacheReadInputTokens": 139030,
+      "cacheCreationInputTokens": 11982,
+      "webSearchRequests": 0,
+      "costUSD": 0.085497,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 128,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11982,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 5,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Changing the signature of `make_gl_entries` (`erpnext/accounts/general_ledger.py:34`) breaks 14 direct callers across the accounts, assets and controllers modules. The graph's impact analysis found 32 affected nodes in 13 files, and I cross-checked the direct callers with grep.\n\n**Direct callers**\n\nAll of these import `make_gl_entries` from `general_ledger.py` and call it:\n\n| File | Where | Arguments passed |\n|---|---|---|\n| `controllers/stock_controller.py:251` | `StockController.make_gl_entries` | `gl_entries, from_repost` |\n| `accounts/doctype/sales_invoice/sales_invoice.py:1161` | `SalesInvoice.make_gl_entries` | |\n| `accounts/doctype/purchase_invoice/purchase_invoice.py:868` | `PurchaseInvoice.make_gl_entries` | |\n| `accounts/doctype/payment_entry/payment_entry.py:1575` and `:1593` | `make_gl_entries` and `make_advance_gl_entries` | `cancel, adv_adj, merge_entries, update_outstanding` |\n| `accounts/doctype/journal_entry/journal_entry.py:908` | `JournalEntry.make_gl_entries` | |\n| `accounts/doctype/invoice_discounting/invoice_discounting.py:190` | `InvoiceDiscounting.make_gl_entries` | `cancel, update_outstanding` |\n| `accounts/doctype/period_closing_voucher/period_closing_voucher.py:424` and `:1034` | `post_closing_entries` and `post_summarized_ledger` | `merge_entries=False` |\n| `accounts/doctype/process_period_closing_voucher/process_period_closing_voucher.py:500` | `summarize_and_post_ledger_entries` | `merge_entries=False` |\n| `accounts/doctype/process_deferred_accounting/process_deferred_accounting.py:68` | `on_cancel` | `gl_map=gl_entries, cancel=1` |\n| `accounts/deferred_revenue.py:744` | a local wrapper `make_gl_entries` at `:683` | `cancel, merge_entries=True` |\n| `assets/doctype/asset/asset.py:1116` | `Asset.make_gl_entries` | |\n| `assets/doctype/asset_capitalization/asset_capitalization.py:452` | `AssetCapitalization.make_gl_entries` | `merge_entries=False, from_repost` |\n| `assets/doctype/asset_repair/asset_repair.py:412` | `AssetRepair.make_gl_entries` | `gl_entries, cancel` |\n\nThree of these callers depend on parameter names or positions:\n- `process_deferred_accounting.py:68` passes the keyword `gl_map=`, so renaming that parameter breaks it.\n- `asset_repair.py:412` passes `cancel` as the second positional argument.\n- `payment_entry.py` passes `adv_adj`, `update_outstanding` and `merge_entries` by keyword.\n\n**Indirect callers**\n\nThese reach the function through the doctype methods above:\n- **Submit and cancel hooks:** `on_submit` and `on_cancel` on Sales Invoice, Purchase Invoice, Payment Entry, Journal Entry, Invoice Discounting, Asset, Asset Capitalization and Asset Repair.\n- **Period closing:** `PeriodClosingVoucher.on_submit`, which calls `make_gl_entries`.\n- **Stock controller:** `StockController.make_gl_entries_on_cancel`.\n- **Stock documents:** every stock document that inherits `StockController.make_gl_entries`, such as Purchase Receipt, Delivery Note, Stock Entry, Stock Reconciliation, Landed Cost Voucher and Subcontracting Receipt. They call it by that method name (`self.make_gl_entries`), which grep matched but the graph didn't trace as a call to the function.\n- **Tests:** two tests in `test_process_period_closing_voucher.py` (`test_completed_processing_cannot_post_again` and `test_start_waits_for_running_dates_and_summary`) reach the function through `summarize_and_post_ledger_entries`.\n\n**Same name, different function**\n\nMany other `make_gl_entries` definitions are methods or wrappers that don't call this function. Their own signatures only matter if they forward arguments to it. The local wrapper in `deferred_revenue.py:683` is one. The doctype methods (`SalesInvoice`, `JournalEntry` and the rest) and the stub classes in `repost_accounting_ledger/test_repost_accounting_ledger.py:517-521` are others.\n\n**Not checked**\n\n- I didn't confirm whether `accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py` (8 grep matches) calls it directly or goes through `doc.make_gl_entries`.\n- I didn't check `accounts/utils.py`, `controllers/ledger_preview.py`, `assets/doctype/asset/mapper.py`, or the old patches under `patches/v12_0`, `v13_0` and `v15_0`. They matched grep but weren't in the call list above.\n- Repost flows are sensitive to `from_repost` and `merge_entries`, so check them before changing those parameters.\n- Custom apps and hooks outside this repo can also call the function.",
+  "ttft_ms": 1371,
+  "type": "result",
+  "duration_ms": 21282,
+  "uuid": "0eaeb26b-5261-4dbc-89db-f650fd988360",
+  "ttft_stream_ms": 1104,
+  "time_to_request_ms": 95,
+  "time_to_request_phases_ms": {
+    "other": 4,
+    "system_prompt": 32,
+    "resume_other": 0,
+    "process_user_input": 2,
+    "input_attachments": 9,
+    "input_hooks": 2,
+    "conversation_append": 0,
+    "tool_pool_refresh": 2,
+    "init_message": 14,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 2,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 1,
+    "request_announcements": 5,
+    "query_setup": 0,
+    "model_gates": 1,
+    "tool_schema_build": 5,
+    "message_normalization": 2,
+    "client_creation": 2,
+    "request_build": 6
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 8,
+  "time_to_request_cpu_ms": 140,
+  "time_to_request_major_faults": 4036,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 4,
+    "cpu_ms": 31,
+    "major_faults": 318,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 3,
+    "ambient_wait_ms": 3,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 2,
+    "plans_ms": 0,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 0,
+    "other_ms": 1,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 1104,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 2365,
+      "cacheReadInputTokens": 139030,
+      "cacheCreationInputTokens": 11982,
+      "webSearchRequests": 0,
+      "costUSD": 0.085497,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 128,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11982,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

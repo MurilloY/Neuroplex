@@ -1,0 +1,235 @@
+{
+  "id": "flow-sales-invoice-submit",
+  "mode": "guided",
+  "run": 1,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 27402,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask\",\"max_results\":1}"
+    },
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"question\":\"Sales Invoice on_submit: how GL entries are created (make_gl_entries, get_gl_entries, make_customer_gl_entry, stock ledger, payment ledger)\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def on_submit\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\doctype\\\\sales_invoice\\\\sales_invoice.py\",\"output_mode\":\"content\",\"-A\":75}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\doctype\\\\sales_invoice\\\\sales_invoice.py\",\"offset\":1146,\"limit\":40}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\doctype\\\\sales_invoice\\\\services\\\\gl_composer.py\",\"offset\":20,\"limit\":70}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"^def (make_gl_entries|save_entries|make_entry|process_gl_map|validate_cwip|update_voucher_outstanding)|add_payment_ledger|make_acc_dimensions|check_freezing|validate_accounting_period|toggle_debit|process_debit_credit\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\general_ledger.py\",\"offset\":34,\"limit\":42}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\general_ledger.py\",\"offset\":390,\"limit\":40}"
+    }
+  ],
+  "duration_api_ms": 21794,
+  "stop_reason": "end_turn",
+  "session_id": "5093c8c6-68f3-4cd6-81e4-bf4e42a2dd97",
+  "total_cost_usd": 0.11152800000000002,
+  "usage": {
+    "input_tokens": 14,
+    "cache_creation_input_tokens": 14739,
+    "cache_read_input_tokens": 222940,
+    "output_tokens": 3025,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 14739,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1838,
+        "cache_read_input_tokens": 42354,
+        "cache_creation_input_tokens": 1654,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1654
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 14,
+      "outputTokens": 3025,
+      "cacheReadInputTokens": 222940,
+      "cacheCreationInputTokens": 14739,
+      "webSearchRequests": 0,
+      "costUSD": 0.11152800000000002,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 14739,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 9,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Submitting a Sales Invoice runs `SalesInvoice.on_submit`, which builds the GL entries and writes them through the shared general-ledger code. I read the code paths below. I didn't run anything.\n\n## 1. Trigger: `SalesInvoice.on_submit`\n`erpnext/accounts/doctype/sales_invoice/sales_invoice.py:452`\n\nBefore any accounting, it:\n- Validates the POS paid amount and the approving authority.\n- Checks previous docstatus.\n- Runs sales tax withholding.\n- Updates the linked Sales Order and Delivery Note billing status.\n\nIf `update_stock == 1`, it then creates serial and batch bundles, updates stock reservations, and calls `update_stock_ledger()`. This writes the Stock Ledger Entries (SLEs) first.\n\nNext come the fixed-asset steps (`FixedAssetService`: asset splitting, depreciation, disposal values). Then it calls **`self.make_gl_entries()`** at line 492.\n\nAfter the GL entries are written:\n- **Stock reposting:** if stock was updated, it reposts future SLEs and GL entries and updates the Pick List status.\n- **Credit and billing checks:** it checks the credit limit and the overdue billing threshold, unless the invoice is a return or an opening entry.\n- **Advances:** for non-POS, non-return invoices it calls `update_against_document_in_jv()`.\n- **Other updates:** it also updates timesheets, monthly sales totals, the project, the inter-company link, coupon counts and loyalty points.\n\n## 2. `SalesInvoice.make_gl_entries` (`sales_invoice.py:1146`)\n- It calls `get_gl_entries()`, which delegates to `SalesInvoiceGLComposer(self).compose(...)` (line 1186).\n- It sets `update_outstanding` to `\"No\"` for POS, write-off or loyalty-redemption invoices, and `\"Yes\"` otherwise.\n- On docstatus 1 it calls `general_ledger.make_gl_entries(gl_entries, merge_entries=False, ...)`, then `make_exchange_gain_loss_journal()`.\n- If `update_outstanding` is `\"No\"`, it calls `update_voucher_outstanding(...)` on the customer account, using `return_against` for returns.\n- On cancel (docstatus 2) it calls `make_reverse_gl_entries`.\n\n## 3. Composing the entries: `SalesInvoiceGLComposer.compose`\n`erpnext/accounts/doctype/sales_invoice/services/gl_composer.py:25`. The entries are built in this order:\n1. `make_customer_gl_entry`: debits the `debit_to` receivable account with the party and against-voucher details.\n2. `make_tax_gl_entries`: credits the tax accounts.\n3. `make_internal_transfer_gl_entries`.\n4. `make_item_gl_entries`: credits income accounts per item. With perpetual inventory and `update_stock`, it also posts the COGS and stock account entries.\n5. `stock_delivered_but_not_billed_gl_entries`, only if the company has that setting enabled (and not for a return with `disable_sdbnb_in_sr`).\n6. `make_precision_loss_gl_entry` and `make_discount_gl_entries`.\n7. `make_regional_gl_entries`, a localization hook.\n8. `merge_similar_entries`.\n9. After the merge: `make_loyalty_point_redemption_gle`, `make_pos_gl_entries` (cash or bank debits and change amount), `make_write_off_gl_entry` and `make_gle_for_rounding_adjustment`.\n10. `set_transaction_currency_and_rate_in_gl_map`.\n\n## 4. Persisting: `erpnext/accounts/general_ledger.py`\n`make_gl_entries` (line 34) runs these steps in order:\n1. `BudgetValidation(gl_map).validate()`, unless the legacy budget controller is on.\n2. `make_acc_dimensions_offsetting_entry`, `validate_accounting_period` and `validate_disabled_accounts`.\n3. `process_gl_map` (line 141), which includes `toggle_debit_credit_if_negative`.\n4. `create_payment_ledger_entry(...)`, which writes the **Payment Ledger Entry** rows used for outstanding amounts and reconciliation.\n5. `save_entries` (line 390), which does the following:\n   - `validate_cwip_accounts`.\n   - `process_debit_credit_difference`, which handles rounding differences.\n   - `check_freezing_date`.\n   - `validate_against_pcv`, against period closing.\n   - `validate_allowed_dimensions` for each entry.\n   - `make_entry` for each entry.\n\n`make_entry` (line 408) creates and **submits a `GL Entry` doc** for each row, then runs `validate_expense_against_budget`. The GL Entry's own hooks then update the party outstanding amount, according to the `update_outstanding` flag.\n\n## What gets written\n- **GL Entry:** the main output of the submit.\n- **Payment Ledger Entry:** written alongside the GL Entries.\n- **Stock Ledger Entry:** only if `update_stock` is on, and written before the GL step.\n- **Exchange gain/loss Journal Entry:** created when applicable.\n- **Outstanding amounts and billing status:** updated on the invoice and on linked documents.",
+  "ttft_ms": 1324,
+  "type": "result",
+  "duration_ms": 24311,
+  "uuid": "87329cea-d489-4b1d-86e3-dfad24102029",
+  "ttft_stream_ms": 899,
+  "time_to_request_ms": 116,
+  "time_to_request_phases_ms": {
+    "other": 6,
+    "system_prompt": 36,
+    "resume_other": 0,
+    "process_user_input": 3,
+    "input_attachments": 13,
+    "input_hooks": 2,
+    "conversation_append": 0,
+    "tool_pool_refresh": 2,
+    "init_message": 17,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 2,
+    "request_announcements": 6,
+    "query_setup": 1,
+    "model_gates": 1,
+    "tool_schema_build": 6,
+    "message_normalization": 3,
+    "client_creation": 3,
+    "request_build": 6
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 20,
+  "time_to_request_cpu_ms": 140,
+  "time_to_request_major_faults": 4227,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 5,
+    "cpu_ms": 0,
+    "major_faults": 306,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 5,
+    "ambient_wait_ms": 4,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 4,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 1,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 2,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 899,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 14,
+      "outputTokens": 3025,
+      "cacheReadInputTokens": 222940,
+      "cacheCreationInputTokens": 14739,
+      "webSearchRequests": 0,
+      "costUSD": 0.11152800000000002,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 14739,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

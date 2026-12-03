@@ -116,6 +116,11 @@ describe('MCP server', () => {
     expect(byName.text).toContain('members: refresh, validate');
     expect(byName.text).toContain('CODE src/auth/session.ts:1-4');
     expect(byName.text).toContain('export class Session {');
+    // Models sometimes call the argument `query`.
+    const aliased = await call('ask', { query: 'what breaks if I change Session' });
+    expect(aliased.text).toContain('affects: login, handleLogin');
+    const viaQuery = await call('explain', { query: 'src/auth/login.ts' });
+    expect(viaQuery.text).toContain('src/auth/login.ts [file]');
     const nothing = await call('ask', { question: 'zzzz' });
     expect(nothing.text).toContain('Nothing in the brain matches');
   });

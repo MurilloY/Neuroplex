@@ -1,0 +1,223 @@
+{
+  "id": "arch-regional",
+  "mode": "baseline",
+  "run": 3,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 21330,
+  "toolCalls": [
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"regional|erpnext\\\\.regional|overrides\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\hooks.py\",\"output_mode\":\"content\",\"-n\":true}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def (create_transaction_log|setup_company_independent_fixtures|make_custom_fields)|erpnext\\\\.regional\\\\.\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\",\"glob\":\"*.py\",\"output_mode\":\"content\",\"-n\":true,\"head_limit\":40}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"regional_overrides|def (overrides|if_app_installed)|def .*regional\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\",\"glob\":\"*.py\",\"output_mode\":\"content\",\"-n\":true}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\__init__.py\",\"offset\":105,\"limit\":60}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\doctype\\\\purchase_invoice\\\\purchase_invoice.py\",\"offset\":1138,\"limit\":8}"
+    }
+  ],
+  "duration_api_ms": 16872,
+  "stop_reason": "end_turn",
+  "session_id": "eeedcbac-a4fa-4037-8d93-e5a8177d386d",
+  "total_cost_usd": 0.07885539999999999,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 10535,
+    "cache_read_input_tokens": 141894,
+    "output_tokens": 2251,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10535,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1369,
+        "cache_read_input_tokens": 39229,
+        "cache_creation_input_tokens": 1073,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1073
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 2251,
+      "cacheReadInputTokens": 141894,
+      "cacheCreationInputTokens": 10535,
+      "webSearchRequests": 0,
+      "costUSD": 0.07885539999999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 10535,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 6,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ERPNext has two ways for regional code to change standard behaviour. One swaps out whole functions, and the other attaches extra doc events.\n\n## 1. Function override: `@erpnext.allow_regional` and `regional_overrides`\n\n- **The decorator.** `erpnext/__init__.py:134` defines `allow_regional(fn)`. On each call it looks up `frappe.get_hooks(\"regional_overrides\", {})`. It takes the entry for `get_region()` and builds the key `\"<module>.<function name>\"`. If that key is in the overrides, it calls `frappe.get_attr(overrides[path][-1])` with the same arguments. The last entry wins, so the last installed app has priority. Otherwise it runs the original function.\n- **Choosing the region.** `get_region(company)` (`erpnext/__init__.py:119`) returns the company's country. It falls back to `frappe.flags.country`, then to the System Settings country.\n- **The registry.** `regional_overrides` is a dict in `erpnext/hooks.py:714`. It maps country to `{original dotted path: replacement dotted path}`. Examples:\n  - UAE and Italy replace `erpnext.controllers.taxes_and_totals.update_itemised_tax_data` with versions in `erpnext.regional.<country>.utils`.\n  - Italy replaces `erpnext.controllers.accounts_controller.validate_regional` with `erpnext.regional.italy.utils.sales_invoice_validate`.\n  - UAE replaces `purchase_invoice.make_regional_gl_entries` with `erpnext.regional.united_arab_emirates.utils.make_regional_gl_entries`.\n- **Hook points in the core.** The core marks the functions that can be overridden. Many are stubs that do nothing by default. Examples:\n  - `purchase_invoice.make_regional_gl_entries` (`purchase_invoice.py:1141`) just returns `gl_entries`.\n  - `sales_invoice.make_regional_gl_entries`, `payment_entry.add_regional_gl_entries`, `purchase_receipt.update_regional_gl_entries`.\n  - `accounts_controller.validate_regional`, `party.get_regional_address_details`, `taxes_and_totals.get_regional_round_off_accounts`.\n- **Other apps.** An external app, such as a country localisation app, can add its own `regional_overrides` entry in its own `hooks.py`. The hooks are merged, which is why the last app wins.\n- **Test.** `erpnext/tests/test_regional.py` covers the mechanism. It uses the France `test_method` entry.\n\n## 2. Doc events: country-specific handlers in `doc_events`\n\n`erpnext/hooks.py` lines ~473–494 register regional handlers directly. Examples:\n- `erpnext.regional.italy.utils.sales_invoice_on_submit` and `sales_invoice_on_cancel`.\n- `erpnext.regional.united_arab_emirates.utils.update_grand_total_for_rcm` and `validate_returns`.\n- `erpnext.regional.italy.utils.set_state_code`.\n\nThese handlers run for every site. Each one has to check the country itself, or it only works because its custom fields exist.\n\n## Supporting pieces\n\n- **Country setup.** Each country folder has its own `setup.py`. `erpnext/regional/<country>/setup.py` defines `make_custom_fields()` and, for some countries, `setup_company_independent_fixtures()`. The United States, UAE, South Africa and Italy do this. These add the country's custom fields, reports and fixtures.\n- **Tax setup.** `erpnext/setup/setup_wizard/operations/taxes_setup.py:121` has `update_regional_tax_settings(country, company)`. The Australia version is in `erpnext/regional/australia/setup.py:9`.\n- **Country doctypes and reports.** These sit under `erpnext/regional/doctype` and `erpnext/regional/report`. Examples are UAE VAT Settings, Import Supplier Invoice and IRS 1099.",
+  "ttft_ms": 3335,
+  "type": "result",
+  "duration_ms": 20232,
+  "uuid": "cd717d5b-d881-4fcd-bb2d-31ca73e3c6f1",
+  "ttft_stream_ms": 2470,
+  "time_to_request_ms": 251,
+  "time_to_request_phases_ms": {
+    "other": 6,
+    "system_prompt": 43,
+    "resume_other": 0,
+    "process_user_input": 3,
+    "input_attachments": 17,
+    "input_hooks": 3,
+    "conversation_append": 0,
+    "tool_pool_refresh": 3,
+    "init_message": 45,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 2,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 2,
+    "request_announcements": 37,
+    "query_setup": 1,
+    "model_gates": 67,
+    "tool_schema_build": 7,
+    "message_normalization": 2,
+    "client_creation": 2,
+    "request_build": 5
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 53,
+  "time_to_request_cpu_ms": 406,
+  "time_to_request_major_faults": 13272,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 6,
+    "cpu_ms": 15,
+    "major_faults": 946,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 8,
+    "ambient_wait_ms": 5,
+    "render_ms": 2,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 1,
+    "waits_ms": 0,
+    "placement_ms": 1,
+    "render_ms": 4,
+    "after_ms": 0,
+    "other_ms": 1,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 11,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 2,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 0
+  },
+  "first_content_frame_ms": 2470,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 2251,
+      "cacheReadInputTokens": 141894,
+      "cacheCreationInputTokens": 10535,
+      "webSearchRequests": 0,
+      "costUSD": 0.07885539999999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 10535,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

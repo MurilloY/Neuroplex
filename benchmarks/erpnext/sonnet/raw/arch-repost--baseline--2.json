@@ -1,0 +1,231 @@
+{
+  "id": "arch-repost",
+  "mode": "baseline",
+  "run": 2,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 23137,
+  "toolCalls": [
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def (repost_future_sle|update_entries_after|repost_gle_for_stock_vouchers|create_repost_item_valuation_entry|repost_stock_for_deleted_warehouse|repost_stock)\\\\b\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"^def |^class |^\\\\tdef (process_sle|build|get_dependent|raise_exceptions|update_bin|get_future|reposting|update_|repost|_repost|get_sle|calculate)\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\\\\stock_ledger.py\",\"output_mode\":\"content\",\"head_limit\":80}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def |repost_gle_for_stock_vouchers|repost_future_sle|update_gl_entries_after\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\\\\doctype\\\\repost_item_valuation\\\\repost_item_valuation.py\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\\\\stock_ledger.py\",\"offset\":248,\"limit\":275}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\\\\doctype\\\\repost_item_valuation\\\\repost_item_valuation.py\",\"offset\":812,\"limit\":165}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"create_repost_item_valuation_entry|def future_sle_exists|def repost_required_for_queue|def check_if_future_sle|def is_reposting_pending|def get_future_stock_vouchers\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\",\"output_mode\":\"content\",\"glob\":\"!**/test_*\",\"head_li"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\utils.py\",\"offset\":1796,\"limit\":110}"
+    }
+  ],
+  "duration_api_ms": 18569,
+  "stop_reason": "end_turn",
+  "session_id": "14a6ec4b-5719-4232-aa6b-5e2ae0be29d3",
+  "total_cost_usd": 0.12714229999999999,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 20560,
+    "cache_read_input_tokens": 186023,
+    "output_tokens": 2628,
+    "output_tokens_details": {
+      "thinking_tokens": 41
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 20560,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1336,
+        "cache_read_input_tokens": 46919,
+        "cache_creation_input_tokens": 3413,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 3413
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 2628,
+      "cacheReadInputTokens": 186023,
+      "cacheCreationInputTokens": 20560,
+      "webSearchRequests": 0,
+      "costUSD": 0.12714229999999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 41,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 20560,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 8,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ERPNext does this in two phases. The current voucher's stock ledger is fixed right away. Later vouchers and their GL entries are fixed by a queued background job (Repost Item Valuation).\n\n**1. Immediate: the current voucher's stock ledger entries (SLEs)**\n- `make_sl_entries()` in `erpnext/stock/stock_ledger.py:248` writes the SLEs. Before that it calls `future_sle_exists()` (`erpnext/controllers/stock_controller.py:1253`) to detect a backdated posting.\n- For each stock item it calls `repost_current_voucher()` (`stock_ledger.py:348`). That runs `update_entries_after(...)` (class at `stock_ledger.py:852`) for only this voucher. It sets the valuation rate, stock value and FIFO/Moving Average queue on that SLE.\n- It then calls `update_qty_in_future_sle()` (`stock_ledger.py:3186`). This shifts `qty_after_transaction` on later SLEs and checks that stock doesn't go negative.\n\n**2. Queued: a Repost Item Valuation document**\n- `create_repost_item_valuation_entry()` (`stock_controller.py:1376`) creates the Repost Item Valuation (RIV) document. `repost_required_for_queue()` (`stock_controller.py:1128`) decides whether a voucher needs one. `stock_balance.py` and `stock/services/stock_ledger_service.py:260` also create RIVs.\n- Scheduled jobs pick it up. The entry points are `repost_entries()`, `execute_repost_item_valuation()`, `run_parallel_reposting()` and `execute_reposting_entry()` in `erpnext/stock/doctype/repost_item_valuation/repost_item_valuation.py`. They run `repost(doc)` (line 812), which does the following in order:\n  1. It marks closing entries as outdated and optionally recalculates the Purchase Receipt/Purchase Invoice valuation rate or recreates the stock ledger entries.\n  2. `repost_sl_entries(doc)` (line 908) calls `repost_future_sle()` (`stock_ledger.py:448`).\n  3. `repost_future_sle()` runs `update_entries_after` for each item and warehouse. Its `build()` and `repost_stock_ledgers()` methods walk every later SLE in order. `process_sle()` and `update_sle_valuation_fields()` recompute the rate and value, using `update_outgoing_rate_on_transaction()` and the `update_rate_on_*` helpers. The Bin is updated at the end by `update_bin()`.\n  4. `get_reposted_vouchers()` then collects the vouchers whose SLEs changed (`get_affected_transactions` plus directly dependent ones).\n  5. `repost_gl_entries()` (line 928) rebuilds their GL entries, but only if perpetual inventory is enabled. With the \"enable separate reposting for GL\" setting on, it hands this to `make_reposting_for_accounting_ledgers`. Otherwise it calls `repost_gle_for_stock_vouchers()` (`erpnext/accounts/utils.py:1796`).\n\n**3. GL repost** (`repost_gle_for_stock_vouchers`)\n- It sorts the vouchers by posting datetime, then processes them in chunks and commits after each chunk. Progress is saved in `gl_reposting_index`.\n- For each voucher it builds the expected entries with `voucher_obj.get_gl_entries(...)` and compares them to the existing ones with `compare_existing_and_expected_gle`.\n- If they differ, it deletes the old GL and Payment Ledger entries with `_delete_accounting_ledger_entries` and re-posts with `make_gl_entries(from_repost=True)`.\n\nFailures such as deadlocks and timeouts leave the RIV \"In Progress\" so it retries. Other errors mark it \"Failed\" and email the stock managers.",
+  "ttft_ms": 2168,
+  "type": "result",
+  "duration_ms": 21996,
+  "uuid": "05aa6b94-7891-4f6a-9ef2-722e9ff532a5",
+  "ttft_stream_ms": 1092,
+  "time_to_request_ms": 205,
+  "time_to_request_phases_ms": {
+    "other": 5,
+    "system_prompt": 48,
+    "resume_other": 0,
+    "process_user_input": 4,
+    "input_attachments": 22,
+    "input_hooks": 2,
+    "conversation_append": 1,
+    "tool_pool_refresh": 4,
+    "init_message": 43,
+    "init_frame_send": 2,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 1,
+    "request_announcements": 38,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 18,
+    "message_normalization": 2,
+    "client_creation": 2,
+    "request_build": 6
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 64,
+  "time_to_request_cpu_ms": 375,
+  "time_to_request_major_faults": 11633,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 7,
+    "cpu_ms": 46,
+    "major_faults": 887,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 10,
+    "ambient_wait_ms": 7,
+    "render_ms": 2,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 15,
+    "after_ms": 1,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 11,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 0,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 1092,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 2628,
+      "cacheReadInputTokens": 186023,
+      "cacheCreationInputTokens": 20560,
+      "webSearchRequests": 0,
+      "costUSD": 0.12714229999999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 41,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 20560,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

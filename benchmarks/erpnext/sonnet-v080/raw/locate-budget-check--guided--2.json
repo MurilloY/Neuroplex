@@ -1,0 +1,211 @@
+{
+  "id": "locate-budget-check",
+  "mode": "guided",
+  "run": 2,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 18483,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask\",\"max_results\":1}"
+    },
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"question\":\"validate_expense_against_budget where is budget checked for expenses\"}"
+    }
+  ],
+  "duration_api_ms": 10581,
+  "stop_reason": "end_turn",
+  "session_id": "c79e7424-9dff-4148-8b09-50e74fe61d0b",
+  "total_cost_usd": 0.0545895,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 8186,
+    "cache_read_input_tokens": 100995,
+    "output_tokens": 1173,
+    "output_tokens_details": {
+      "thinking_tokens": 42
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 8186,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1012,
+        "cache_read_input_tokens": 35721,
+        "cache_creation_input_tokens": 2332,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2332
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 1173,
+      "cacheReadInputTokens": 100995,
+      "cacheCreationInputTokens": 8186,
+      "webSearchRequests": 0,
+      "costUSD": 0.0545895,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 42,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 8186,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 3,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ERPNext checks expenses against a Budget in two places. One is when GL entries are posted. The other is when buying documents are validated or submitted.\n\n**1. When GL entries are made (actual expenses)**\n- `erpnext/accounts/general_ledger.py` calls `validate_expense_against_budget` from `make_entry`. `process_gl_map`, `save_entries` and `make_reverse_gl_entries` are in the same flow. Submitting any accounting document, such as a Purchase Invoice, Journal Entry or Expense Claim, therefore triggers the check.\n- `distribute_gl_based_on_cost_center_allocation` also calls it.\n- The function is `validate_expense_against_budget(params, expense_amount=0)` at `erpnext/accounts/doctype/budget/budget.py:377`. It does the following:\n  - It returns immediately if no Budget exists.\n  - It resolves the fiscal year from the posting date.\n  - It looks for submitted Budgets (`docstatus == 1`) for the company whose fiscal years overlap the posting date.\n  - It then runs `validate_budget_records`, which calls `compare_expense_with_budget` (`budget.py:540`).\n- `compare_expense_with_budget` compares the amount against actual expense, ordered amount (Purchase Orders) and requested amount (Material Requests). It then applies the Budget's configured action: Stop, Warn or Ignore.\n\n**2. When buying documents are validated or submitted (Material Request and Purchase Order)**\n- `BuyingController.validate_budget` is at `erpnext/controllers/buying_controller.py:1707`. It branches on the Accounts Settings flag `use_legacy_budget_controller`:\n  - **New controller (default):** it runs `BudgetValidation(doc=self).validate()`, which is in `erpnext/controllers/budget_controller.py`.\n    - `validate_for_overbooking` (line 84) gets actual, ordered and requested amounts. It then calls `handle_actions`.\n    - `handle_actions` dispatches to `handle_actual_expense_overlimit`, `handle_purchase_order_overlimit` and `handle_material_request_overlimit`.\n    - Those call `handle_individual_doctype_action`, which calls `execute_action` to stop or warn.\n  - **Legacy controller:** only on `docstatus == 1`, it loops over the items and calls `validate_expense_against_budget` for each one. It uses `schedule_date` for a Material Request and `transaction_date` otherwise.\n\n**Budget document itself:** `Budget.validate` calls `validate_existing_expenses` (`budget.py:194`). That method uses `get_actual_expense` to check that a new Budget isn't already exceeded by existing expenses.\n\nI took the `general_ledger.py` call site from the graph's caller list for `validate_expense_against_budget`. I didn't open that file.",
+  "ttft_ms": 1666,
+  "type": "result",
+  "duration_ms": 12559,
+  "uuid": "6250d6cd-c361-46c3-9bf1-ca03bf77dd93",
+  "ttft_stream_ms": 1307,
+  "time_to_request_ms": 216,
+  "time_to_request_phases_ms": {
+    "other": 9,
+    "system_prompt": 71,
+    "resume_other": 0,
+    "process_user_input": 3,
+    "input_attachments": 21,
+    "input_hooks": 4,
+    "conversation_append": 0,
+    "tool_pool_refresh": 7,
+    "init_message": 34,
+    "init_frame_send": 5,
+    "engine_pickup": 2,
+    "loop_entry": 4,
+    "message_prep": 2,
+    "model_config_wait": 2,
+    "autocompact": 3,
+    "request_announcements": 12,
+    "query_setup": 2,
+    "model_gates": 0,
+    "tool_schema_build": 14,
+    "message_normalization": 6,
+    "client_creation": 4,
+    "request_build": 11
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 29,
+  "time_to_request_cpu_ms": 313,
+  "time_to_request_major_faults": 4317,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 8,
+    "cpu_ms": 31,
+    "major_faults": 404,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 7,
+    "ambient_wait_ms": 8,
+    "render_ms": 2,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 1,
+    "waits_ms": 1,
+    "placement_ms": 2,
+    "render_ms": 9,
+    "after_ms": 1,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 4,
+    "images_ms": 0,
+    "post_process_ms": 1,
+    "after_ms": 0,
+    "other_ms": 1,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 2,
+    "headers_ms": 1,
+    "cache_break_record_ms": 2,
+    "plans_ms": 2,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 3,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 1,
+    "sent_build_surrogate_scan_ms": 0
+  },
+  "first_content_frame_ms": 1307,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 1173,
+      "cacheReadInputTokens": 100995,
+      "cacheCreationInputTokens": 8186,
+      "webSearchRequests": 0,
+      "costUSD": 0.0545895,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 42,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 8186,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

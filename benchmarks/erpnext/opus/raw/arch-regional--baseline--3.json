@@ -1,0 +1,215 @@
+{
+  "id": "arch-regional",
+  "mode": "baseline",
+  "run": 3,
+  "model": "claude-opus-5-5",
+  "wallMs": 21701,
+  "toolCalls": [
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def allow_regional|regional_overrides\",\"output_mode\":\"content\",\"-A\":20,\"glob\":\"**/{__init__,hooks}.py\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"@erpnext.allow_regional\",\"output_mode\":\"content\",\"-A\":1}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def get_region\",\"path\":\"erpnext/__init__.py\",\"output_mode\":\"content\",\"-A\":12}"
+    }
+  ],
+  "duration_api_ms": 17781,
+  "stop_reason": "end_turn",
+  "session_id": "b71b5a87-8128-4d72-83bb-98ddb1eed23e",
+  "total_cost_usd": 0.13284200000000002,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 8996,
+    "cache_read_input_tokens": 103550,
+    "output_tokens": 2007,
+    "output_tokens_details": {
+      "thinking_tokens": 80
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 8996,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1585,
+        "cache_read_input_tokens": 38551,
+        "cache_creation_input_tokens": 288,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 288
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 2007,
+      "cacheReadInputTokens": 103550,
+      "cacheCreationInputTokens": 8996,
+      "webSearchRequests": 0,
+      "costUSD": 0.13284200000000002,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 80,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 8996,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 4,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ERPNext lets regional code replace standard behaviour through a decorator plus a hook. Core code marks certain functions as replaceable, and a region supplies its own version for its country.\n\n### 1. Core marks a function as replaceable: `@erpnext.allow_regional`\nDefined in `erpnext/__init__.py:134`:\n\n```python\ndef allow_regional(fn):\n    @functools.wraps(fn)\n    def caller(*args, **kwargs):\n        overrides = frappe.get_hooks(\"regional_overrides\", {}).get(get_region())\n        function_path = f\"{inspect.getmodule(fn).__name__}.{fn.__name__}\"\n        if not overrides or function_path not in overrides:\n            return fn(*args, **kwargs)\n        # Priority given to last installed app\n        return frappe.get_attr(overrides[function_path][-1])(*args, **kwargs)\n    return caller\n```\n\nOn every call, the wrapper does three things:\n- It works out the current region.\n- It looks up the function's full dotted path (module + name) in the `regional_overrides` hook for that region.\n- If a replacement is listed, it calls that instead of the core function. If several installed apps list one, the last-installed app wins.\n\n### 2. How the region is chosen: `get_region()`\nIn `erpnext/__init__.py:119`, it checks in this order:\n1. The `country` of the company passed in, or of `frappe.local.flags.company`.\n2. Otherwise `frappe.flags.country`.\n3. Otherwise the `country` in System Settings.\n\n### 3. The region supplies its replacement: `regional_overrides` in `hooks.py`\nIn `erpnext/hooks.py:714`, the hook maps country → {core function path: regional function path}:\n\n```python\nregional_overrides = {\n    \"United Arab Emirates\": {\n        \"erpnext.controllers.taxes_and_totals.update_itemised_tax_data\": \"erpnext.regional.united_arab_emirates.utils.update_itemised_tax_data\",\n        \"erpnext.accounts.doctype.purchase_invoice.purchase_invoice.make_regional_gl_entries\": \"erpnext.regional.united_arab_emirates.utils.make_regional_gl_entries\",\n    },\n    \"Italy\": {\n        \"erpnext.controllers.accounts_controller.validate_regional\": \"erpnext.regional.italy.utils.sales_invoice_validate\",\n        ...\n    },\n}\n```\n\nThe replacement functions live under `erpnext/regional/<country>/`. Any other Frappe app (for example a localisation app like india_compliance) can declare `regional_overrides` in its own `hooks.py` in the same way. Because of the \"last installed app wins\" rule, an app installed after ERPNext takes precedence.\n\n### Override points\nOnly functions with the decorator can be replaced. Most of them are empty placeholders that do nothing in core and exist only to be overridden:\n- **Taxes:** `controllers/taxes_and_totals.py`: `update_itemised_tax_data`, `get_itemised_tax_breakup_header`, `get_itemised_tax_breakup_data`, `get_regional_round_off_accounts`\n- **Validation:** `controllers/accounts_controller.py`: `validate_regional`, `validate_einvoice_fields`\n- **GL entries:**\n  - `make_regional_gl_entries` in the Sales Invoice and Purchase Invoice doctypes\n  - `add_regional_gl_entries` in Payment Entry\n  - `update_regional_gl_entries` in Purchase Receipt\n  - `update_gl_dict_with_regional_fields` in `accounts/services/base_gl_composer.py`\n- **Payments and advances:** `adjust_allocations_for_taxes` in Payment Reconciliation; `get_advance_payment_entries_for_regional` in `accounts/services/advances.py`\n- **Party address:** `get_regional_address_details` in `accounts/party.py`\n- **Valuation:** `update_regional_item_valuation_rate` in `controllers/buying_controller.py`\n- **Assets:** `get_wdv_or_dd_depr_amount` in `assets/.../depreciation_methods.py`; `cancel_depreciation_entries` in `assets/doctype/asset/depreciation.py`\n\n`erpnext/tests/test_regional.py` shows a minimal example: a decorated `test_method` that the \"France\" entry in the hook remaps.\n\n### Related mechanisms\nRegional apps can also use standard Frappe hooks such as `doc_events`, `override_doctype_class` and `override_whitelisted_methods`. They are less targeted than the decorator approach.",
+  "ttft_ms": 1643,
+  "type": "result",
+  "duration_ms": 20576,
+  "uuid": "e524bd33-dede-4253-99ec-a135e4cfd827",
+  "ttft_stream_ms": 1170,
+  "time_to_request_ms": 239,
+  "time_to_request_phases_ms": {
+    "other": 5,
+    "system_prompt": 47,
+    "resume_other": 0,
+    "process_user_input": 4,
+    "input_attachments": 23,
+    "input_hooks": 3,
+    "conversation_append": 1,
+    "tool_pool_refresh": 4,
+    "init_message": 57,
+    "init_frame_send": 2,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 2,
+    "request_announcements": 39,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 19,
+    "message_normalization": 3,
+    "client_creation": 17,
+    "request_build": 6
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 78,
+  "time_to_request_cpu_ms": 359,
+  "time_to_request_major_faults": 12980,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 7,
+    "cpu_ms": 15,
+    "major_faults": 910,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 11,
+    "ambient_wait_ms": 7,
+    "render_ms": 2,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 17,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 1,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 11,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 2,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 1170,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-opus-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 2007,
+      "cacheReadInputTokens": 103550,
+      "cacheCreationInputTokens": 8996,
+      "webSearchRequests": 0,
+      "costUSD": 0.13284200000000002,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 80,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 8996,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

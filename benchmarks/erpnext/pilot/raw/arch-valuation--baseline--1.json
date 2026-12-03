@@ -1,0 +1,223 @@
+{
+  "id": "arch-valuation",
+  "mode": "baseline",
+  "run": 1,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 20857,
+  "toolCalls": [
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"FIFO|LIFO|Moving Average\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\",\"glob\":\"*.py\",\"output_mode\":\"count\",\"head_limit\":40}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"FIFO|LIFO|Moving Average|^class |^\\\\s+def \",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\\\\valuation.py\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"FIFO|LIFO|Moving Average|^class |def (calculate_stock_value_difference|process_sle|update_queue|get_fifo|get_moving|update_moving|get_valuation_method|get_incoming_rate|calculate_valuation_rate)\\\\w*\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\\\\stock_ledger"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\\\\stock_ledger.py\",\"offset\":2455,\"limit\":100}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def get_valuation_method|def get_valuation_rate|def get_incoming_rate\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\",\"glob\":\"*.py\",\"output_mode\":\"content\"}"
+    }
+  ],
+  "duration_api_ms": 15470,
+  "stop_reason": "end_turn",
+  "session_id": "4f6025c6-c96d-4c18-9f26-0a6d44fe7ed3",
+  "total_cost_usd": 0.0826891,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 11610,
+    "cache_read_input_tokens": 137931,
+    "output_tokens": 2244,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11610,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1367,
+        "cache_read_input_tokens": 37756,
+        "cache_creation_input_tokens": 2964,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2964
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 2244,
+      "cacheReadInputTokens": 137931,
+      "cacheCreationInputTokens": 11610,
+      "webSearchRequests": 0,
+      "costUSD": 0.0826891,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11610,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 6,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Valuation is computed in the stock ledger, one Stock Ledger Entry (SLE) at a time, in `erpnext/stock/stock_ledger.py`. The FIFO and LIFO queue logic lives in `erpnext/stock/valuation.py`.\n\n**Choosing the method**\n- The method is read per item, falling back to the global default.\n- The lookup is `get_valuation_method(item_code, company)` in `erpnext/stock/utils.py:562`.\n- The Item doctype (`stock/doctype/item/item.py`) and Stock Settings (`stock/doctype/stock_settings/stock_settings.py`) hold the setting.\n- `expected_valuation.py:704` and `serial_batch_bundle/legacy_valuation.py:549` have their own `get_valuation_method`. `stock_entry/services/gl_composer.py:184` has one too.\n\n**The core engine (`stock_ledger.py`)**\n- The `update_entries_after` class (line 852) replays the SLEs in posting order for each item and warehouse.\n- `process_sle` (line 1544) handles each entry. It keeps the running `wh_data` state: `qty_after_transaction`, `valuation_rate`, `stock_value` and `stock_queue`.\n- It picks the method at roughly lines 1646–1651. Moving Average uses `get_moving_average_values`. FIFO and LIFO use `update_queue_values`.\n- Backdated entries and reposting are handled by `RepostQueue` and the Repost Item Valuation doctype, which re-run this same class.\n\n**The three methods**\n- **Moving Average:** `get_moving_average_values` (`stock_ledger.py:2458`) does the calculation.\n  - On an incoming entry, the new rate is `(old_qty * old_rate + in_qty * in_rate) / new_qty`.\n  - Outgoing entries leave the rate unchanged, except when they have an explicit `outgoing_rate`, such as a purchase return.\n  - If the stock goes negative, it falls back to the previous rate or `get_fallback_rate`.\n- **FIFO:** `FIFOValuation` is in `valuation.py:55`.\n  - It keeps a stock queue of `[qty, rate]` bins, and `add_stock` and `remove_stock` consume the oldest bin first.\n  - `remove_stock` has a special case for an explicit outgoing rate, such as returns (line 133).\n- **LIFO:** `LIFOValuation` is in `valuation.py:162`.\n  - It uses the same `BinWiseValuation` base class (line 14), but consumes the newest bin first.\n- **How the queue is used:** `update_queue_values` (`stock_ledger.py:2498`) builds a `FIFOValuation` or `LIFOValuation` from the saved `stock_queue`.\n  - It applies the SLE through `add_stock` or `remove_stock`.\n  - It sets the stock value change to the queue value after minus the queue value before.\n  - It sets the valuation rate to `queue_value / queue_qty`.\n\n**Items with serial or batch numbers**\n- Items with serial or batch numbers don't use the global queue. Their rates come from the Serial and Batch Bundle.\n- `serial_batch_bundle/valuation.py` and `doctype/serial_and_batch_bundle/services/valuation.py` handle this.\n- `legacy_valuation.py` covers the older approach.\n- `get_incoming_rate_for_serial_and_batch` (`stock_ledger.py:3676`) uses `FIFOValuation` or `LIFOValuation` for FIFO and LIFO items. `stock_ledger.py:3254` is a related check.\n\n**Incoming and outgoing rates**\n- `get_incoming_rate` (`stock/utils.py:380`) works out the outgoing rate when stock leaves. Delivery Note and Stock Entry call it.\n- It replays the queue or uses the bin's valuation rate, depending on the method.\n\n**Tests**\n- `stock/tests/test_valuation.py` tests the FIFO and LIFO classes.",
+  "ttft_ms": 2091,
+  "type": "result",
+  "duration_ms": 18777,
+  "uuid": "af86de14-fa2a-42f2-85ed-c5dc4f41951c",
+  "ttft_stream_ms": 1283,
+  "time_to_request_ms": 431,
+  "time_to_request_phases_ms": {
+    "other": 9,
+    "system_prompt": 76,
+    "resume_other": 0,
+    "process_user_input": 5,
+    "input_attachments": 35,
+    "input_hooks": 5,
+    "conversation_append": 1,
+    "tool_pool_refresh": 5,
+    "init_message": 115,
+    "init_frame_send": 5,
+    "engine_pickup": 2,
+    "loop_entry": 5,
+    "message_prep": 1,
+    "model_config_wait": 2,
+    "autocompact": 3,
+    "request_announcements": 130,
+    "query_setup": 1,
+    "model_gates": 1,
+    "tool_schema_build": 10,
+    "message_normalization": 4,
+    "client_creation": 5,
+    "request_build": 11
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 170,
+  "time_to_request_cpu_ms": 625,
+  "time_to_request_major_faults": 8729,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 12,
+    "cpu_ms": 62,
+    "major_faults": 664,
+    "setup_ms": 1,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 16,
+    "ambient_wait_ms": 11,
+    "render_ms": 4,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 1,
+    "waits_ms": 0,
+    "placement_ms": 2,
+    "render_ms": 7,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 3,
+    "images_ms": 0,
+    "post_process_ms": 1,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 11,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 2,
+    "headers_ms": 1,
+    "cache_break_record_ms": 2,
+    "plans_ms": 2,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 3,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 1,
+    "sent_build_surrogate_scan_ms": 0
+  },
+  "first_content_frame_ms": 1283,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 2244,
+      "cacheReadInputTokens": 137931,
+      "cacheCreationInputTokens": 11610,
+      "webSearchRequests": 0,
+      "costUSD": 0.0826891,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11610,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

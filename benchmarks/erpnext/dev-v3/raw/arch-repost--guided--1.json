@@ -1,0 +1,211 @@
+{
+  "id": "arch-repost",
+  "mode": "guided",
+  "run": 1,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 19170,
+  "toolCalls": [
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"query\":\"backdated stock transaction repost item valuation and general ledger entries\"}"
+    },
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"query\":\"update_entries_after, repost_future_sle, repost_gle_for_stock_vouchers, update_gl_entries_after\"}"
+    }
+  ],
+  "duration_api_ms": 11231,
+  "stop_reason": "end_turn",
+  "session_id": "46120972-bda7-41a4-a707-3bbc5e227af6",
+  "total_cost_usd": 0.0739524,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 12352,
+    "cache_read_input_tokens": 102724,
+    "output_tokens": 1426,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 12352,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1255,
+        "cache_read_input_tokens": 38094,
+        "cache_creation_input_tokens": 3473,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 3473
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 1426,
+      "cacheReadInputTokens": 102724,
+      "cacheCreationInputTokens": 12352,
+      "webSearchRequests": 0,
+      "costUSD": 0.0739524,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 12352,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 3,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Backdated stock transactions are handled by **Repost Item Valuation (RIV)**. It reposts the stock ledger first and the GL entries second.\n\n**1. Detection and queuing**\n- A stock transaction calls `make_sl_entries` in `erpnext/stock/stock_ledger.py`. If an SLE exists after the posting datetime, `StockLedgerService.repost_future_sle_and_gle` (`erpnext/stock/services/stock_ledger_service.py:219`) runs.\n- It checks `future_sle_exists` and `repost_required_for_queue`. It then calls `create_repost_item_valuation_entry` or `create_item_wise_repost_entries`. That adds a *Repost Item Valuation* doc covering the item, warehouse, posting date and time, and voucher.\n- It can also call `create_accounting_repost_entry`.\n\n**2. Background execution** (`erpnext/stock/doctype/repost_item_valuation/repost_item_valuation.py`)\n- `validate` (line 111) checks for closed periods, frozen accounts and frozen stock dates. It also decides on `recreate_stock_ledgers`.\n- The scheduler picks up queued docs through `get_repost_item_valuation_entries`. `execute_reposting_entry` (line 1185) runs them, either directly or through `enqueue_parallel_reposting`.\n- `merge_queued_item_reposts` (line 508) merges later queued reposts of the same company into one walk, so shared dependants are only reposted once.\n- If `recreate_stock_ledgers` is set, `recreate_stock_ledger_entries` (line 584) first cancels and resubmits the voucher's SLEs.\n\n**3. Stock ledger recalculation** (`erpnext/stock/stock_ledger.py`)\n- `repost_future_sle` (line 448) is the driver.\n  - It finds the affected transactions with `get_affected_transactions`.\n  - It tracks progress and resume state with `get_item_wh_reposted_till_from_reposting_data` and related helpers.\n  - It runs `update_entries_after` for each item and warehouse.\n- `update_entries_after` (line 852) walks every later SLE in order. It recomputes these values:\n  - the running qty\n  - the valuation rate under FIFO or Moving Average\n  - the stock value and stock value difference\n  - the incoming and outgoing rates\n  - serial and batch bundle valuation\n- `get_future_entries_to_repost` (line 1407) fetches the later SLEs. `include_dependant_sle_in_reposting` (line 1310) adds dependants such as transfer targets and manufacture or repack outputs.\n- It then updates the Bin through `update_bin`.\n\n**4. Accounting recalculation** (`erpnext/accounts/utils.py`)\n- `update_gl_entries_after` (line 1784) calls `get_future_stock_vouchers`. That returns the vouchers dated after the backdated transaction for the affected items and warehouses.\n- `repost_gle_for_stock_vouchers` (line 1796) does the GL work:\n  - It sorts the vouchers by posting date.\n  - It processes them in chunks of `GL_REPOSTING_CHUNK`.\n  - It resumes from `gl_reposting_index` after a failure.\n  - It loads the existing GL entries with `get_voucherwise_gl_entries`. It regenerates the expected entries from each voucher's `get_gl_entries`, using the new SLE values.\n  - It compares them with `compare_existing_and_expected_gle`.\n  - If they differ, `_delete_accounting_ledger_entries` removes the old entries and the new ones are posted.\n  - Cancelled vouchers (docstatus other than 1) are skipped.",
+  "ttft_ms": 1507,
+  "type": "result",
+  "duration_ms": 13407,
+  "uuid": "dccb8c11-85c2-4528-8a9e-acac8ca3b975",
+  "ttft_stream_ms": 1112,
+  "time_to_request_ms": 218,
+  "time_to_request_phases_ms": {
+    "other": 8,
+    "system_prompt": 60,
+    "resume_other": 1,
+    "process_user_input": 4,
+    "input_attachments": 26,
+    "input_hooks": 3,
+    "conversation_append": 1,
+    "tool_pool_refresh": 4,
+    "init_message": 47,
+    "init_frame_send": 8,
+    "engine_pickup": 2,
+    "loop_entry": 4,
+    "message_prep": 1,
+    "model_config_wait": 2,
+    "autocompact": 4,
+    "request_announcements": 11,
+    "query_setup": 2,
+    "model_gates": 0,
+    "tool_schema_build": 11,
+    "message_normalization": 5,
+    "client_creation": 4,
+    "request_build": 10
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 45,
+  "time_to_request_cpu_ms": 328,
+  "time_to_request_major_faults": 4068,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 11,
+    "cpu_ms": 63,
+    "major_faults": 535,
+    "setup_ms": 1,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 10,
+    "ambient_wait_ms": 11,
+    "render_ms": 2,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 1,
+    "waits_ms": 0,
+    "placement_ms": 2,
+    "render_ms": 7,
+    "after_ms": 0,
+    "other_ms": 1,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 4,
+    "images_ms": 0,
+    "post_process_ms": 1,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 2,
+    "headers_ms": 0,
+    "cache_break_record_ms": 3,
+    "plans_ms": 1,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 2,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 1,
+    "sent_build_surrogate_scan_ms": 0
+  },
+  "first_content_frame_ms": 1112,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 1426,
+      "cacheReadInputTokens": 102724,
+      "cacheCreationInputTokens": 12352,
+      "webSearchRequests": 0,
+      "costUSD": 0.0739524,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 12352,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

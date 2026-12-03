@@ -1,0 +1,235 @@
+{
+  "id": "rel-payment-reconciliation",
+  "mode": "guided",
+  "run": 3,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 25741,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask\",\"max_results\":5}"
+    },
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"question\":\"Payment Reconciliation tool: how an unallocated payment is allocated to an outstanding invoice (reconcile, allocate, payment ledger entry)\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def reconcile\\\\b|def reconcile_allocations|reconcile_against_document|def update_reference_in_payment_entry|def update_reference_in_journal_entry|def cancel_exchange_gain_loss_journal\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\",\"output_mode\":\"content\","
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def reconcile|reconcile_against_document|def update_reference_in_|def update_voucher_outstanding\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\utils.py\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def reconcile|reconcile_against_document|def reconcile_allocations\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\doctype\\\\payment_reconciliation\\\\payment_reconciliation.py\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\doctype\\\\payment_reconciliation\\\\payment_reconciliation.py\",\"offset\":586,\"limit\":40}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\utils.py\",\"offset\":518,\"limit\":150}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\utils.py\",\"offset\":746,\"limit\":90}"
+    }
+  ],
+  "duration_api_ms": 20164,
+  "stop_reason": "end_turn",
+  "session_id": "8ab7a5dd-5e82-434d-a406-36196460b241",
+  "total_cost_usd": 0.11214370000000001,
+  "usage": {
+    "input_tokens": 16,
+    "cache_creation_input_tokens": 15154,
+    "cache_read_input_tokens": 263657,
+    "output_tokens": 2513,
+    "output_tokens_details": {
+      "thinking_tokens": 34
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 15154,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1258,
+        "cache_read_input_tokens": 43499,
+        "cache_creation_input_tokens": 1588,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1588
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 16,
+      "outputTokens": 2513,
+      "cacheReadInputTokens": 263657,
+      "cacheCreationInputTokens": 15154,
+      "webSearchRequests": 0,
+      "costUSD": 0.11214370000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 34,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 15154,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 9,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "The tool links a payment to an invoice by writing the invoice onto the payment document, then rebuilding the ledger entries so the invoice's outstanding amount drops. It does not edit the invoice itself.\n\n**Trigger.** The user picks a party and account on the Payment Reconciliation doctype and fetches entries. `get_unreconciled_entries` calls `get_nonreconciled_payment_entries` and `get_invoice_entries`. These return the unallocated payments, journal entries and credit notes, plus the outstanding invoices from `get_outstanding_invoices`. The user selects rows and clicks Allocate, which calls `allocate_entries`. Clicking Reconcile calls `reconcile`.\n\n**Pairing (`allocate_entries`, `payment_reconciliation.py:492`).**\n- It loops over each selected payment and, inside that, each selected invoice.\n- If the payment amount is at least the invoice outstanding, it allocates the full outstanding. Otherwise it allocates what is left of the payment.\n- It reduces both running amounts as it goes.\n- `get_allocated_entry` builds each `Payment Reconciliation Allocation` row. `get_difference_amount` and `get_invoice_exchange_map` add the exchange gain or loss.\n\n**Linking (`reconcile`, then `reconcile_allocations`, `payment_reconciliation.py:588`).**\n- It builds a payment-details dict for each allocation row that has an invoice and an amount.\n- Rows whose reference is itself a Sales or Purchase Invoice (credit and debit notes) go to `reconcile_dr_cr_note`.\n- All other rows go to `reconcile_against_document` in `erpnext/accounts/utils.py:518`.\n\n**What gets written (`reconcile_against_document`).**\n1. It groups the entries by payment voucher and runs `check_if_advance_entry_modified` and `validate_allocated_amount`.\n2. For a **Payment Entry**, `update_reference_in_payment_entry` (`utils.py:746`) appends a `Payment Entry Reference` row. That row holds `reference_doctype`, `reference_name` (the invoice), `allocated_amount`, `exchange_gain_loss` and the dimensions. If the payment was already an advance against an order, it reduces that existing row's allocated amount first. It then calls `set_amounts` and `make_exchange_gain_loss_journal`.\n3. For a **Journal Entry**, `update_reference_in_journal_entry` sets the reference on the journal account row, and `make_exchange_gain_loss_journal` is called as well.\n4. The document is saved. The old Payment Ledger Entries are deleted by `_delete_pl_entries` and `_delete_adv_pl_entries`. New ones come from `doc.build_gl_map()` through `create_payment_ledger_entry(..., adv_adj=1)`. The payment's ledger rows now carry `against_voucher` equal to the invoice, and that is the actual link.\n5. `update_voucher_outstanding` (`utils.py:2317`) recomputes the invoice outstanding from the Payment Ledger. With `update_payment_schedule=True` it also calls `sync_payment_schedule_outstanding`, which updates the invoice's Payment Schedule.\n\nThe GL entry for the payment stays unallocated. That is why the General and Payment Ledger Comparison report has `fold_reconciled_allocations`.\n\nI read `allocate_entries`, `reconcile_allocations`, `reconcile_against_document` and `update_reference_in_payment_entry` directly. I did not read `update_reference_in_journal_entry` or `update_voucher_outstanding`, so the journal-entry and outstanding-update details come from their names and the graph summaries.",
+  "ttft_ms": 1386,
+  "type": "result",
+  "duration_ms": 22806,
+  "uuid": "3bbee73d-2862-4f00-81e4-1fad2cd491c6",
+  "ttft_stream_ms": 956,
+  "time_to_request_ms": 93,
+  "time_to_request_phases_ms": {
+    "other": 5,
+    "system_prompt": 30,
+    "resume_other": 1,
+    "process_user_input": 1,
+    "input_attachments": 10,
+    "input_hooks": 1,
+    "conversation_append": 1,
+    "tool_pool_refresh": 1,
+    "init_message": 14,
+    "init_frame_send": 2,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 0,
+    "model_config_wait": 1,
+    "autocompact": 2,
+    "request_announcements": 4,
+    "query_setup": 0,
+    "model_gates": 1,
+    "tool_schema_build": 5,
+    "message_normalization": 3,
+    "client_creation": 2,
+    "request_build": 5
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 6,
+  "time_to_request_cpu_ms": 125,
+  "time_to_request_major_faults": 4113,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 3,
+    "cpu_ms": 16,
+    "major_faults": 316,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 3,
+    "ambient_wait_ms": 3,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 1,
+    "waits_ms": 0,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 1,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 2,
+    "plans_ms": 0,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 957,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 16,
+      "outputTokens": 2513,
+      "cacheReadInputTokens": 263657,
+      "cacheCreationInputTokens": 15154,
+      "webSearchRequests": 0,
+      "costUSD": 0.11214370000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 34,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 15154,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

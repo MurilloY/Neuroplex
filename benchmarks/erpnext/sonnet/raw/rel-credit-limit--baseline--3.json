@@ -1,0 +1,235 @@
+{
+  "id": "rel-credit-limit",
+  "mode": "baseline",
+  "run": 3,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 24744,
+  "toolCalls": [
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"credit_limit|bypass_credit_limit\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\selling\",\"glob\":\"*.py\",\"output_mode\":\"count\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def check_credit_limit|def get_credit_limit|def check_customer_credit_limit|def get_customer_outstanding\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\selling\\\\doctype\\\\customer\\\\customer.py\",\"offset\":630,\"limit\":70}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\selling\\\\doctype\\\\customer\\\\customer.py\",\"offset\":995,\"limit\":50}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"check_credit_limit|bypass_credit_limit\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\",\"glob\":\"!test_*\",\"output_mode\":\"content\",\"-n\":true,\"type\":\"py\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\utils.py\",\"offset\":3000,\"limit\":50}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\selling\\\\doctype\\\\sales_order\\\\sales_order.py\",\"offset\":583,\"limit\":10}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\selling\\\\doctype\\\\sales_order\\\\sales_order.py\",\"offset\":658,\"limit\":8}"
+    }
+  ],
+  "duration_api_ms": 19964,
+  "stop_reason": "end_turn",
+  "session_id": "5ca30994-bd9b-4fa4-a3e3-d06b86b87443",
+  "total_cost_usd": 0.0938435,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 12743,
+    "cache_read_input_tokens": 183115,
+    "output_tokens": 2454,
+    "output_tokens_details": {
+      "thinking_tokens": 71
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 12743,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1170,
+        "cache_read_input_tokens": 41789,
+        "cache_creation_input_tokens": 725,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 725
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 2454,
+      "cacheReadInputTokens": 183115,
+      "cacheCreationInputTokens": 12743,
+      "webSearchRequests": 0,
+      "costUSD": 0.0938435,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 71,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 12743,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 9,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Credit limits are enforced on submit by `check_credit_limit()`, a hard check that throws. Anyone holding the credit controller role can get past it. The per-customer \"bypass\" checkbox is a separate mechanism.\n\n**Core check:** `check_credit_limit(customer, company, ignore_outstanding_sales_order=False, extra_amount=0)` in `erpnext/selling/doctype/customer/customer.py:638`.\n1. It gets the limit from `get_credit_limit()` / `get_credit_limit_settings()` (`customer.py:999-1036`). The lookup order is:\n   - the Customer's `Customer Credit Limit` row for that company;\n   - the Customer Group's row for that company;\n   - `Company.credit_limit`.\n\n   If no limit is found, it returns without checking anything.\n2. It gets the outstanding amount from `get_customer_outstanding()` (`customer.py:846`) and adds `extra_amount`. If the total is greater than the limit, it raises \"Credit limit has been crossed…\".\n\n**Where it's called on submit:**\n- **Sales Order:** `on_submit` calls `self.check_credit_limit()` (`sales_order.py:590`). That method (`sales_order.py:661`) skips the check if the bypass flag is set. It's also called from `sales_order/services/status.py:45` and `sales_order.py:704`.\n- **Sales Invoice:** `SalesInvoice.check_credit_limit` (`sales_invoice.py:709`), called around line 506 (inside a condition I didn't read). If the bypass flag is set, the check is moved to the invoice. Otherwise the invoice is checked only when it isn't covered by a Sales Order or Delivery Note.\n- **Delivery Note:** `DeliveryNote.check_credit_limit` (`delivery_note.py:615`), called at line 560. A fully billed note is skipped.\n- **Journal Entry:** `journal_entry.py:530`, called at line 248.\n- **Pre-submit warning:** `pre_submit_validation` and `_check_credit_limit_warn` (`erpnext/accounts/utils.py:2978-3048`) run the same checks on Sales Order, Sales Invoice and Delivery Note. They catch the error and show only an orange \"Pre-Submit Warning\", so they don't block.\n\n**Who can override:**\n- **Credit controller role:** the role is set in `Accounts Settings.credit_controller`. Inside `check_credit_limit` (`customer.py:659-660`), a user who has that role doesn't hit the throw, so submission goes through.\n- **Everyone else:** they're blocked with a message listing the credit controller users (`get_credit_controller_users`). If no users hold the role, the message tells them to contact an administrator. Users with email permission on Customer also get a \"Send Email\" button that calls `customer.send_emails`.\n- **Bypass flag:** the `bypass_credit_limit_check` checkbox on a `Customer Credit Limit` row (customer or customer group) is read by `get_credit_limit_settings`. It skips the check at Sales Order and moves it to the Delivery Note and Sales Invoice. It also makes outstanding Sales Orders count as zero in that check, through `ignore_outstanding_sales_order`. Anyone who can edit the Customer or Customer Group can set it.\n- **Returns:** Sales Invoice and Delivery Note returns skip the pre-submit warning because `is_return` is set (`utils.py:3005`).",
+  "ttft_ms": 4468,
+  "type": "result",
+  "duration_ms": 23516,
+  "uuid": "40cf7097-24da-4914-ba73-5e48813d97c9",
+  "ttft_stream_ms": 3676,
+  "time_to_request_ms": 222,
+  "time_to_request_phases_ms": {
+    "other": 6,
+    "system_prompt": 45,
+    "resume_other": 0,
+    "process_user_input": 4,
+    "input_attachments": 26,
+    "input_hooks": 3,
+    "conversation_append": 1,
+    "tool_pool_refresh": 4,
+    "init_message": 54,
+    "init_frame_send": 2,
+    "engine_pickup": 1,
+    "loop_entry": 2,
+    "message_prep": 1,
+    "model_config_wait": 2,
+    "autocompact": 1,
+    "request_announcements": 38,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 20,
+    "message_normalization": 3,
+    "client_creation": 2,
+    "request_build": 6
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 77,
+  "time_to_request_cpu_ms": 391,
+  "time_to_request_major_faults": 11570,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 9,
+    "cpu_ms": 47,
+    "major_faults": 1009,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 12,
+    "ambient_wait_ms": 9,
+    "render_ms": 3,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 17,
+    "after_ms": 1,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 1,
+    "other_ms": 0,
+    "messages": 11,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 2,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 3677,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 2454,
+      "cacheReadInputTokens": 183115,
+      "cacheCreationInputTokens": 12743,
+      "webSearchRequests": 0,
+      "costUSD": 0.0938435,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 71,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 12743,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

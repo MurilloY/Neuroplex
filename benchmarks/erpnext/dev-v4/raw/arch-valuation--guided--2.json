@@ -1,0 +1,215 @@
+{
+  "id": "arch-valuation",
+  "mode": "guided",
+  "run": 2,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 17798,
+  "toolCalls": [
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"query\":\"stock valuation FIFO LIFO Moving Average\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"^class |^\\\\s+def (add_stock|remove_stock|get_incoming_rate|calculate_stock_value_from_bin|update_entries_after|get_fifo_rate|get_moving_average|get_incoming_rate_for_outgoing)|valuation_method == \",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\\\\valuation.py\","
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"(FIFOValuation|LIFOValuation|valuation_method == |def (update_entries_after|process_sle|get_moving_average_values|get_fifo_values|update_stock_ledger_entry|get_incoming_outgoing_rate_for_cancel|get_fifo_rate|get_valuation_rate|get_stock_value_difference|calculate_valuation_for_serial|get"
+    }
+  ],
+  "duration_api_ms": 12557,
+  "stop_reason": "end_turn",
+  "session_id": "5e7223dd-8185-4605-a06f-b4bc9cbf5fdd",
+  "total_cost_usd": 0.061766600000000005,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 8557,
+    "cache_read_input_tokens": 102766,
+    "output_tokens": 1725,
+    "output_tokens_details": {
+      "thinking_tokens": 37
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 8557,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1095,
+        "cache_read_input_tokens": 37308,
+        "cache_creation_input_tokens": 1190,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1190
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 1725,
+      "cacheReadInputTokens": 102766,
+      "cacheCreationInputTokens": 8557,
+      "webSearchRequests": 0,
+      "costUSD": 0.061766600000000005,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 37,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 8557,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 4,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ERPNext keeps a stock ledger and reprocesses it in order whenever a stock transaction is posted. I located the code with Neuroplex and grep and did not read the full function bodies, so the call flow below is a summary.\n\n**How valuation is computed**\n- Every stock movement writes a Stock Ledger Entry (SLE).\n- `update_entries_after` in `erpnext/stock/stock_ledger.py:852` replays the SLEs for an item and warehouse in posting order. This also handles backdated entries.\n- `process_sle` (`stock_ledger.py:1544`) handles one SLE at a time. It branches on `self.valuation_method`, which is the item's valuation method (with a global default), or Standard Cost.\n- For each SLE it works out the incoming or outgoing rate, `stock_value_difference`, running `qty_after_transaction`, `valuation_rate` and `stock_value`. These are saved on the SLE and rolled up into the Bin.\n- `get_valuation_rate` (`stock_ledger.py:3027`) and `get_stock_value_difference` (`stock_ledger.py:3640`) are the supporting helpers.\n\n**Where each method lives**\n- **Moving Average:** `update_entries_after.get_moving_average_values` (`stock_ledger.py:2458`). It keeps a running `qty_after_transaction` and `stock_value`, so `valuation_rate = stock_value / qty`. The `valuation_method == \"Moving Average\"` branches near lines 1651, 2107 and 2149 deal with reconciliation and negative-stock cases.\n- **FIFO and LIFO:** these use a `stock_queue` of `[qty, rate]` batches. The classes are in `erpnext/stock/valuation.py`:\n  - `BinWiseValuation` (line 14) is the abstract base class, with `add_stock` and `remove_stock`.\n  - `FIFOValuation` (line 55) has `add_stock` (line 78) and `remove_stock` (line 102). It consumes the oldest batch first.\n  - `LIFOValuation` (line 162) has `add_stock` (line 186) and `remove_stock` (line 212). It consumes the newest batch first.\n  - `stock_ledger.py:2507-2510` picks `LIFOValuation` if the method is LIFO, otherwise `FIFOValuation`, and builds it from `wh_data.stock_queue`. `stock_ledger.py:3693` does the same choice inside `get_stock_value_difference`.\n- **Standard Cost:** handled separately in `process_sle` (line 1607) and at line 3220.\n\n**Related code that reads or mirrors these methods**\n- `erpnext/stock/expected_valuation.py` has `MovingAveragePool`, which models untracked stock at one running average rate.\n- `erpnext/stock/page/valuation_rate_breakdown/backdated.py` has `MovingAverageBook` (`apply`, `receive`, `revalue`, `sync`) for the valuation-rate breakdown page.\n- `erpnext/stock/report/stock_ageing/stock_ageing.py` has `FIFOSlots`. `_recompute_moving_average_slots` revalues the ageing slots at the item's current valuation rate for Moving Average items.",
+  "ttft_ms": 1478,
+  "type": "result",
+  "duration_ms": 14863,
+  "uuid": "abe0e0e1-83fa-43fd-a190-0aa32cee1334",
+  "ttft_stream_ms": 1128,
+  "time_to_request_ms": 96,
+  "time_to_request_phases_ms": {
+    "other": 4,
+    "system_prompt": 31,
+    "resume_other": 0,
+    "process_user_input": 2,
+    "input_attachments": 10,
+    "input_hooks": 2,
+    "conversation_append": 0,
+    "tool_pool_refresh": 2,
+    "init_message": 14,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 0,
+    "model_config_wait": 1,
+    "autocompact": 1,
+    "request_announcements": 5,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 5,
+    "message_normalization": 3,
+    "client_creation": 2,
+    "request_build": 6
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 8,
+  "time_to_request_cpu_ms": 156,
+  "time_to_request_major_faults": 4199,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 3,
+    "cpu_ms": 31,
+    "major_faults": 352,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 3,
+    "ambient_wait_ms": 3,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 1,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 2,
+    "plans_ms": 0,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 0,
+    "other_ms": 1,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 1128,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 1725,
+      "cacheReadInputTokens": 102766,
+      "cacheCreationInputTokens": 8557,
+      "webSearchRequests": 0,
+      "costUSD": 0.061766600000000005,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 37,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 8557,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

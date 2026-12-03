@@ -94,6 +94,8 @@ export interface ExtractedImport {
   typeOnly?: boolean;
   /** `export … from '…'` re-exports (TS/JS only). */
   reexport?: boolean;
+  /** Not an import statement: a dotted string naming code (`"app.module.func"` in a config table). Only links when it resolves to a project file. */
+  reference?: boolean;
 }
 
 export interface ExtractedCall {

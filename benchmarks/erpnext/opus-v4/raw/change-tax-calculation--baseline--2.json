@@ -1,0 +1,231 @@
+{
+  "id": "change-tax-calculation",
+  "mode": "baseline",
+  "run": 2,
+  "model": "claude-opus-5-5",
+  "wallMs": 36905,
+  "toolCalls": [
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"class calculate_taxes_and_totals|class \\\\w+ extends erpnext.payments|erpnext.taxes_and_totals = class|def calculate_taxes\\\\(|calculate_taxes\\\\(\\\\) \\\\{|def get_itemised_tax|get_tax_amount_from_tax_row|def get_current_tax_amount|get_current_tax_amount\\\\(\",\"output_mode\":\"content\",\"glob\":\"*."
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"^\\\\s*def \\\\w+|^\\\\t[a-z_]+\\\\([^)]*\\\\) \\\\{|calculate_taxes_and_totals\\\\(|^erpnext\\\\.\\\\w+ = class|extends erpnext\\\\.taxes_and_totals\",\"output_mode\":\"content\",\"path\":\"erpnext\",\"glob\":\"{controllers/taxes_and_totals.py,public/js/controllers/taxes_and_totals.js,controllers/accounts_controller.p"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"^\\\\s*def \\\\w+\",\"output_mode\":\"content\",\"path\":\"erpnext/controllers/taxes_and_totals.py\",\"head_limit\":80}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"^\\\\t[a-z_]+\\\\([^)]*\\\\) \\\\{\",\"output_mode\":\"content\",\"path\":\"erpnext/public/js/controllers/taxes_and_totals.js\",\"head_limit\":80}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"calculate_taxes_and_totals\\\\(|extends erpnext\\\\.taxes_and_totals|extends erpnext\\\\.TransactionController\",\"output_mode\":\"content\",\"path\":\"erpnext\",\"head_limit\":40}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"calculate_taxes_and_totals\\\\(update_paid_amount\\\\)|calculate_taxes_and_totals\\\\(update_paid_amount\\\\) \\\\{|erpnext\\\\.controllers\\\\.taxes_and_totals|calculate_taxes_and_totals\\\\b.*hook|regional_overrides\",\"output_mode\":\"content\",\"path\":\"erpnext\",\"glob\":\"!**/test_*\",\"head_limit\":30}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\controllers\\\\taxes_and_totals.py\",\"offset\":557,\"limit\":100}"
+    }
+  ],
+  "duration_api_ms": 32055,
+  "stop_reason": "end_turn",
+  "session_id": "f1b61233-309e-4df1-9fe5-8b330046145a",
+  "total_cost_usd": 0.2226258,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 14304,
+    "cache_read_input_tokens": 178669,
+    "output_tokens": 3621,
+    "output_tokens_details": {
+      "thinking_tokens": 339
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 14304,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 2112,
+        "cache_read_input_tokens": 41086,
+        "cache_creation_input_tokens": 3078,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 3078
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 3621,
+      "cacheReadInputTokens": 178669,
+      "cacheCreationInputTokens": 14304,
+      "webSearchRequests": 0,
+      "costUSD": 0.2226258,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 339,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 14304,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 8,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Tax calculation is written twice, once in Python and once in JavaScript, and the two files mirror each other method for method. Whatever you change in one, you must change in the other with the same logic. Otherwise the totals shown in the form won't match what the server saves.\n\n## Server (Python): `erpnext/controllers/taxes_and_totals.py`\n\nThe class `calculate_taxes_and_totals` (line 37) does the work for every sales and purchase transaction: Quotation, Sales/Purchase Order, Delivery Note, Purchase Receipt, Sales/Purchase Invoice and POS.\n\n- **Entry point:** `AccountsController.calculate_taxes_and_totals()` at `erpnext/controllers/accounts_controller.py:782`. It runs during validate (`accounts_controller.py:324`), so the server recalculates and overwrites whatever the browser sent. The server is the version that counts.\n- **Order of calls:** `calculate()` → `_calculate()` (`taxes_and_totals.py:88`) runs the pipeline: item values → `initialize_taxes` → `determine_exclusive_rate` → net total → shipping → `calculate_taxes` → totals → discounts.\n- **Where to make your change:**\n  - `calculate_taxes` (`:557`): the loop over each item and each tax row that adds up `tax_amount`, `grand_total_for_current_item`, and so on.\n  - `get_current_tax_and_net_amount` (`:752`): the formula for each charge type (\"On Net Total\", \"On Previous Row Amount/Total\", \"Actual\", \"On Item Quantity\"). This is usually the method to change.\n  - `get_item_taxable_base` (`:799`), `_get_tax_rate` (`:523`) and `_load_item_tax_rate` (`:477`): the taxable base and how Item Tax Template rates override the row rate.\n  - `determine_exclusive_rate` (`:414`) and `get_current_tax_fraction` (`:480`): taxes included in the item price.\n  - Also relevant: `set_actual_tax_distribution` (`:654`), `get_tax_amount_if_for_valuation_or_deduction` (`:729`), `set_cumulative_total` (`:743`), `set_item_wise_tax` (`:828`), `round_off_totals` / `round_off_base_values` (`:868`, `:879`), `adjust_rounding_in_item_wise_tax_details` (`:675`), and `adjust_grand_total_for_inclusive_tax` (`:895`).\n- **Item-wise tax breakup (for reports and printing):** `get_itemised_tax` (`:1500`) and `update_itemised_tax_data` (`:1479`). For UAE and Italy, `update_itemised_tax_data` is replaced through `regional_overrides` in `erpnext/hooks.py:714`.\n\n## Browser (JS): `erpnext/public/js/controllers/taxes_and_totals.js`\n\nThe class `erpnext.taxes_and_totals` (line 11) is the base of `erpnext.TransactionController` (`erpnext/public/js/controllers/transaction.js:37`). The selling and buying form controllers inherit from that, so every transaction form uses this file.\n\n- **Entry point:** `calculate_taxes_and_totals()` (`:50`) → `_calculate_taxes_and_totals()` (`:116`). The forms call it through `frm.cscript.calculate_taxes_and_totals()` whenever a field changes.\n- **The methods that match the Python ones:**\n\n  | JS method | Line | Python counterpart |\n  |---|---|---|\n  | `initialize_taxes` | `:306` | `initialize_taxes` |\n  | `determine_exclusive_rate` | `:373` | `determine_exclusive_rate` |\n  | `get_current_tax_fraction` | `:443` | `get_current_tax_fraction` |\n  | `get_item_taxable_base` | `:484` | `get_item_taxable_base` |\n  | `_get_tax_rate` | `:492` | `_get_tax_rate` |\n  | `calculate_taxes` | `:560` | `calculate_taxes` |\n  | `set_cumulative_total` | `:679` | `set_cumulative_total` |\n  | `set_actual_tax_distribution` | `:700` | `set_actual_tax_distribution` |\n  | `get_current_tax_amount` | `:725` | `get_current_tax_and_net_amount` |\n  | `round_off_totals` / `round_off_base_values` | `:789`, `:803` | same names |\n  | `adjust_grand_total_for_inclusive_tax` | `:818` | same name |\n  | `calculate_totals` | `:869` | same name |\n\n- **Server calls made from the JS:** `get_round_off_applicable_accounts` and `get_rounding_tax_settings`, both in `taxes_and_totals.py`.\n\n## Other places to know about\n\n- **Payment Entry** has its own copy of the tax logic, separate from the above: `calculate_taxes` and `get_current_tax_amount` in `erpnext/accounts/doctype/payment_entry/payment_entry.py:1782` and `:1835`, plus `payment_entry.js:2174`. Change these only if you want advance and payment taxes to follow the new rules.\n- **Tests** for the current behaviour are in `erpnext/controllers/tests/test_taxes_and_totals.py` and `test_distributed_discount.py`.\n- **Customising without editing core:** if this is a custom app, you could override the `calculate_taxes_and_totals` method in a custom app instead of editing the core file. The usual routes are `override_doctype_class` for Python, or patching `erpnext.taxes_and_totals.prototype` in JS. Either way, the Python and JS versions still have to match.",
+  "ttft_ms": 1822,
+  "type": "result",
+  "duration_ms": 35857,
+  "uuid": "166ebbc5-d208-44b8-ba0e-8182bf01cdaf",
+  "ttft_stream_ms": 1233,
+  "time_to_request_ms": 257,
+  "time_to_request_phases_ms": {
+    "other": 6,
+    "system_prompt": 50,
+    "resume_other": 0,
+    "process_user_input": 3,
+    "input_attachments": 24,
+    "input_hooks": 3,
+    "conversation_append": 0,
+    "tool_pool_refresh": 5,
+    "init_message": 42,
+    "init_frame_send": 2,
+    "engine_pickup": 1,
+    "loop_entry": 2,
+    "message_prep": 1,
+    "model_config_wait": 2,
+    "autocompact": 1,
+    "request_announcements": 41,
+    "query_setup": 0,
+    "model_gates": 58,
+    "tool_schema_build": 5,
+    "message_normalization": 3,
+    "client_creation": 2,
+    "request_build": 6
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 67,
+  "time_to_request_cpu_ms": 344,
+  "time_to_request_major_faults": 14218,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 7,
+    "cpu_ms": 63,
+    "major_faults": 870,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 11,
+    "ambient_wait_ms": 7,
+    "render_ms": 2,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 1,
+    "messages": 11,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 1234,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-opus-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 3621,
+      "cacheReadInputTokens": 178669,
+      "cacheCreationInputTokens": 14304,
+      "webSearchRequests": 0,
+      "costUSD": 0.2226258,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 339,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 14304,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

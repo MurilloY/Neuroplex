@@ -1,0 +1,227 @@
+{
+  "id": "change-quotation-field",
+  "mode": "guided",
+  "run": 2,
+  "model": "claude-opus-5-5",
+  "wallMs": 29199,
+  "toolCalls": [
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def make_sales_order|def _make_sales_order|\\\"Quotation Item\\\": \\\\{|field_map|postprocess|def update_item\",\"path\":\"erpnext/selling/doctype/quotation/quotation.py\",\"output_mode\":\"content\",\"-A\":3}"
+    },
+    {
+      "name": "Glob",
+      "input": "{\"pattern\":\"**/selling/doctype/quotation/quotation.py\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def make_sales_order|def _make_sales_order|Quotation Item|field_map|postprocess|def update_item|def set_missing_values\",\"path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\selling\\\\doctype\\\\quotation\\\\quotation.py\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\":\"grep -n \\\"make_sales_order\\\\|Quotation Item\\\\|field_map\\\\|postprocess\\\\|def update_item\\\\|no_copy\\\" erpnext/selling/doctype/quotation/quotation.py | head -40\",\"description\":\"Search quotation.py for mapping code\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\":\"wc -c erpnext/selling/doctype/quotation/quotation.py; git ls-files | grep -i \\\"quotation/quotation.py\\\"; grep -rln \\\"def make_sales_order\\\" --include=*.py . | head\",\"description\":\"Check file size and locate make_sales_order\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\selling\\\\doctype\\\\quotation\\\\mapper.py\"}"
+    }
+  ],
+  "duration_api_ms": 21369,
+  "stop_reason": "end_turn",
+  "session_id": "bf5db729-f8cf-49af-bfd0-690cfc1cff9d",
+  "total_cost_usd": 0.1914848,
+  "usage": {
+    "input_tokens": 14,
+    "cache_creation_input_tokens": 12601,
+    "cache_read_input_tokens": 248304,
+    "output_tokens": 2048,
+    "output_tokens_details": {
+      "thinking_tokens": 277
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 12601,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 896,
+        "cache_read_input_tokens": 37163,
+        "cache_creation_input_tokens": 5409,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 5409
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 14,
+      "outputTokens": 2048,
+      "cacheReadInputTokens": 248304,
+      "cacheCreationInputTokens": 12601,
+      "webSearchRequests": 0,
+      "costUSD": 0.1914848,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 277,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 12601,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 7,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "**You probably don't need to change any code.** Create the custom field on both child doctypes with the same fieldname, and Frappe's mapper will copy it.\n\n**Where the mapping happens**\n\nIn this repo the Quotation → Sales Order mapping isn't in `quotation.py`. It's in `erpnext/selling/doctype/quotation/mapper.py`:\n\n- `make_sales_order` (whitelisted, line 55) checks the quotation hasn't expired, then calls `_make_sales_order` (line 62).\n- `_make_sales_order` calls `frappe.model.mapper.get_mapped_doc` (lines 150–171) with this rule for the item rows:\n  ```python\n  \"Quotation Item\": {\n      \"doctype\": \"Sales Order Item\",\n      \"field_map\": {\"parent\": \"prevdoc_docname\", \"name\": \"quotation_item\"},\n      \"postprocess\": update_item,\n      \"condition\": lambda d: can_map_row(d) and select_item(d),\n  },\n  ```\n\n`get_mapped_doc` automatically copies every field whose fieldname exists on both the source and target doctype. `field_map` is only needed when the names differ.\n\n**What to do**\n\n1. Add a Custom Field on **Quotation Item**, e.g. `custom_my_field`. You can do this through Customize Form or fixtures.\n2. Add a Custom Field on **Sales Order Item** with exactly the same fieldname and a compatible type.\n3. Leave **No Copy** (`no_copy`) unchecked on both fields. The mapper skips fields marked `no_copy`.\n\nNew Sales Orders created from a Quotation will then carry the value. This includes Sales Orders built with \"Get Items From → Quotation\", which goes through the same function.\n\n**Only if the fieldnames differ, or you need to transform the value**\n\nDon't edit core code. Add a hook in your custom app instead. Two options:\n- Use a `doc_events` hook on Sales Order (e.g. `before_validate`). Look up the source row through `item.quotation_item`, which the mapper sets to the Quotation Item's `name`.\n- Override `make_sales_order` via `override_whitelisted_methods` for `erpnext.selling.doctype.quotation.mapper.make_sales_order`. In the override, add `\"custom_src\": \"custom_dst\"` to the `\"Quotation Item\"` `field_map`, or set the value in a postprocess step like the existing `update_item` (line 109).\n\nEditing `field_map` in `mapper.py` directly also works, but the change will be lost when you update ERPNext.",
+  "ttft_ms": 2571,
+  "type": "result",
+  "duration_ms": 26217,
+  "uuid": "480a96a4-0b6a-4185-91da-2df010a02fd6",
+  "ttft_stream_ms": 905,
+  "time_to_request_ms": 93,
+  "time_to_request_phases_ms": {
+    "other": 4,
+    "system_prompt": 30,
+    "resume_other": 0,
+    "process_user_input": 2,
+    "input_attachments": 10,
+    "input_hooks": 1,
+    "conversation_append": 1,
+    "tool_pool_refresh": 2,
+    "init_message": 14,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 2,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 1,
+    "request_announcements": 4,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 5,
+    "message_normalization": 2,
+    "client_creation": 3,
+    "request_build": 5
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 7,
+  "time_to_request_cpu_ms": 94,
+  "time_to_request_major_faults": 4186,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 4,
+    "cpu_ms": 16,
+    "major_faults": 334,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 3,
+    "ambient_wait_ms": 3,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 2,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 906,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-opus-5-5": {
+      "inputTokens": 14,
+      "outputTokens": 2048,
+      "cacheReadInputTokens": 248304,
+      "cacheCreationInputTokens": 12601,
+      "webSearchRequests": 0,
+      "costUSD": 0.1914848,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 277,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 12601,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

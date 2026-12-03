@@ -1,0 +1,235 @@
+{
+  "id": "rel-credit-limit",
+  "mode": "baseline",
+  "run": 2,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 20910,
+  "toolCalls": [
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def check_credit_limit|bypass_credit_limit_check\",\"glob\":\"**/*.py\",\"output_mode\":\"content\",\"head_limit\":40}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\selling\\\\doctype\\\\customer\\\\customer.py\",\"offset\":630,\"limit\":110}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\selling\\\\doctype\\\\customer\\\\customer.py\",\"offset\":1000,\"limit\":50}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\selling\\\\doctype\\\\sales_order\\\\sales_order.py\",\"offset\":655,\"limit\":20}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\doctype\\\\sales_invoice\\\\sales_invoice.py\",\"offset\":705,\"limit\":28}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"credit_controller|check_credit_limit\\\\(\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\",\"glob\":\"**/*.{py,json}\",\"output_mode\":\"content\",\"head_limit\":30}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\utils.py\",\"offset\":2995,\"limit\":55}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\\\\doctype\\\\delivery_note\\\\delivery_note.py\",\"offset\":613,\"limit\":40}"
+    }
+  ],
+  "duration_api_ms": 17016,
+  "stop_reason": "end_turn",
+  "session_id": "3e13f824-35c5-4b3f-94b1-3154ecf41fc1",
+  "total_cost_usd": 0.09645429999999999,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 14602,
+    "cache_read_input_tokens": 144103,
+    "output_tokens": 2362,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 14602,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1206,
+        "cache_read_input_tokens": 42542,
+        "cache_creation_input_tokens": 1831,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1831
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 2362,
+      "cacheReadInputTokens": 144103,
+      "cacheCreationInputTokens": 14602,
+      "webSearchRequests": 0,
+      "costUSD": 0.09645429999999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 14602,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 9,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Credit limits are enforced in code on Sales Order, Sales Invoice and Delivery Note. The override is a role, set in Accounts Settings.\n\n**Core check: `check_credit_limit()` in `erpnext/selling/doctype/customer/customer.py:638`**\n- It gets the limit from `get_credit_limit_settings()` (line 1007). The lookup order is:\n  1. The company's row in the Customer's `credit_limits` table.\n  2. The Customer Group's row for that company, if the customer's limit is 0.\n  3. `Company.credit_limit`.\n- It compares `get_customer_outstanding()` plus any `extra_amount` against that limit.\n- If the outstanding is higher, it raises \"Credit limit has been crossed\" through `frappe.msgprint(..., raise_exception=1)`. This blocks the save or submit.\n- A limit of 0 means no check.\n\n**Where it is called**\n- **Sales Order:** `SalesOrder.check_credit_limit` (`sales_order.py:661`) runs from `on_submit` (line 590 or 704). It also runs on a status change (`services/status.py:45`) and on a child-item update (`accounts/services/child_item_update.py:235`). It skips the check when the bypass flag is set.\n- **Sales Invoice:** `SalesInvoice.check_credit_limit` (`sales_invoice.py:709`, called at line 506) checks only in two cases. One is when the bypass flag is set. The other is when some item row isn't linked to a Sales Order or Delivery Note. Otherwise the earlier document already counted the amount.\n- **Delivery Note:** `DeliveryNote.check_credit_limit` (`delivery_note.py:615`, called at line 560) does nothing if `per_billed == 100`. It only checks rows not linked to a Sales Order or Sales Invoice, or, with the bypass flag, rows not linked to an invoice. It adds the unlinked amount as `extra_amount`.\n- **Pre-submit warning:** `_check_credit_limit_warn` in `accounts/utils.py:3004` runs the same checks but only shows an orange warning, because it catches the `ValidationError`.\n\n**Two separate mechanisms**\n1. **`bypass_credit_limit_check` on the Customer Credit Limit row** (the Customer or Customer Group credit limits table). If it is ticked:\n   - The Sales Order check is skipped.\n   - The check moves to the Sales Invoice or Delivery Note.\n   - Outstanding Sales Orders are then excluded from the outstanding amount (`ignore_outstanding_sales_order`).\n   - It does not let anyone go over the limit. It only changes where the check happens.\n2. **Credit controller role, which is the real override** (`customer.py:659-660`):\n   - The role is Accounts Settings → `credit_controller`.\n   - If the current user has that role, the over-limit condition does not raise, so they can submit.\n   - If the user lacks the role, or no role is configured, the document is blocked.\n   - The error message lists the users returned by `get_credit_controller_users()` (line 722).\n   - That function uses the configured role, or \"Sales Master Manager\" if none is set.\n   - If nobody has that role, the message says to contact an administrator.\n   - Users with Customer email permission also get a \"Send Email\" button, which calls the whitelisted `send_emails` (line 702). It emails the controllers.\n\nThe related overdue-billing check (`check_overdue_billing_threshold`, line 727) works the same way. It uses a separate `role_allowed_to_bypass_overdue_billing` setting.",
+  "ttft_ms": 1596,
+  "type": "result",
+  "duration_ms": 19778,
+  "uuid": "9ec1b0e7-1ace-4ff3-8c76-26ebf985dc8b",
+  "ttft_stream_ms": 976,
+  "time_to_request_ms": 203,
+  "time_to_request_phases_ms": {
+    "other": 5,
+    "system_prompt": 34,
+    "resume_other": 0,
+    "process_user_input": 4,
+    "input_attachments": 21,
+    "input_hooks": 3,
+    "conversation_append": 0,
+    "tool_pool_refresh": 4,
+    "init_message": 49,
+    "init_frame_send": 2,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 0,
+    "model_config_wait": 1,
+    "autocompact": 2,
+    "request_announcements": 45,
+    "query_setup": 0,
+    "model_gates": 1,
+    "tool_schema_build": 18,
+    "message_normalization": 2,
+    "client_creation": 3,
+    "request_build": 5
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 53,
+  "time_to_request_cpu_ms": 280,
+  "time_to_request_major_faults": 11855,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 7,
+    "cpu_ms": 47,
+    "major_faults": 819,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 9,
+    "ambient_wait_ms": 7,
+    "render_ms": 2,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 16,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 11,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 0,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 976,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 2362,
+      "cacheReadInputTokens": 144103,
+      "cacheCreationInputTokens": 14602,
+      "webSearchRequests": 0,
+      "costUSD": 0.09645429999999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 14602,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

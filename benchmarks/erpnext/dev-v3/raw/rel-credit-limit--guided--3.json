@@ -1,0 +1,219 @@
+{
+  "id": "rel-credit-limit",
+  "mode": "guided",
+  "run": 3,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 20520,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask\",\"max_results\":1}"
+    },
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"question\":\"customer credit limit check on submit of sales order, sales invoice, delivery note; bypass credit limit check role\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\selling\\\\doctype\\\\customer\\\\customer.py\",\"offset\":630,\"limit\":120}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def get_credit_limit_settings|def get_credit_controller_users\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\selling\\\\doctype\\\\customer\\\\customer.py\",\"output_mode\":\"content\",\"-A\":30}"
+    }
+  ],
+  "duration_api_ms": 11963,
+  "stop_reason": "end_turn",
+  "session_id": "985fdd9b-bde8-40fd-a491-652d571f7cc2",
+  "total_cost_usd": 0.0753247,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 11506,
+    "cache_read_input_tokens": 139107,
+    "output_tokens": 1537,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11506,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1045,
+        "cache_read_input_tokens": 38085,
+        "cache_creation_input_tokens": 3297,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 3297
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 1537,
+      "cacheReadInputTokens": 139107,
+      "cacheCreationInputTokens": 11506,
+      "webSearchRequests": 0,
+      "costUSD": 0.0753247,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11506,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 5,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Credit limits are enforced by a single function, `check_credit_limit()` in `erpnext/selling/doctype/customer/customer.py:638`. Each sales document calls it from its own `check_credit_limit` method on submit. I read that function and its helpers directly. I didn't read the callers' bodies beyond what the code graph showed.\n\n**Where it runs**\n- `SalesOrder.check_credit_limit` (`sales_order.py:661`) runs from `on_submit` and `on_update_after_submit`.\n- `DeliveryNote.check_credit_limit` (`delivery_note.py:615`) runs from `on_submit`.\n- `SalesInvoice.check_credit_limit` (`sales_invoice.py:709`) runs from `on_submit`.\n- `JournalEntry.check_credit_limit` (`journal_entry.py:530`) runs from `on_submit`.\n\n**How the limit is found**\n- `get_credit_limit_settings()` (`customer.py:1007`) returns the limit and a bypass flag. It checks these in order:\n  1. The customer's \"Customer Credit Limit\" child row for that company.\n  2. The Customer Group's credit limit row, if the customer has no limit of its own.\n  3. The company-level `credit_limit` on the Company doctype.\n- The bypass flag, `bypass_credit_limit_check`, comes from the customer row or the group row (OR-ed together).\n\n**How it's enforced**\n- If there is no limit, the function returns without checking anything.\n- Otherwise it gets the outstanding amount from `get_customer_outstanding(customer, company, ignore_outstanding_sales_order)`.\n- If `outstanding > credit_limit`, it blocks the submit with a \"Credit limit has been crossed for customer…\" message, unless the user is a credit controller (see below).\n\n**Who can override**\n1. **The credit controller role.** The role is `credit_controller` in Accounts Settings. If the current user has it, the check passes and the document submits. If that setting is empty, no one gets this override, because the check only passes when the role is set and the user holds it.\n2. **Per-customer or per-group bypass.** If `bypass_credit_limit_check` is set on the Customer Credit Limit row, `is_sales_order_credit_check_bypassed()` (`customer.py:1003`) returns true.\n   - What I saw: `SalesOrder`, `SalesInvoice`, `DeliveryNote` and `JournalEntry` call it, and the Sales Order version skips the check entirely when it's true.\n   - What I didn't read: how the other three use the flag. The tests suggest it relaxes their check rather than skipping it.\n\n**What other users see**\n- A blocked user gets a message listing the credit controller users. These come from `get_credit_controller_users()`, which falls back to the \"Sales Master Manager\" role when no `credit_controller` is configured.\n- If the user has email permission on Customer, the message includes a \"Send Email\" button. It calls the whitelisted `send_emails` (`customer.py:702`), which emails the credit controllers.\n- If there are no controller users at all, the user just gets \"Please contact your administrator…\".",
+  "ttft_ms": 1490,
+  "type": "result",
+  "duration_ms": 14659,
+  "uuid": "e09d28c1-ca40-4163-b794-2d376d444025",
+  "ttft_stream_ms": 1044,
+  "time_to_request_ms": 212,
+  "time_to_request_phases_ms": {
+    "other": 8,
+    "system_prompt": 82,
+    "resume_other": 0,
+    "process_user_input": 4,
+    "input_attachments": 19,
+    "input_hooks": 4,
+    "conversation_append": 0,
+    "tool_pool_refresh": 6,
+    "init_message": 33,
+    "init_frame_send": 5,
+    "engine_pickup": 2,
+    "loop_entry": 4,
+    "message_prep": 1,
+    "model_config_wait": 2,
+    "autocompact": 3,
+    "request_announcements": 9,
+    "query_setup": 1,
+    "model_gates": 1,
+    "tool_schema_build": 9,
+    "message_normalization": 5,
+    "client_creation": 4,
+    "request_build": 10
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 35,
+  "time_to_request_cpu_ms": 296,
+  "time_to_request_major_faults": 4104,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 7,
+    "cpu_ms": 31,
+    "major_faults": 374,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 8,
+    "ambient_wait_ms": 7,
+    "render_ms": 2,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 1,
+    "waits_ms": 0,
+    "placement_ms": 2,
+    "render_ms": 6,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 4,
+    "images_ms": 0,
+    "post_process_ms": 1,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 2,
+    "headers_ms": 1,
+    "cache_break_record_ms": 2,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 3,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 1,
+    "sent_build_surrogate_scan_ms": 0
+  },
+  "first_content_frame_ms": 1044,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 1537,
+      "cacheReadInputTokens": 139107,
+      "cacheCreationInputTokens": 11506,
+      "webSearchRequests": 0,
+      "costUSD": 0.0753247,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11506,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

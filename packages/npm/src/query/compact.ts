@@ -14,6 +14,7 @@ import {
   type EdgeGroup,
   type NodeRef,
 } from './queries.js';
+import { tokenize } from './search.js';
 import { readNodeSource } from './source.js';
 
 /**
@@ -50,6 +51,14 @@ export function line(r: NodeRef, indent = '  ', max = 160): string {
 const names = (nodes: NodeRef[], max = 6): string =>
   nodes.slice(0, max).map((n) => (n.type === 'symbol' ? n.name : n.path ?? n.name)).join(', ') +
   (nodes.length > max ? `, +${nodes.length - max}` : '');
+
+/** Like `names`, with tests left out and only counted: in a big repository they crowd out the real callers. */
+const namesNoTests = (nodes: NodeRef[], max = 6): string => {
+  const real = nodes.filter((n) => !isTestRef(n));
+  const tests = nodes.length - real.length;
+  if (!real.length) return `${tests} test(s)`;
+  return names(real, max) + (tests ? ` (+${tests} test${tests > 1 ? 's' : ''})` : '');
+};
 
 export function freshness(brain: Brain): string {
   const v = brain.config.repos ? indexedVersion(brain.config) : brain.config.source.indexedCommit?.slice(0, 7);
@@ -176,9 +185,185 @@ const DATA_KINDS = new Set(['type', 'interface', 'variable', 'constant', 'enum']
 
 /** Dependents of a node, two levels deep, for impact-style questions. */
 function dependents(graph: Graph, node: GraphNode): string | undefined {
-  const r = impact(graph, node, 2, 12);
-  if (!r.total) return undefined;
-  return `affects: ${r.affected.map((a) => `${a.type === 'symbol' ? a.name : a.path ?? a.name}${a.via === 'requests' ? ' (HTTP)' : ''}`).join(', ')}${r.truncated ? ', …' : ''}`;
+  const r = impact(graph, node, 2, 60);
+  const real = r.affected.filter((a) => !isTestRef(a));
+  const tests = r.affected.length - real.length;
+  if (!real.length) return tests ? `affects: ${tests}${r.truncated ? '+' : ''} test(s) only` : undefined;
+  return `affects: ${real.slice(0, 12).map((a) => `${a.type === 'symbol' ? a.name : a.path ?? a.name}${a.via === 'requests' ? ' (HTTP)' : ''}`).join(', ')}${real.length > 12 || r.truncated ? ', …' : ''}${tests ? ` (+${tests} test${tests > 1 ? 's' : ''})` : ''}`;
+}
+
+const isTestRef = (n: { path?: string | undefined; name: string }): boolean =>
+  /(^|\/)(tests?|__tests__|spec)\/|[._-](test|spec)\.|(^|\/)test_/.test(n.path ?? '') || /^(test_|Test[A-Z])/.test(n.name);
+const isTest = (n: GraphNode): boolean => isTestRef(n);
+
+/**
+ * How a symbol is reached: chains of callers walked up to where nothing in the code calls them
+ * (a framework hook, a route, a scheduler or config table). Answers "what triggers this" without
+ * a series of `explain` calls. Config tables (`scheduler_events`, `doc_events`) come first.
+ */
+function entryChains(graph: Graph, node: GraphNode, max = 3, maxDepth = 6): string[] {
+  const parent = new Map<string, string>([[node.id, '']]);
+  let frontier = [node.id];
+  const roots: { id: string; depth: number }[] = [];
+  for (let depth = 1; depth <= maxDepth && frontier.length; depth++) {
+    const next: string[] = [];
+    for (const id of frontier) {
+      const callers = graph
+        .incoming(id, ['calls', 'requests'])
+        .map((e) => graph.getNode(e.from)!)
+        .filter((c) => c && !isTest(c) && c.type === 'symbol');
+      if (!callers.length && id !== node.id) roots.push({ id, depth: depth - 1 });
+      for (const c of callers) {
+        if (parent.has(c.id)) continue;
+        parent.set(c.id, id);
+        next.push(c.id);
+      }
+    }
+    frontier = next.slice(0, 200);
+  }
+  const isConfig = (id: string) => DATA_KINDS.has(graph.getNode(id)?.kind ?? '');
+  roots.sort((a, b) => Number(isConfig(b.id)) - Number(isConfig(a.id)) || a.depth - b.depth);
+  return roots.slice(0, max).map(({ id }) => {
+    const chain: string[] = [];
+    for (let at = id; at; at = parent.get(at)!) {
+      const n = graph.getNode(at)!;
+      chain.push(n.type === 'symbol' ? (isConfig(at) ? `${n.name} (${n.path})` : n.name) : n.path ?? n.name);
+    }
+    return chain.join(' → ');
+  });
+}
+
+/** Relationships that tie code together (not containment). */
+const LINKS: EdgeType[] = ['calls', 'imports', 'extends', 'implements', 'requests'];
+
+/**
+ * Words of a prose question that name no code: "how do I add a job that runs every day" is about
+ * scheduling, not about every `add_*`/`make_*`/`run_*` function. Kept when written as code (`make_entry`).
+ */
+const PROSE_NOISE = new Set(
+  ('add adds added adding make makes made making new run runs running get gets set sets use uses used using ' +
+    'change changes changed changing happen happens work works need needs want would should could can will ' +
+    'does did done end ends way ways step steps part parts thing things code codebase erpnext project app ' +
+    'when who why there their them they this that these those its it with from into onto by on at be are was ' +
+    'were has have had i me my you your we our explain tell show find found some any all every also just').split(' '),
+);
+/** Everyday words for things code names differently. */
+const SYNONYMS: Record<string, string> = {
+  job: 'scheduler cron queue task',
+  jobs: 'scheduler cron queue task',
+  background: 'scheduler queue enqueue',
+  daily: 'daily cron scheduler',
+  day: 'daily cron',
+  hourly: 'hourly cron scheduler',
+  inherit: 'extends subclass',
+  inherits: 'extends subclass',
+  permission: 'permission role',
+  permissions: 'permission role',
+  hook: 'hooks',
+  hooks: 'hooks',
+};
+
+export function proseToQuery(question: string): string {
+  const words = question.split(/\s+/);
+  if (words.length < 5) return question; // keywords, not prose
+  const out: string[] = [];
+  for (const raw of words) {
+    const w = raw.replace(/^[^\w$`]+|[^\w$`]+$/g, '');
+    const lower = w.toLowerCase();
+    if (/[_.$`]|[a-z][A-Z]/.test(w)) out.push(w.replace(/`/g, ''));
+    else if (!PROSE_NOISE.has(lower)) out.push(w);
+    if (SYNONYMS[lower]) out.push(SYNONYMS[lower]);
+  }
+  return out.join(' ');
+}
+
+/**
+ * The code most relevant to a question, ranked with the graph and not by text alone.
+ * In a big repository text search alone surfaces tests and incidental name matches, so:
+ * - candidates are the top text hits plus the neighbours of the best ones whose names share the question's words;
+ * - a candidate gains from how much of the question its name covers and from its links to other candidates
+ *   (the code that answers a question is usually a connected cluster);
+ * - tests are pushed down.
+ */
+export function rankForQuestion(brain: Brain, question: string, limit = 12): GraphNode[] {
+  const g = brain.graph;
+  const query = proseToQuery(question);
+  const q = new Set(tokenize(query));
+  if (!q.size) return [];
+  // A wide pool: in a big repository long test names that repeat the question's words crowd the top.
+  const wide = brain.search.search(query, { limit: 200 });
+  const pool = [
+    ...wide.filter((h) => !isTest(g.getNode(h.id)!)).slice(0, 40),
+    ...wide.filter((h) => isTest(g.getNode(h.id)!)).slice(0, 10),
+  ];
+  if (!pool.length) return [];
+  const top = Math.max(...pool.map((h) => h.score));
+  const text = new Map(pool.map((h) => [h.id, h.score / top]));
+  /** Share of the question's words that appear in a node's name. */
+  const nameCover = (n: GraphNode) => tokenize(n.name).filter((t, i, all) => q.has(t) && all.indexOf(t) === i).length / q.size;
+
+  // Graph expansion: neighbours of the best text hits that share words with the question.
+  for (const h of pool.slice(0, 8)) {
+    for (const e of [...g.outgoing(h.id, LINKS), ...g.incoming(h.id, LINKS)]) {
+      const other = g.getNode(e.from === h.id ? e.to : e.from);
+      if (!other || text.has(other.id) || other.type === 'package') continue;
+      const cover = nameCover(other);
+      if (cover > 0) text.set(other.id, 0.25 + cover);
+    }
+  }
+
+  const ids = new Set(text.keys());
+  const scored = [...text].map(([id, t]) => {
+    const n = g.getNode(id)!;
+    const linked = new Set(
+      [...g.outgoing(id, LINKS).map((e) => e.to), ...g.incoming(id, LINKS).map((e) => e.from)].filter((x) => x !== id && ids.has(x)),
+    ).size;
+    let s = t + 0.6 * nameCover(n) + 0.12 * Math.min(linked, 5);
+    if (isTest(n)) s *= 0.35;
+    return { n, s };
+  });
+  return scored.sort((a, b) => b.s - a.s).slice(0, limit).map((x) => x.n);
+}
+
+/**
+ * Symbols the question names: identifiers (`read_items`, `Session.refresh`) and multi-word names
+ * written as prose ("Sales Invoice" -> `SalesInvoice`). Plain words ("stock") do not count, and a
+ * name shared by many symbols (`on_submit`) keeps only those whose path or class the question mentions.
+ */
+function namedInQuestion(brain: Brain, question: string): GraphNode[] {
+  const codeLike = (w: string) => /[_.$]|[a-z][A-Z]/.test(w);
+  const words = new Set(question.match(/[A-Za-z_$][\w$.]*/g)?.filter((w) => w.length > 2) ?? []);
+  // "Stock Entry" / "Sales Order Item" -> StockEntry / SalesOrderItem
+  const caps = question.match(/\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+/g) ?? [];
+  for (const phrase of caps) {
+    const parts = phrase.split(/\s+/);
+    for (let i = 0; i < parts.length; i++) for (let j = i + 2; j <= parts.length; j++) words.add(parts.slice(i, j).join(''));
+  }
+  const byWord = new Map<string, GraphNode[]>();
+  for (const n of brain.graph.nodes()) {
+    if (n.type !== 'symbol') continue;
+    const last = n.name.split('.').pop()!;
+    // A single capitalised word ("Session") names a class; in prose ("Entries", "How") it names nothing else.
+    const word =
+      words.has(n.name) && (codeLike(n.name) || (/^[A-Z]/.test(n.name) && n.kind === 'class'))
+        ? n.name
+        : codeLike(last) && words.has(last)
+          ? last
+          : undefined;
+    if (!word) continue;
+    const list = byWord.get(word) ?? [];
+    list.push(n);
+    byWord.set(word, list);
+  }
+  const q = new Set(tokenize(question));
+  const overlap = (n: GraphNode) => tokenize(`${n.name} ${n.path ?? ''}`).filter((t) => q.has(t)).length;
+  const out: GraphNode[] = [];
+  for (const list of byWord.values()) {
+    const ranked = list.filter((n) => !isTest(n)).sort((a, b) => overlap(b) - overlap(a));
+    // A unique name is what the question means; a common one only where the context agrees.
+    out.push(...(ranked.length <= 3 ? ranked : ranked.filter((n) => overlap(n) > overlap(ranked[ranked.length - 1]!)).slice(0, 2)));
+  }
+  return out;
 }
 
 /**
@@ -190,11 +375,8 @@ function dependents(graph: Graph, node: GraphNode): string | undefined {
 export async function askText(brain: Brain, question: string): Promise<string> {
   const g = brain.graph;
   // Identifiers named in the question (`read_items`, `Session.refresh`) come first.
-  const words = new Set(question.match(/[A-Za-z_$][\w$.]*/g)?.filter((w) => w.length > 2) ?? []);
-  const named = [...g.nodes()].filter(
-    (n) => n.type === 'symbol' && (words.has(n.name) || words.has(n.name.split('.').pop()!)),
-  );
-  const found = brain.search.search(question, { limit: 12 }).map((h) => g.getNode(h.id)!);
+  const named = namedInQuestion(brain, question);
+  const found = rankForQuestion(brain, question, 12);
   const hits = [...new Map([...named.slice(0, 4), ...found].map((n) => [n.id, n])).values()];
   if (!hits.length) return `Nothing in the brain matches "${question}". Try different words, or search the code.`;
 
@@ -203,7 +385,7 @@ export async function askText(brain: Brain, question: string): Promise<string> {
   const semantic = brain.search
     .search(question, { limit: 2, types: ['flow', 'concept'] })
     .map((h) => g.getNode(h.id)!);
-  const code = hits.filter((n) => n.type !== 'concept' && n.type !== 'flow' && n.type !== 'project').slice(0, 6);
+  const code = hits.filter((n) => n.type !== 'concept' && n.type !== 'flow' && n.type !== 'project').slice(0, 8);
 
   for (const f of semantic) {
     if (f.type === 'flow') out.push('', `FLOW ${flowText(brain, f)}`);
@@ -222,7 +404,9 @@ export async function askText(brain: Brain, question: string): Promise<string> {
     if (k) out.push(`  ${short(k, 220)}`);
     const rel = [
       ...(['calls', 'requests', 'imports', 'extends', 'implements'] as const).map((t) => (e.uses[t]?.total ? `${EDGE_LABEL[t]![0]}: ${names(e.uses[t]!.nodes, 5)}` : '')),
-      ...(['calls', 'requests', 'imports'] as const).map((t) => (e.usedBy[t]?.total ? `${EDGE_LABEL[t]![1]}: ${names(e.usedBy[t]!.nodes, 5)}` : '')),
+      ...(['calls', 'requests', 'imports'] as const).map((t) => (e.usedBy[t]?.total ? `${EDGE_LABEL[t]![1]}: ${namesNoTests(e.usedBy[t]!.nodes, 5)}` : '')),
+      // subclasses and implementations: "what inherits from X" is answered right here
+      ...(['extends', 'implements'] as const).map((t) => (e.usedBy[t]?.total ? `${EDGE_LABEL[t]![1]}: ${names(e.usedBy[t]!.nodes, 10)}` : '')),
     ].filter(Boolean);
     if (rel.length) out.push(`  ${rel.join(' | ')}`);
     // Members of classes and files: answers often hinge on a property past the code snippet.
@@ -235,9 +419,25 @@ export async function askText(brain: Brain, question: string): Promise<string> {
     }
   }
 
+  // How the top functions are triggered, walked up to their entry points.
+  const chains = new Set<string>();
+  for (const n of code.filter((c) => c.type === 'symbol' && !DATA_KINDS.has(c.kind ?? '') && c.kind !== 'class' && !isTest(c)).slice(0, 3)) {
+    for (const c of entryChains(g, n)) if (c.includes(' → ')) chains.add(c);
+  }
+  if (chains.size) out.push('', 'ENTRY POINTS (caller → … → code above)', ...[...chains].slice(0, 6).map((c) => `- ${c}`));
+
   // The code of the two most relevant symbols, so the answer rarely needs a file read.
-  const isTest = (n: GraphNode) => /(^|\/)(tests?|__tests__|spec)\/|[._-](test|spec)\.|(^|\/)test_/.test(n.path ?? '');
-  const symbols = [...code.filter((n) => !isTest(n)), ...code.filter(isTest)].filter((n) => n.type === 'symbol' && !DATA_KINDS.has(n.kind ?? ''))
+  // Functions before classes: a class's first lines are mostly field declarations.
+  // What the question names comes first whatever its kind.
+  const namedIds = new Set(named.map((n) => n.id));
+  const order = (n: GraphNode) => (namedIds.has(n.id) ? -1 : isTest(n) ? 2 : n.kind === 'class' ? 1 : 0);
+  // A big class is better told by its members line above than by its first 30 lines.
+  const bigClass = (n: GraphNode) => n.kind === 'class' && (n.range?.end ?? 0) - (n.range?.start ?? 0) > SNIPPET_LINES * 2;
+  const symbols = code
+    .filter((n) => n.type === 'symbol' && !DATA_KINDS.has(n.kind ?? '') && !bigClass(n))
+    .map((n, i) => ({ n, i }))
+    .sort((a, b) => order(a.n) - order(b.n) || a.i - b.i)
+    .map((x) => x.n)
     .slice(0, 4);
   let shown = 0;
   for (const s of symbols) {

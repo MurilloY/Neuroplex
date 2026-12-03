@@ -1,0 +1,211 @@
+{
+  "id": "change-po-validation",
+  "mode": "guided",
+  "run": 3,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 15896,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask\",\"max_results\":1}"
+    },
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"question\":\"Purchase Order on_submit validation\"}"
+    }
+  ],
+  "duration_api_ms": 6829,
+  "stop_reason": "end_turn",
+  "session_id": "3eb4c42d-dae6-48a2-b658-9725d5c7ac20",
+  "total_cost_usd": 0.0476486,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 7685,
+    "cache_read_input_tokens": 101026,
+    "output_tokens": 679,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 7685,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 526,
+        "cache_read_input_tokens": 35732,
+        "cache_creation_input_tokens": 1829,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1829
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 679,
+      "cacheReadInputTokens": 101026,
+      "cacheCreationInputTokens": 7685,
+      "webSearchRequests": 0,
+      "costUSD": 0.0476486,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 7685,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 3,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Add it to the `PurchaseOrder` class in `erpnext/buying/doctype/purchase_order/purchase_order.py`. There are two places it could go, depending on whether the check should also run on save.\n\n**1. Submit-only checks: `PurchaseOrder.on_submit` (line 469).**\n- It already runs submit-time checks. `self.validate_budget()` and `Authorization Control.validate_approving_authority(...)` are both there.\n- Write a new method such as `validate_my_rule(self)` on the class. Call it near the top of `on_submit`, after `super().on_submit()`.\n- Put it before the side effects. Those are `update_prevdoc_status`, `update_ordered_qty`, `update_blanket_order`, `update_linked_doc` and `auto_create_subcontracting_order`.\n- If the check calls `frappe.throw`, the submit is rolled back. Even so, running the check first avoids doing work that gets undone.\n\n**2. Checks that should run on every save: `PurchaseOrder.validate`.**\n- It's in the same class. It wasn't in the output I got, so I haven't read it.\n- Use `validate` if the rule should also apply to drafts. `on_submit` only runs once, at submission.\n- If the check should run before the docstatus changes, use `before_submit`. I haven't confirmed whether this class defines it.\n\n**Alternative for custom apps.** Don't edit ERPNext core. Register a `doc_events` hook for `\"Purchase Order\": {\"on_submit\": \"myapp.module.fn\"}` in your app's `hooks.py`.",
+  "ttft_ms": 1503,
+  "type": "result",
+  "duration_ms": 9705,
+  "uuid": "8f9175cc-47ed-4287-b09a-71f22d1f6deb",
+  "ttft_stream_ms": 1098,
+  "time_to_request_ms": 196,
+  "time_to_request_phases_ms": {
+    "other": 9,
+    "system_prompt": 68,
+    "resume_other": 1,
+    "process_user_input": 3,
+    "input_attachments": 19,
+    "input_hooks": 4,
+    "conversation_append": 0,
+    "tool_pool_refresh": 4,
+    "init_message": 29,
+    "init_frame_send": 6,
+    "engine_pickup": 2,
+    "loop_entry": 4,
+    "message_prep": 1,
+    "model_config_wait": 2,
+    "autocompact": 3,
+    "request_announcements": 8,
+    "query_setup": 2,
+    "model_gates": 1,
+    "tool_schema_build": 10,
+    "message_normalization": 5,
+    "client_creation": 5,
+    "request_build": 10
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 21,
+  "time_to_request_cpu_ms": 281,
+  "time_to_request_major_faults": 4550,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 7,
+    "cpu_ms": 32,
+    "major_faults": 466,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 7,
+    "ambient_wait_ms": 7,
+    "render_ms": 2,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 1,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 7,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 4,
+    "images_ms": 0,
+    "post_process_ms": 1,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 2,
+    "headers_ms": 1,
+    "cache_break_record_ms": 2,
+    "plans_ms": 1,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 2,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 1,
+    "sent_build_surrogate_scan_ms": 0
+  },
+  "first_content_frame_ms": 1098,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 679,
+      "cacheReadInputTokens": 101026,
+      "cacheCreationInputTokens": 7685,
+      "webSearchRequests": 0,
+      "costUSD": 0.0476486,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 7685,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

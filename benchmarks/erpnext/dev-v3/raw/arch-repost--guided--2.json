@@ -1,0 +1,211 @@
+{
+  "id": "arch-repost",
+  "mode": "guided",
+  "run": 2,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 20350,
+  "toolCalls": [
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"query\":\"backdated stock transaction repost item valuation and general ledger entries\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def (_execute_reposting_entry|repost_sl_entries|repost_gl_entries|repost_future_sle|repost_current_voucher|update_entries_after|repost_gle_for_stock_vouchers|create_repost_item_valuation_entry|update_gl_entries_after|repost_entries)\\\\b\",\"path\":\"<workspace>\\\\erpnex"
+    }
+  ],
+  "duration_api_ms": 11738,
+  "stop_reason": "end_turn",
+  "session_id": "ff94cca4-aa58-4006-a2c2-1f4e4b8796d1",
+  "total_cost_usd": 0.060839599999999994,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 8962,
+    "cache_read_input_tokens": 103396,
+    "output_tokens": 1464,
+    "output_tokens_details": {
+      "thinking_tokens": 64
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 8962,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1046,
+        "cache_read_input_tokens": 38099,
+        "cache_creation_input_tokens": 740,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 740
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 1464,
+      "cacheReadInputTokens": 103396,
+      "cacheCreationInputTokens": 8962,
+      "webSearchRequests": 0,
+      "costUSD": 0.060839599999999994,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 64,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 8962,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 3,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ERPNext handles a backdated stock transaction in two stages. The stock ledger is recomputed first, then the GL entries of the affected vouchers. I found these functions by search and read only the `RepostItemValuation` methods shown below. I haven't read the bodies of the other functions, so their roles are inferred from their names and call graph.\n\n**1. Trigger**\n- On submit or cancel, the stock controller works out whether the posting date is in the past. If it is, it calls `create_repost_item_valuation_entry(args)` in `erpnext/controllers/stock_controller.py:1376`. That creates a `Repost Item Valuation` document, based on either Item and Warehouse or the Transaction.\n- `repost_current_voucher` (`erpnext/stock/stock_ledger.py:348`) and `repost_future_sle` (`stock_ledger.py:448`) handle the voucher's own SLEs and the later ones.\n\n**2. Queue and execution**\n- The `Repost Item Valuation` document is in `erpnext/stock/doctype/repost_item_valuation/repost_item_valuation.py`.\n  - `validate` (line 111) checks the accounts-freeze date and stock-frozen date, closed periods and period closing vouchers. It also calls `validate_recreate_stock_ledgers`.\n- The scheduler calls `repost_entries` (line 1170), which picks up queued documents through `get_repost_item_valuation_entries`.\n- `execute_reposting_entry` (line 1185) delegates to `_execute_reposting_entry` (line 1193), or to `enqueue_parallel_reposting` for parallel reposting.\n- `merge_queued_item_reposts` (line 508) folds later queued Item/Warehouse reposts of the same company into one walk, so shared dependent entries are reposted once.\n\n**3. Recalculation**\n- `repost_sl_entries(doc)` (line 908) recalculates the stock ledger entries from the backdated posting datetime onward. Rate and valuation (FIFO or moving average) and `qty_after_quantity` are recomputed for each later SLE. This goes through `update_entries_after` in `stock_ledger.py`.\n- If `recreate_stock_ledgers` is set, `recreate_stock_ledger_entries` (line 584) runs first. It cancels and re-submits the voucher's SLEs by setting `docstatus` to 2 and then 1, calling `update_stock_ledger(allow_negative_stock=True)` each time.\n- `repost_gl_entries(doc, transactions)` (line 928) then rebuilds the accounting entries for the affected stock vouchers. It uses `repost_gle_for_stock_vouchers` and `update_gl_entries_after` in `erpnext/accounts/utils.py` (lines 1796 and 1784). Because the rates changed, stock-in-hand and COGS or expense postings are regenerated for the later vouchers.\n- Reposting can also be limited to accounting ledgers only. The `reset_repost_only_accounting_ledgers` and `validate_repost_only_accounting_ledgers` methods in `validate` handle that case.",
+  "ttft_ms": 1821,
+  "type": "result",
+  "duration_ms": 14490,
+  "uuid": "3b34211e-2129-4041-9c17-8e31d1a8f89a",
+  "ttft_stream_ms": 1323,
+  "time_to_request_ms": 198,
+  "time_to_request_phases_ms": {
+    "other": 8,
+    "system_prompt": 63,
+    "resume_other": 0,
+    "process_user_input": 4,
+    "input_attachments": 22,
+    "input_hooks": 3,
+    "conversation_append": 0,
+    "tool_pool_refresh": 5,
+    "init_message": 33,
+    "init_frame_send": 5,
+    "engine_pickup": 1,
+    "loop_entry": 4,
+    "message_prep": 2,
+    "model_config_wait": 1,
+    "autocompact": 3,
+    "request_announcements": 9,
+    "query_setup": 1,
+    "model_gates": 1,
+    "tool_schema_build": 11,
+    "message_normalization": 6,
+    "client_creation": 5,
+    "request_build": 11
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 25,
+  "time_to_request_cpu_ms": 312,
+  "time_to_request_major_faults": 4416,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 8,
+    "cpu_ms": 31,
+    "major_faults": 440,
+    "setup_ms": 0,
+    "prompt_producers_ms": 1,
+    "ambient_start_ms": 8,
+    "ambient_wait_ms": 8,
+    "render_ms": 2,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 1,
+    "waits_ms": 0,
+    "placement_ms": 2,
+    "render_ms": 8,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 4,
+    "images_ms": 0,
+    "post_process_ms": 1,
+    "after_ms": 0,
+    "other_ms": 1,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 2,
+    "headers_ms": 1,
+    "cache_break_record_ms": 2,
+    "plans_ms": 1,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 3,
+    "record_attempt_ms": 0,
+    "other_ms": 1,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 1,
+    "sent_build_surrogate_scan_ms": 0
+  },
+  "first_content_frame_ms": 1323,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 1464,
+      "cacheReadInputTokens": 103396,
+      "cacheCreationInputTokens": 8962,
+      "webSearchRequests": 0,
+      "costUSD": 0.060839599999999994,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 64,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 8962,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}
