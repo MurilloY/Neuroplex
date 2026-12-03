@@ -333,6 +333,13 @@ export function rankForQuestion(brain: Brain, question: string, limit = 12): Gra
 function namedInQuestion(brain: Brain, question: string): GraphNode[] {
   const codeLike = (w: string) => /[_.$]|[a-z][A-Z]/.test(w);
   const words = new Set(question.match(/[A-Za-z_$][\w$.]*/g)?.filter((w) => w.length > 2) ?? []);
+  // `pkg.module.func` names `func` (and `Class.method` its method); the path picks among same-named ones.
+  for (const w of [...words]) {
+    const parts = w.replace(/\.$/, '').split('.');
+    if (parts.length < 2) continue;
+    words.add(parts.at(-1)!);
+    if (parts.length >= 2) words.add(parts.slice(-2).join('.'));
+  }
   // "Stock Entry" / "Sales Order Item" -> StockEntry / SalesOrderItem
   const caps = question.match(/\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+/g) ?? [];
   for (const phrase of caps) {
@@ -366,6 +373,43 @@ function namedInQuestion(brain: Brain, question: string): GraphNode[] {
   return out;
 }
 
+
+/** "What breaks / what is affected / who calls": the question wants every dependent, not a sample. */
+const IMPACT_QUESTION = /\b(affect(?:s|ed)?|break(?:s)?|impact|depend(?:s|ents?)?|callers?|who calls|what calls|uses? it|signature)\b/i;
+
+/**
+ * Every dependent of a node, grouped by file: direct ones by name, the next level by file only.
+ * Tests are counted but not listed. A list, not a sample: impact answers are judged on completeness.
+ */
+function dependentsByFile(graph: Graph, node: GraphNode, maxFiles = 45): string[] {
+  const r = impact(graph, node, 2, 400);
+  if (!r.total) return [];
+  const direct = new Map<string, string[]>();
+  const second = new Set<string>();
+  let tests = 0;
+  for (const a of r.affected) {
+    if (isTestRef(a)) {
+      tests++;
+      continue;
+    }
+    const file = a.path ?? a.name;
+    if (a.depth === 1) {
+      const list = direct.get(file) ?? [];
+      if (a.type === 'symbol') list.push(`${a.name}${a.via === 'requests' ? ' (HTTP)' : ''}`);
+      direct.set(file, list);
+    } else second.add(file);
+  }
+  for (const f of direct.keys()) second.delete(f);
+  const lines = [...direct].slice(0, maxFiles).map(([file, syms]) => `- ${file}${syms.length ? `: ${[...new Set(syms)].join(', ')}` : ' (file-level code)'}`);
+  if (direct.size > maxFiles) lines.push(`- … ${direct.size - maxFiles} more files`);
+  const next = [...second];
+  return [
+    `DEPENDENTS of ${node.name}: ${direct.size} file(s) use it directly${tests ? `; ${tests} test(s) left out` : ''}${r.truncated ? ' (first 400 nodes)' : ''}`,
+    ...lines,
+    ...(next.length ? [`  next level (through those): ${next.slice(0, 20).join(', ')}${next.length > 20 ? `, +${next.length - 20}` : ''}`] : []),
+  ];
+}
+
 /**
  * Answers "where/how/what breaks" questions in one round trip: the most
  * relevant nodes with their summaries and relationships (including HTTP links
@@ -392,6 +436,14 @@ export async function askText(brain: Brain, question: string): Promise<string> {
     else {
       const members = g.incoming(f.id, ['implements_concept']).map((e) => ref(g.getNode(e.from)!));
       out.push('', `CONCEPT ${f.name}${f.summary ? `: ${f.summary}` : ''}`, `  where: ${members.slice(0, 8).map((m) => handle(m)).join(', ')}`);
+    }
+  }
+
+  // Impact questions: the full list of dependents of what the question names.
+  if (IMPACT_QUESTION.test(question)) {
+    for (const n of named.filter((x) => x.type === 'symbol').slice(0, 2)) {
+      const lines = dependentsByFile(g, n);
+      if (lines.length) out.push('', ...lines);
     }
   }
 

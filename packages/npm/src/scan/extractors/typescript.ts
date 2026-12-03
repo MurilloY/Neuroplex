@@ -18,6 +18,13 @@ const METHOD_MEMBERS = new Set(['method_definition', 'method_signature', 'abstra
 const FIELD_MEMBERS = new Set(['public_field_definition', 'field_definition']);
 const JSX_TYPES = new Set(['jsx_element', 'jsx_self_closing_element', 'jsx_fragment']);
 const DOTTED_NAME = /^[\w$]+(\.[\w$]+)*$/;
+/**
+ * A string naming server code by its dotted path, as web frameworks call it from the browser
+ * (`frappe.call({ method: "app.module.func" })`). Linked to Python code when it resolves.
+ */
+const DOTTED_REF = /^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*){2,}$/;
+const FILE_LIKE = /\.(?:js|jsx|ts|tsx|mjs|cjs|css|scss|less|py|json|html|vue|svg|png|jpg|md|txt|bundle)$/i;
+const MAX_REFS = 400;
 const MCP_REGISTRATIONS = new Map([
   ['registerTool', 'tool'],
   ['tool', 'tool'],
@@ -61,6 +68,7 @@ class TsExtractor {
   private readonly clauseExports = new Set<string>();
   private readonly seenCalls = new Set<string>();
   private readonly seenRequests = new Set<string>();
+  private readonly seenRefs = new Set<string>();
   /** Class members reported as `route` (NestJS handlers), exported with their class. */
   private readonly memberRoutes = new Set<string>();
 
@@ -322,6 +330,8 @@ class TsExtractor {
       }
     } else if (node.type === 'new_expression' && owner) {
       this.addCall(owner, node.childForFieldName('constructor'), node, inner);
+    } else if (node.type === 'string') {
+      this.addDottedReference(owner ?? '', node);
     }
     for (const child of namedChildren(node)) this.walk(child, owner, inner);
   }
@@ -334,6 +344,24 @@ class TsExtractor {
     const route = routeOf(call);
     if (!route) return;
     this.addSymbol(this.uniqueName(route.name), 'route', statementOf(call), false, route.handler, route.http);
+  }
+
+  /**
+   * A dotted string (`"app.module.func"`) that may name code in another language. Reported like an
+   * import plus a call; the assembler keeps it only when it resolves. Code outside any symbol
+   * (callbacks passed to a framework) reports `''` as its caller: the file itself.
+   */
+  private addDottedReference(caller: string, node: SyntaxNode): void {
+    if (this.seenRefs.size >= MAX_REFS) return;
+    const value = stringContent(node);
+    if (!DOTTED_REF.test(value) || FILE_LIKE.test(value)) return;
+    const key = `${caller}\0${value}`;
+    if (this.seenRefs.has(key)) return;
+    this.seenRefs.add(key);
+    const dot = value.lastIndexOf('.');
+    const local = `\0ref:${value}`; // cannot clash with a real name
+    this.pushImport({ specifier: value.slice(0, dot), bindings: [{ local, imported: value.slice(dot + 1) }], line: line(node), reference: true });
+    this.out.calls.push({ caller, callee: local, line: line(node) });
   }
 
   private addRequest(caller: string, call: SyntaxNode): void {

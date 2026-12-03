@@ -100,6 +100,31 @@ describe('scanProject → buildBrain → brainStatus', () => {
     expect(graph.hasNode('package:frappe')).toBe(false);
   });
 
+  it('links browser code to the Python functions it calls by dotted name', async () => {
+    await put({
+      'app/__init__.py': '',
+      'app/setup/__init__.py': '',
+      'app/setup/utils.py': ['def get_exchange_rate(a, b):', '    return 1', ''].join('\n'),
+      'app/public/form.js': [
+        'frappe.ui.form.on("Invoice", {',
+        '  currency(frm) {',
+        '    frappe.call({ method: "app.setup.utils.get_exchange_rate", args: {} });',
+        '  },',
+        '});',
+        'function refresh() { return frappe.xcall("app.setup.utils.get_exchange_rate"); }',
+        'const label = "not.a.module.path";',
+        '',
+      ].join('\n'),
+    });
+    await scanProject({ projectDir: project, brainDir: brain });
+    const graph = await readGraph(brain);
+    const target = symbolId('app/setup/utils.py', 'get_exchange_rate');
+    expect(graph.hasEdge(fileId('app/public/form.js'), 'calls', target)).toBe(true); // framework callback
+    expect(graph.hasEdge(symbolId('app/public/form.js', 'refresh'), 'calls', target)).toBe(true);
+    expect(graph.hasNode('package:not')).toBe(false);
+    expect(graph.hasNode('package:app')).toBe(false);
+  });
+
   it('ask walks callers up to entry points and keeps tests out of caller lists', async () => {
     await put({
       'app/__init__.py': '',

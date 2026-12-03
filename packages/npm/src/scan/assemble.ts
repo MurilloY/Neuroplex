@@ -135,10 +135,12 @@ export function assembleGraph(files: readonly ScannedFile[], options: AssembleOp
         if (pkg) linkImport(graph, file.path, { kind: 'package', name: pkg }, moduleDeps);
         continue;
       }
-      const resolved = resolver.resolve(file.path, file.language, imp.specifier);
+      // A dotted reference from script code (`"app.module.func"`) names Python code on the server.
+      const crossLanguage = imp.reference && file.language !== 'python';
+      const resolved = resolver.resolve(file.path, crossLanguage ? 'python' : file.language, imp.specifier);
       // A dotted string that names no project file is just text, not a dependency on a package.
       const target = imp.reference && resolved?.kind !== 'file' ? undefined : resolved;
-      if (target) linkImport(graph, file.path, target, moduleDeps);
+      if (target && !crossLanguage) linkImport(graph, file.path, target, moduleDeps);
 
       for (const b of imp.bindings) {
         let bindingTarget = target;
@@ -197,8 +199,10 @@ export function assembleGraph(files: readonly ScannedFile[], options: AssembleOp
   for (const scope of scopes.values()) {
     const path = scope.file.path;
     for (const call of scope.file.extraction.calls) {
-      if (!scope.symbols.has(call.caller)) continue;
-      const from = symbolId(path, call.caller);
+      // `''`: code outside any symbol (framework callbacks), owned by the file.
+      const fileLevel = call.caller === '' && call.callee.startsWith('\0ref:');
+      if (!fileLevel && !scope.symbols.has(call.caller)) continue;
+      const from = fileLevel ? fileId(path) : symbolId(path, call.caller);
       const resolver = named.get(scope.file.language);
       const targets = resolver
         ? resolver.resolveCall(scope, call)
