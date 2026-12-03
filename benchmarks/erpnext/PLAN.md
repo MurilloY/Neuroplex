@@ -109,3 +109,11 @@ At about 140K input tokens per answer (Graphify's figure on this repo), one run 
 - Judging adds about 10%.
 - Each dev-only loop is 10 × 3 × 2 = 60 runs.
 - Neuroplex's AI enrichment of ERPNext is a one-time cost, measured in phase 0.
+
+## Changes made during the run
+
+Recorded here so the final numbers can be read against the plan:
+
+- **Neuroplex version.** The improvement loop (phase 5) ran before the full runs finished. It used only the 12 dev questions; held-out answers were never looked at. Both final runs (Opus on held-out, Sonnet on all 30) therefore use the improved build: graph-ranked `ask`, plus Python config tables linked to code. The first 25 Sonnet runs of the published 0.8 are kept apart in `sonnet-v080/` as a "before" reference.
+- **Usage limits.** Runs stop at the subscription's 5-hour limit and resume afterwards, which spreads them over several windows. No run was recorded from a failed call.
+- **Order.** The Opus held-out run, which decides the result, runs first and the Sonnet repeat runs second. Both use their own ERPNext checkout at the same commit, so Graphify's `graphify-out/` link of one run cannot appear in the other.
