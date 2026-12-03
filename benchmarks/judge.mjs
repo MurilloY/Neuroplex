@@ -22,7 +22,17 @@ const suite = resolve(args.suite ?? 'benchmarks/erpnext');
 const resultsDir = args.results ?? 'results';
 const model = args.model ?? 'claude-opus-5-5';
 const parallel = Number(args.parallel ?? 4);
-const CLAUDE = process.env.CLAUDE_BIN ?? 'claude';
+function claudeBinary() {
+  if (process.env.CLAUDE_BIN) return process.env.CLAUDE_BIN;
+  if (process.platform !== 'win32') return 'claude';
+  for (const dir of (process.env.PATH ?? '').split(';')) {
+    for (const candidate of [join(dir, 'node_modules', '@anthropic-ai', 'claude-code', 'bin', 'claude.exe'), join(dir, 'claude.exe')]) {
+      if (existsSync(candidate)) return candidate;
+    }
+  }
+  throw new Error('Could not find claude.exe; set CLAUDE_BIN to its path.');
+}
+const CLAUDE = claudeBinary();
 
 const { questions } = JSON.parse(await readFile(join(suite, 'questions.json'), 'utf8'));
 const rawDir = join(suite, resultsDir, 'raw');
@@ -61,10 +71,10 @@ Reply with JSON only, no prose: {"facts":[{"n":1,"verdict":"covered|partial|miss
 }
 
 function runJudge(text) {
-  const cliArgs = ['-p', text, '--output-format', 'json', '--model', model, '--setting-sources', '', '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', '--tools', '', '--no-session-persistence'];
+  const cliArgs = ['-p', '--output-format', 'json', '--model', model, '--setting-sources', '', '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', '--tools', '', '--no-session-persistence'];
   return new Promise((resolvePromise, reject) => {
     const child = spawn(CLAUDE, cliArgs, { windowsHide: true });
-    child.stdin.end();
+    child.stdin.end(text);
     let out = '';
     let err = '';
     child.stdout.on('data', (d) => (out += d));

@@ -52,6 +52,14 @@ const names = (nodes: NodeRef[], max = 6): string =>
   nodes.slice(0, max).map((n) => (n.type === 'symbol' ? n.name : n.path ?? n.name)).join(', ') +
   (nodes.length > max ? `, +${nodes.length - max}` : '');
 
+/** Like `names`, with tests left out and only counted: in a big repository they crowd out the real callers. */
+const namesNoTests = (nodes: NodeRef[], max = 6): string => {
+  const real = nodes.filter((n) => !isTestRef(n));
+  const tests = nodes.length - real.length;
+  if (!real.length) return `${tests} test(s)`;
+  return names(real, max) + (tests ? ` (+${tests} test${tests > 1 ? 's' : ''})` : '');
+};
+
 export function freshness(brain: Brain): string {
   const v = brain.config.repos ? indexedVersion(brain.config) : brain.config.source.indexedCommit?.slice(0, 7);
   return `indexed: ${v ?? 'worktree'}`;
@@ -177,13 +185,53 @@ const DATA_KINDS = new Set(['type', 'interface', 'variable', 'constant', 'enum']
 
 /** Dependents of a node, two levels deep, for impact-style questions. */
 function dependents(graph: Graph, node: GraphNode): string | undefined {
-  const r = impact(graph, node, 2, 12);
-  if (!r.total) return undefined;
-  return `affects: ${r.affected.map((a) => `${a.type === 'symbol' ? a.name : a.path ?? a.name}${a.via === 'requests' ? ' (HTTP)' : ''}`).join(', ')}${r.truncated ? ', …' : ''}`;
+  const r = impact(graph, node, 2, 60);
+  const real = r.affected.filter((a) => !isTestRef(a));
+  const tests = r.affected.length - real.length;
+  if (!real.length) return tests ? `affects: ${tests}${r.truncated ? '+' : ''} test(s) only` : undefined;
+  return `affects: ${real.slice(0, 12).map((a) => `${a.type === 'symbol' ? a.name : a.path ?? a.name}${a.via === 'requests' ? ' (HTTP)' : ''}`).join(', ')}${real.length > 12 || r.truncated ? ', …' : ''}${tests ? ` (+${tests} test${tests > 1 ? 's' : ''})` : ''}`;
 }
 
-const isTest = (n: GraphNode): boolean =>
+const isTestRef = (n: { path?: string | undefined; name: string }): boolean =>
   /(^|\/)(tests?|__tests__|spec)\/|[._-](test|spec)\.|(^|\/)test_/.test(n.path ?? '') || /^(test_|Test[A-Z])/.test(n.name);
+const isTest = (n: GraphNode): boolean => isTestRef(n);
+
+/**
+ * How a symbol is reached: chains of callers walked up to where nothing in the code calls them
+ * (a framework hook, a route, a scheduler or config table). Answers "what triggers this" without
+ * a series of `explain` calls. Config tables (`scheduler_events`, `doc_events`) come first.
+ */
+function entryChains(graph: Graph, node: GraphNode, max = 3, maxDepth = 6): string[] {
+  const parent = new Map<string, string>([[node.id, '']]);
+  let frontier = [node.id];
+  const roots: { id: string; depth: number }[] = [];
+  for (let depth = 1; depth <= maxDepth && frontier.length; depth++) {
+    const next: string[] = [];
+    for (const id of frontier) {
+      const callers = graph
+        .incoming(id, ['calls', 'requests'])
+        .map((e) => graph.getNode(e.from)!)
+        .filter((c) => c && !isTest(c) && c.type === 'symbol');
+      if (!callers.length && id !== node.id) roots.push({ id, depth: depth - 1 });
+      for (const c of callers) {
+        if (parent.has(c.id)) continue;
+        parent.set(c.id, id);
+        next.push(c.id);
+      }
+    }
+    frontier = next.slice(0, 200);
+  }
+  const isConfig = (id: string) => DATA_KINDS.has(graph.getNode(id)?.kind ?? '');
+  roots.sort((a, b) => Number(isConfig(b.id)) - Number(isConfig(a.id)) || a.depth - b.depth);
+  return roots.slice(0, max).map(({ id }) => {
+    const chain: string[] = [];
+    for (let at = id; at; at = parent.get(at)!) {
+      const n = graph.getNode(at)!;
+      chain.push(n.type === 'symbol' ? (isConfig(at) ? `${n.name} (${n.path})` : n.name) : n.path ?? n.name);
+    }
+    return chain.join(' → ');
+  });
+}
 
 /** Relationships that tie code together (not containment). */
 const LINKS: EdgeType[] = ['calls', 'imports', 'extends', 'implements', 'requests'];
@@ -356,7 +404,7 @@ export async function askText(brain: Brain, question: string): Promise<string> {
     if (k) out.push(`  ${short(k, 220)}`);
     const rel = [
       ...(['calls', 'requests', 'imports', 'extends', 'implements'] as const).map((t) => (e.uses[t]?.total ? `${EDGE_LABEL[t]![0]}: ${names(e.uses[t]!.nodes, 5)}` : '')),
-      ...(['calls', 'requests', 'imports'] as const).map((t) => (e.usedBy[t]?.total ? `${EDGE_LABEL[t]![1]}: ${names(e.usedBy[t]!.nodes, 5)}` : '')),
+      ...(['calls', 'requests', 'imports'] as const).map((t) => (e.usedBy[t]?.total ? `${EDGE_LABEL[t]![1]}: ${namesNoTests(e.usedBy[t]!.nodes, 5)}` : '')),
       // subclasses and implementations: "what inherits from X" is answered right here
       ...(['extends', 'implements'] as const).map((t) => (e.usedBy[t]?.total ? `${EDGE_LABEL[t]![1]}: ${names(e.usedBy[t]!.nodes, 10)}` : '')),
     ].filter(Boolean);
@@ -370,6 +418,13 @@ export async function askText(brain: Brain, question: string): Promise<string> {
       if (dep) out.push(`  ${dep}`);
     }
   }
+
+  // How the top functions are triggered, walked up to their entry points.
+  const chains = new Set<string>();
+  for (const n of code.filter((c) => c.type === 'symbol' && !DATA_KINDS.has(c.kind ?? '') && c.kind !== 'class' && !isTest(c)).slice(0, 3)) {
+    for (const c of entryChains(g, n)) if (c.includes(' → ')) chains.add(c);
+  }
+  if (chains.size) out.push('', 'ENTRY POINTS (caller → … → code above)', ...[...chains].slice(0, 6).map((c) => `- ${c}`));
 
   // The code of the two most relevant symbols, so the answer rarely needs a file read.
   // Functions before classes: a class's first lines are mostly field declarations.

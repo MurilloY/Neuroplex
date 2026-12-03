@@ -27,7 +27,7 @@ import { VERSION } from '../version.js';
 
 export const SERVER_INSTRUCTIONS = `Neuroplex is a knowledge graph ("brain") of this codebase: modules, files, symbols, HTTP routes, concepts and flows, with AI summaries and their relationships (imports, calls, HTTP requests, extends, implements).
 
-Start with \`ask\`: one call returns the relevant code with summaries, callers, callees, dependents, matching flows and the key code. It is usually enough to answer; only then use \`explain\`, \`impact\`, \`path\` or \`source\` for a specific node, and fall back to grep or file reads only for details the brain does not show. Don't re-read code the brain already showed you.
+Start with \`ask\`: one call maps the relevant code with summaries, callers, callees, entry points, dependents, matching flows and the key code. Before answering, check that you cover what triggers the code, the functions that do the work and what they write; use \`explain\`, \`impact\`, \`path\` or \`source\` on the nodes \`ask\` named for anything it does not show, and fall back to grep or file reads only for details the brain does not show. Don't re-read code the brain already showed you.
 
 Nodes are referred to by handles like \`app/crud.py#authenticate\` or a file path; every tool accepts them, plus plain symbol names. Nodes marked (stale) have summaries that may be outdated.`;
 

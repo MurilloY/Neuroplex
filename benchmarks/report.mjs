@@ -140,7 +140,8 @@ function overallFor(ids) {
 const perQuestion = (mode, key, ids) =>
   ids.map((id) => avg(metricsOf((r) => r.mode === mode && r.id === id).map((m) => m[key])));
 
-const byQuestion = questions.map((q) => {
+const answeredIds = new Set(runs.map((r) => r.id));
+const byQuestion = questions.filter((q) => answeredIds.has(q.id)).map((q) => {
   const per = {};
   for (const mode of MODES) per[mode] = summarize(metricsOf((r) => r.id === q.id && r.mode === mode));
   return { id: q.id, kind: q.kind, split: q.split, question: q.question, ...per };
@@ -281,19 +282,20 @@ async function history() {
   ];
 }
 
-const kinds = [...new Set(questions.map((q) => q.kind))];
+const kinds = [...new Set(questions.filter((q) => answeredIds.has(q.id)).map((q) => q.kind))];
 const kindTable = () => [
   `| Kind | ${MODES.map((m) => LABEL[m]).join(' | ')} |`,
   `|---|${MODES.map(() => '---').join('|')}|`,
   ...kinds.map((k) => {
-    const ids = questions.filter((q) => q.kind === k).map((q) => q.id);
+    const ids = questions.filter((q) => q.kind === k && answeredIds.has(q.id)).map((q) => q.id);
     const key = primaryJudge ? 'coverage' : 'quality';
     return `| ${k} (${ids.length}) | ${MODES.map((m) => pct(avg(perQuestion(m, key, ids)))).join(' | ')} |`;
   }),
 ];
 
 const tick = '`';
-const answered = new Set(runs.map((r) => r.id)).size;
+const answered = answeredIds.size;
+const onlyHeldOut = heldOut && splitIds('held-out').filter((id) => answeredIds.has(id)).length === answered;
 const repeats = Math.max(...MODES.map((m) => overall[m].runs)) / Math.max(answered, 1);
 const lines = [
   `# Benchmark: ${project}`,
@@ -315,13 +317,10 @@ const lines = [
         ...table(heldOut, splitIds('held-out')),
         '',
         ...comparisons(splitIds('held-out')),
-        `## All questions (${questions.length})`,
-        '',
+        ...(onlyHeldOut ? [] : [`## All questions (${answered})`, '']),
       ]
     : []),
-  ...table(overall, allIds),
-  '',
-  ...comparisons(allIds),
+  ...(onlyHeldOut ? [] : [...table(overall, allIds), '', ...comparisons(allIds)]),
   ...(await history()),
   ...(kinds.length > 1 ? [`## By kind of question (${primaryJudge ? 'LLM judge coverage' : 'gold facts named'})`, '', ...kindTable(), ''] : []),
   '## Per question',

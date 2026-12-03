@@ -9,6 +9,8 @@ import { fileId, symbolId } from '../src/graph/ids.js';
 import { readGraph, writeGraph } from '../src/graph/jsonl.js';
 import { allowedLanguages, detectLanguage, discoverFiles } from '../src/scan/discover.js';
 import { scanProject } from '../src/scan/scan.js';
+import { Brain } from '../src/query/brain.js';
+import { askText } from '../src/query/compact.js';
 
 let root: string;
 let project: string;
@@ -96,6 +98,21 @@ describe('scanProject → buildBrain → brainStatus', () => {
     // file names and outside code are text, not dependencies
     expect(graph.hasNode('package:app')).toBe(false);
     expect(graph.hasNode('package:frappe')).toBe(false);
+  });
+
+  it('ask walks callers up to entry points and keeps tests out of caller lists', async () => {
+    await put({
+      'app/__init__.py': '',
+      'app/hooks.py': 'scheduler_events = {"daily": ["app.jobs.repost.repost_entries"]}\n',
+      'app/jobs/__init__.py': '',
+      'app/jobs/repost.py': ['def repost_entries():', '    repost_ledger()', '', 'def repost_ledger():', '    pass', ''].join('\n'),
+      'app/tests/test_repost.py': ['from app.jobs.repost import repost_ledger', '', 'def test_repost_ledger():', '    repost_ledger()', ''].join('\n'),
+    });
+    await scanProject({ projectDir: project, brainDir: brain });
+    const text = await askText(await Brain.load(brain), 'repost_ledger');
+    expect(text).toContain('ENTRY POINTS');
+    expect(text).toContain('scheduler_events (app/hooks.py) → repost_entries → repost_ledger');
+    expect(text).toMatch(/called by: repost_entries \(\+1 test\)/);
   });
 
   it('creates a valid brain from scratch', async () => {

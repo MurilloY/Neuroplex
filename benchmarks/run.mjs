@@ -53,7 +53,9 @@ const SYSTEM =
  */
 const GUIDANCE =
   'A Neuroplex knowledge graph of this codebase is available through the neuroplex MCP tools. Use it first: ' +
-  'start with ask (your question or keywords), which usually answers in one call; then explain/impact/path/source for a specific node. ' +
+  'start with ask (your question or keywords): it maps the relevant code, its callers, entry points and dependents. ' +
+  'Before answering, make sure the answer covers what triggers the code, the functions that do the work and what they write; ' +
+  'use explain/impact/path/source on the nodes ask named for anything it does not show. ' +
   'Use Grep/Read only for details the brain does not show, and do not re-read code it already showed.';
 
 /** The section `graphify claude install` (graphify 0.9.125) writes into the project's CLAUDE.md. */
