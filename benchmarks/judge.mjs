@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Grades the raw runs of benchmarks/run.mjs with an LLM judge, the way Graphify's benchmark does:
+ * Grades the raw runs of benchmarks/run.mjs with an LLM judge:
  * for each gold fact the judge says covered / partial / missing and quotes the answer, and
  * coverage = (covered + 0.5 × partial) / total.
  *
@@ -42,8 +42,7 @@ await mkdir(outDir, { recursive: true });
 /** Hides which tool produced the answer. */
 export const mask = (text) =>
   String(text ?? '')
-    .replace(/\b(graphify|neuroplex)\b/gi, 'the tool')
-    .replace(/\bGRAPH_REPORT\.md\b/g, 'the report')
+    .replace(/\bneuroplex\b/gi, 'the tool')
     .replace(/\bmcp__\w+/g, 'the tool');
 
 function prompt(q, answer) {

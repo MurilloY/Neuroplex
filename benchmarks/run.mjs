@@ -5,21 +5,21 @@
  * answer quality.
  *
  *   node benchmarks/run.mjs --project <checkout> --brain <brain> --suite benchmarks/fastapi \
- *     [--repeat 3] [--model sonnet] [--only id1,id2] [--modes baseline,brain,guided,graphify]
- *     [--max-turns 14] [--results results] [--graphify-out <dir with graphify-out/>]
+ *     [--repeat 3] [--model sonnet] [--only id1,id2] [--modes baseline,brain,guided]
+ *     [--max-turns 14] [--results results] [--cli <local cli>]
  *
  * Both modes run headless (`claude -p --output-format json`) in the project
  * folder, with no user settings, no other MCP servers and the same read-only
  * tools (Read, Grep, Glob, Bash ls/find). The brain mode adds the Neuroplex MCP
- * server. The graphify mode gives Graphify (https://github.com/Graphify-Labs/graphify) the same
- * setup its `graphify claude install` writes: its CLAUDE.md section, its PreToolUse hooks and the
- * `graphify` CLI. Raw results go to <suite>/<results>/raw/*.json; then run report.mjs.
+ * server, and the guided mode also the guidance `neuroplex connect` writes. Before any run, the
+ * setup is checked: the checkout must be at the suite's pinned commit, and the brain must answer.
+ * Raw results go to <suite>/<results>/raw/*.json; then run judge.mjs and report.mjs.
  *
  * Each run uses your Claude usage (subscription or API credits).
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { chmod, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -36,10 +36,6 @@ const only = args.only?.split(',');
 const neuroplex = args.cli ? resolve(args.cli) : undefined; // local CLI for unreleased versions
 const maxTurns = args['max-turns'] && Number(args['max-turns']);
 const resultsDir = args.results ?? 'results';
-/** Folder holding Graphify's `graphify-out/`, built outside the checkout so other modes cannot see it. */
-const graphifyOut = args['graphify-out'] && resolve(args['graphify-out']);
-/** How to run Graphify: a `graphify` executable, or a Python with the graphifyy package (`python -m graphify`). */
-const graphifyPython = process.env.GRAPHIFY_PYTHON;
 
 const READ_ONLY_TOOLS = ['Read', 'Grep', 'Glob', 'Bash(ls:*)', 'Bash(find:*)'];
 const SYSTEM =
@@ -58,19 +54,8 @@ const GUIDANCE =
   'use explain/impact/path/source on the nodes ask named for anything it does not show. ' +
   'Use Grep/Read only for details the brain does not show, and do not re-read code it already showed.';
 
-/** The section `graphify claude install` (graphify 0.9.125) writes into the project's CLAUDE.md. */
-const GRAPHIFY_GUIDANCE = `## graphify
-
-This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
-
-Rules:
-- When graphify-out/graph.json exists, run \`graphify query "<question>"\` before your first grep, search or source-file read for a codebase question, and put this rule in every subagent prompt that explores code. Read raw files only for lines the graph or an earlier read already located. Use \`graphify path "<A>" "<B>"\` for relationships and \`graphify explain "<concept>"\` for focused concepts. When the answer is under a Markdown heading, \`graphify section "<heading>"\` prints that section's text, so the .md need not be opened. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
-- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
-- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
-- After modifying code, run \`graphify update .\` to keep the graph current (AST-only, no API cost).
-- A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.`;
-
-const { questions } = JSON.parse(await readFile(join(suite, 'questions.json'), 'utf8'));
+const suiteConfig = JSON.parse(await readFile(join(suite, 'questions.json'), 'utf8'));
+const { questions } = suiteConfig;
 const rawDir = join(suite, resultsDir, 'raw');
 await mkdir(rawDir, { recursive: true });
 
@@ -103,61 +88,9 @@ function claudeBinary() {
 }
 const CLAUDE = claudeBinary();
 
-/**
- * Graphify's setup, outside the repository: a `graphify` command on PATH and the hooks
- * `graphify claude install` registers (every hook call is logged, to check that they fire).
- */
-async function graphifySetup() {
-  const bin = join(tmpdir(), 'neuroplex-bench-graphify-bin');
-  await mkdir(bin, { recursive: true });
-  const slash = (p) => p.replaceAll('\\', '/');
-  // Without GRAPHIFY_PYTHON the wrapper below, itself named `graphify` and first on PATH, would
-  // exec itself forever, and every Graphify call and hook would hang until it timed out.
-  if (!graphifyPython) throw new Error('Set GRAPHIFY_PYTHON to the Python of the graphify tool environment');
-  const run = `"${slash(graphifyPython)}" -m graphify`;
-  const log = slash(join(bin, 'hooks.log'));
-  await writeFile(join(bin, 'graphify'), `#!/bin/sh\nexec ${run} "$@"\n`);
-  await writeFile(join(bin, 'graphify-hook'), `#!/bin/sh\necho "$(date +%s) $*" >> "${log}"\nexec ${run} hook-guard "$@"\n`);
-  await chmod(join(bin, 'graphify'), 0o755);
-  await chmod(join(bin, 'graphify-hook'), 0o755);
-  const hook = (arg) => [{ type: 'command', command: `sh "${slash(join(bin, 'graphify-hook'))}" ${arg}`, timeout: 10 }];
-  const settings = join(bin, 'settings.json');
-  await writeFile(
-    settings,
-    JSON.stringify({
-      hooks: {
-        PreToolUse: [
-          { matcher: 'Bash|Grep', hooks: hook('search') },
-          { matcher: 'Read|Glob', hooks: hook('read') },
-        ],
-        SessionStart: [{ matcher: 'compact', hooks: hook('compact') }],
-      },
-    }),
-  );
-  return { bin, settings };
-}
-
-/** Graphify reads ./graphify-out; link it into the checkout only while a graphify run is going. */
-async function withGraphifyOut(fn) {
-  const link = join(project, 'graphify-out');
-  if (!graphifyOut) throw new Error('--graphify-out is required for the graphify mode');
-  await rm(link, { recursive: true, force: true });
-  await symlink(join(graphifyOut, 'graphify-out'), link, 'junction');
-  try {
-    return await fn();
-  } finally {
-    await rm(link, { recursive: true, force: true });
-  }
-}
-
 function runClaude(question, mode, config) {
-  const tools =
-    mode === 'baseline'
-      ? READ_ONLY_TOOLS
-      : mode === 'graphify'
-        ? [...READ_ONLY_TOOLS, 'Bash(graphify:*)']
-        : [...READ_ONLY_TOOLS, 'mcp__neuroplex'];
-  const system = mode === 'guided' ? `${SYSTEM} ${GUIDANCE}` : mode === 'graphify' ? `${SYSTEM}\n\n${GRAPHIFY_GUIDANCE}` : SYSTEM;
+  const tools = mode === 'baseline' ? READ_ONLY_TOOLS : [...READ_ONLY_TOOLS, 'mcp__neuroplex'];
+  const system = mode === 'guided' ? `${SYSTEM} ${GUIDANCE}` : SYSTEM;
   const cliArgs = [
     '-p', question,
     '--output-format', 'stream-json', '--verbose',
@@ -168,13 +101,10 @@ function runClaude(question, mode, config) {
     '--append-system-prompt', system,
     '--no-session-persistence',
     ...(maxTurns ? ['--max-turns', String(maxTurns)] : []),
-    ...(mode === 'graphify' ? ['--settings', graphify.settings] : []),
   ];
-  const sep = process.platform === 'win32' ? ';' : ':';
   // No background shells: a backgrounded command that times out ends the run with a short note
   // about the timeout, and that note replaces the real answer as the run's result.
-  const base = { ...process.env, CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1' };
-  const env = mode === 'graphify' ? { ...base, PATH: `${graphify.bin}${sep}${process.env.PATH}` } : base;
+  const env = { ...process.env, CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1' };
   return new Promise((resolvePromise, reject) => {
     const started = Date.now();
     const child = spawn(CLAUDE, cliArgs, { cwd: project, windowsHide: true, env });
@@ -204,7 +134,23 @@ function runClaude(question, mode, config) {
   });
 }
 
-const graphify = modes.includes('graphify') ? await graphifySetup() : undefined;
+/** Stop before spending any usage if the setup is wrong: a wrong commit or a brain that does not answer. */
+function preflight() {
+  const unknown = modes.filter((m) => !['baseline', 'brain', 'guided'].includes(m));
+  if (unknown.length) throw new Error(`Unknown mode(s): ${unknown.join(', ')}`);
+  if (!existsSync(project)) throw new Error(`No checkout at ${project}`);
+  if (suiteConfig.commit) {
+    const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: project, encoding: 'utf8' }).stdout?.trim();
+    if (head !== suiteConfig.commit) throw new Error(`${project} is at ${head || 'no commit'}, the suite needs ${suiteConfig.commit}`);
+  }
+  if (modes.some((m) => m !== 'baseline')) {
+    if (!brain || !existsSync(brain)) throw new Error('--brain must point to an existing brain');
+    const cmd = neuroplex ? [process.execPath, [neuroplex]] : ['npx', ['-y', 'neuroplex@latest']];
+    const check = spawnSync(cmd[0], [...cmd[1], 'status', '--brain', brain], { encoding: 'utf8', timeout: 120_000, shell: !neuroplex });
+    if (check.status !== 0) throw new Error(`The brain does not answer: ${check.error ?? check.stderr}`.slice(0, 500));
+  }
+}
+preflight();
 const configs = Object.fromEntries(await Promise.all(modes.map(async (m) => [m, await mcpConfig(m)])));
 for (const q of questions.filter((x) => !only || only.includes(x.id))) {
   for (let n = 1; n <= repeat; n++) {
@@ -215,8 +161,7 @@ for (const q of questions.filter((x) => !only || only.includes(x.id))) {
         continue;
       }
       process.stdout.write(`${q.id} ${mode} #${n}… `);
-      const ask = () => runClaude(q.question, mode, configs[mode]);
-      const result = mode === 'graphify' ? await withGraphifyOut(ask) : await ask();
+      const result = await runClaude(q.question, mode, configs[mode]);
       // Running out of turns is a real outcome (no answer); anything else that failed is not.
       const outOfTurns = result.subtype === 'error_max_turns';
       // Never record a failed run as an answer (usage limits, API errors): stop, so a rerun resumes here.
