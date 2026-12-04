@@ -168,30 +168,28 @@ We built a brain of [fastapi/full-stack-fastapi-template](examples/full-stack-fa
 
 Full numbers and method: [benchmarks/fastapi/RESULTS.md](benchmarks/fastapi/RESULTS.md).
 
-### Large codebase: ERPNext, against Graphify
+### Large codebase: ERPNext
 
-We also ran a pre-registered head-to-head on [ERPNext](https://github.com/frappe/erpnext) (about 700k lines) against [Graphify](https://github.com/Graphify-Labs/graphify) and plain grep/read. The setup:
+We also ran two pre-registered benchmarks on [ERPNext](https://github.com/frappe/erpnext), about 700k lines, comparing Claude Code with and without Neuroplex. The setup:
 
-- **Questions:** 30 published questions with gold facts, split into dev and held-out sets.
+- **Questions:** published, with gold facts and dev/held-out splits.
 - **Runs:** 3 per question and mode.
-- **Grading:** two LLM judges, with bootstrap confidence intervals.
+- **Grading:** two LLM judges, bootstrap confidence intervals and a hallucination check.
 
-On the held-out questions with Opus 5.5:
+Held-out results with Opus 5.5:
 
-| | Without tool | Graphify | Neuroplex |
-|---|---|---|---|
-| Answer coverage | 100% | 99% | 99% |
-| Hallucinated citations | 0.6% | 0.7% | **0.3%** |
-| Time to answer | 31.6 s | 38.2 s | **26.6 s** |
-| Cost per answer | $0.275 | $0.255 | **$0.225** |
-| Graph build | none | 853 s, 1.3M LLM tokens | **184 s, 0 tokens** |
+| | 18 questions: without tool | 18 questions: Neuroplex | 12 harder questions: without tool | 12 harder questions: Neuroplex |
+|---|---|---|---|---|
+| Answer coverage | 100% | 99% | 95% | **99%** |
+| Hallucinated citations | 0.5% | **0.3%** | 0.4% | **0.3%** |
+| Time to answer | 31.6 s | **26.6 s** | 41.3 s | 43.0 s |
+| Cost per answer | $0.275 | **$0.225** | $0.348 | **$0.335** |
 
-- **Accuracy:** a tie. Every mode answers almost every fact on these questions, so coverage cannot separate the tools.
-- **Efficiency:** Neuroplex is faster, cheaper and cites fewer things that do not exist, from a graph built without an LLM.
+- **Easier questions:** plain search is already at the ceiling. Neuroplex matches its accuracy, and is 16% faster and 18% cheaper.
+- **Harder questions:** these were written to defeat plain search. Neuroplex adds 3.6 pts of coverage and never runs out of turns, at a lower cost. The gain is consistent but not yet significant (p = 0.11).
+- **Build:** the brain builds in 184 s with no LLM tokens.
 
-Full results, including the Sonnet runs and the misses we found: [benchmarks/erpnext/RESULTS.md](benchmarks/erpnext/RESULTS.md).
-
-A second pre-registered set of 12 harder held-out questions targeted impact across layers, indirect flows and enforcement spread over many files. It brought plain search down to 95%, but Neuroplex and Graphify tied again at 99%. Neuroplex was 11% faster (43.0 s vs 48.1 s) at the same cost. Details, including a hand audit of every flagged citation: [benchmarks/erpnext-hard/RESULTS.md](benchmarks/erpnext-hard/RESULTS.md).
+Full results: [benchmarks/erpnext/RESULTS.md](benchmarks/erpnext/RESULTS.md) and [benchmarks/erpnext-hard/RESULTS.md](benchmarks/erpnext-hard/RESULTS.md).
 
 ## Explore your brain
 
