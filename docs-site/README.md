@@ -12,5 +12,7 @@ npm run build    # static site in dist/, with search
 The art (demo, diagrams, benchmark, favicon) is copied from `../docs/assets/` on every dev or build, so the
 README and the docs always show the same files. Brand colors and fonts are in `src/styles/theme.css`.
 
-Deploy: any static host. Cloudflare Pages or Vercel with root `docs-site`, build `npm run build`, output `dist`.
-Set `SITE_URL` to the docs domain for canonical URLs and the sitemap.
+Deploy: Cloudflare Workers with static assets (`wrangler.jsonc`), live at
+https://neuroplex-docs.neuroplex-web.workers.dev. `.github/workflows/docs.yml` deploys every push to `main` that
+touches `docs-site/` or `docs/assets/`, using the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` and
+the repository variable `DOCS_SITE_URL` (canonical URLs and sitemap). By hand: `npm run build`, then `npx wrangler deploy`.
