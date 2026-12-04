@@ -336,7 +336,7 @@ Enrichment (summaries, concepts, flows) is done by an AI: run `/neuroplex` in Cl
 
 ## Contributing
 
-Ideas, feedback and bug reports are welcome: open an issue. Before your first pull request is merged, a bot will ask you to sign the [Contributor License Agreement](CLA.md) with a one-line comment. You keep the copyright to your work.
+Ideas, feedback, bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the setup and how changes are reviewed, and [SECURITY.md](SECURITY.md) to report a vulnerability privately. Before your first pull request is merged, a bot will ask you to sign the [Contributor License Agreement](CLA.md) with a one-line comment. You keep the copyright to your work.
 
 ---
 
