@@ -6,6 +6,8 @@
 </p>
 
 <p align="center">
+  <a href="https://neuroplex-web.neuroplex-web.workers.dev"><img src="https://img.shields.io/badge/website-neuroplex-8B5CF6?style=flat&logo=googlechrome&logoColor=white" alt="Website"></a>
+  <a href="https://neuroplex-docs.neuroplex-web.workers.dev"><img src="https://img.shields.io/badge/docs-read-8B5CF6?style=flat&logo=readthedocs&logoColor=white" alt="Documentation"></a>
   <a href="https://www.npmjs.com/package/neuroplex"><img src="https://img.shields.io/npm/v/neuroplex?style=flat&color=8B5CF6&logo=npm&logoColor=white&label=npm" alt="npm version"></a>
   <a href="https://www.npmjs.com/package/neuroplex"><img src="https://img.shields.io/npm/dm/neuroplex?style=flat&color=8B5CF6&label=downloads" alt="npm downloads"></a>
   <a href="https://github.com/MurilloY/Neuroplex/actions/workflows/ci.yml"><img src="https://github.com/MurilloY/Neuroplex/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -28,17 +30,19 @@
 </p>
 
 <p align="center">
-  <a href="#get-started-in-30-seconds"><b>Get started</b></a> ·
+  <a href="https://neuroplex-web.neuroplex-web.workers.dev"><b>Website</b></a> ·
+  <a href="https://neuroplex-docs.neuroplex-web.workers.dev"><b>Documentation</b></a> ·
+  <a href="#get-started-in-30-seconds">Get started</a> ·
   <a href="#see-it-in-action">Demo</a> ·
   <a href="#what-it-does">Features</a> ·
   <a href="#benchmark">Benchmark</a> ·
   <a href="#one-brain-for-the-whole-system">Languages</a> ·
   <a href="#share-it-with-your-team">Team brain</a> ·
-  <a href="docs/ARCHITECTURE.md">Architecture</a>
+  <a href="https://neuroplex-docs.neuroplex-web.workers.dev/reference/mcp-tools/">MCP tools</a>
 </p>
 
 > [!NOTE]
-> **0.8.0 is out.** The new `ask` tool answers most questions in a single call, with compact MCP responses: **31% fewer tool turns and 22% lower cost** than 0.7.0 on our benchmark. Neuroplex is still young, so expect a few rough edges.
+> **0.8.0 is out.** The new `ask` tool answers most questions in a single call, with compact MCP responses: **31% fewer tool turns and 22% lower cost** than 0.7.0 on our benchmark. Neuroplex is still young, so expect a few rough edges. [Release notes](https://github.com/MurilloY/Neuroplex/releases/tag/v0.8.0) · [Documentation](https://neuroplex-docs.neuroplex-web.workers.dev)
 
 ## Why Neuroplex
 
@@ -118,6 +122,8 @@ Add `--scope project` to `install` or `connect` to set it up for this project on
 
 </details>
 
+**Next:** [Quickstart](https://neuroplex-docs.neuroplex-web.workers.dev/start/quickstart/) · [Connect Cursor, VS Code or Codex](https://neuroplex-docs.neuroplex-web.workers.dev/start/connect/) · [How the brain works](https://neuroplex-docs.neuroplex-web.workers.dev/start/how-it-works/)
+
 ## What it does
 
 | Capability | What you get |
@@ -129,6 +135,8 @@ Add `--scope project` to `install` or `connect` to set it up for this project on
 | **Stays fresh** | `neuroplex update` refreshes what changed and flags outdated AI knowledge. Auto-sync follows `main` while the server runs. |
 | **Opens in Obsidian** | Every build writes an Obsidian vault. Turn on graph view to browse modules, symbols, concepts and flows. |
 | **Scales to your team** | Serve one brain over HTTP with a token, on a VM or in Docker. Every teammate's AI connects to the same brain. |
+
+Every tool and its inputs: [MCP tools reference](https://neuroplex-docs.neuroplex-web.workers.dev/reference/mcp-tools/).
 
 ## When to reach for it
 
@@ -216,6 +224,8 @@ npx neuroplex source TicketService.getById --brain ../your-project-brain   # cod
 
 </details>
 
+Every command and option: [CLI reference](https://neuroplex-docs.neuroplex-web.workers.dev/reference/cli/).
+
 ## One brain for the whole system
 
 Real systems live in several repositories. Put them all in one brain:
@@ -249,7 +259,7 @@ NEUROPLEX_TOKEN=<secret> npx neuroplex serve --http --host 0.0.0.0 --brain ../yo
 claude mcp add --transport http your-project https://brain.your-company.com/mcp --header "Authorization: Bearer <secret>"
 ```
 
-It's read-only by default, requires a token, and can follow `main` with auto-sync. See [docs/DEPLOY.md](docs/DEPLOY.md) for Docker, docker-compose, HTTPS and security.
+It's read-only by default, requires a token, and can follow `main` with auto-sync. See [Shared brain for a team](https://neuroplex-docs.neuroplex-web.workers.dev/team/shared-brain/) for Docker, docker-compose, HTTPS and security.
 
 ## Principles
 
@@ -261,7 +271,7 @@ It's read-only by default, requires a token, and can follow `main` with auto-syn
 
 ## Roadmap
 
-**Next:** more languages (Kotlin, Ruby, C++…) and benchmarks on larger codebases. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design.
+**Next:** more languages (Kotlin, Ruby, C++…) and benchmarks on larger codebases. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design and [How the brain works](https://neuroplex-docs.neuroplex-web.workers.dev/start/how-it-works/) for the short version.
 
 <details>
 <summary><b>Shipped so far</b></summary>
@@ -284,6 +294,16 @@ It's read-only by default, requires a token, and can follow `main` with auto-syn
 - [x] `ask` tool: one call for most questions (0.8.0)
 
 </details>
+
+## Documentation
+
+| | |
+|---|---|
+| [**Quickstart**](https://neuroplex-docs.neuroplex-web.workers.dev/start/quickstart/) | From zero to a connected brain in a few minutes |
+| [**Connect your AI**](https://neuroplex-docs.neuroplex-web.workers.dev/start/connect/) | Claude Code, Cursor, VS Code, Codex or any MCP client |
+| [**Guides**](https://neuroplex-docs.neuroplex-web.workers.dev/guides/ask/) | Asking good questions, impact, multi-repo brains, keeping it fresh, Obsidian |
+| [**Reference**](https://neuroplex-docs.neuroplex-web.workers.dev/reference/mcp-tools/) | MCP tools, CLI commands, `neuroplex.json`, supported languages |
+| [**Team**](https://neuroplex-docs.neuroplex-web.workers.dev/team/shared-brain/) | A shared brain over HTTP, in Docker, with a token |
 
 ## Development
 
