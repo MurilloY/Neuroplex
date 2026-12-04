@@ -1,0 +1,48 @@
+---
+title: Benchmarks
+description: How Neuroplex changes answer quality, speed and cost, measured on a small app and on a 700k-line ERP.
+---
+
+Pre-registered questions, gold facts and repeated runs. Every number, including where Neuroplex doesn't help yet, is in the repository with its method.
+
+<div class="nx-frame">
+  <img class="light:sl-hidden" src="/assets/neuroplex-benchmark-dark.svg" alt="100% answer quality versus 94% without the brain; impact questions 50% to 100%; 18% faster; 21% fewer tool turns" />
+  <img class="dark:sl-hidden" src="/assets/neuroplex-benchmark-light.svg" alt="" />
+</div>
+
+## FastAPI full-stack template
+
+A brain of [fastapi/full-stack-fastapi-template](https://github.com/MurilloY/Neuroplex/tree/main/examples/full-stack-fastapi-template-brain). Claude Code (Sonnet) answered 8 questions, 16 runs per mode. *Brain + guidance* means the MCP server plus the one-line "start with `ask`" note that `neuroplex connect` adds to `CLAUDE.md`.
+
+| | Without brain | Brain + guidance |
+|---|---|---|
+| Answer quality (gold facts found) | 94% | **100%** |
+| "What breaks in the frontend if I change this endpoint?" | 50% | **100%** |
+| Time to answer | 14.8 s | **12.1 s** (-18%) |
+| Tool turns | 4.5 | **3.6** (-21%) |
+| Cost per question | $0.063 | **$0.056** (-10%) |
+| Input tokens (incl. cache) | 115k | 127k (+11%) |
+
+- **Accuracy is the big win.** Cross-stack and impact questions improve the most, because the graph links frontend calls to backend routes that grep can't connect.
+- **One call is usually enough.** `ask` returns the relevant code, its callers and dependents, and the matching flows at once.
+- **Guidance matters.** With the server merely available, Claude often ignored it.
+- **Tokens aren't saved on a project this small** (about 135 files): each turn rereads Claude Code's own context.
+
+Full numbers and method: [benchmarks/fastapi/RESULTS.md](https://github.com/MurilloY/Neuroplex/blob/main/benchmarks/fastapi/RESULTS.md).
+
+## ERPNext, about 700k lines
+
+Two pre-registered benchmarks on [ERPNext](https://github.com/frappe/erpnext), comparing Claude Code with and without Neuroplex. Questions are published with gold facts and dev/held-out splits, 3 runs per question and mode, graded by two LLM judges with bootstrap confidence intervals and a hallucination check. Held-out results with Opus 5.5:
+
+| | 18 questions: without tool | 18 questions: Neuroplex | 12 harder questions: without tool | 12 harder questions: Neuroplex |
+|---|---|---|---|---|
+| Answer coverage | 100% | 99% | 95% | **99%** |
+| Hallucinated citations | 0.5% | **0.3%** | 0.4% | **0.3%** |
+| Time to answer | 31.6 s | **26.6 s** | 41.3 s | 43.0 s |
+| Cost per answer | $0.275 | **$0.225** | $0.348 | **$0.335** |
+
+- **Easier questions:** plain search is already at the ceiling. Neuroplex matches its accuracy, and is 16% faster and 18% cheaper.
+- **Harder questions:** written to defeat plain search. Neuroplex adds 3.6 points of coverage and never runs out of turns, at a lower cost. The gain is consistent but not yet significant (p = 0.11).
+- **Build:** the brain builds in 184 s with no LLM tokens.
+
+Full results: [benchmarks/erpnext/RESULTS.md](https://github.com/MurilloY/Neuroplex/blob/main/benchmarks/erpnext/RESULTS.md) and [benchmarks/erpnext-hard/RESULTS.md](https://github.com/MurilloY/Neuroplex/blob/main/benchmarks/erpnext-hard/RESULTS.md).
