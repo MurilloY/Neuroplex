@@ -8,7 +8,7 @@
 
 Neuroplex turns any codebase into a **persistent, queryable brain** for AI assistants:
 
-- **Free.** No paid API, no hosted service, no account.
+- **Free core.** The CLI and MCP server need no paid API, no hosted service and no account.
 - **Plug-and-play.** A user sends the repo link to their AI, and the AI installs everything.
 - **AI-agnostic.** Any assistant that speaks MCP can use the brain.
 - **Local-first.** Source code never leaves the user's machine unless they push it somewhere themselves.
