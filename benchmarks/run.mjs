@@ -17,7 +17,7 @@
  *
  * Each run uses your Claude usage (subscription or API credits).
  */
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { chmod, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -111,7 +111,10 @@ async function graphifySetup() {
   const bin = join(tmpdir(), 'neuroplex-bench-graphify-bin');
   await mkdir(bin, { recursive: true });
   const slash = (p) => p.replaceAll('\\', '/');
-  const run = graphifyPython ? `"${slash(graphifyPython)}" -m graphify` : 'graphify';
+  // Without GRAPHIFY_PYTHON the wrapper below, itself named `graphify` and first on PATH, would
+  // exec itself forever, and every Graphify call and hook would hang until it timed out.
+  if (!graphifyPython) throw new Error('Set GRAPHIFY_PYTHON to the Python of the graphify tool environment');
+  const run = `"${slash(graphifyPython)}" -m graphify`;
   const log = slash(join(bin, 'hooks.log'));
   await writeFile(join(bin, 'graphify'), `#!/bin/sh\nexec ${run} "$@"\n`);
   await writeFile(join(bin, 'graphify-hook'), `#!/bin/sh\necho "$(date +%s) $*" >> "${log}"\nexec ${run} hook-guard "$@"\n`);
@@ -168,7 +171,10 @@ function runClaude(question, mode, config) {
     ...(mode === 'graphify' ? ['--settings', graphify.settings] : []),
   ];
   const sep = process.platform === 'win32' ? ';' : ':';
-  const env = mode === 'graphify' ? { ...process.env, PATH: `${graphify.bin}${sep}${process.env.PATH}` } : process.env;
+  // No background shells: a backgrounded command that times out ends the run with a short note
+  // about the timeout, and that note replaces the real answer as the run's result.
+  const base = { ...process.env, CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1' };
+  const env = mode === 'graphify' ? { ...base, PATH: `${graphify.bin}${sep}${process.env.PATH}` } : base;
   return new Promise((resolvePromise, reject) => {
     const started = Date.now();
     const child = spawn(CLAUDE, cliArgs, { cwd: project, windowsHide: true, env });
