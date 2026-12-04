@@ -1,0 +1,215 @@
+{
+  "id": "locate-budget-check",
+  "mode": "guided",
+  "run": 3,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 17351,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask\",\"max_results\":1}"
+    },
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"question\":\"Where and when does ERPNext validate expenses against a Budget (validate_expense_against_budget)?\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"validate_expense_against_budget|BudgetValidation\\\\(|validate_budget\\\\(\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\",\"glob\":\"*.py\",\"output_mode\":\"content\",\"head_limit\":30}"
+    }
+  ],
+  "duration_api_ms": 11416,
+  "stop_reason": "end_turn",
+  "session_id": "137f3301-257c-400b-803b-36bb4d98bd15",
+  "total_cost_usd": 0.0653657,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 9185,
+    "cache_read_input_tokens": 139557,
+    "output_tokens": 1465,
+    "output_tokens_details": {
+      "thinking_tokens": 42
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9185,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1049,
+        "cache_read_input_tokens": 38340,
+        "cache_creation_input_tokens": 766,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 766
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 1465,
+      "cacheReadInputTokens": 139557,
+      "cacheCreationInputTokens": 9185,
+      "webSearchRequests": 0,
+      "costUSD": 0.0653657,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 42,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 9185,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 4,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ERPNext checks expenses against a Budget at two points. Document-level checks run when a purchasing document is submitted. Ledger-level checks run whenever GL entries are posted.\n\n**1. When a Purchase Order or Material Request is submitted**\n- `PurchaseOrder` calls `self.validate_budget()` at `erpnext/buying/doctype/purchase_order/purchase_order.py:482`.\n- `MaterialRequest` calls it at `erpnext/stock/doctype/material_request/material_request.py:371`.\n- `child_item_update.py:230` calls it too, when items are updated after submit.\n- `BuyingController.validate_budget` (`erpnext/controllers/buying_controller.py:1707`) does the work. It depends on the Accounts Settings flag `use_legacy_budget_controller`:\n  - **Flag off (the default path):** it builds `BudgetValidation(doc=self).validate()` from `erpnext/controllers/budget_controller.py`. That class runs `handle_actions`, which calls `handle_material_request_overlimit`, `handle_purchase_order_overlimit` and `handle_actual_expense_overlimit`. Each of these calls `handle_individual_doctype_action` and then `execute_action`. The action is whatever the Budget is configured to do when it is exceeded, such as stop, warn or ignore.\n  - **Flag on (legacy):** it loops over the items of a submitted document (`docstatus == 1`). For each item it calls `validate_expense_against_budget(args)`, using `schedule_date` for a Material Request and `transaction_date` otherwise.\n\n**2. When GL entries are posted**\n- `erpnext/accounts/general_ledger.py:48` runs `BudgetValidation(gl_map=gl_map)` on the GL map. This is the non-legacy path.\n- `general_ledger.py:180` calls `validate_expense_against_budget` from `distribute_gl_based_on_cost_center_allocation`. It is reached through `process_gl_map`, which the `PurchaseReceiptGLComposer.compose` and `StockEntryGLComposer.compose` composers use.\n- `general_ledger.py:426` calls it from `make_entry`.\n\n**What `validate_expense_against_budget` does** (`erpnext/accounts/doctype/budget/budget.py:377`)\n- It returns immediately if no Budget exists.\n- It resolves the fiscal year from the posting date.\n- It looks for a submitted Budget (`docstatus == 1`) for the company whose from/to fiscal years overlap that year.\n- It then goes through `validate_budget_records` to `compare_expense_with_budget` (`budget.py:540`). That function compares the amount against actual expense (`get_actual_expense`), ordered amount (`get_ordered_amount`) and requested amount (`get_requested_amount`).\n\n**Budget doctype itself**\n`Budget.validate` calls `validate_existing_expenses` (`budget.py:194`). This checks actual expenses already booked when a Budget is created or changed.\n\nI did not read the body of `BudgetValidation` past the method names the graph listed.",
+  "ttft_ms": 1427,
+  "type": "result",
+  "duration_ms": 14402,
+  "uuid": "82c857ba-1154-4669-9879-9aea2c81f108",
+  "ttft_stream_ms": 998,
+  "time_to_request_ms": 96,
+  "time_to_request_phases_ms": {
+    "other": 5,
+    "system_prompt": 31,
+    "resume_other": 0,
+    "process_user_input": 2,
+    "input_attachments": 10,
+    "input_hooks": 2,
+    "conversation_append": 0,
+    "tool_pool_refresh": 2,
+    "init_message": 14,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 2,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 1,
+    "request_announcements": 5,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 5,
+    "message_normalization": 2,
+    "client_creation": 3,
+    "request_build": 5
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 9,
+  "time_to_request_cpu_ms": 140,
+  "time_to_request_major_faults": 4140,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 3,
+    "cpu_ms": 16,
+    "major_faults": 311,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 3,
+    "ambient_wait_ms": 3,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 2,
+    "plans_ms": 0,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 998,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 1465,
+      "cacheReadInputTokens": 139557,
+      "cacheCreationInputTokens": 9185,
+      "webSearchRequests": 0,
+      "costUSD": 0.0653657,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 42,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 9185,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

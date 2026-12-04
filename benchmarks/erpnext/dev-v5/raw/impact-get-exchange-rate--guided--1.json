@@ -1,0 +1,215 @@
+{
+  "id": "impact-get-exchange-rate",
+  "mode": "guided",
+  "run": 1,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 21407,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask,mcp__neuroplex__impact\",\"max_results\":5}"
+    },
+    {
+      "name": "mcp__neuroplex__impact",
+      "input": "{\"id\":\"erpnext.setup.utils.get_exchange_rate\",\"depth\":3}"
+    },
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"question\":\"erpnext.setup.utils.get_exchange_rate callers and what it reads/writes\"}"
+    }
+  ],
+  "duration_api_ms": 15864,
+  "stop_reason": "end_turn",
+  "session_id": "a84464fd-1f94-4c08-954d-d7748f2dced2",
+  "total_cost_usd": 0.0769681,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 11808,
+    "cache_read_input_tokens": 100801,
+    "output_tokens": 1964,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11808,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1688,
+        "cache_read_input_tokens": 36031,
+        "cache_creation_input_tokens": 5046,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 5046
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 1964,
+      "cacheReadInputTokens": 100801,
+      "cacheCreationInputTokens": 11808,
+      "webSearchRequests": 0,
+      "costUSD": 0.0769681,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11808,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 4,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "`get_exchange_rate` (`erpnext/setup/utils.py:100`) is called from a lot of places. The graph lists 36 files that use it directly, plus 57 tests. I haven't read each caller's code, so the details below come from the graph's dependency map.\n\n**What it does:** it looks up a rate between two currencies for a given date. It calls `get_stored_exchange_rate` (line 66), which reads Currency Exchange records. It also calls `get_pegged_currencies` and `get_pegged_rate` (line 35), and it has helpers for external rate providers (`get_auth_params`, `format_ces_api`). So a change to the lookup order, the fallback behaviour or the return value (`None`, `0` or `1`) reaches everything below.\n\n**Client side (JS).** These call it as a whitelisted server method:\n- `public/js/controllers/transaction.js`, which is the base controller for every sales and purchase document.\n- `accounts/doctype/payment_entry/payment_entry.js`, `sales_invoice/sales_invoice.js`, `dunning/dunning.js`, and `public/js/utils/record_payment_dialog.js`.\n- `crm/doctype/opportunity/opportunity.js` and `projects/doctype/timesheet/timesheet.js`.\n- One level further out: `journal_entry.js`, `quotation.js`, `sales_order.js`, `landed_taxes_and_charges_common.js` and the bank reconciliation `dialog_manager.js`.\n- Changing the signature or return shape would change what the form shows as the exchange rate.\n\n**Server side, accounting:**\n- `PaymentEntry`: `set_source_exchange_rate`, `set_target_exchange_rate`, `get_party_exchange_rate`, `get_reference_details`, `get_orders_to_be_billed` and `set_paid_amount_and_received_amount`.\n- `GLEntry.set_amount_in_reporting_currency` and `account_closing_balance.get_reporting_currency_exchange_rate`.\n- `ExchangeRateRevaluation.calculate_new_account_balance`, which feeds the revaluation journal entries.\n- `journal_entry.get_exchange_rate`, `Dunning.validate_currency`, and the bank reconciliation tool (`create_journal_entry_bts`, `set_multi_currency_amounts`).\n- `services/advances.py` (`create_advance_and_reconcile`, `set_advance_payment_status`), `tax_withholding_entry` and `sales_invoice/services/timesheet_billing.py`.\n- Reports: `accounts/report/utils.get_rate_as_at` and the consolidated trial balance.\n- The graph's next level also lists the consolidated financial statement report and `services/internal_transfer.py`.\n\n**Server side, controllers and other modules:**\n- `AccountsController.refresh_exchange_rates` and `set_price_list_currency`, `BuyingController.set_transaction_date_exchange_rate`, and `taxes_and_totals.py` one level out.\n- `stock/get_item_details.py` (`get_price_list_currency_and_exchange_rate`, `validate_conversion_rate`) and `Item.add_price`.\n- `BOM.set_conversion_rate` and `set_plc_conversion_rate`, `BOM Creator` `MaterialCost.set_exchange_rates`, and the blanket order pricing.\n- CRM: `Opportunity.set_exchange_rate`, `opportunity/mapper.make_quotation`, and the two pipeline and conversion-rate reports.\n- `Timesheet.set_exchange_rate`, `Timesheet._get_activity_cost` and `get_timesheet_detail_rate`.\n- `sales_order/mapper.make_purchase_order`.\n\n**Patches that call it:** `v12_0/update_price_list_currency_in_bom`, `v14_0/update_opportunity_currency_fields` and `v16_0/set_reporting_currency`. Changing the behaviour could alter how those patches run on a fresh migration.\n\n**Tests:** `setup/doctype/currency_exchange/test_currency_exchange.py` (`test_exchange_rate` and `test_exchange_rate_strict`) and `test_exchange_rate_revaluation.py` test it directly. Many other tests call it indirectly through the callers above.\n\n**Writes:** the function only reads. It doesn't write to the database itself. The callers write the returned rate into `conversion_rate`, `plc_conversion_rate`, `exchange_rate`, `source_exchange_rate` and `target_exchange_rate` fields, and into GL entry and reporting-currency amounts. A wrong rate therefore ends up stored in submitted ledger data.\n\nIf you only change the lookup internals, `get_stored_exchange_rate` and `get_pegged_rate` are safer places to do it. Before you change the signature or the fallback behaviour, run the Currency Exchange tests, the Exchange Rate Revaluation tests and the Payment Entry tests.",
+  "ttft_ms": 1417,
+  "type": "result",
+  "duration_ms": 18462,
+  "uuid": "f0f2ef38-8c42-48d7-9d8b-79d4a5a0c599",
+  "ttft_stream_ms": 971,
+  "time_to_request_ms": 100,
+  "time_to_request_phases_ms": {
+    "other": 5,
+    "system_prompt": 30,
+    "resume_other": 0,
+    "process_user_input": 2,
+    "input_attachments": 10,
+    "input_hooks": 2,
+    "conversation_append": 0,
+    "tool_pool_refresh": 3,
+    "init_message": 14,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 1,
+    "request_announcements": 5,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 6,
+    "message_normalization": 3,
+    "client_creation": 2,
+    "request_build": 7
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 9,
+  "time_to_request_cpu_ms": 203,
+  "time_to_request_major_faults": 4016,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 4,
+    "cpu_ms": 31,
+    "major_faults": 354,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 4,
+    "ambient_wait_ms": 4,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 4,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 1,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 2,
+    "record_attempt_ms": 0,
+    "other_ms": 1,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 971,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 1964,
+      "cacheReadInputTokens": 100801,
+      "cacheCreationInputTokens": 11808,
+      "webSearchRequests": 0,
+      "costUSD": 0.0769681,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11808,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

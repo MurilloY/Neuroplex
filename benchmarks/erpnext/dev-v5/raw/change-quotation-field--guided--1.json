@@ -1,0 +1,215 @@
+{
+  "id": "change-quotation-field",
+  "mode": "guided",
+  "run": 1,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 19866,
+  "toolCalls": [
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"query\":\"make_sales_order from Quotation item mapping field_map\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"Quotation Item|field_map|postprocess|get_mapped_doc\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\selling\\\\doctype\\\\quotation\\\\mapper.py\",\"output_mode\":\"content\",\"-n\":true}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\selling\\\\doctype\\\\quotation\\\\mapper.py\",\"offset\":120,\"limit\":50}"
+    }
+  ],
+  "duration_api_ms": 11751,
+  "stop_reason": "end_turn",
+  "session_id": "940d0f1a-b6e7-4f5f-966e-6c165fc5845b",
+  "total_cost_usd": 0.0659561,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 9847,
+    "cache_read_input_tokens": 140821,
+    "output_tokens": 1247,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9847,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 849,
+        "cache_read_input_tokens": 38236,
+        "cache_creation_input_tokens": 880,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 880
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 1247,
+      "cacheReadInputTokens": 140821,
+      "cacheCreationInputTokens": 9847,
+      "webSearchRequests": 0,
+      "costUSD": 0.0659561,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 9847,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 4,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "If the custom field has the **same fieldname** on both Quotation Item and Sales Order Item, you don't have to change any code. Otherwise you need one small mapping entry.\n\n**How the mapping works.** `make_sales_order` (`erpnext/selling/doctype/quotation/mapper.py:54`) calls `_make_sales_order`. That calls Frappe's `get_mapped_doc`, and the `\"Quotation Item\"` entry at `mapper.py:159-163` maps rows to `Sales Order Item`. `get_mapped_doc` copies every field whose fieldname exists on both doctypes. The exceptions are the fields listed in `field_map` and the standard no-copy fields.\n\n**What to do:**\n\n1. **Create the custom field on both doctypes.** Add it to Quotation Item and to Sales Order Item, either through Customize Form or a Custom Field fixture. Use the same fieldname on both, for example `custom_foo`. The fields also need compatible types, and the Sales Order Item field must not be set to \"No Copy\". With that, the value is copied automatically when the Sales Order is made from the Quotation.\n\n2. **If the fieldnames differ, add a `field_map` entry.** Edit `mapper.py:161` like this:\n   ```python\n   \"field_map\": {\"parent\": \"prevdoc_docname\", \"name\": \"quotation_item\", \"custom_src\": \"custom_dest\"},\n   ```\n   Alternatively, set it in the `update_item` postprocess function. That function is defined inside `_make_sales_order`, around lines 95-118, and I didn't read it. It is the place to put computed or conditional values.\n\n3. **If you don't want to edit core ERPNext, use a custom app.** Add a hook in `hooks.py`:\n   ```python\n   override_whitelisted_methods = {\n       \"erpnext.selling.doctype.quotation.quotation.make_sales_order\": \"my_app.overrides.make_sales_order\"\n   }\n   ```\n   Check the method path first. The function now lives in `quotation/mapper.py`, so confirm that the `quotation.py` path is still exposed. With the same fieldname you don't need any of this.\n\n**Other places the mapping runs.** `make_sales_order` is also called from `quotation.js` and `sales_order.js` (the \"Get Items From → Quotation\" button), and both go through the same mapper. The Quotation → Sales Invoice mapping (`mapper.py:218`) and the other Quotation Item mapper (`mapper.py:249`) are separate. Only add the field to them if you want it carried there too.",
+  "ttft_ms": 1464,
+  "type": "result",
+  "duration_ms": 13775,
+  "uuid": "cbea2616-7a96-48c5-b5b8-992da5797e3d",
+  "ttft_stream_ms": 1127,
+  "time_to_request_ms": 222,
+  "time_to_request_phases_ms": {
+    "other": 9,
+    "system_prompt": 76,
+    "resume_other": 0,
+    "process_user_input": 5,
+    "input_attachments": 28,
+    "input_hooks": 3,
+    "conversation_append": 0,
+    "tool_pool_refresh": 7,
+    "init_message": 31,
+    "init_frame_send": 7,
+    "engine_pickup": 2,
+    "loop_entry": 4,
+    "message_prep": 2,
+    "model_config_wait": 2,
+    "autocompact": 3,
+    "request_announcements": 9,
+    "query_setup": 2,
+    "model_gates": 1,
+    "tool_schema_build": 10,
+    "message_normalization": 5,
+    "client_creation": 5,
+    "request_build": 11
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 29,
+  "time_to_request_cpu_ms": 375,
+  "time_to_request_major_faults": 5480,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 11,
+    "cpu_ms": 47,
+    "major_faults": 696,
+    "setup_ms": 1,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 10,
+    "ambient_wait_ms": 10,
+    "render_ms": 4,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 1,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 7,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 4,
+    "images_ms": 0,
+    "post_process_ms": 1,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 2,
+    "headers_ms": 1,
+    "cache_break_record_ms": 2,
+    "plans_ms": 2,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 3,
+    "record_attempt_ms": 0,
+    "other_ms": 1,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 1,
+    "sent_build_surrogate_scan_ms": 0
+  },
+  "first_content_frame_ms": 1127,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 1247,
+      "cacheReadInputTokens": 140821,
+      "cacheCreationInputTokens": 9847,
+      "webSearchRequests": 0,
+      "costUSD": 0.0659561,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 9847,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

@@ -191,6 +191,8 @@ On the held-out questions with Opus 5.5:
 
 Full results, including the Sonnet runs and the misses we found: [benchmarks/erpnext/RESULTS.md](benchmarks/erpnext/RESULTS.md).
 
+A second pre-registered set of 12 harder held-out questions targeted impact across layers, indirect flows and enforcement spread over many files. It brought plain search down to 95%, but Neuroplex and Graphify tied again at 99%. Neuroplex was 11% faster (43.0 s vs 48.1 s) at the same cost. Details, including a hand audit of every flagged citation: [benchmarks/erpnext-hard/RESULTS.md](benchmarks/erpnext-hard/RESULTS.md).
+
 ## Explore your brain
 
 **In Obsidian:** open `your-project-brain/vault/` with *Open folder as vault* and turn on graph view. Modules, files, symbols, concepts and flows are linked notes, colored by type.

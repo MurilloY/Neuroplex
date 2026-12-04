@@ -1,0 +1,219 @@
+{
+  "id": "flow-so-to-dn",
+  "mode": "guided",
+  "run": 1,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 20903,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask\",\"max_results\":1}"
+    },
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"question\":\"make_delivery_note from Sales Order: how items and quantities are carried over\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\selling\\\\doctype\\\\sales_order\\\\mapper.py\",\"offset\":150,\"limit\":190}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\selling\\\\doctype\\\\sales_order\\\\mapper.py\",\"offset\":339,\"limit\":100}"
+    }
+  ],
+  "duration_api_ms": 15701,
+  "stop_reason": "end_turn",
+  "session_id": "5fe1913a-ce3f-458f-9ac4-0367b0e84a7a",
+  "total_cost_usd": 0.0942451,
+  "usage": {
+    "input_tokens": 12,
+    "cache_creation_input_tokens": 14553,
+    "cache_read_input_tokens": 181691,
+    "output_tokens": 1784,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 14553,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1339,
+        "cache_read_input_tokens": 42184,
+        "cache_creation_input_tokens": 1638,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1638
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 12,
+      "outputTokens": 1784,
+      "cacheReadInputTokens": 181691,
+      "cacheCreationInputTokens": 14553,
+      "webSearchRequests": 0,
+      "costUSD": 0.0942451,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 14553,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 5,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "A Delivery Note is created from a Sales Order by the whitelisted function `make_delivery_note(source_name, target_doc=None, kwargs=None)` in `erpnext/selling/doctype/sales_order/mapper.py:222`. It uses Frappe's `get_mapped_doc`.\n\n**What triggers it**\n- The \"Create > Delivery Note\" button in `sales_order.js`.\n- The \"Get Items From > Sales Order\" button in `delivery_note.js`.\n- Pick List flows: `create_dn_for_pick_lists`, `create_dn_from_so` and `create_dn_with_so`, all of which go through `create_delivery_from_so`.\n\n**Header and child tables**\n- The Sales Order is only mapped if `docstatus = 1`, meaning it is submitted.\n- `commission_rate` is mapped explicitly because it is `no_copy`.\n- Sales Taxes and Charges rows are copied with `reset_value`.\n- Sales Team rows are copied with `add_if_empty`.\n\n**Which items are carried over**\nEach Sales Order Item becomes a Delivery Note Item, with `rate` copied, `name` stored in `so_detail` and `parent` stored in `against_sales_order`. A row is included only if the `condition()` function passes it. That function also requires the row to be:\n- not `closed`;\n- not `delivered_by_supplier`;\n- not `skip_delivery`;\n- in the user's selection, when `filtered_children` is given.\n\nIt can also be filtered by `delivery_dates` or `until_delivery_date` from `frappe.flags.args`. It must also have something left to deliver. That means `|delivered_qty| + already-mapped qty < |qty|`, where the already-mapped qty comes from `get_qty_already_mapped(target_doc, \"so_detail\")`. This counts rows already put on an existing draft Delivery Note. Unit-price rows with qty 0 are also allowed if they haven't been mapped yet.\n\n**Quantities**\nThe `update_item` postprocess sets the quantity on each row:\n- `target.qty = remaining_qty(source)`, which is `qty - delivered_qty - already-mapped qty`.\n- For unit-price rows (`has_unit_price_items` and qty 0), it uses `source.qty` as is.\n- Once the order is 100% delivered, `remaining_qty` can allow over-delivery up to `max_deliverable_qty`. The same applies to rows picked in `filtered_children`. Bulk transactions are excluded.\n- `amount` and `base_amount` are the remaining qty times `rate` and `base_rate`.\n- `cost_center` comes from the Project, then the item defaults, then the item group defaults.\n\n**Reserved stock (`for_reserved_stock`)**\n- Rows come from the Stock Reservation Entries (SREs) instead.\n- Each one is mapped separately with `qty = sre.reserved_qty / conversion_factor` and `warehouse = sre.warehouse`.\n- Reserved serial and batch numbers are carried over by `set_reserved_serial_and_batch`. It sets either the `serial_no` and `batch_no` fields or a Serial and Batch Bundle, depending on the `use_serial_batch_fields` setting in Stock Settings.\n- `set_serial_batch_for_bundle_reservation` does the same for packed items.\n\n**Finishing**\n`set_missing_values` then runs `set_missing_values`, `set_po_nos`, `calculate_taxes_and_totals` and `set_use_serial_batch_fields` on the new document. It sets the company address and calls `make_packing_list` to rebuild `packed_items`.\n\nThe function returns an unsaved Delivery Note. When that Delivery Note is saved and submitted, `DeliveryNote.validate_sales_order_references` checks the `so_detail` and `against_sales_order` links. The Sales Order's `delivered_qty` and `per_delivered` are updated later by the delivery note's status updater, which I didn't trace.",
+  "ttft_ms": 2710,
+  "type": "result",
+  "duration_ms": 17894,
+  "uuid": "afe94f86-9c5c-452b-a46f-abb067f75cde",
+  "ttft_stream_ms": 2317,
+  "time_to_request_ms": 100,
+  "time_to_request_phases_ms": {
+    "other": 5,
+    "system_prompt": 32,
+    "resume_other": 0,
+    "process_user_input": 2,
+    "input_attachments": 10,
+    "input_hooks": 2,
+    "conversation_append": 0,
+    "tool_pool_refresh": 3,
+    "init_message": 15,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 2,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 2,
+    "request_announcements": 5,
+    "query_setup": 0,
+    "model_gates": 1,
+    "tool_schema_build": 5,
+    "message_normalization": 2,
+    "client_creation": 2,
+    "request_build": 6
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 12,
+  "time_to_request_cpu_ms": 187,
+  "time_to_request_major_faults": 4271,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 4,
+    "cpu_ms": 15,
+    "major_faults": 317,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 4,
+    "ambient_wait_ms": 3,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 0,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 0,
+    "other_ms": 1,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 2317,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 12,
+      "outputTokens": 1784,
+      "cacheReadInputTokens": 181691,
+      "cacheCreationInputTokens": 14553,
+      "webSearchRequests": 0,
+      "costUSD": 0.0942451,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 14553,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

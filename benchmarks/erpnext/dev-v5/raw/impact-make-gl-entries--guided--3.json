@@ -1,0 +1,215 @@
+{
+  "id": "impact-make-gl-entries",
+  "mode": "guided",
+  "run": 3,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 19655,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask,mcp__neuroplex__impact\",\"max_results\":5}"
+    },
+    {
+      "name": "mcp__neuroplex__impact",
+      "input": "{\"id\":\"erpnext/accounts/general_ledger.py#make_gl_entries\",\"depth\":2}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"make_gl_entries\\\\(\",\"glob\":\"*.py\",\"output_mode\":\"count\"}"
+    }
+  ],
+  "duration_api_ms": 13253,
+  "stop_reason": "end_turn",
+  "session_id": "94711e1a-1227-40d9-988b-f23748638f6f",
+  "total_cost_usd": 0.0640459,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 9010,
+    "cache_read_input_tokens": 101499,
+    "output_tokens": 1784,
+    "output_tokens_details": {
+      "thinking_tokens": 99
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9010,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1482,
+        "cache_read_input_tokens": 36043,
+        "cache_creation_input_tokens": 2910,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2910
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 1784,
+      "cacheReadInputTokens": 101499,
+      "cacheCreationInputTokens": 9010,
+      "webSearchRequests": 0,
+      "costUSD": 0.0640459,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 99,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 9010,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 4,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Changing `make_gl_entries` (`erpnext/accounts/general_ledger.py:34`) affects about 31 nodes across 13 files in the graph, plus some callers the graph doesn't show.\n\nI did not open each call site to check which arguments it passes. A grep for `make_gl_entries(` also matches the same-named controller and doctype methods, so the call-site count of 69 in 29 files is an upper bound.\n\n**Direct callers (module-level function, called from doctype methods or functions)**\n- **Accounts doctypes**\n  - `SalesInvoice.make_gl_entries` (`sales_invoice.py:1146`)\n  - `PurchaseInvoice.make_gl_entries` (`purchase_invoice.py:860`)\n  - `JournalEntry.make_gl_entries` (`journal_entry.py:896`)\n  - `PaymentEntry.make_gl_entries` and `make_advance_gl_entries` (`payment_entry.py:1569` and `:1583`)\n  - `InvoiceDiscounting.make_gl_entries` (`invoice_discounting.py:130`)\n  - `ProcessDeferredAccounting.on_cancel` (`process_deferred_accounting.py:60`)\n- **Period closing**\n  - `PeriodClosingVoucher.post_closing_entries` (`period_closing_voucher.py:419`)\n  - `post_summarized_ledger` (`period_closing_voucher.py:998`)\n  - `summarize_and_post_ledger_entries` (`process_period_closing_voucher.py:487`)\n- **Assets**\n  - `Asset.make_gl_entries` (`asset.py:1071`)\n  - `AssetCapitalization.make_gl_entries` (`asset_capitalization.py:444`)\n  - `AssetRepair.make_gl_entries` (`asset_repair.py:409`)\n- **Controllers**\n  - `StockController.make_gl_entries` (`stock_controller.py:224`). This is the shared base for stock documents, so every stock transaction that posts GL entries goes through it. That includes Purchase Receipt, Delivery Note, Stock Entry, Stock Reconciliation, Landed Cost Voucher and Subcontracting Receipt.\n\n**Indirect callers (one level up, mostly document hooks)**\n- `on_submit` and `on_cancel` for Sales Invoice, Purchase Invoice, Journal Entry, Payment Entry, Invoice Discounting, Asset, Asset Capitalization and Asset Repair.\n- `PeriodClosingVoucher.make_gl_entries`.\n- `StockController.make_gl_entries_on_cancel` (`stock_controller.py:462`).\n- Two tests in `test_process_period_closing_voucher.py`:\n  - `test_completed_processing_cannot_post_again`\n  - `test_start_waits_for_running_dates_and_summary`\n\n**Callers the grep found that the graph didn't list**\nThese need a manual check:\n- `erpnext/accounts/utils.py`\n- `erpnext/accounts/deferred_revenue.py` (3 call sites)\n- `erpnext/controllers/ledger_preview.py`\n- `erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py` (6 call sites) and its test\n- `erpnext/assets/doctype/asset/mapper.py` and `test_asset.py`\n- The stock doctype files listed above\n- The patches `v12_0/repost_stock_ledger_entries_for_target_warehouse.py`, `v13_0/modify_invalid_gain_loss_gl_entries.py` and `v15_0/repost_gl_entries_with_no_account_subcontracting.py`\n\nOther apps, such as HRMS, may also call it. Any custom app that imports `erpnext.accounts.general_ledger.make_gl_entries` would break too, and the graph covers only this repo.\n\nTo keep things compatible, add new parameters as keyword arguments with defaults. Then re-run the grep for `make_gl_entries(` and check each call site that passes positional arguments.",
+  "ttft_ms": 1393,
+  "type": "result",
+  "duration_ms": 16744,
+  "uuid": "c1b48f98-55c3-4a98-9bd7-a06e95a2eb09",
+  "ttft_stream_ms": 953,
+  "time_to_request_ms": 97,
+  "time_to_request_phases_ms": {
+    "other": 5,
+    "system_prompt": 31,
+    "resume_other": 0,
+    "process_user_input": 2,
+    "input_attachments": 11,
+    "input_hooks": 2,
+    "conversation_append": 0,
+    "tool_pool_refresh": 2,
+    "init_message": 14,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 1,
+    "model_config_wait": 0,
+    "autocompact": 2,
+    "request_announcements": 4,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 5,
+    "message_normalization": 3,
+    "client_creation": 2,
+    "request_build": 5
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 10,
+  "time_to_request_cpu_ms": 156,
+  "time_to_request_major_faults": 4139,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 4,
+    "cpu_ms": 32,
+    "major_faults": 348,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 4,
+    "ambient_wait_ms": 4,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 1,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 2,
+    "plans_ms": 0,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 953,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 1784,
+      "cacheReadInputTokens": 101499,
+      "cacheCreationInputTokens": 9010,
+      "webSearchRequests": 0,
+      "costUSD": 0.0640459,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 99,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 9010,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

@@ -1,0 +1,211 @@
+{
+  "id": "locate-budget-check",
+  "mode": "guided",
+  "run": 1,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 15558,
+  "toolCalls": [
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"query\":\"validate expense against Budget\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"validate_expense_against_budget|BudgetValidation\\\\(|\\\\.validate_budget\\\\(|def validate_budget\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\",\"glob\":\"*.py\",\"output_mode\":\"content\",\"head_limit\":40}"
+    }
+  ],
+  "duration_api_ms": 9518,
+  "stop_reason": "end_turn",
+  "session_id": "c354bbe2-f242-4b4d-b24e-b679f9caa54a",
+  "total_cost_usd": 0.0610367,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 9637,
+    "cache_read_input_tokens": 102767,
+    "output_tokens": 1220,
+    "output_tokens_details": {
+      "thinking_tokens": 40
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9637,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 908,
+        "cache_read_input_tokens": 38003,
+        "cache_creation_input_tokens": 903,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 903
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 1220,
+      "cacheReadInputTokens": 102767,
+      "cacheCreationInputTokens": 9637,
+      "webSearchRequests": 0,
+      "costUSD": 0.0610367,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 40,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 9637,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 3,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ERPNext checks expenses against a Budget in two places. One is when a ledger entry is posted. The other is when a Purchase Order or Material Request is submitted.\n\n**1. When GL entries are posted (the main check)**\n- `erpnext/accounts/general_ledger.py` runs the check as `process_gl_map` and `make_entry` prepare the GL entries, before they are saved. This covers Purchase Invoice, Journal Entry, Purchase Receipt, Stock Entry and similar documents.\n- By default (line 48) it builds `BudgetValidation(gl_map=gl_map)` from `erpnext/controllers/budget_controller.py`.\n- If **Use Legacy Budget Controller** is on, it calls `validate_expense_against_budget` instead. That happens at `general_ledger.py:180`, in `distribute_gl_based_on_cost_center_allocation`, and at line 426, in `make_entry`.\n- `validate_expense_against_budget` is at `erpnext/accounts/doctype/budget/budget.py:377`. It does the following:\n  - It returns early if no Budget exists.\n  - It works out the fiscal year from the posting date.\n  - It looks for a submitted Budget for the company that overlaps that year.\n  - It passes the matches to `validate_budget_records` (line 500).\n  - `validate_budget_records` calls `compare_expense_with_budget` (line 540), which compares the amount with the budget using `get_actual_expense`, `get_ordered_amount` and `get_requested_amount`.\n- Depending on the Budget's action settings, the check stops the document, warns, or does nothing. In the new controller this is `BudgetValidation.handle_actual_expense_overlimit`, which calls `handle_individual_doctype_action`.\n\n**2. When a Purchase Order or Material Request is submitted**\n- `BuyingController.validate_budget` (`erpnext/controllers/buying_controller.py:1707`) is called from `purchase_order.py:482` and `material_request.py:371`.\n- `child_item_update.py:230` also calls it when items are updated after submission.\n- With the new controller it runs `BudgetValidation(doc=self).validate()`.\n- With the legacy controller, and only when `docstatus == 1`, it loops over the items and calls `validate_expense_against_budget` for each one.\n- These checks cover ordered and requested amounts, not only actual spend.\n\n**3. When a Budget itself is saved**\n- `Budget.validate` calls `Budget.validate_existing_expenses` (`budget.py:194`). That method uses `get_actual_expense` to compare expenses already posted against the new budget amount.\n\nThe check only reads data and raises an error or warning. It writes nothing.",
+  "ttft_ms": 1478,
+  "type": "result",
+  "duration_ms": 12395,
+  "uuid": "b883b480-4272-4701-a06f-ea27e3c00a93",
+  "ttft_stream_ms": 1110,
+  "time_to_request_ms": 101,
+  "time_to_request_phases_ms": {
+    "other": 5,
+    "system_prompt": 32,
+    "resume_other": 0,
+    "process_user_input": 3,
+    "input_attachments": 10,
+    "input_hooks": 2,
+    "conversation_append": 0,
+    "tool_pool_refresh": 2,
+    "init_message": 15,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 0,
+    "model_config_wait": 1,
+    "autocompact": 2,
+    "request_announcements": 5,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 5,
+    "message_normalization": 3,
+    "client_creation": 2,
+    "request_build": 6
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 12,
+  "time_to_request_cpu_ms": 124,
+  "time_to_request_major_faults": 4212,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 4,
+    "cpu_ms": 15,
+    "major_faults": 366,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 4,
+    "ambient_wait_ms": 3,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 1,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 2,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 1111,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 1220,
+      "cacheReadInputTokens": 102767,
+      "cacheCreationInputTokens": 9637,
+      "webSearchRequests": 0,
+      "costUSD": 0.0610367,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 40,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 9637,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

@@ -1,0 +1,445 @@
+{
+  "project": "frappe/erpnext",
+  "commit": "8e298358239521f7151f24938d3945a594ea7542",
+  "labels": {
+    "baseline": "Without tool",
+    "graphify": "Graphify",
+    "guided": "Neuroplex"
+  },
+  "compare": [
+    [
+      "guided",
+      "graphify"
+    ],
+    [
+      "guided",
+      "baseline"
+    ],
+    [
+      "graphify",
+      "baseline"
+    ]
+  ],
+  "modeDescriptions": {
+    "baseline": "the assistant explores the code with Read, Grep, Glob, ls and find.",
+    "graphify": "the same, plus Graphify 0.9.125 set up the way `graphify claude install` does it: the `graphify` CLI, its CLAUDE.md section and its PreToolUse hooks. Graph built with `graphify extract --code-only` (AST only, no LLM) and communities named with Claude.",
+    "guided": "the same, plus the Neuroplex MCP server and the one-sentence guidance `neuroplex connect` writes. Brain built with `neuroplex scan` (structural only, no AI enrichment)."
+  },
+  "method": [
+    "- Every mode runs `claude -p` in the ERPNext checkout with no user settings, no other MCP servers (`--strict-mcp-config`), the same read-only tools, the same system prompt and at most 14 turns (as in Graphify's own benchmark). Each mode adds only its own tool and the instructions its installer writes.",
+    "- **Answer coverage** is Graphify's metric: an LLM judge marks each gold fact covered, partial or missing, quoting the answer, and coverage = (covered + 0.5 × partial) / total. The judge never sees which mode answered (tool names are masked). Intervals are 95% bootstrap intervals over questions; the paired comparison resamples the per-question difference.",
+    "- **Answer quality** is the share of gold facts whose name appears in the answer (deterministic cross-check). **Hallucinated citations** are file paths and code identifiers in the answer that do not exist in the checkout.",
+    "- **Ran out of turns** counts runs that hit the 14-turn cap without an answer (they score 0). **Used its tool** is the share of runs that called Graphify or Neuroplex at least once.",
+    "- Questions and gold facts were written from the code before any run and checked by an independent reviewer; see [questions.json](questions.json) and [PLAN.md](PLAN.md). None of these questions was used while improving Neuroplex: improvements were tuned on the 30 questions of the first ERPNext benchmark only.",
+    "- **Time** is Claude Code's reported duration. **Tokens** count all input (including cache) and output. **Cost** is Claude Code's reported API-equivalent cost."
+  ],
+  "questions": [
+    {
+      "id": "impact-make-sl-entries",
+      "kind": "impact",
+      "question": "If I change erpnext.stock.stock_ledger.make_sl_entries, which transaction documents are affected when they are submitted, including those that reach it through the controllers they inherit from?",
+      "gold": [
+        [
+          "StockController",
+          "stock_ledger_service.py",
+          "StockLedgerService"
+        ],
+        [
+          "BuyingController",
+          "buying_controller"
+        ],
+        [
+          "SellingController",
+          "selling_controller"
+        ],
+        [
+          "Purchase Receipt",
+          "purchase_receipt"
+        ],
+        [
+          "Delivery Note",
+          "delivery_note"
+        ],
+        [
+          "update_stock",
+          "Sales Invoice",
+          "Purchase Invoice"
+        ],
+        [
+          "Subcontracting Receipt",
+          "subcontracting_controller",
+          "subcontracting_receipt"
+        ]
+      ],
+      "split": "held-out"
+    },
+    {
+      "id": "impact-get-party-account",
+      "kind": "impact",
+      "question": "What calls erpnext.accounts.party.get_party_account, both in Python and from the browser (JavaScript)? I need every place that would be affected if its signature changed.",
+      "gold": [
+        [
+          "payment_entry"
+        ],
+        [
+          "journal_entry"
+        ],
+        [
+          "transaction.js"
+        ],
+        [
+          "payment_reconciliation.js",
+          "process_payment_reconciliation.js"
+        ],
+        [
+          "purchase_invoice.js"
+        ],
+        [
+          "advances.py",
+          "services/advances"
+        ],
+        [
+          "sales_register",
+          "purchase_register",
+          "report/utils"
+        ]
+      ],
+      "split": "held-out"
+    },
+    {
+      "id": "impact-update-bin-qty",
+      "kind": "impact",
+      "question": "What would be affected by a change to erpnext.stock.stock_balance.update_bin_qty: which documents call it, and which Bin quantities do they maintain through it?",
+      "gold": [
+        [
+          "purchase_order",
+          "Purchase Order"
+        ],
+        [
+          "ordered_qty"
+        ],
+        [
+          "material_request",
+          "Material Request"
+        ],
+        [
+          "reserved_qty"
+        ],
+        [
+          "work_order",
+          "planned_qty"
+        ],
+        [
+          "subcontracting_order",
+          "Subcontracting Order"
+        ],
+        [
+          "update_bin_columns"
+        ]
+      ],
+      "split": "held-out"
+    },
+    {
+      "id": "flow-payment-outstanding",
+      "kind": "flow",
+      "question": "When a Payment Entry against a Sales Invoice is submitted, how does the invoice's outstanding amount get updated? Trace it step by step.",
+      "gold": [
+        [
+          "make_gl_entries"
+        ],
+        [
+          "general_ledger.py"
+        ],
+        [
+          "create_payment_ledger_entry"
+        ],
+        [
+          "Payment Ledger Entry",
+          "payment_ledger_entry.py"
+        ],
+        [
+          "update_voucher_outstanding"
+        ],
+        [
+          "get_voucher_outstandings",
+          "ple_query"
+        ],
+        [
+          "update_outstanding_amounts",
+          "set_missing_ref_details"
+        ]
+      ],
+      "split": "held-out"
+    },
+    {
+      "id": "flow-transfer-for-manufacture",
+      "kind": "flow",
+      "question": "When a Stock Entry of purpose \"Material Transfer for Manufacture\" is submitted, how does the linked Work Order learn how much material was transferred?",
+      "gold": [
+        [
+          "purpose_map",
+          "purpose_cls"
+        ],
+        [
+          "MaterialTransferForManufactureStockEntry",
+          "material_transfer.py"
+        ],
+        [
+          "update_job_card_and_work_order"
+        ],
+        [
+          "update_work_order_qty"
+        ],
+        [
+          "StatusService",
+          "services/status.py"
+        ],
+        [
+          "material_transferred_for_manufacturing",
+          "_update_qty_for_purpose"
+        ],
+        [
+          "set_transferred_qty",
+          "Job Card"
+        ]
+      ],
+      "split": "held-out"
+    },
+    {
+      "id": "rel-quality-inspection",
+      "kind": "relationship",
+      "question": "How does a Quality Inspection gate the submission of a Purchase Receipt, and which settings decide whether a missing, draft or rejected inspection blocks it?",
+      "gold": [
+        [
+          "validate_inspection"
+        ],
+        [
+          "QualityInspectionService",
+          "quality_inspection_service.py"
+        ],
+        [
+          "inspection_required_before_purchase"
+        ],
+        [
+          "validate_qi_presence",
+          "QualityInspectionRequiredError"
+        ],
+        [
+          "action_if_quality_inspection_is_not_submitted"
+        ],
+        [
+          "action_if_quality_inspection_is_rejected"
+        ],
+        [
+          "validate_qi_rejection",
+          "QualityInspectionRejectedError"
+        ]
+      ],
+      "split": "held-out"
+    },
+    {
+      "id": "rel-stock-reservation",
+      "kind": "relationship",
+      "question": "How is stock reserved against a Sales Order, and how is that reservation consumed as the goods are delivered?",
+      "gold": [
+        [
+          "enable_stock_reservation",
+          "reserve_stock"
+        ],
+        [
+          "SalesOrderStockReservation",
+          "create_stock_reservation_entries"
+        ],
+        [
+          "Stock Reservation Entry",
+          "stock_reservation_entry.py"
+        ],
+        [
+          "update_stock_reservation_entries"
+        ],
+        [
+          "Delivery Note",
+          "delivery_note.py"
+        ],
+        [
+          "update_reserved_stock_in_bin",
+          "update_reserved_stock"
+        ],
+        [
+          "delivered_qty"
+        ]
+      ],
+      "split": "held-out"
+    },
+    {
+      "id": "arch-closed-periods",
+      "kind": "architecture",
+      "question": "How does ERPNext stop accounting entries from being posted into a closed or frozen period? Name every layer that enforces it.",
+      "gold": [
+        [
+          "Accounting Period",
+          "ClosedAccountingPeriod",
+          "validate_accounting_period"
+        ],
+        [
+          "gl_validator.py"
+        ],
+        [
+          "validate_accounting_period_on_doc_save"
+        ],
+        [
+          "doc_events",
+          "hooks.py"
+        ],
+        [
+          "check_freezing_date"
+        ],
+        [
+          "accounts_frozen_till_date",
+          "role_allowed_for_frozen_entries"
+        ],
+        [
+          "validate_against_pcv",
+          "Period Closing Voucher"
+        ]
+      ],
+      "split": "held-out"
+    },
+    {
+      "id": "arch-serial-batch-bundle",
+      "kind": "architecture",
+      "question": "How do Serial and Batch Bundles work across stock transactions: where are they created, how are they posted with the stock ledger, and how is their valuation computed?",
+      "gold": [
+        [
+          "Serial and Batch Bundle",
+          "serial_and_batch_bundle.py"
+        ],
+        [
+          "SerialBatchCreation",
+          "creation.py"
+        ],
+        [
+          "make_bundle_using_old_serial_batch_fields"
+        ],
+        [
+          "SerialBatchBundle",
+          "ledger_posting.py"
+        ],
+        [
+          "Stock Ledger Entry",
+          "stock_ledger_entry.py"
+        ],
+        [
+          "SerialNoValuation",
+          "BatchNoValuation",
+          "valuation.py"
+        ],
+        [
+          "update_batch_qty",
+          "batch_qty.py"
+        ]
+      ],
+      "split": "held-out"
+    },
+    {
+      "id": "change-sle-field",
+      "kind": "change",
+      "question": "I need to add a new field to Stock Ledger Entry that every stock transaction must fill in. Where are the ledger rows built, so I know every place to set it?",
+      "gold": [
+        [
+          "stock_ledger_entry.json",
+          "Stock Ledger Entry"
+        ],
+        [
+          "get_sl_entries"
+        ],
+        [
+          "StockLedgerService",
+          "stock_ledger_service.py"
+        ],
+        [
+          "BuyingController",
+          "buying_controller"
+        ],
+        [
+          "SellingController",
+          "selling_controller"
+        ],
+        [
+          "get_sle_for_items",
+          "stock_reconciliation"
+        ],
+        [
+          "make_entry",
+          "make_sl_entries"
+        ]
+      ],
+      "split": "held-out"
+    },
+    {
+      "id": "change-stock-entry-purpose",
+      "kind": "change",
+      "question": "I want to add a new purpose to Stock Entry (for example \"Material Quarantine\") with its own behaviour on submit. What do I have to change?",
+      "gold": [
+        [
+          "stock_entry_type.json",
+          "Stock Entry Type"
+        ],
+        [
+          "stock_entry.json"
+        ],
+        [
+          "purpose_map",
+          "purpose_cls"
+        ],
+        [
+          "BaseStockEntry",
+          "stock_entry_base.py"
+        ],
+        [
+          "material_transfer.py",
+          "material_receipt_issue.py",
+          "services/"
+        ],
+        [
+          "stock_entry.js"
+        ],
+        [
+          "QI_INCOMING_PURPOSES",
+          "quality_inspection_service"
+        ]
+      ],
+      "split": "held-out"
+    },
+    {
+      "id": "locate-over-delivery",
+      "kind": "locate",
+      "question": "Where does ERPNext stop a Delivery Note or Purchase Receipt from delivering or receiving more than was ordered, and where do the allowed tolerances come from?",
+      "gold": [
+        [
+          "status_updater.py",
+          "StatusUpdater"
+        ],
+        [
+          "validate_qty"
+        ],
+        [
+          "check_overflow_with_allowance"
+        ],
+        [
+          "get_allowance_for"
+        ],
+        [
+          "over_delivery_receipt_allowance"
+        ],
+        [
+          "over_billing_allowance"
+        ],
+        [
+          "limits_crossed_error"
+        ]
+      ],
+      "split": "held-out"
+    }
+  ]
+}
