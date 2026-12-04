@@ -30,7 +30,6 @@ export default defineConfig({
         },
       ],
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/MurilloY/Neuroplex' }],
-      editLink: { baseUrl: 'https://github.com/MurilloY/Neuroplex/edit/main/docs-site/' },
       customCss: ['./src/styles/theme.css'],
       sidebar: [
         {

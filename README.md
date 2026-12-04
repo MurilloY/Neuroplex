@@ -253,7 +253,7 @@ It's read-only by default, requires a token, and can follow `main` with auto-syn
 
 ## Principles
 
-- **Free and open source.** No paid tier, no account, no lock-in.
+- **Free and open source.** The CLI and the MCP server are free and Apache 2.0 licensed: no account, no lock-in.
 - **Plug-and-play.** If your AI can follow a link, it can install Neuroplex.
 - **AI-agnostic.** Works with any assistant that speaks MCP.
 - **Your code stays yours.** Everything runs locally. Nothing is sent anywhere you didn't choose.
