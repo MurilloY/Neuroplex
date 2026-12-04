@@ -1,0 +1,46 @@
+name: Docs
+
+# Builds docs-site/ and publishes it to Cloudflare Pages (project "neuroplex-docs").
+# Pushes to main go to production; pull requests from this repository get a preview URL.
+# Needs the repository secrets CLOUDFLARE_API_TOKEN (Pages: Edit) and CLOUDFLARE_ACCOUNT_ID.
+
+on:
+  push:
+    branches: [main]
+    paths: ['docs-site/**', 'docs/assets/**', '.github/workflows/docs.yml']
+  pull_request:
+    paths: ['docs-site/**', 'docs/assets/**', '.github/workflows/docs.yml']
+
+permissions:
+  contents: read
+  deployments: write
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: docs-site
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: docs-site/package-lock.json
+      - run: npm ci
+      - run: npm run build
+        env:
+          SITE_URL: ${{ vars.DOCS_SITE_URL }}
+      - name: Publish to Cloudflare Pages
+        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: docs-site
+          command: pages deploy dist --project-name=neuroplex-docs --branch=${{ github.head_ref || github.ref_name }}
