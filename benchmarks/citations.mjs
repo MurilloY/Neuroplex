@@ -2,6 +2,8 @@
  * Hallucination check: every file path and code identifier an answer cites (in `code spans`, or a
  * bare path like erpnext/stock/utils.py) is looked up in the project checkout. A citation is
  * hallucinated when the file does not exist or the identifier appears nowhere in the code.
+ * Shortened citations (`buying/.../services/status.py`, `..._for_inward`) are valid when some
+ * real path or identifier fits them.
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -35,7 +37,7 @@ export function buildIndex(project) {
     }
     for (const w of text.match(/[A-Za-z_][A-Za-z0-9_]*/g) ?? []) words.add(w);
   }
-  return { paths, words };
+  return { files, paths, words };
 }
 
 /** Looks like code, not an English word: has an underscore, inner capital or digit, or is called. */
@@ -46,7 +48,14 @@ export function checkCitations(answer, index) {
   const cited = new Map(); // citation -> ok
   const checkPath = (p) => {
     const clean = p.replace(/^\.?\//, '').replace(/\/$/, '');
-    return index.paths.has(clean);
+    if (!/(^|\/)\.{3,}(\/|$)/.test(clean)) return index.paths.has(clean);
+    // "a/.../b.py": one or more directories left out
+    const pattern = clean
+      .split('/')
+      .map((s) => (/^\.{3,}$/.test(s) ? '(?:[^/]+/)*[^/]+' : s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+      .join('/');
+    const re = new RegExp(`(^|/)${pattern}$`);
+    return index.files.some((file) => re.test(file));
   };
   for (const p of text.match(PATH) ?? []) {
     if (/^https?:/.test(p) || p.includes('://')) continue;
@@ -60,6 +69,12 @@ export function checkCitations(answer, index) {
     PATH.lastIndex = 0;
     // `erpnext.setup.utils.get_exchange_rate`, `Foo.bar()`, `get_items(self)`: check each code-like part
     const head = span.split(/[\s(=:,[{]/)[0];
+    if (/^(\.{3,}|…)\w/.test(head)) {
+      // "..._for_inward": the visible end of a longer identifier
+      const tail = head.replace(/^(\.{3,}|…)/, '').split('.')[0];
+      if (tail.length > 3) cited.set(`name:${head}`, [...index.words].some((w) => w.endsWith(tail)));
+      continue;
+    }
     const parts = head.split('.').filter((w) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(w));
     const names = parts.filter((w) => codeish(w) && w.length > 3);
     if (!names.length) continue;
