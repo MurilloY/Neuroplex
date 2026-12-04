@@ -13,6 +13,6 @@ The art (demo, diagrams, benchmark, favicon) is copied from `../docs/assets/` on
 README and the docs always show the same files. Brand colors and fonts are in `src/styles/theme.css`.
 
 Deploy: Cloudflare Workers with static assets (`wrangler.jsonc`), live at
-https://neuroplex-docs.neuroplex-web.workers.dev. `.github/workflows/docs.yml` deploys every push to `main` that
+https://docs.neuroplex.dev (a custom domain attached to the Worker in the Cloudflare dashboard; deploys keep it). `.github/workflows/docs.yml` deploys every push to `main` that
 touches `docs-site/` or `docs/assets/`, using the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` and
 the repository variable `DOCS_SITE_URL` (canonical URLs and sitemap). By hand: `npm run build`, then `npx wrangler deploy`.
