@@ -287,7 +287,7 @@ It's read-only by default, requires a token, and can follow `main` with auto-syn
 
 ## Development
 
-The core lives in [`packages/npm`](packages/npm) (TypeScript, Node 22.12+ for development; CI runs Node 22 and 24 on Linux and Windows). The npm package [`neuroplex`](https://www.npmjs.com/package/neuroplex) is the CLI and MCP server and ships the skills. The [PyPI package](https://pypi.org/project/neuroplex/) is a placeholder for a future Python wrapper.
+The core lives in [`packages/npm`](packages/npm) (TypeScript, Node 22.12+ for development; CI runs Node 22 and 24 on Linux and Windows). The npm package [`neuroplex`](https://www.npmjs.com/package/neuroplex) is the CLI and MCP server and ships the skills. The [PyPI package](https://pypi.org/project/neuroplex/) is a placeholder for a future Python wrapper. The documentation site lives in [`docs-site`](docs-site) (Astro Starlight).
 
 <details>
 <summary><b>Build, test and run from source</b></summary>
