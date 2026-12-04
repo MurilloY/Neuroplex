@@ -1,0 +1,215 @@
+{
+  "id": "change-pricing-rule-condition",
+  "mode": "guided",
+  "run": 3,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 20129,
+  "toolCalls": [
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"query\":\"where are pricing rules matched to a transaction (get_pricing_rule_for_item, filters on conditions)\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"^def (get_pricing_rules|get_other_conditions|filter_pricing_rule_based_on_condition|get_pricing_rules|apply_pricing_rule_on_transaction|filter_pricing_rules|select_pricing_rules|get_serial_no_condition)\\\\b\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\do"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def get_other_conditions\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\doctype\\\\pricing_rule\\\\utils.py\",\"output_mode\":\"content\",\"-A\":50}"
+    }
+  ],
+  "duration_api_ms": 11548,
+  "stop_reason": "end_turn",
+  "session_id": "d6a89ab9-563a-4a44-b91b-a9910d4463a8",
+  "total_cost_usd": 0.06728429999999999,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 10467,
+    "cache_read_input_tokens": 104443,
+    "output_tokens": 1496,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 10467,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1000,
+        "cache_read_input_tokens": 38987,
+        "cache_creation_input_tokens": 1421,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1421
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 1496,
+      "cacheReadInputTokens": 104443,
+      "cacheCreationInputTokens": 10467,
+      "webSearchRequests": 0,
+      "costUSD": 0.06728429999999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 10467,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 4,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Pricing rules are matched in `erpnext/accounts/doctype/pricing_rule/utils.py`, in two stages. For a new restriction, the first stage is usually where it goes.\n\n**Entry points**\n- **Item-level rules:** `get_pricing_rule_for_item` (`pricing_rule.py:470`) is the entry. It is reached from `apply_pricing_rule`, `_get_item_details` and `AccountsController.set_missing_item_details`. It calls `get_pricing_rules(args, doc)` (`utils.py:39`) to fetch candidate rules.\n- **Transaction-level rules:** `AccountsController.validate` calls `apply_pricing_rule_on_transaction` (`utils.py:629`). That calls `get_transaction_pricing_rules` (`utils.py:722`), which also uses the shared filters.\n\n**Matching stages**\n1. **SQL conditions, `get_other_conditions(conditions, values, args)` (`utils.py:260`).** This is the main place for a restriction that can be expressed in SQL. It builds the `where` clause on `tabPricing Rule` for:\n   - company, customer, supplier, campaign and sales_partner, each matching either the rule's value or blank;\n   - the Customer Group, Territory and Supplier Group trees, via `_get_tree_conditions`;\n   - the `valid_from` and `valid_upto` date range;\n   - the `selling` or `buying` flag, based on the document type.\n\n   To add a condition, append to `conditions` and fill `values[...]` with placeholders. `get_transaction_pricing_rules` also calls this function, so one change covers both item-level and transaction-level rules.\n2. **Python filters after the query:**\n   - `filter_pricing_rule_based_on_condition(pricing_rules, doc)` (`utils.py:104`) evaluates the rule's `condition` field against the document. It is called from `get_pricing_rules`, `get_transaction_pricing_rules` and `apply_pricing_rule_on_transaction`. Use it for a check that needs Python or the doc.\n   - `filter_pricing_rules(args, pricing_rules, doc)` (`utils.py:307`) applies the quantity, amount, UOM and priority selection. `filter_pricing_rules_for_qty_amount` does the same for transaction rules.\n\n**Other places to touch**\n- **New field on the rule:** add it to the Pricing Rule doctype (`pricing_rule.json`). `validate` in `pricing_rule.py` is the place for any validation of it.\n- **Data the check needs:** make sure the field arrives in `args`. `args` is built in `get_item_details` (`erpnext/stock/get_item_details.py`) and in `apply_pricing_rule` for transactions.\n\nI located these by searching the code graph and reading `get_other_conditions`. I haven't read the bodies of `get_pricing_rules`, `filter_pricing_rules` or `filter_pricing_rule_based_on_condition`.",
+  "ttft_ms": 1609,
+  "type": "result",
+  "duration_ms": 14093,
+  "uuid": "ebbf63c2-7781-4722-bb92-4128ee19ffec",
+  "ttft_stream_ms": 1118,
+  "time_to_request_ms": 221,
+  "time_to_request_phases_ms": {
+    "other": 10,
+    "system_prompt": 73,
+    "resume_other": 0,
+    "process_user_input": 3,
+    "input_attachments": 25,
+    "input_hooks": 3,
+    "conversation_append": 0,
+    "tool_pool_refresh": 6,
+    "init_message": 35,
+    "init_frame_send": 6,
+    "engine_pickup": 1,
+    "loop_entry": 5,
+    "message_prep": 1,
+    "model_config_wait": 2,
+    "autocompact": 3,
+    "request_announcements": 11,
+    "query_setup": 2,
+    "model_gates": 1,
+    "tool_schema_build": 13,
+    "message_normalization": 6,
+    "client_creation": 4,
+    "request_build": 11
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 33,
+  "time_to_request_cpu_ms": 359,
+  "time_to_request_major_faults": 5255,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 11,
+    "cpu_ms": 31,
+    "major_faults": 527,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 8,
+    "ambient_wait_ms": 11,
+    "render_ms": 2,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 1,
+    "waits_ms": 1,
+    "placement_ms": 3,
+    "render_ms": 8,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 4,
+    "images_ms": 0,
+    "post_process_ms": 1,
+    "after_ms": 0,
+    "other_ms": 1,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 1,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 2,
+    "plans_ms": 1,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 3,
+    "record_attempt_ms": 0,
+    "other_ms": 1,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 1,
+    "sent_build_surrogate_scan_ms": 0
+  },
+  "first_content_frame_ms": 1118,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 1496,
+      "cacheReadInputTokens": 104443,
+      "cacheCreationInputTokens": 10467,
+      "webSearchRequests": 0,
+      "costUSD": 0.06728429999999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 10467,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

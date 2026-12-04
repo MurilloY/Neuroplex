@@ -1,0 +1,235 @@
+{
+  "id": "rel-dn-updates-so",
+  "mode": "guided",
+  "run": 1,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 24009,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask\",\"max_results\":1}"
+    },
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"question\":\"Delivery Note on_submit update delivered_qty and delivery_status of Sales Order\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def update_status_updater_args|def update_prevdoc_status|per_delivered|delivered_qty\",\"path\":\"erpnext/stock/doctype/delivery_note/delivery_note.py\",\"output_mode\":\"content\",\"-n\":true}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def update_prevdoc_status|def _update_percent_field|def update_qty|def set_status|def update_delivery_status\",\"path\":\"erpnext\",\"glob\":\"**/{status_updater,sales_order,selling_controller,status}*.py\",\"output_mode\":\"content\",\"-n\":true}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\\\\doctype\\\\delivery_note\\\\delivery_note.py\",\"offset\":155,\"limit\":80}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\controllers\\\\status_updater.py\",\"offset\":219,\"limit\":70}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\controllers\\\\status_updater.py\",\"offset\":708,\"limit\":230}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\selling\\\\doctype\\\\sales_order\\\\services\\\\status.py\"}"
+    }
+  ],
+  "duration_api_ms": 17781,
+  "stop_reason": "end_turn",
+  "session_id": "0531e92b-18c1-4e21-b562-8ae851bc7d3d",
+  "total_cost_usd": 0.1186863,
+  "usage": {
+    "input_tokens": 12,
+    "cache_creation_input_tokens": 19096,
+    "cache_read_input_tokens": 178083,
+    "output_tokens": 2447,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 19096,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1410,
+        "cache_read_input_tokens": 39191,
+        "cache_creation_input_tokens": 9174,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 9174
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 12,
+      "outputTokens": 2447,
+      "cacheReadInputTokens": 178083,
+      "cacheCreationInputTokens": 19096,
+      "webSearchRequests": 0,
+      "costUSD": 0.1186863,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 19096,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 9,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Submitting a Delivery Note updates the Sales Order through the generic `StatusUpdater` mechanism. The Delivery Note declares what to update, and `status_updater.py` does the SQL and the percentage and status calculation.\n\n**Trigger**\n- `DeliveryNote.on_submit` (`erpnext/stock/doctype/delivery_note/delivery_note.py:545`) calls `update_status_updater_args()` and then `update_prevdoc_status()`. The code comment there reads \"update delivered qty in sales order\".\n- `update_status_updater_args()` (line 217) only adds the extra `returned_qty` updaters when the note is a return.\n\n**Configuration**\n- `DeliveryNote.__init__` (lines 163–215) sets `self.status_updater`. Its first entry maps Delivery Note Item to Sales Order Item:\n  - **Row link and quantity:** the join is `so_detail`. `source_field` is `qty * conversion_factor`, written to `target_field = delivered_qty`.\n  - **Parent link:** the parent is found through `percent_join_field = against_sales_order`. `target_parent_field = per_delivered`, `status_field = delivery_status`, and `keyword = \"Delivered\"`.\n  - **Exclusions and invoices:** rows flagged `skip_delivery` are excluded. Submitted Sales Invoice Items with `update_stock = 1` are added through `second_source_dt`.\n  - **Over-delivery:** `overflow_type = \"delivery\"` controls the over-delivery check.\n- Two more entries update `Sales Invoice Item.delivered_qty` and `Pick List Item.delivered_qty`. The Pick List entry also sets `per_delivered` and `delivery_status` on the Pick List.\n\n**Work done in `erpnext/controllers/status_updater.py`**\n1. `update_prevdoc_status()` (line 219) runs `validate_closed_source_items()`, then `update_qty()`, then `validate_qty()`.\n2. `update_qty()` (line 708) loops over each updater, and for each one:\n   - `_update_children` (line 731) sums the source quantity across all submitted Delivery Note Items with the same `so_detail`, including the current document. It adds the quantity from the second source, then runs `update Sales Order Item set delivered_qty = <sum> / conversion_factor`. This write is direct SQL.\n   - `_update_percent_field_in_targets` (line 868) then calls `_update_percent_field` (line 886) for each distinct `against_sales_order`.\n3. `_update_percent_field` works out `per_delivered` and `delivery_status`:\n   - `_calculate_target_parent_percentage` (line 803) sums `min(delivered_qty, qty)` over the Sales Order Item rows and divides by the sum of `qty`. Rows with `skip_delivery` are excluded, and closed rows leave the denominator.\n   - `_snap_full_percentage` rounds anything at or above the complete threshold to 100.\n   - `_determine_status` returns `Not Delivered` below 0.001, `Fully Delivered` at 100, and `Partly Delivered` otherwise.\n   - The method then calls `target.get_status()` to get the overall Sales Order `status`, such as \"To Bill\" or \"Completed\". It saves `per_delivered`, `delivery_status` and `status` with `db_set`.\n4. `validate_qty()` rejects over-delivery beyond the allowance.\n\n**Cancel and returns**\n- On cancel, the same `update_qty` runs. Because `docstatus != 1`, the condition becomes `parent != <this DN>`, so the cancelled note drops out of the sums.\n- Returns add `returned_qty` updaters. Their `source_field` is `-1 * qty * conversion_factor`.\n\n**Related code**\n- `SalesOrder` also has `StatusService.update_delivery_percentage` in `erpnext/selling/doctype/sales_order/services/status.py:77`. It recomputes the same fields from the Sales Order Items, for example after a row is closed.\n- `StatusService.update_delivery_status` (line 114) is the separate drop-ship path, which is driven by Purchase Order receipts.",
+  "ttft_ms": 1429,
+  "type": "result",
+  "duration_ms": 21006,
+  "uuid": "73691046-8f58-4fdf-9c1b-faf0e7c04080",
+  "ttft_stream_ms": 1008,
+  "time_to_request_ms": 96,
+  "time_to_request_phases_ms": {
+    "other": 5,
+    "system_prompt": 30,
+    "resume_other": 0,
+    "process_user_input": 2,
+    "input_attachments": 10,
+    "input_hooks": 2,
+    "conversation_append": 0,
+    "tool_pool_refresh": 2,
+    "init_message": 15,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 2,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 1,
+    "request_announcements": 5,
+    "query_setup": 0,
+    "model_gates": 1,
+    "tool_schema_build": 5,
+    "message_normalization": 2,
+    "client_creation": 3,
+    "request_build": 5
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 8,
+  "time_to_request_cpu_ms": 140,
+  "time_to_request_major_faults": 4206,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 3,
+    "cpu_ms": 31,
+    "major_faults": 369,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 3,
+    "ambient_wait_ms": 3,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 2,
+    "plans_ms": 0,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 1009,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 12,
+      "outputTokens": 2447,
+      "cacheReadInputTokens": 178083,
+      "cacheCreationInputTokens": 19096,
+      "webSearchRequests": 0,
+      "costUSD": 0.1186863,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 19096,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

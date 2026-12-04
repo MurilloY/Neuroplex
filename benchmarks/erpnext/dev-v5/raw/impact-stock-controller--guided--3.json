@@ -1,0 +1,223 @@
+{
+  "id": "impact-stock-controller",
+  "mode": "guided",
+  "run": 3,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 21141,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask,mcp__neuroplex__impact\",\"max_results\":5}"
+    },
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"question\":\"Which classes inherit from StockController (extends StockController)?\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"class \\\\w+\\\\(([\\\\w, ]*)StockController([\\\\w, ]*)\\\\)\",\"output_mode\":\"content\",\"glob\":\"*.py\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"class \\\\w+\\\\(([\\\\w, ]*)(SellingController|SubcontractingController)([\\\\w, ]*)\\\\)\",\"output_mode\":\"content\",\"glob\":\"*.py\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"class \\\\w+\\\\(([\\\\w, ]*)BuyingController([\\\\w, ]*)\\\\)\",\"output_mode\":\"content\",\"glob\":\"*.py\"}"
+    }
+  ],
+  "duration_api_ms": 15159,
+  "stop_reason": "end_turn",
+  "session_id": "6784acd3-fad9-4ee2-a2e1-be366801684d",
+  "total_cost_usd": 0.0774637,
+  "usage": {
+    "input_tokens": 12,
+    "cache_creation_input_tokens": 11053,
+    "cache_read_input_tokens": 181977,
+    "output_tokens": 1503,
+    "output_tokens_details": {
+      "thinking_tokens": 35
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11053,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 915,
+        "cache_read_input_tokens": 40563,
+        "cache_creation_input_tokens": 413,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 413
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 12,
+      "outputTokens": 1503,
+      "cacheReadInputTokens": 181977,
+      "cacheCreationInputTokens": 11053,
+      "webSearchRequests": 0,
+      "costUSD": 0.0774637,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 35,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11053,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 6,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "`StockController` is defined at `erpnext/controllers/stock_controller.py:65`. It extends `AccountsController`. I found the subclasses by grepping `class X(...)` declarations. I didn't check for a POS Invoice class or for subclasses of the leaf classes. A change to `StockController` would reach all of these.\n\n**Direct subclasses**\n- `SellingController` (`controllers/selling_controller.py:25`)\n- `SubcontractingController` (`controllers/subcontracting_controller.py:38`)\n- `StockEntry` (`stock/doctype/stock_entry/stock_entry.py:125`). It also inherits `SubcontractingInwardController`.\n- `StockReconciliation` (`stock/doctype/stock_reconciliation/stock_reconciliation.py:50`)\n- `SerialNo` (`stock/doctype/serial_no/serial_no.py:41`)\n- `AssetCapitalization` (`assets/doctype/asset_capitalization/asset_capitalization.py:47`)\n\n**Via `SellingController`**\n- `SalesInvoice`\n- `SalesOrder`\n- `Quotation`\n- `DeliveryNote`\n- `Lead`. It also inherits `CRMNote`.\n\n**Via `SubcontractingController`**\n- `SubcontractingOrder`\n- `SubcontractingReceipt`\n- `SubcontractingInwardOrder`\n- `BuyingController` (`controllers/buying_controller.py:48`), which has these subclasses:\n  - `PurchaseOrder`\n  - `PurchaseInvoice`\n  - `PurchaseReceipt`\n  - `SupplierQuotation`\n  - `RequestforQuotation`\n  - `MaterialRequest`\n\n**What a change would hit**\n- `StockController.validate` (line 66) runs for every one of these classes. It validates serial and batch bundles, inspection, customer-provided items and putaway capacity. It also resets the conversion factor, sets the stock-UOM rate and validates internal transfers.\n- The same applies to the other shared methods, including GL entry building (`get_gl_entries`, `add_gl_entry`), the inventory account maps, repost item valuation (`create_repost_item_valuation_entry`) and stock reservation (`update_stock_reservation_entries`, `get_reservation_usage`).\n\n**Direct importers of `stock_controller.py`**\n- `asset_capitalization.py`\n- `selling_controller.py`\n- `subcontracting_controller.py`\n- `stock_reconciliation.py`\n- `job_card.py`\n- A patch, `patches/v13_0/add_missing_fg_item_for_stock_entry.py`\n- `stock/stock_ledger.py`",
+  "ttft_ms": 1337,
+  "type": "result",
+  "duration_ms": 18213,
+  "uuid": "1cffb6b9-add5-413b-aefc-bdb0a9acd724",
+  "ttft_stream_ms": 895,
+  "time_to_request_ms": 103,
+  "time_to_request_phases_ms": {
+    "other": 5,
+    "system_prompt": 33,
+    "resume_other": 0,
+    "process_user_input": 2,
+    "input_attachments": 12,
+    "input_hooks": 2,
+    "conversation_append": 0,
+    "tool_pool_refresh": 3,
+    "init_message": 14,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 1,
+    "request_announcements": 5,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 6,
+    "message_normalization": 2,
+    "client_creation": 2,
+    "request_build": 6
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 14,
+  "time_to_request_cpu_ms": 156,
+  "time_to_request_major_faults": 4108,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 4,
+    "cpu_ms": 0,
+    "major_faults": 366,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 4,
+    "ambient_wait_ms": 4,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 1,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 2,
+    "plans_ms": 0,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 895,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 12,
+      "outputTokens": 1503,
+      "cacheReadInputTokens": 181977,
+      "cacheCreationInputTokens": 11053,
+      "webSearchRequests": 0,
+      "costUSD": 0.0774637,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 35,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11053,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

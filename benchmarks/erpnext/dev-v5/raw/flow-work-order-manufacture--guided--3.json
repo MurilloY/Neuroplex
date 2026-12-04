@@ -1,0 +1,231 @@
+{
+  "id": "flow-work-order-manufacture",
+  "mode": "guided",
+  "run": 3,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 23227,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask\",\"max_results\":1}"
+    },
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"question\":\"Work Order make_stock_entry Manufacture stock entry; on submit update work order produced_qty\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def make_stock_entry|def _update_work_order_on_manufacture|def get_items_for_manufacture|def on_submit|def update_work_order\\\\b|def _update_qty_for_purpose\",\"path\":\"erpnext/manufacturing/doctype/work_order\",\"output_mode\":\"content\",\"-r\":\"true\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def _update_work_order_on_manufacture|def on_submit|def update_work_order\\\\b\",\"path\":\"erpnext/stock/doctype/stock_entry/services/manufacturing.py\",\"output_mode\":\"content\",\"-n\":true}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\manufacturing\\\\doctype\\\\work_order\\\\mapper.py\",\"offset\":250,\"limit\":70}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\\\\doctype\\\\stock_entry\\\\services\\\\manufacturing.py\",\"offset\":1418,\"limit\":50}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\manufacturing\\\\doctype\\\\work_order\\\\services\\\\status.py\",\"offset\":248,\"limit\":70}"
+    }
+  ],
+  "duration_api_ms": 17508,
+  "stop_reason": "end_turn",
+  "session_id": "6d352eb3-e189-4d1c-b657-658e31e7594f",
+  "total_cost_usd": 0.093807,
+  "usage": {
+    "input_tokens": 12,
+    "cache_creation_input_tokens": 12748,
+    "cache_read_input_tokens": 178610,
+    "output_tokens": 2493,
+    "output_tokens_details": {
+      "thinking_tokens": 37
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 12748,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1496,
+        "cache_read_input_tokens": 38990,
+        "cache_creation_input_tokens": 3696,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 3696
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 12,
+      "outputTokens": 2493,
+      "cacheReadInputTokens": 178610,
+      "cacheCreationInputTokens": 12748,
+      "webSearchRequests": 0,
+      "costUSD": 0.093807,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 37,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 12748,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 8,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "**Work Order → Manufacture Stock Entry**\n\n1. The user clicks \"Finish\" on the Work Order form. That calls the whitelisted `make_stock_entry(work_order_id, purpose, qty, ...)` in `erpnext/manufacturing/doctype/work_order/mapper.py:256`. I didn't open the JS, so the button wiring is assumed.\n2. `_new_manufacture_stock_entry` (`mapper.py:277`) builds an unsaved Stock Entry with these fields:\n   - `purpose`\n   - `work_order`\n   - `company`\n   - `from_bom=1`\n   - `bom_no`\n   - `use_multi_level_bom`\n   - `subcontracting_inward_order`, only for Manufacture and transfer purposes\n   - `fg_completed_qty`, which defaults to `work_order.qty - produced_qty`\n3. `_set_stock_entry_warehouses` sets the warehouses. Then `set_stock_entry_type()` and `stock_entry.get_items()` fill the raw-material and finished-good rows from the BOM. The function returns `stock_entry.as_dict()`, so nothing is saved yet.\n4. The Job Card path is separate. `ManufactureEntry.make_stock_entry` in `erpnext/stock/doctype/stock_entry_type/stock_entry_type.py:90` builds a Stock Entry with `work_order`, `job_card`, `fg_completed_qty=for_quantity` and `process_loss_qty`. It then calls `add_raw_materials` and `add_finished_good`.\n\n**Submitting the entry → Work Order update**\n\n1. `StockEntry.on_submit` posts the stock ledger entries through `update_stock_ledger`, source legs first and then target legs.\n2. `ManufactureStockEntry.on_submit` (`erpnext/stock/doctype/stock_entry/services/manufacturing.py:1422`) calls `update_job_card_and_work_order`. `on_cancel` calls the same method, which reverses the update.\n   - If `job_card` is set, `_update_job_card_on_manufacture` runs. It calls `set_consumed_qty_in_job_card_item`, `set_manufactured_qty` and `update_work_order` on the Job Card.\n   - If `work_order` is set, `_update_work_order_on_manufacture` (line 1440) runs. It calls `_validate_work_order`. If `fg_completed_qty` is set, it then runs `update_work_order_qty` on the Work Order. After that it runs `update_status`. If `fg_completed_qty` is set, it also runs `update_planned_qty`. If the Work Order has no operations, it runs `set_actual_dates`.\n3. `StatusService.update_work_order_qty` (`erpnext/manufacturing/doctype/work_order/services/status.py:250`) does the main update.\n   - It returns early if `track_semi_finished_goods` is set.\n   - It calls `set_process_loss_qty`.\n   - For each purpose in `_QTY_PURPOSES`, it calls `_update_qty_for_purpose`. That method recomputes the quantity through `get_transferred_or_manufactured_qty`. It throws `StockOverProductionError` if the quantity (plus process loss, for Manufacture) exceeds the planned qty plus the allowance.\n   - It then writes the result with `db_set`. For Manufacture, the field is `produced_qty`. For Material Transfer for Manufacture, it is `material_transferred_for_manufacturing`.\n   - It calls `update_work_order_qty_in_sales_orders` and `_update_produced_qty_in_so`.\n   - If the Work Order has a `production_plan`, it calls `set_produced_qty_for_sub_assembly_item` and `update_production_plan_status`.\n4. `RequiredItemsService.update_required_items` (`erpnext/manufacturing/doctype/work_order/services/required_items.py:38`) updates the per-item consumed, transferred and returned quantities. It also updates the Bin's `reserved_qty_for_production`. The graph says it is called from Stock Entry for production after submit and cancel. I didn't trace the exact call site.\n\n**Validation before submit:** `ManufactureStockEntry.validate_manufactured_qty` (`services/manufacturing.py:498`) is called from `validate`. Without `fg_completed_qty`, the submit never updates or validates the Work Order's produced qty.",
+  "ttft_ms": 1572,
+  "type": "result",
+  "duration_ms": 20278,
+  "uuid": "89de684f-f3be-4683-b2c2-89baf31bb1e7",
+  "ttft_stream_ms": 1181,
+  "time_to_request_ms": 100,
+  "time_to_request_phases_ms": {
+    "other": 6,
+    "system_prompt": 31,
+    "resume_other": 0,
+    "process_user_input": 2,
+    "input_attachments": 10,
+    "input_hooks": 2,
+    "conversation_append": 0,
+    "tool_pool_refresh": 2,
+    "init_message": 14,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 2,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 2,
+    "request_announcements": 5,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 6,
+    "message_normalization": 3,
+    "client_creation": 2,
+    "request_build": 6
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 9,
+  "time_to_request_cpu_ms": 126,
+  "time_to_request_major_faults": 3986,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 4,
+    "cpu_ms": 31,
+    "major_faults": 347,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 3,
+    "ambient_wait_ms": 3,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 4,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 1,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 2,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 1181,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 12,
+      "outputTokens": 2493,
+      "cacheReadInputTokens": 178610,
+      "cacheCreationInputTokens": 12748,
+      "webSearchRequests": 0,
+      "costUSD": 0.093807,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 37,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 12748,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

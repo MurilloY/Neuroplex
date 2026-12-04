@@ -1,0 +1,211 @@
+{
+  "id": "change-tax-calculation",
+  "mode": "guided",
+  "run": 2,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 26359,
+  "toolCalls": [
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"query\":\"tax calculation for sales and purchase transactions (server and client)\"}"
+    },
+    {
+      "name": "Bash",
+      "input": "{\"command\":\"cd erpnext; grep -n \\\"^class \\\\|^def \\\\|^\\tdef \\\" controllers/taxes_and_totals.py | head -80; grep -n \\\"calculate_taxes_and_totals\\\\|calculate_totals\\\\|calculate_taxes\\\\b\\\\|determine_exclusive_rate\\\\|_calculate\\\" public/js/controllers/taxes_and_totals.js | head -40; grep -rn \\\"calculate_"
+    }
+  ],
+  "duration_api_ms": 13237,
+  "stop_reason": "end_turn",
+  "session_id": "9cace081-129e-4f55-a077-980ddf7b8849",
+  "total_cost_usd": 0.0718404,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 11307,
+    "cache_read_input_tokens": 104004,
+    "output_tokens": 1620,
+    "output_tokens_details": {
+      "thinking_tokens": 77
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11307,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1253,
+        "cache_read_input_tokens": 38548,
+        "cache_creation_input_tokens": 2702,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2702
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 1620,
+      "cacheReadInputTokens": 104004,
+      "cacheCreationInputTokens": 11307,
+      "webSearchRequests": 0,
+      "costUSD": 0.0718404,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 77,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11307,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 3,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Tax calculation for all sales and purchase documents lives in two parallel implementations: one on the server and one in the browser. Change both, or the form preview and the saved values will disagree. I read the code with grep and the Neuroplex graph. I didn't trace every caller.\n\n## Server (Python)\n**`erpnext/controllers/taxes_and_totals.py`**, class `calculate_taxes_and_totals`:\n- `calculate()` and `_calculate()` run the sequence of steps below.\n- `determine_exclusive_rate()`, `get_current_tax_fraction()` and `_get_tax_rate()` back out tax-inclusive rates.\n- `calculate_taxes()` is the main loop over the tax rows. It relies on `get_current_tax_and_net_amount()`, `get_item_taxable_base()` and `set_item_wise_tax()`.\n- Supporting steps are `set_actual_tax_distribution()`, `set_cumulative_total()`, `round_off_totals()` and `adjust_rounding_in_item_wise_tax_details()`.\n- `adjust_grand_total_for_inclusive_tax()`, `calculate_totals()`, `apply_discount_amount()` and `calculate_outstanding_amount()` handle totals, discounts and outstanding amounts.\n- The item-level tax setup is in `validate_item_tax_template()` and `update_item_tax_map()`.\n- The module-level functions `get_itemised_tax_breakup_data()`, `get_itemised_tax()` and `process_item_wise_tax_details()` build the item-wise tax breakup.\n\n**`erpnext/controllers/accounts_controller.py`**: `AccountsController.calculate_taxes_and_totals()` (line 782) calls the class above. It's invoked from `validate` (around line 324) and from several other places in the same file.\n\nThe module is shared by Quotation, Sales Order, Delivery Note, Sales Invoice, POS Invoice, Supplier Quotation, Purchase Order, Purchase Receipt and Purchase Invoice. I didn't check each doctype individually.\n\nOther server callers that re-trigger the calculation are `accounts/doctype/pricing_rule/utils.py` and `accounts/services/child_item_update.py`.\n\n**Tax withholding (TDS/TCS) is separate.** It lives in `erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py`, in `TaxWithholdingController`, `PurchaseTaxWithholding` and `SalesTaxWithholding`. These call back into `doc.calculate_taxes_and_totals()`. Change them only if withholding is in scope.\n\nThe tax row child doctypes and templates hold the tax settings (charge type, rate, account) rather than the calculation. They are `sales_taxes_and_charges`, `purchase_taxes_and_charges` and their two template doctypes. Their `.py` files are mostly validation.\n\n## Browser (JS)\n**`erpnext/public/js/controllers/taxes_and_totals.js`**, which mirrors the Python:\n- `calculate_taxes_and_totals()` (line 50) calls `_calculate_taxes_and_totals()` (line 116). That runs `determine_exclusive_rate()` (line 373), then `calculate_taxes()` (line 560), then `calculate_totals()` (line 869).\n- It also contains the discount, rounding and outstanding-amount logic that matches the Python version.\n\nThe form scripts call it through `erpnext/public/js/controllers/transaction.js`, which also handles tax template selection and field-change triggers. `accounts.js`, `buying.js` and `stock_controller.js` are in the same folder. I didn't check whether they call the tax code.",
+  "ttft_ms": 1673,
+  "type": "result",
+  "duration_ms": 20283,
+  "uuid": "8a4af6f6-886c-472f-8c0d-dc076a153021",
+  "ttft_stream_ms": 1416,
+  "time_to_request_ms": 237,
+  "time_to_request_phases_ms": {
+    "other": 10,
+    "system_prompt": 85,
+    "resume_other": 0,
+    "process_user_input": 5,
+    "input_attachments": 20,
+    "input_hooks": 5,
+    "conversation_append": 0,
+    "tool_pool_refresh": 6,
+    "init_message": 38,
+    "init_frame_send": 7,
+    "engine_pickup": 2,
+    "loop_entry": 5,
+    "message_prep": 1,
+    "model_config_wait": 2,
+    "autocompact": 4,
+    "request_announcements": 9,
+    "query_setup": 2,
+    "model_gates": 1,
+    "tool_schema_build": 12,
+    "message_normalization": 7,
+    "client_creation": 5,
+    "request_build": 11
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 33,
+  "time_to_request_cpu_ms": 375,
+  "time_to_request_major_faults": 5519,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 7,
+    "cpu_ms": 32,
+    "major_faults": 679,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 7,
+    "ambient_wait_ms": 7,
+    "render_ms": 3,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 1,
+    "waits_ms": 1,
+    "placement_ms": 2,
+    "render_ms": 7,
+    "after_ms": 1,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 1,
+    "normalize_ms": 4,
+    "images_ms": 0,
+    "post_process_ms": 1,
+    "after_ms": 1,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 1,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 3,
+    "plans_ms": 1,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 3,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 1,
+    "sent_build_surrogate_scan_ms": 0
+  },
+  "first_content_frame_ms": 1416,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 1620,
+      "cacheReadInputTokens": 104004,
+      "cacheCreationInputTokens": 11307,
+      "webSearchRequests": 0,
+      "costUSD": 0.0718404,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 77,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11307,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

@@ -1,0 +1,223 @@
+{
+  "id": "rel-credit-limit",
+  "mode": "guided",
+  "run": 2,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 26491,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask\",\"max_results\":1}"
+    },
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"question\":\"customer credit limit check on submit of sales order, sales invoice, delivery note; bypass credit limit check role\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\selling\\\\doctype\\\\customer\\\\customer.py\",\"offset\":630,\"limit\":100}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def get_credit_limit_settings|def get_credit_controller_users|def get_customer_outstanding\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\selling\\\\doctype\\\\customer\\\\customer.py\",\"output_mode\":\"content\",\"-A\":25}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"check_credit_limit\\\\(\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\doctype\\\\sales_invoice\\\\sales_invoice.py\",\"output_mode\":\"content\",\"-B\":3,\"-A\":8}"
+    }
+  ],
+  "duration_api_ms": 18012,
+  "stop_reason": "end_turn",
+  "session_id": "bcb25173-280d-46ae-9284-51e8e89836a4",
+  "total_cost_usd": 0.08150750000000001,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 12238,
+    "cache_read_input_tokens": 139255,
+    "output_tokens": 1861,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 12238,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1161,
+        "cache_read_input_tokens": 38009,
+        "cache_creation_input_tokens": 4159,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 4159
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 1861,
+      "cacheReadInputTokens": 139255,
+      "cacheCreationInputTokens": 12238,
+      "webSearchRequests": 0,
+      "costUSD": 0.08150750000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 12238,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 6,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Credit limits are enforced on submit by one shared function, `check_credit_limit`. Anyone holding the credit controller role can override it.\n\n**Where the check runs**\n- `SalesOrder.on_submit` and `SalesOrder.on_update_after_submit` call `SalesOrder.check_credit_limit` (`sales_order.py:661`).\n- `SalesInvoice.on_submit` calls `SalesInvoice.check_credit_limit` (`sales_invoice.py:506`, method at `:709`). It skips the check for opening invoices and for returns.\n- `DeliveryNote.on_submit` calls `DeliveryNote.check_credit_limit` (`delivery_note.py:615`).\n- `JournalEntry.on_submit` calls `JournalEntry.check_credit_limit` (`journal_entry.py:530`).\n- Each of these calls `check_credit_limit(customer, company, ...)` in `erpnext/selling/doctype/customer/customer.py:638`.\n- I didn't open the Delivery Note and Journal Entry methods. The graph shows them calling the same two functions.\n\n**How the limit is resolved**\n- `get_credit_limit_settings` (`customer.py:1007`) reads the \"Customer Credit Limit\" child row for that customer and company. That row holds `credit_limit` and `bypass_credit_limit_check`.\n- If the customer has no limit, it falls back to the same child row on the Customer Group.\n- A limit of 0 means no limit, and `check_credit_limit` returns without checking.\n\n**How the check works**\n- `get_customer_outstanding` (`customer.py:846`) sums GL Entry debit minus credit for that customer and company, ignoring cancelled entries. It also includes outstanding Sales Orders unless told to ignore them.\n- If the outstanding amount is greater than the limit, the function raises a \"Credit limit has been crossed\" error. That error blocks the submit.\n- Nothing is written when the limit is crossed. The error rolls the submit back.\n\n**Who can override**\n- **Credit controller role.** In `check_credit_limit` (`customer.py:659-660`), a user whose roles include the role set in Accounts Settings → `credit_controller` skips the error. Other users get the block.\n- **No role configured.** The check raises for every user, because the condition `not credit_controller_role` is true.\n- **Users shown in the error.** The message lists the users from `get_credit_controller_users` (`customer.py:722`). That is the configured role, or \"Sales Master Manager\" if none is set. If the list is empty, the user is told to contact an administrator instead.\n- **Send Email button.** If the user has email permission on the Customer, the dialog offers a \"Send Email\" button. It calls the whitelisted `send_emails` (`customer.py:703`), which emails those controller users.\n- **Per-customer or per-group bypass.** `bypass_credit_limit_check` on the credit limit row is read by `is_sales_order_credit_check_bypassed` (`customer.py:1003`).\n  - Sales Order, Delivery Note and Journal Entry skip the check entirely when it is set.\n  - Sales Invoice does not skip. It passes the flag as `ignore_outstanding_sales_order`, so the invoice check ignores outstanding Sales Orders but still enforces the limit. I didn't read lines 718-726 of that method, which decide whether the check runs at all.\n  - A group-level bypass applies only when the customer has no limit of their own.",
+  "ttft_ms": 3032,
+  "type": "result",
+  "duration_ms": 20753,
+  "uuid": "7e946a66-5e89-48c7-bb49-a9beb0474d7f",
+  "ttft_stream_ms": 2626,
+  "time_to_request_ms": 250,
+  "time_to_request_phases_ms": {
+    "other": 11,
+    "system_prompt": 93,
+    "resume_other": 0,
+    "process_user_input": 4,
+    "input_attachments": 26,
+    "input_hooks": 3,
+    "conversation_append": 0,
+    "tool_pool_refresh": 6,
+    "init_message": 38,
+    "init_frame_send": 6,
+    "engine_pickup": 2,
+    "loop_entry": 6,
+    "message_prep": 1,
+    "model_config_wait": 3,
+    "autocompact": 3,
+    "request_announcements": 12,
+    "query_setup": 2,
+    "model_gates": 0,
+    "tool_schema_build": 13,
+    "message_normalization": 5,
+    "client_creation": 5,
+    "request_build": 11
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 49,
+  "time_to_request_cpu_ms": 390,
+  "time_to_request_major_faults": 4830,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 11,
+    "cpu_ms": 46,
+    "major_faults": 372,
+    "setup_ms": 1,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 9,
+    "ambient_wait_ms": 11,
+    "render_ms": 3,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 1,
+    "waits_ms": 1,
+    "placement_ms": 2,
+    "render_ms": 8,
+    "after_ms": 1,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 4,
+    "images_ms": 0,
+    "post_process_ms": 1,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 2,
+    "headers_ms": 1,
+    "cache_break_record_ms": 2,
+    "plans_ms": 2,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 3,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 1,
+    "sent_build_surrogate_scan_ms": 0
+  },
+  "first_content_frame_ms": 2627,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 1861,
+      "cacheReadInputTokens": 139255,
+      "cacheCreationInputTokens": 12238,
+      "webSearchRequests": 0,
+      "costUSD": 0.08150750000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 12238,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

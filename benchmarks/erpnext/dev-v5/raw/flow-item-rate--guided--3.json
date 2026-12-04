@@ -1,0 +1,223 @@
+{
+  "id": "flow-item-rate",
+  "mode": "guided",
+  "run": 3,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 21118,
+  "toolCalls": [
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"query\":\"How is item rate determined when adding an item to a Sales Order (pricing rule, price list rate, get_item_details)\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\\\\get_item_details.py\",\"offset\":101,\"limit\":150}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\stock\\\\get_item_details.py\",\"offset\":1339,\"limit\":120}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def get_pricing_rule_for_item|def get_rate_locked_source_row|out\\\\.rate|\\\\.rate = \",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\accounts\\\\doctype\\\\pricing_rule\\\\pricing_rule.py\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"calculate_taxes_and_totals|price_list_rate.*discount|discount_percentage\",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\controllers\\\\taxes_and_totals.py\",\"output_mode\":\"content\",\"head_limit\":20}"
+    }
+  ],
+  "duration_api_ms": 16609,
+  "stop_reason": "end_turn",
+  "session_id": "af5a3c44-20af-439b-8a7a-8c2bf2c5b7a7",
+  "total_cost_usd": 0.08987410000000001,
+  "usage": {
+    "input_tokens": 8,
+    "cache_creation_input_tokens": 14055,
+    "cache_read_input_tokens": 146881,
+    "output_tokens": 1895,
+    "output_tokens_details": {
+      "thinking_tokens": 84
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 14055,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1080,
+        "cache_read_input_tokens": 43131,
+        "cache_creation_input_tokens": 850,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 850
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 1895,
+      "cacheReadInputTokens": 146881,
+      "cacheCreationInputTokens": 14055,
+      "webSearchRequests": 0,
+      "costUSD": 0.08987410000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 84,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 14055,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 6,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "When a user adds an item to a Sales Order, the rate comes from the Price List, then Pricing Rules, then discount and margin. Two other paths can override or lock the rate. I traced `erpnext/stock/get_item_details.py` and read part of `pricing_rule.py` and `taxes_and_totals.py`. I did not read the client-side JS.\n\n**Trigger**\n- Setting `item_code` on a Sales Order row makes the client script (`erpnext/public/js/controllers/transaction.js`) call the whitelisted `get_item_details`.\n- That call goes to `_get_item_details` (`erpnext/stock/get_item_details.py:101`).\n- Server-side, `AccountsController.set_missing_item_details` and `TransactionBase.fetch_item_details` reach the same function.\n\n**How the rate is built, in order**\n\n1. **Locked source rate.** `get_rate_locked_source_row` / `lock_source_rate` (lines 173–175) apply when the row comes from a source document, for example a Sales Order made from a Quotation. In that case the source rate is kept. Price list lookup and pricing rules are skipped (line 205).\n\n2. **Price list rate.** `get_price_list_rate` (line 1339) finds the item's price in the order's selling price list:\n   - It first calls `get_price_list_currency_and_exchange_rate` to get the price list currency and conversion rate.\n   - It then calls `get_price_list_rate_for`, which calls `get_item_price` to query the `Item Price` doctype.\n   - The query matches on price list, UOM, quantity and validity dates. It prefers a price that names the customer or batch, and it takes the latest `valid_from`.\n   - If the item has no price, it tries the template item (`variant_of`).\n   - The result is converted to the document currency:\n     `price_list_rate = Item Price rate * plc_conversion_rate / conversion_rate` (line 1376).\n\n3. **Fallback price list.** If there is no price and the Selling Settings option `fallback_to_default_price_list` is on, it retries with the default `selling_price_list` (lines 179–187).\n\n4. **Auto-creating Item Price.** `insert_item_price` (line 1415) can create or update an `Item Price` from the entered rate. This depends on the Stock Settings `auto_insert_price_list_rate_if_missing` and `update_existing_price_list_rate` options.\n\n5. **Pricing Rules.** `get_pricing_rule_for_item` (`erpnext/accounts/doctype/pricing_rule/pricing_rule.py:470`) is called at line 206. It can override the rate directly (`item_details.rate`, around line 841). It can also set a discount percentage or amount, or a free item. This is skipped if `ignore_pricing_rule` is set.\n\n6. **Discount and margin.** `calculate_taxes_and_totals` in `erpnext/controllers/taxes_and_totals.py` then computes the final `rate` and `amount`. It works from `price_list_rate`, any margin (`rate_with_margin`), and `discount_percentage` or `discount_amount` (around line 244).\n\nThe user can also type a rate manually, and Pricing Rules or the price list can then re-apply when the quantity or UOM changes.",
+  "ttft_ms": 3390,
+  "type": "result",
+  "duration_ms": 18239,
+  "uuid": "06dd5139-13cf-4853-a629-596c044dddf4",
+  "ttft_stream_ms": 2905,
+  "time_to_request_ms": 94,
+  "time_to_request_phases_ms": {
+    "other": 4,
+    "system_prompt": 30,
+    "resume_other": 0,
+    "process_user_input": 2,
+    "input_attachments": 10,
+    "input_hooks": 1,
+    "conversation_append": 1,
+    "tool_pool_refresh": 2,
+    "init_message": 14,
+    "init_frame_send": 2,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 1,
+    "model_config_wait": 0,
+    "autocompact": 2,
+    "request_announcements": 4,
+    "query_setup": 1,
+    "model_gates": 1,
+    "tool_schema_build": 5,
+    "message_normalization": 2,
+    "client_creation": 3,
+    "request_build": 5
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 7,
+  "time_to_request_cpu_ms": 171,
+  "time_to_request_major_faults": 4183,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 3,
+    "cpu_ms": 0,
+    "major_faults": 334,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 3,
+    "ambient_wait_ms": 3,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 3,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 2,
+    "plans_ms": 0,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 1,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 2905,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 8,
+      "outputTokens": 1895,
+      "cacheReadInputTokens": 146881,
+      "cacheCreationInputTokens": 14055,
+      "webSearchRequests": 0,
+      "costUSD": 0.08987410000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 84,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 14055,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

@@ -1,0 +1,215 @@
+{
+  "id": "change-scheduled-job",
+  "mode": "guided",
+  "run": 1,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 20714,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask\",\"max_results\":5}"
+    },
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"question\":\"scheduler_events daily background job hooks.py scheduled task\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\hooks.py\",\"offset\":530,\"limit\":60}"
+    }
+  ],
+  "duration_api_ms": 11862,
+  "stop_reason": "end_turn",
+  "session_id": "76b6ff71-d0e6-4c07-9122-01541d6558d5",
+  "total_cost_usd": 0.0681379,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 11036,
+    "cache_read_input_tokens": 139139,
+    "output_tokens": 1006,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 11036,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 717,
+        "cache_read_input_tokens": 38580,
+        "cache_creation_input_tokens": 1725,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1725
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 1006,
+      "cacheReadInputTokens": 139139,
+      "cacheCreationInputTokens": 11036,
+      "webSearchRequests": 0,
+      "costUSD": 0.0681379,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11036,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 4,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "To add a daily background job in ERPNext, write a plain function and register its dotted path in `scheduler_events` in `erpnext/hooks.py:535`.\n\n**1. Write the function.** Put it in a module, for example `erpnext/<module>/doctype/<doctype>/<doctype>.py`.\n- It takes no arguments.\n- It is called by the Frappe scheduler.\n- Call `frappe.db.commit()` yourself if it does batch work.\n\n```python\ndef my_daily_job():\n    ...\n```\n\n**2. Register it in `erpnext/hooks.py`.** The `scheduler_events` dict has these daily buckets:\n- `\"daily\"`: runs on the default queue every day. It is currently empty.\n- `\"daily_long\"`: the same schedule, but on the long queue. Use it for heavy jobs. It is currently empty.\n- `\"daily_maintenance\"`: most existing daily jobs are here, for example `auto_close_tickets` and `auto_create_fiscal_year`. Frappe runs this bucket in maintenance mode. For routine upkeep, add to this list.\n\n```python\n\"daily\": [\n    \"erpnext.<module>.doctype.<doctype>.<doctype>.my_daily_job\",\n],\n```\n\n**Fixed time of day.** Use the `\"cron\"` key instead. It already has a daily slot, `\"45 0 * * *\": []`, which runs at 00:45 and has no jobs yet. You can add the dotted path to that list. You can also add your own cron expression.\n\n**3. Apply the change.** Hook changes are not picked up until you do one of these:\n- Run `bench migrate`. This syncs the scheduled job types.\n- Restart the bench.\n\nAlso make sure the scheduler is enabled on the site with `bench --site <site> enable-scheduler`.\n\n**4. Test it.** Run the function directly with `bench --site <site> execute <dotted.path>`. You can also trigger it from the Scheduled Job Type doctype in the desk.\n\nI checked the registrations in `hooks.py` but did not look at the Frappe framework code that runs them, so the points about the maintenance queue and `migrate` come from how Frappe normally works.",
+  "ttft_ms": 1550,
+  "type": "result",
+  "duration_ms": 14568,
+  "uuid": "f60bfd89-063d-446e-b195-6ad56ccc4fc2",
+  "ttft_stream_ms": 1146,
+  "time_to_request_ms": 263,
+  "time_to_request_phases_ms": {
+    "other": 13,
+    "system_prompt": 88,
+    "resume_other": 1,
+    "process_user_input": 4,
+    "input_attachments": 26,
+    "input_hooks": 4,
+    "conversation_append": 0,
+    "tool_pool_refresh": 5,
+    "init_message": 43,
+    "init_frame_send": 7,
+    "engine_pickup": 2,
+    "loop_entry": 5,
+    "message_prep": 2,
+    "model_config_wait": 2,
+    "autocompact": 4,
+    "request_announcements": 11,
+    "query_setup": 3,
+    "model_gates": 1,
+    "tool_schema_build": 16,
+    "message_normalization": 8,
+    "client_creation": 5,
+    "request_build": 13
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 48,
+  "time_to_request_cpu_ms": 422,
+  "time_to_request_major_faults": 5305,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 10,
+    "cpu_ms": 62,
+    "major_faults": 504,
+    "setup_ms": 1,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 8,
+    "ambient_wait_ms": 10,
+    "render_ms": 4,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 1,
+    "waits_ms": 2,
+    "placement_ms": 2,
+    "render_ms": 11,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 1,
+    "normalize_ms": 5,
+    "images_ms": 0,
+    "post_process_ms": 1,
+    "after_ms": 1,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 1,
+    "system_ms": 1,
+    "headers_ms": 2,
+    "cache_break_record_ms": 3,
+    "plans_ms": 1,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 3,
+    "record_attempt_ms": 0,
+    "other_ms": 1,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 1,
+    "sent_build_surrogate_scan_ms": 0
+  },
+  "first_content_frame_ms": 1146,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 1006,
+      "cacheReadInputTokens": 139139,
+      "cacheCreationInputTokens": 11036,
+      "webSearchRequests": 0,
+      "costUSD": 0.0681379,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 11036,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

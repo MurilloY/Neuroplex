@@ -1,0 +1,211 @@
+{
+  "id": "arch-hooks",
+  "mode": "guided",
+  "run": 3,
+  "model": "claude-sonnet-5-5",
+  "wallMs": 22418,
+  "toolCalls": [
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"query\":\"ERPNext hooks.py Frappe hooks doc_events scheduler_events boot_session fixtures\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"^[a-z_]+ = \",\"path\":\"<workspace>\\\\erpnext-bench\\\\erpnext\\\\hooks.py\",\"output_mode\":\"content\"}"
+    }
+  ],
+  "duration_api_ms": 12871,
+  "stop_reason": "end_turn",
+  "session_id": "cb857163-8895-48ec-856f-7e8290469d37",
+  "total_cost_usd": 0.0661893,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 9990,
+    "cache_read_input_tokens": 102973,
+    "output_tokens": 1592,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 9990,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1346,
+        "cache_read_input_tokens": 37534,
+        "cache_creation_input_tokens": 2391,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2391
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 1592,
+      "cacheReadInputTokens": 102973,
+      "cacheCreationInputTokens": 9990,
+      "webSearchRequests": 0,
+      "costUSD": 0.0661893,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 9990,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 3,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "ERPNext plugs into Frappe through one file, `erpnext/hooks.py`. It's a flat module of variables. Frappe reads them for every installed app and merges them into its own behaviour. The values are mostly dotted-path strings to ERPNext functions, plus lists and dicts. I read the hook names from the file. I didn't open the functions they point to, except `boot_session`.\n\n**Main hook types**\n\n- **App metadata and UI assets** (lines 1–62): `app_name`, `app_title`, `app_publisher`, `app_logo_url`, `app_home`, `add_to_apps_screen`, `app_include_js`, `app_include_css`, `web_include_css`, `email_css` and `app_include_icons`. They register the app and load its bundles into the desk and website.\n- **Client-side script injection** (lines 64–91): `doctype_js`, `doctype_list_js` and `page_js` attach ERPNext JS to the form and list views of other doctypes. They can also attach it to pages such as `print`.\n- **Document event hooks** (`doc_events`, line 435): maps a doctype, or `\"*\"` for all, to Python handlers on events such as `validate`, `on_update` and `on_cancel`. Examples are `validate_accounting_period_on_doc_save` in `accounts/doctype/accounting_period` and `link_events_with_prospect` in `crm/utils.py`. This is how ERPNext adds behaviour to doctypes it doesn't own.\n- **Scheduler hooks** (`scheduler_events`, line 535): cron, daily, hourly and similar jobs. Examples are `process_deferred_accounting`, `auto_create_fiscal_year`, `rename_gle_sle_docs` in `gl_entry.py`, `send_auto_email` and `open_leads_opportunities_based_on_todays_event` in `crm/utils.py`.\n- **Permission hooks**: `permission_query_conditions` (line 354), `has_permission` (line 376) and `has_website_permission` (line 398).\n- **Install and migrate lifecycle**: `before_install`, `after_install`, `after_app_install`, `after_app_uninstall`, `before_migrate`, `after_migrate` and `never_skip_patches`. They also cover the setup wizard through `setup_wizard_requires` and `setup_wizard_stages`.\n- **Session and boot hooks**:\n  - `boot_session` points to `erpnext/startup/boot.py:boot_session`. It adds `sysdefaults`, such as Selling, Accounts, Buying and Stock settings, to the bootinfo sent to the client.\n  - `extend_bootinfo` (line 782), `on_session_creation`, `notification_config` and `filters_config` also live here.\n- **Overrides and extensions**:\n  - `override_whitelisted_methods` replaces Frappe API methods.\n  - `extend_doctype_class` extends Frappe's `Address` class with `ERPNextAddress`.\n  - `regional_overrides` swaps in country-specific behaviour.\n  - The `get_*` hooks for bank reconciliation fall in the same group.\n- **Website and portal**: `website_route_rules`, `website_generators`, `website_context`, `webform_list_context`, `standard_portal_menu_items`, `standard_navbar_items` and the `jinja` methods.\n- **Declarative config lists** that Frappe or ERPNext code reads:\n  - Frappe features: `treeviews`, `calendars`, `global_search_doctypes`, `user_data_fields`, `ignore_links_on_delete`, `naming_series_variables`, `default_log_clearing_doctypes` and `data_import_providers`.\n  - ERPNext's own lists, which its code reads through `frappe.get_hooks`: `accounting_dimension_doctypes`, `invoice_doctypes`, `bank_reconciliation_doctypes`, `period_closing_doctypes`, `repost_allowed_doctypes` and `subscription_doctypes`.",
+  "ttft_ms": 1810,
+  "type": "result",
+  "duration_ms": 16284,
+  "uuid": "5bd5d46c-998f-4337-b897-32fef791439a",
+  "ttft_stream_ms": 1311,
+  "time_to_request_ms": 223,
+  "time_to_request_phases_ms": {
+    "other": 9,
+    "system_prompt": 75,
+    "resume_other": 0,
+    "process_user_input": 4,
+    "input_attachments": 23,
+    "input_hooks": 4,
+    "conversation_append": 0,
+    "tool_pool_refresh": 6,
+    "init_message": 31,
+    "init_frame_send": 8,
+    "engine_pickup": 2,
+    "loop_entry": 5,
+    "message_prep": 1,
+    "model_config_wait": 2,
+    "autocompact": 3,
+    "request_announcements": 10,
+    "query_setup": 3,
+    "model_gates": 0,
+    "tool_schema_build": 13,
+    "message_normalization": 6,
+    "client_creation": 5,
+    "request_build": 13
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 34,
+  "time_to_request_cpu_ms": 359,
+  "time_to_request_major_faults": 5412,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 10,
+    "cpu_ms": 31,
+    "major_faults": 618,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 7,
+    "ambient_wait_ms": 9,
+    "render_ms": 3,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 1,
+    "waits_ms": 1,
+    "placement_ms": 2,
+    "render_ms": 8,
+    "after_ms": 0,
+    "other_ms": 1,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 1,
+    "normalize_ms": 4,
+    "images_ms": 0,
+    "post_process_ms": 1,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 2,
+    "headers_ms": 1,
+    "cache_break_record_ms": 2,
+    "plans_ms": 1,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 4,
+    "record_attempt_ms": 2,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 2,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 1311,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 1592,
+      "cacheReadInputTokens": 102973,
+      "cacheCreationInputTokens": 9990,
+      "webSearchRequests": 0,
+      "costUSD": 0.0661893,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 9990,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

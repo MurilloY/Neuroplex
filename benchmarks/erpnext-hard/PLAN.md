@@ -32,3 +32,8 @@ They are the same as in the [first plan](../erpnext/PLAN.md):
   - higher coverage than Graphify, with the paired 95% interval above zero;
   - a hallucination rate that is not higher;
   - a cost per answer at most 10% higher.
+
+## Changes made during the run
+
+- **Broken Graphify setup in the first pass.** The run script for this set left out the setting that points the harness at Graphify's Python. The harness's own `graphify` wrapper then called itself forever, so every Graphify command and hook hung until it timed out. In 17 runs this showed up plainly: the agent had put `graphify query` in the background, it hit the 10-minute limit, and the agent's note about that replaced its answer. All 36 Graphify runs of that pass were discarded with their verdicts, and run again with Graphify working. The harness now refuses to start when the wrapper does not answer, and background commands are turned off in every mode (`CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`). The baseline and Neuroplex runs did not use Graphify's wrapper or hooks and were kept. The first benchmark's scripts set the Python path and are not affected.
+- **Usage limits and sleep.** Runs paused for a lost connection and while the machine slept, and resumed afterwards. No run was recorded from a failed call.
