@@ -1,0 +1,57 @@
+{
+ "summaries": {
+  "file:erpnext/stock/tests/test_stock_ledger_audit.py": "Tests for the scheduled stock ledger audit (`StockLedgerAudit` and `audit_stock_ledger_entries`). The audit finds Stock Ledger Entries with wrong valuation and creates scheduler Repost Item Valuation documents for them.",
+  "file:erpnext/stock/tests/test_utils.py": "Tests for `erpnext.stock.utils`: barcode, serial and batch scanning, bin locking, and stock quantity and value helpers. It also tests the user-permission checks around stock balance, reconciliation lookups and putaway rules. It defines `StockTestMixin`, which other stock tests reuse for SLE and GLE assertions.",
+  "symbol:erpnext/stock/tests/test_stock_ledger_audit.py#TestStockLedgerAudit": "Test suite for the stock ledger audit. It covers reposting from the incorrect entry's posting time, skipping correct entries, entries before the fiscal year and item/warehouse pairs with a pending repost, and not re-creating failed reposts. It also covers error logging and per-company queueing.",
+  "symbol:erpnext/stock/tests/test_stock_ledger_audit.py#TestStockLedgerAudit.make_receipt": "Creates a Material Receipt stock entry for the test item in the test warehouse. Returns the name of its non-cancelled Stock Ledger Entry.",
+  "symbol:erpnext/stock/tests/test_stock_ledger_audit.py#TestStockLedgerAudit.make_incorrect_entry": "Makes two receipts, then overwrites the second SLE's `stock_value` (1500) and `valuation_rate` (100) directly in the database so the audit sees a mismatch. Returns the corrupted SLE name.",
+  "symbol:erpnext/stock/tests/test_stock_ledger_audit.py#TestStockLedgerAudit.get_scheduler_reposts": "Returns the Repost Item Valuation records created by the scheduler (`created_by_scheduler=1`) for the test item and warehouse.",
+  "symbol:erpnext/stock/tests/test_stock_ledger_audit.py#TestStockLedgerAudit.test_incorrect_entry_is_reposted_from_its_posting_time": "Checks that one scheduler repost is created, starting at the bad SLE's posting date and time. It also checks that the repost completes and the stock value is corrected to 1600.",
+  "symbol:erpnext/stock/tests/test_stock_ledger_audit.py#TestStockLedgerAudit.test_correct_entries_are_not_reposted": "Checks that valid entries produce no scheduler repost.",
+  "symbol:erpnext/stock/tests/test_stock_ledger_audit.py#TestStockLedgerAudit.test_entries_before_fiscal_year_are_not_audited": "Checks that a corrupted SLE dated before the fiscal year start is ignored and no repost is created.",
+  "symbol:erpnext/stock/tests/test_stock_ledger_audit.py#TestStockLedgerAudit.test_item_warehouse_with_pending_repost_is_skipped": "Checks that an item/warehouse with an existing submitted Repost Item Valuation is not audited again.",
+  "symbol:erpnext/stock/tests/test_stock_ledger_audit.py#TestStockLedgerAudit.test_failed_scheduler_repost_is_not_created_again": "With reposts not executed, marks the scheduler repost as Failed and reruns the audit. Checks that no second repost is created.",
+  "symbol:erpnext/stock/tests/test_stock_ledger_audit.py#TestStockLedgerAudit.test_repost_that_cannot_be_created_is_logged": "Freezes the company's accounts so creating the repost fails. Checks that no repost exists and that `frappe.log_error` is called with the SLE as `reference_name`.",
+  "symbol:erpnext/stock/tests/test_stock_ledger_audit.py#TestStockLedgerAudit.test_audit_is_queued_for_every_company": "With the setting enabled, `audit_stock_ledger_entries` calls `frappe.enqueue` once per Company.",
+  "symbol:erpnext/stock/tests/test_stock_ledger_audit.py#TestStockLedgerAudit.test_audit_is_not_queued_when_disabled": "With `repost_incorrect_valuation_entries` off, `audit_stock_ledger_entries` enqueues nothing.",
+  "symbol:erpnext/stock/tests/test_utils.py#StockTestMixin": "Mixin for stock tests with helpers to make items and to compare Stock Ledger Entries and GL Entries against expected dicts.",
+  "symbol:erpnext/stock/tests/test_utils.py#StockTestMixin.make_item": "Thin wrapper that lazily imports and calls the Item test helper `make_item`.",
+  "symbol:erpnext/stock/tests/test_utils.py#StockTestMixin.assertSLEs": "Fetches a voucher's non-cancelled SLEs, ordered by posting datetime and creation, and compares them field by field with the expected list. Extra actual rows are allowed. A `stock_queue` is JSON-decoded, and empty FIFO bins (first qty 0) are skipped.",
+  "symbol:erpnext/stock/tests/test_utils.py#StockTestMixin.assertGLEs": "Fetches a voucher's non-cancelled GL Entries and compares them field by field with the expected entries. Extra actual rows are allowed.",
+  "symbol:erpnext/stock/tests/test_utils.py#TestStockUtilities": "Tests for the stock utility functions: `scan_barcode` (item, batch, serial, warehouse and shared-number cases), `lock_bins`, `get_latest_stock_qty`, `get_stock_value_from_bin` and `get_avg_purchase_rate`.",
+  "symbol:erpnext/stock/tests/test_utils.py#TestStockUtilities.test_barcode_scanning": "Checks that `scan_barcode` resolves an item barcode, a batch id and a serial number, and returns the right item, batch and serial info and flags.",
+  "symbol:erpnext/stock/tests/test_utils.py#TestStockUtilities.test_shared_serial_scan_returns_candidates_and_respects_item": "Checks that a serial number shared by two items returns a case-insensitive candidates list. Passing `item_code` selects one, and scanning the Serial No's internal name returns an empty result.",
+  "symbol:erpnext/stock/tests/test_utils.py#TestStockUtilities.test_shared_batch_scan_returns_internal_links": "Checks that a batch id shared by two items returns both candidates. Passing `item_code` selects the right internal batch name and keeps the `batch_id`.",
+  "symbol:erpnext/stock/tests/test_utils.py#TestStockUtilities.test_item_barcode_does_not_hide_a_matching_serial": "Checks that when an item barcode equals a serial number on another item, both items appear as candidates.",
+  "symbol:erpnext/stock/tests/test_utils.py#TestStockUtilities.test_lock_bins_waits_longer_than_session_lock_wait_timeout": "MariaDB-only test. A second thread holds a `FOR UPDATE` lock on a Bin while the main connection sets `innodb_lock_wait_timeout=1`. Checks that `lock_bins` still waits at least 2 seconds, so it does not rely on the session timeout. It commits a Bin and registers cleanups, so it is not isolated by rollback.",
+  "symbol:erpnext/stock/tests/test_utils.py#TestStockUtilities.test_barcode_scanning_of_warehouse": "Checks that scanning a warehouse name returns the warehouse. It also checks that an item barcode returns `default_warehouse` only when a company ctx is passed, and that `set_warehouse` in ctx overrides it.",
+  "symbol:erpnext/stock/tests/test_utils.py#TestStockUtilities.test_get_latest_stock_qty": "Checks that `get_latest_stock_qty` reflects newly received stock for a non-group warehouse.",
+  "symbol:erpnext/stock/tests/test_utils.py#TestStockUtilities.test_get_stock_value_from_bin": "Checks that `get_stock_value_from_bin` returns qty times rate (5 × 50) for the item.",
+  "symbol:erpnext/stock/tests/test_utils.py#TestStockUtilities.test_get_avg_purchase_rate": "Checks that `get_avg_purchase_rate` averages the purchase rate of two serial numbers (10 and 30), giving 20.",
+  "symbol:erpnext/stock/tests/test_utils.py#TestStockBalancePermissions": "Permission tests using fenced users with different roles and user permissions. They cover `get_stock_balance`, the stock reconciliation lookups `get_items` and `get_stock_balance_for`, the warehouse capacity dashboard, putaway capacity and `apply_putaway_rule`. Each checks that item, warehouse, company and item-group restrictions are enforced.",
+  "symbol:erpnext/stock/tests/test_utils.py#TestStockBalancePermissions.setUp": "Creates two items and stock entries: item A holds 7 units in Stores and 3 in Finished Goods, and item B holds 2 in Finished Goods.",
+  "symbol:erpnext/stock/tests/test_utils.py#TestStockBalancePermissions.scoped_user": "Creates a fenced user for a role and adds a User Permission restricted to one doctype (`applicable_for`, not applied to all doctypes), optionally hiding descendants. Clears the user cache and returns the email.",
+  "symbol:erpnext/stock/tests/test_utils.py#TestStockBalancePermissions.rows": "Builds a single Stock Entry Detail row dict for an item, with qty 2 and target warehouse Finished Goods.",
+  "symbol:erpnext/stock/tests/test_utils.py#TestStockBalancePermissions.make_putaway_rule": "Inserts a Putaway Rule for the test item in the Stores warehouse with capacity 10, and returns its name.",
+  "symbol:erpnext/stock/tests/test_utils.py#TestStockBalancePermissions.test_get_stock_balance_applies_user_permissions": "Checks that `get_stock_balance` is refused or allowed according to the user's Warehouse, Item and Company permissions and roles. The internal `_get_stock_balance` is unrestricted for a user with the right role. Empty warehouse arguments and a Desk User are refused.",
+  "symbol:erpnext/stock/tests/test_utils.py#TestStockBalancePermissions.test_stock_balance_callers_require_item_read": "Checks that `get_items`, `get_stock_balance_for`, `get_available_putaway_capacity` and the warehouse capacity `get_data` require Item read permission. It also checks that user permissions on Warehouse or Item filter or refuse results, and that a scoped user can still insert a Stock Reconciliation.",
+  "symbol:erpnext/stock/tests/test_utils.py#TestStockBalancePermissions.test_reconciliation_lookups_apply_scoped_user_permissions": "Checks that user permissions scoped to Stock Reconciliation (Item, Warehouse, Item Group) limit the reconciliation lookups. Permissions scoped to other doctypes (Warehouse, Sales Order) have a different effect and are also checked.",
+  "symbol:erpnext/stock/tests/test_utils.py#TestStockBalancePermissions.test_apply_putaway_rule_requires_form_write": "Checks that `apply_putaway_rule` returns results only for users with write access on the form doctype. It allocates by rule for Stock User, returns None for Manufacturing Manager, and refuses other roles, doctypes and company-fenced users.",
+  "symbol:erpnext/stock/tests/test_utils.py#TestStockBalancePermissions.test_manufacturing_manager_saves_stock_entry_without_putaway_rules": "Checks that a Manufacturing Manager can insert a Stock Entry with `apply_putaway_rule` set while no rule exists. Once a rule applies, the insert is refused without leaking an \"Unassigned\" message. A Manufacturing User can insert when the quantity fits the rule.",
+  "symbol:erpnext/stock/tests/test_utils.py#hold_bin_lock": "Thread target. It opens its own Frappe connection, takes `SELECT ... FOR UPDATE` on a Bin row and signals the event. It then waits until the other connection is blocked on the lock, sleeps 2 seconds, and rolls back and destroys the connection.",
+  "symbol:erpnext/stock/tests/test_utils.py#wait_until_connection_waits_for_lock": "Polls `information_schema.PROCESSLIST` until the given connection id runs a query containing \"for update\", or until the timeout (30 seconds by default). This lets the test know the waiter is blocked."
+ },
+ "tags": {
+  "file:erpnext/stock/tests/test_stock_ledger_audit.py": [
+   "tests",
+   "stock-ledger",
+   "repost"
+  ],
+  "file:erpnext/stock/tests/test_utils.py": [
+   "tests",
+   "permissions",
+   "barcode",
+   "stock-utils"
+  ]
+ }
+}

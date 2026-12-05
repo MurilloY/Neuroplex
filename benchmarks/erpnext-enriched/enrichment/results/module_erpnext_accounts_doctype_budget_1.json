@@ -1,0 +1,51 @@
+{
+ "summaries": {
+  "file:erpnext/accounts/doctype/budget/__init__.py": "Empty package marker for the Budget doctype.",
+  "file:erpnext/accounts/doctype/budget/budget.js": "Client script for the Budget form. It sets link filters for the account, dimensions and distribution fields. It toggles the required cost_center/project field based on budget_against. It adds a 'Revise Budget' button on submitted budgets that calls the server method revise_budget. It keeps the budget distribution grid in sync: editing a row's percent or amount updates the other, and the total is recomputed. The grid is read-only when distribute_equally is set, and rows cannot be added or deleted. It hides the cumulative-expense section when the legacy budget controller is enabled.",
+  "file:erpnext/accounts/doctype/budget/budget.py": "Server logic for the Budget doctype. The Budget class validates fiscal years, duplicates, account, applicability flags and existing spend. It also generates and validates the period-wise budget distribution. The module also holds the controller-facing functions, such as validate_expense_against_budget. Transactions (GL, Material Request, Purchase Order) call these to compare actual, requested and ordered spend against submitted budgets. A breach raises BudgetError or shows a warning. It also provides the revise_budget whitelisted API.",
+  "symbol:erpnext/accounts/doctype/budget/budget.py#BudgetError": "Validation exception raised when an expense exceeds a budget and the configured action is Stop.",
+  "symbol:erpnext/accounts/doctype/budget/budget.py#DuplicateBudgetError": "Validation exception raised when another budget overlaps for the same company, account and cost center/project.",
+  "symbol:erpnext/accounts/doctype/budget/budget.py#Budget": "Budget document controller. It budgets an expense account against a cost center or project over a range of fiscal years. It splits the amount into period distribution rows (monthly, quarterly, half-yearly or yearly) and defines which transactions (MR, PO, actual expenses) are checked and what happens when the budget is exceeded.",
+  "symbol:erpnext/accounts/doctype/budget/budget.py#Budget.validate": "Runs the validation pipeline. It checks that the dimension (cost center or project) is set, then validates the amount, fiscal years, dates, duplicates, account, nulling of the unused dimension, applicability flags and existing expenses.",
+  "symbol:erpnext/accounts/doctype/budget/budget.py#Budget.validate_fiscal_year": "Checks that the from and to fiscal years are valid for the budget's company.",
+  "symbol:erpnext/accounts/doctype/budget/budget.py#Budget.validate_fiscal_year_company": "Throws if the fiscal year has linked companies (Fiscal Year Company) and the given company is not among them. A fiscal year with no linked companies is allowed for any company.",
+  "symbol:erpnext/accounts/doctype/budget/budget.py#Budget.set_fiscal_year_dates": "Copies budget_start_date and budget_end_date from the from/to fiscal years. It throws if the start is after the end.",
+  "symbol:erpnext/accounts/doctype/budget/budget.py#Budget.validate_duplicate": "Queries non-cancelled budgets for the same company, dimension value and account whose fiscal-year range overlaps this one. If one exists, it throws DuplicateBudgetError.",
+  "symbol:erpnext/accounts/doctype/budget/budget.py#Budget.validate_account": "Requires an account that is not a group, belongs to the budget's company and has the Profit and Loss report type.",
+  "symbol:erpnext/accounts/doctype/budget/budget.py#Budget.set_null_value": "Clears the project when budgeting against a Cost Center, or clears the cost center otherwise.",
+  "symbol:erpnext/accounts/doctype/budget/budget.py#Budget.validate_applicable_for": "Enforces the dependency chain: MR needs PO and actual expenses, and PO needs actual expenses. If no applicability flag is set, it defaults to applicable_on_booking_actual_expenses.",
+  "symbol:erpnext/accounts/doctype/budget/budget.py#Budget.validate_existing_expenses": "Computes the GL spend already booked in the budget period via get_actual_expense. It throws if that spend exceeds the new budget amount. It is skipped for new revision drafts.",
+  "symbol:erpnext/accounts/doctype/budget/budget.py#Budget.allocate_budget": "Decides whether to rebuild the distribution table. It skips revisions that are not equally distributed, recalculates the amounts of a manual distribution when only the budget amount changed, or regenerates the rows when needed.",
+  "symbol:erpnext/accounts/doctype/budget/budget.py#Budget.should_regenerate_budget_distribution": "Returns True if the distribution is missing or the doc is new. It also returns True if the fiscal years, amount or frequency changed, or if distribute_equally is set. validate_distribution_totals also calls it.",
+  "symbol:erpnext/accounts/doctype/budget/budget.py#Budget.get_budget_periods": "Walks from the budget start to the end date and builds (start, end) tuples for each period of the chosen frequency. The last period is clipped to the budget end date.",
+  "symbol:erpnext/accounts/doctype/budget/budget.py#Budget.get_period_end": "Returns the last day of the period starting at the given date for the frequency: 1, 3, 6 or 12 months.",
+  "symbol:erpnext/accounts/doctype/budget/budget.py#Budget.get_month_increment": "Maps the distribution frequency to a month step: 1, 3, 6 or 12. Unknown values default to 1.",
+  "symbol:erpnext/accounts/doctype/budget/budget.py#Budget.validate_distribution_totals": "Runs on_update when the distribution was not regenerated. It throws if the row amounts differ from the budget amount, or the percents differ from 100, by more than 0.10.",
+  "symbol:erpnext/accounts/doctype/budget/budget.py#validate_expense_against_budget": "Main entry point used by controllers and GL posting. It resolves the account, cost center and fiscal year, and returns early if no submitted budget covers the posting date. For project, cost center and each accounting dimension, it finds the matching submitted budgets, including ancestors for tree doctypes, and hands them to validate_budget_records. It also sets frappe.flags.exception_approver_role from the company.",
+  "symbol:erpnext/accounts/doctype/budget/budget.py#validate_budget_records": "For each budget with a nonzero amount, it picks the yearly and monthly actions from the doctype. It copies the budget's fiscal years and dates into params. It then compares the expense with the annual budget and the accumulated monthly budget when the action is Stop or Warn.",
+  "symbol:erpnext/accounts/doctype/budget/budget.py#compare_expense_with_budget": "Totals actual GL expense plus the pending MR or PO amount (or the given amount) and compares it with the budget amount. On a breach it builds an HTML message with an expense breakup. It throws BudgetError for Stop, otherwise it shows an orange msgprint. Users holding the company's exception approver role are downgraded to Warn.",
+  "symbol:erpnext/accounts/doctype/budget/budget.py#get_expense_breakup": "Builds the HTML list shown in budget-exceeded messages: actual expenses, open Material Requests and unbilled Purchase Orders, each with its amount and a link to the matching report.",
+  "symbol:erpnext/accounts/doctype/budget/budget.py#get_actions": "Returns (yearly_action, monthly_action) for the budget. It uses the _on_mr or _on_po variants when the current doctype is a Material Request or Purchase Order and that applicability is enabled.",
+  "symbol:erpnext/accounts/doctype/budget/budget.py#get_requested_amount": "Sums the unordered amount of open Purchase-type Material Requests, as (stock_qty - ordered_qty) * rate / conversion_factor. Cost center/project and date conditions come from get_other_condition.",
+  "symbol:erpnext/accounts/doctype/budget/budget.py#get_ordered_amount": "Sums the unbilled amount on submitted, open Purchase Order items, (amount - billed_amt) times the PO conversion rate. It matches the expense account, dimension and date range.",
+  "symbol:erpnext/accounts/doctype/budget/budget.py#get_other_condition": "Builds the shared query conditions for MR/PO items: the expense account, the budget dimension value, and the parent's schedule_date or transaction_date within the budget fiscal years.",
+  "symbol:erpnext/accounts/doctype/budget/budget.py#get_actual_expense": "Returns the net debit minus credit from non-cancelled GL Entries for the account, company and dimension within the budget dates, optionally up to month_end_date. For tree doctypes (cost center), it includes descendants via lft/rgt.",
+  "symbol:erpnext/accounts/doctype/budget/budget.py#get_accumulated_monthly_budget": "Sums the Budget Distribution amounts of the budget for periods starting on or before the posting date. This gives the cumulative allowed budget to date.",
+  "symbol:erpnext/accounts/doctype/budget/budget.py#get_item_details": "Resolves the default buying cost center and expense account for an item. It looks at the Item Default first, then falls back to Item Group and Company defaults.",
+  "symbol:erpnext/accounts/doctype/budget/budget.py#get_expense_cost_center": "Fetches the (cost_center, expense_account) pair from the Item Group's Item Default, or from the Company (cost_center, default_expense_account).",
+  "symbol:erpnext/accounts/doctype/budget/budget.py#get_fiscal_year_date_range": "Returns the start date of the from fiscal year and the end date of the to fiscal year.",
+  "symbol:erpnext/accounts/doctype/budget/budget.py#revise_budget": "Whitelisted POST API. It cancels a submitted budget, copies it as a new draft with revision_of set to the old name, inserts the draft and returns its name."
+ },
+ "tags": {
+  "file:erpnext/accounts/doctype/budget/budget.py": [
+   "budget",
+   "accounts",
+   "validation"
+  ],
+  "file:erpnext/accounts/doctype/budget/budget.js": [
+   "budget",
+   "form",
+   "client"
+  ]
+ }
+}

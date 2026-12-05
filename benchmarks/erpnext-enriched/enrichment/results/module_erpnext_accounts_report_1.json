@@ -1,0 +1,114 @@
+{
+ "summaries": {
+  "file:erpnext/accounts/report/__init__.py": "Empty package marker for the accounts report package.",
+  "file:erpnext/accounts/report/financial_statements.py": "Shared engine for the financial statement reports (Balance Sheet, P&L, Cash Flow, Trial Balance and others). It builds period buckets from fiscal years or date ranges, optionally crossed with an accounting dimension. It loads the account tree and GL Entry / Account Closing Balance rows, rolls the values up into parent accounts, and prepares rows, totals and columns. It also computes the Growth and Margin views.",
+  "file:erpnext/accounts/report/non_billed_report.py": "Shared query builder for the \"Delivered/Received Items to be Billed\" reports. It computes the amount of each Delivery Note or Purchase Receipt row that was still unbilled on a given as-on date. It does this by backing out invoices posted after the date, subtracting returns, and adjusting for order-level billing.",
+  "file:erpnext/accounts/report/order_billing_as_on.py": "Rebuilds historically how billing made directly against order lines (invoices with no delivery/receipt row) was spread over delivery/receipt rows on a past date. It mirrors the update_billed_amount_based_on_so / _po logic, so the non-billed reports can compute \"billed as on date\".",
+  "symbol:erpnext/accounts/report/financial_statements.py#get_dimension_values": "Returns (fieldname, sorted values) for the chosen group_by_dimension. It excludes group nodes of tree doctypes, filters by company, narrows to the user's own selection for that dimension, and applies user permission match conditions. It can append a BLANK_ACCOUNTING_DIMENSION value for \"not set\". Disabled values are not filtered out.",
+  "symbol:erpnext/accounts/report/financial_statements.py#get_dimension_period_list": "Builds a period axis that is the cross-product of dimension values and time periods. Each cell is a copy of a get_period_list bucket with dimension_field, dimension_value and period, a unique key and a combined label. A suffix avoids key collisions between values that scrub to the same string. Returns [] when there is no dimension or no periods.",
+  "symbol:erpnext/accounts/report/financial_statements.py#build_period_list": "Entry point that builds the report period_list from filters. It returns the dimension-by-period list when group_by_dimension is set and no report_template is used. Otherwise it returns plain time buckets from get_period_list.",
+  "symbol:erpnext/accounts/report/financial_statements.py#is_dimension_grouped": "Returns True if the first period in the list carries a dimension_field, which means the period list is dimension-grouped.",
+  "symbol:erpnext/accounts/report/financial_statements.py#get_period_keys_for_total": "Returns the period keys to sum for the row Total column and summary cards. All periods are summed when values are not accumulated. Only the last period is used when accumulated. With dimension grouping plus accumulation it takes the last period of each dimension. Consolidated reports use the whole list as is.",
+  "symbol:erpnext/accounts/report/financial_statements.py#get_period_list": "Splits the fiscal-year or date-range span into Yearly, Half-Yearly, Quarterly or Monthly buckets. It clips the last bucket to the range end and optionally splits at fiscal year boundaries. It attaches fiscal-year info, then assigns a unique key (e.g. mar_2027) and a label to each bucket. Labels depend on accumulation and on reset_period_on_fy_change.",
+  "symbol:erpnext/accounts/report/financial_statements.py#get_fiscal_year_data": "Returns the min start date and max end date across the Fiscal Years between the from and to fiscal years, as a dict. Returns {} if there are none.",
+  "symbol:erpnext/accounts/report/financial_statements.py#validate_fiscal_year": "Throws if the resolved fiscal year range lacks a start or end date, or if the end is before the start.",
+  "symbol:erpnext/accounts/report/financial_statements.py#validate_dates": "Throws if from_date or to_date is missing, then delegates the range check to validate_date_range.",
+  "symbol:erpnext/accounts/report/financial_statements.py#get_label": "Formats a period label. Yearly gives \"YYYY\" or \"YYYY-YYYY\". Any other periodicity gives \"MMM YY-MMM YY\".",
+  "symbol:erpnext/accounts/report/financial_statements.py#get_data": "Main driver that returns the account rows for one root type (Asset, Liability and so on). It fetches and orders the accounts, loads GL entries per root account tree, and calculates per-period values. It then rolls values up into parents, builds the output rows, drops zero rows, and appends a total row. Returns None if the company has no accounts of that type.",
+  "symbol:erpnext/accounts/report/financial_statements.py#get_appropriate_currency": "Returns the presentation_currency filter if set, otherwise the company's default currency.",
+  "symbol:erpnext/accounts/report/financial_statements.py#calculate_values": "Adds each GL entry's debit minus credit into the matching account's per-period keys. It respects accumulated vs period-only mode and the fiscal-year restriction, and it matches dimension values when grouped. For non-dimension reports it also tracks opening_balance for entries before the year start. It mutates accounts_by_name in place and raises a message if an entry's account is unknown.",
+  "symbol:erpnext/accounts/report/financial_statements.py#accumulate_values_into_parents": "Walks the account list in reverse (children before parents) and adds each child's period values and opening_balance into its parent account, in place.",
+  "symbol:erpnext/accounts/report/financial_statements.py#prepare_data": "Converts account dicts into report rows. It flips the sign for Credit-balance types, rounds values, sets has_value from the currency zero cutoff, computes the total column, and adds indent, the account name with its number, currency and the year start and end dates.",
+  "symbol:erpnext/accounts/report/financial_statements.py#filter_out_zero_value_rows": "Removes rows with no value unless show_zero_values is set. It always keeps the ancestors of retained accounts so the tree stays intact.",
+  "symbol:erpnext/accounts/report/financial_statements.py#add_total_row": "Appends a \"Total <root_type> (<Debit/Credit>)\" row that sums the root-level rows per period, the total and the opening balance. A blank row follows it.",
+  "symbol:erpnext/accounts/report/financial_statements.py#get_accounts": "Fetches all Account records of a company and root type, ordered by lft, with the fields needed for reporting.",
+  "symbol:erpnext/accounts/report/financial_statements.py#filter_accounts": "Builds the account hierarchy. It returns a depth-first ordered list (max depth 20) with an indent set on each account, an accounts_by_name dict and a parent-to-children map. Siblings are sorted with sort_accounts.",
+  "symbol:erpnext/accounts/report/financial_statements.py#sort_accounts": "Sorts accounts in place with a custom comparator. Numbered charts sort by number or name. At the root level it orders Balance Sheet before P&L and Asset, Liability, Equity, Income, Expense.",
+  "symbol:erpnext/accounts/report/financial_statements.py#set_gl_entries_by_account": "Fills gl_entries_by_account (account to entry list). When there is no from_date it first reads Account Closing Balance from the latest submitted Period Closing Voucher before the period start, unless closing balances are ignored or restricted. It then reads GL Entry rows after that point, converts to the presentation currency if requested, and groups the entries by account.",
+  "symbol:erpnext/accounts/report/financial_statements.py#get_accounting_entries": "Builds and runs the query on GL Entry or Account Closing Balance for a company. It can group by account, using Max/Sum aggregates for Postgres compatibility. It adds the dimension column, reporting-currency columns, cancelled and opening-entry filters, an optional MariaDB force index, an account-tree EXISTS filter and user permission conditions.",
+  "symbol:erpnext/accounts/report/financial_statements.py#get_account_filter_query": "Returns an EXISTS subquery that restricts GL rows to leaf accounts inside an lft/rgt range and/or a root_type.",
+  "symbol:erpnext/accounts/report/financial_statements.py#apply_additional_conditions": "Adds the filter conditions to the query. These cover closing entries, from_date, project, cost center, finance book (including default-book handling, which throws on a conflicting finance book) and every custom accounting dimension filter.",
+  "symbol:erpnext/accounts/report/financial_statements.py#get_cost_centers_with_children": "Expands a list or comma-separated string of cost centers into all of their descendants through lft/rgt. Throws if a cost center does not exist, and returns unique names.",
+  "symbol:erpnext/accounts/report/financial_statements.py#get_columns": "Builds the column definitions. These are the account column (or section for Cash Flow), hidden name, number and currency columns, one Currency column per period (with dimension boundary markers), and a Total column when needed (not in the Growth or Margin views).",
+  "symbol:erpnext/accounts/report/financial_statements.py#get_filtered_list_for_consolidated_report": "Returns the entries of period_list that equal the company filter. It is used by the consolidated reports.",
+  "symbol:erpnext/accounts/report/financial_statements.py#compute_growth_view_data": "Converts row values in place into period-over-period growth percentages. It never compares across dimension boundaries. Growth from 0 to a positive value counts as 100%, and a non-positive previous value gives 0.",
+  "symbol:erpnext/accounts/report/financial_statements.py#compute_margin_view_data": "Converts row values in place into percentages of a base row (the income total) per period column. A zero base gives 0 or None, and missing values become None.",
+  "symbol:erpnext/accounts/report/non_billed_report.py#BILLING_LINKS": "Config dict per doctype (Delivery Note, Purchase Receipt). It maps the invoice doctype and the field names linking invoice rows, order rows and return rows. It also holds the billing-update flag, the returned qty field, the rejected-warehouse return flag and the billed_by_qty option.",
+  "symbol:erpnext/accounts/report/non_billed_report.py#get_ordered_to_be_billed_data": "Builds and runs the main query for the to-be-billed reports. It lists submitted, non-closed Delivery Notes or Purchase Receipts with stock or fixed-asset items, and works out per row the billed, returned and pending amounts as on filters.posting_date. It subtracts billing posted after that date, subtracts returns, applies order-level billing adjustments, and drops rows already billed in full.",
+  "symbol:erpnext/accounts/report/non_billed_report.py#deduct_order_billed_later": "Post-processes query rows. It takes the order-level billing spread that occurred after the date out of billed_amount and adds it to pending_amount. It drops rows that end up fully billed, and removes the internal detail key.",
+  "symbol:erpnext/accounts/report/non_billed_report.py#exclude_billed_in_full_by_qty": "Adds a left join and a where clause that excludes rows whose qty, net of returns, was already fully invoiced by the date, even at a lower rate. Used only for Delivery Notes (billed_by_qty).",
+  "symbol:erpnext/accounts/report/non_billed_report.py#get_billed_after": "Returns a subquery of the amount billed per row by invoices posted after the as-on date. It is subtracted from the stored billed_amt.",
+  "symbol:erpnext/accounts/report/non_billed_report.py#get_billed_against_rows": "Returns a grouped subquery that sums a field (amount or qty) of submitted invoice items per linked delivery/receipt row. It skips returns that don't update billing.",
+  "symbol:erpnext/accounts/report/non_billed_report.py#get_returned_as_on": "Returns a subquery of accepted qty returned per original row by submitted return documents posted on or before the date. Rejected-warehouse returns are excluded for Purchase Receipts.",
+  "symbol:erpnext/accounts/report/non_billed_report.py#get_project_field": "Returns the project column. It comes from the child row for suppliers and from the parent document otherwise.",
+  "symbol:erpnext/accounts/report/order_billing_as_on.py#OrderBillingAsOn": "Reconstructs, for a Delivery Note or Purchase Receipt doctype, how invoices billed straight against order lines were distributed over delivery/receipt rows as of a date. This lets reports subtract the portion that was only billed afterwards.",
+  "symbol:erpnext/accounts/report/order_billing_as_on.py#OrderBillingAsOn.get_billed_later": "Returns {row name: amount in company currency} of order-level billing that landed on each row only after the as-on date. Values can be negative. It finds order lines with invoices after the date, loads billed amounts and rows, and spreads the billing at two points in time.",
+  "symbol:erpnext/accounts/report/order_billing_as_on.py#OrderBillingAsOn.get_line_billed_later": "For one order line, spreads the billing as of today and as of the date. It returns each row's difference, converted by conversion_rate and rounded, and keeps only non-zero rows.",
+  "symbol:erpnext/accounts/report/order_billing_as_on.py#OrderBillingAsOn.spread": "Distributes a given billed amount and qty over the rows with an OrderBillingPool. It uses the receipt rule for Purchase Receipt and the delivery rule otherwise, and returns each row's share.",
+  "symbol:erpnext/accounts/report/order_billing_as_on.py#OrderBillingAsOn.get_order_lines_billed_after": "Returns the distinct order line names referenced by submitted invoice items posted after the as-on date. These are the only lines whose spread could have changed.",
+  "symbol:erpnext/accounts/report/order_billing_as_on.py#OrderBillingAsOn.get_billed_against_order_lines": "Returns per order line the billed amount and qty, both total and up to the date (amount_then, qty_then). It counts only non-stock-updating invoice items that have no delivery/receipt row link.",
+  "symbol:erpnext/accounts/report/order_billing_as_on.py#OrderBillingAsOn.get_billed_against_rows": "Returns the billed amounts (total and as-on) per delivery/receipt row name, taken from invoice items that link directly to those rows. Returns {} for an empty list.",
+  "symbol:erpnext/accounts/report/order_billing_as_on.py#OrderBillingAsOn.get_billed_query": "Base grouped query on invoice items. It returns the amount per link field, in total and as-on the date. It covers submitted invoices and skips returns that don't update billing.",
+  "symbol:erpnext/accounts/report/order_billing_as_on.py#OrderBillingAsOn.get_rows": "Fetches the submitted, non-return delivery/receipt item rows of the order lines (name, order detail, amount, qty, conversion rate and optionally the invoiced row). They are ordered by posting date and time, name and idx, which is the order used for FIFO spreading.",
+  "symbol:erpnext/accounts/report/order_billing_as_on.py#OrderBillingPool": "Mutable pool holding the remaining amount and qty billed against an order line. It is consumed row by row while the billing is distributed.",
+  "symbol:erpnext/accounts/report/order_billing_as_on.py#OrderBillingPool.take_for_delivery": "Takes a row's share using the Sales Order rule. A row already linked to an invoice row takes its full amount. Otherwise rows are filled FIFO by their remaining unbilled amount.",
+  "symbol:erpnext/accounts/report/order_billing_as_on.py#OrderBillingPool.take_for_receipt": "Takes a row's share using the Purchase Order rule. An unbilled receipt smaller than the qty left is allocated pro rata by qty at the average rate. Otherwise it is FIFO by amount, and the remaining qty is scaled down.",
+  "symbol:erpnext/accounts/report/order_billing_as_on.py#group_by_order_line": "Groups the row list into a dict keyed by order_detail, keeping the original order."
+ },
+ "tags": {
+  "file:erpnext/accounts/report/financial_statements.py": [
+   "reports",
+   "financial-statements",
+   "gl-entry",
+   "periods"
+  ],
+  "file:erpnext/accounts/report/non_billed_report.py": [
+   "reports",
+   "billing",
+   "delivery-note",
+   "purchase-receipt"
+  ],
+  "file:erpnext/accounts/report/order_billing_as_on.py": [
+   "reports",
+   "billing",
+   "order-billing"
+  ]
+ },
+ "concepts": [
+  {
+   "name": "Financial statement period and dimension axis",
+   "summary": "Report columns are built as time buckets, optionally crossed with an accounting dimension, so the same GL logic serves period, cumulative and dimension-grouped views.",
+   "members": [
+    "symbol:erpnext/accounts/report/financial_statements.py#get_period_list",
+    "symbol:erpnext/accounts/report/financial_statements.py#get_dimension_period_list",
+    "symbol:erpnext/accounts/report/financial_statements.py#build_period_list",
+    "symbol:erpnext/accounts/report/financial_statements.py#get_dimension_values"
+   ]
+  },
+  {
+   "name": "As-on-date billing reconstruction",
+   "summary": "Reports of items still to be billed rebuild historic billing by undoing later invoices and order-level spread.",
+   "members": [
+    "symbol:erpnext/accounts/report/non_billed_report.py#get_ordered_to_be_billed_data",
+    "symbol:erpnext/accounts/report/order_billing_as_on.py#OrderBillingAsOn",
+    "symbol:erpnext/accounts/report/order_billing_as_on.py#OrderBillingPool"
+   ]
+  }
+ ],
+ "flows": [
+  {
+   "name": "Build financial statement rows",
+   "summary": "From filters to account rows for one root type.",
+   "steps": [
+    "symbol:erpnext/accounts/report/financial_statements.py#get_data",
+    "symbol:erpnext/accounts/report/financial_statements.py#get_accounts",
+    "symbol:erpnext/accounts/report/financial_statements.py#filter_accounts",
+    "symbol:erpnext/accounts/report/financial_statements.py#set_gl_entries_by_account",
+    "symbol:erpnext/accounts/report/financial_statements.py#calculate_values",
+    "symbol:erpnext/accounts/report/financial_statements.py#accumulate_values_into_parents",
+    "symbol:erpnext/accounts/report/financial_statements.py#prepare_data",
+    "symbol:erpnext/accounts/report/financial_statements.py#add_total_row"
+   ]
+  }
+ ]
+}

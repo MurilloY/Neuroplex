@@ -1,0 +1,43 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/bank_account": "The Bank Account doctype. It holds company and party bank accounts and links company accounts to a GL Account of type Bank. It also provides helper APIs for default account lookup, listing accounts, and statement closing balances. Payment Entry, Payment Request, Bank Account Balance and Bank Statement Import Log depend on it.",
+  "file:erpnext/accounts/doctype/bank_account/__init__.py": "Empty package marker for the bank_account doctype module.",
+  "file:erpnext/accounts/doctype/bank_account/bank_account.js": "Client script for the Bank Account form. It filters the account link to non-group Bank accounts of the selected company and restricts party_type through get_party_type. On refresh it renders address and contacts for saved docs, and adds an 'Unlink external integrations' button that clears integration_id after confirmation.",
+  "file:erpnext/accounts/doctype/bank_account/bank_account.py": "Server logic for the Bank Account doctype. It covers naming, validation of company accounts, default-flag handling, cleanup on delete, and whitelisted helpers. The helpers cover default party and company bank account lookup, account details, company bank account listing, and reading or writing statement closing balances through Bank Account Balance.",
+  "file:erpnext/accounts/doctype/bank_account/test_bank_account.py": "Permission test showing that setting a closing balance is fenced by company. A user restricted to another company is refused, and a user restricted to the right company can write the balance.",
+  "symbol:erpnext/accounts/doctype/bank_account/bank_account.py#BankAccount": "Document controller for Bank Account. It names records '<account_name> - <bank>', loads address and contact data, validates company accounts, and keeps a single default account per party and company.",
+  "symbol:erpnext/accounts/doctype/bank_account/bank_account.py#BankAccount.on_trash": "On deletion, removes linked contacts and addresses and deletes all Bank Account Balance records for this account.",
+  "symbol:erpnext/accounts/doctype/bank_account/bank_account.py#BankAccount.validate_is_company_account": "For company accounts, requires company and GL account to be set, then calls validate_account.",
+  "symbol:erpnext/accounts/doctype/bank_account/bank_account.py#BankAccount.validate_account": "Checks that the linked Account belongs to the same company, is a non-group account of type Bank, and is not already used by another Bank Account. It throws an error listing the conflicting accounts.",
+  "symbol:erpnext/accounts/doctype/bank_account/bank_account.py#BankAccount.update_default_bank_account": "Clears is_default when the account is disabled. When this account is default, it unsets is_default on other accounts with the same party_type, party, is_company_account and company. It does this with a direct db.set_value, and the filter dict also matches this record.",
+  "symbol:erpnext/accounts/doctype/bank_account/bank_account.py#get_party_bank_account": "Returns the name of the party's default, enabled bank account, or None.",
+  "symbol:erpnext/accounts/doctype/bank_account/bank_account.py#get_default_company_bank_account": "Resolves the default company bank account. It first uses the party's default_bank_account if it is enabled and belongs to the company. Otherwise it falls back to the company's default enabled company account. With ignore_permissions=False it returns None unless the user has select permission on the result.",
+  "symbol:erpnext/accounts/doctype/bank_account/bank_account.py#get_bank_account_details": "Whitelisted. Checks read permission, then returns the account, bank and bank_account_no of a Bank Account.",
+  "symbol:erpnext/accounts/doctype/bank_account/bank_account.py#get_list": "Whitelisted GET. Lists a company's company bank accounts, defaults first and disabled ones excluded unless requested. Each entry carries its GL account currency.",
+  "symbol:erpnext/accounts/doctype/bank_account/bank_account.py#get_closing_balance_as_per_statement": "Whitelisted GET. Returns the latest Bank Account Balance on or before the date as {balance, date}, or {0, None} if there is none. It reads through get_list, so permissions apply.",
+  "symbol:erpnext/accounts/doctype/bank_account/bank_account.py#set_closing_balance_as_per_statement": "Whitelisted POST. Refuses the call unless the user has write permission on the bank account, then delegates to the private setter.",
+  "symbol:erpnext/accounts/doctype/bank_account/bank_account.py#_set_closing_balance_as_per_statement": "Upserts the Bank Account Balance record for the account and date, and saves it. It does no permission check.",
+  "symbol:erpnext/accounts/doctype/bank_account/test_bank_account.py#TestBankAccount": "Test case for Bank Account, built on ERPNextTestSuite.",
+  "symbol:erpnext/accounts/doctype/bank_account/test_bank_account.py#TestBankAccount.test_closing_balance_fences_the_bank_account": "Creates a bank account in _Test Company. It asserts that a user fenced to _Test Company 1 is refused when setting the closing balance. It then asserts that a user fenced to _Test Company can set it, and that the balance is stored."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/bank_account": "## Bank Account\n\n- `bank_account.py` holds the controller and whitelisted helpers. `bank_account.js` holds the form UI. `test_bank_account.py` holds a permission test.\n- Company accounts must link to a non-group GL Account of type Bank in the same company, and each GL account can back only one Bank Account.\n- At most one default account is kept per party, company and company-account flag.\n- Closing balances as per statement are stored in the child module `Bank Account Balance`. Writes require write permission on the account, which is enforced with `_refuse`.\n- Deleting an account also removes its contacts, addresses and balances."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/bank_account": [
+   "doctype",
+   "banking",
+   "accounts"
+  ],
+  "file:erpnext/accounts/doctype/bank_account/bank_account.py": [
+   "controller",
+   "permissions"
+  ],
+  "file:erpnext/accounts/doctype/bank_account/bank_account.js": [
+   "form-script"
+  ],
+  "file:erpnext/accounts/doctype/bank_account/test_bank_account.py": [
+   "test"
+  ]
+ }
+}

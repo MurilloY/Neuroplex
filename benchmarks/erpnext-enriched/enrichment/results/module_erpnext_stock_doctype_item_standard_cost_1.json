@@ -1,0 +1,45 @@
+{
+ "summaries": {
+  "file:erpnext/stock/doctype/item_standard_cost/__init__.py": "Empty package marker for the Item Standard Cost doctype.",
+  "file:erpnext/stock/doctype/item_standard_cost/item_standard_cost.js": "Client script for the Item Standard Cost form. It limits the item_code link to items whose valuation method is Standard Cost, using the get_standard_cost_items query filtered by company. While the doc is a draft, it also shows a yellow intro warning that backdated stock entries will be blocked after submission.",
+  "file:erpnext/stock/doctype/item_standard_cost/item_standard_cost.py": "Server logic for the Item Standard Cost doctype, which holds a dated standard valuation rate per item and company. It validates the item, effective date and rate. On submit it revalues on-hand stock through a Stock Reconciliation, and on cancel it reverses that reconciliation. It also provides helpers for rate lookup (request-cached), variance account resolution and the item link query.",
+  "symbol:erpnext/stock/doctype/item_standard_cost/item_standard_cost.py#ItemStandardCost": "Document controller for a submittable standard-cost record (item, company, effective_date, standard_rate, revaluation_entry). It enforces rules on rate history and stock activity, and creates or reverses a revaluation Stock Reconciliation on submit and cancel.",
+  "symbol:erpnext/stock/doctype/item_standard_cost/item_standard_cost.py#ItemStandardCost.validate": "Runs the validation chain: item, effective date, rate, then the backdated-entry warning.",
+  "symbol:erpnext/stock/doctype/item_standard_cost/item_standard_cost.py#ItemStandardCost.validate_no_negative_stock": "Runs in before_submit. It blocks submission if any warehouse holds negative stock for the item. If a source reconciliation exists, its quantities override the bin quantities.",
+  "symbol:erpnext/stock/doctype/item_standard_cost/item_standard_cost.py#ItemStandardCost.get_source_reconciliation_qty": "Returns a {warehouse: qty} map from the item's rows in the linked revaluation Stock Reconciliation. It returns an empty dict when there is no revaluation_entry.",
+  "symbol:erpnext/stock/doctype/item_standard_cost/item_standard_cost.py#ItemStandardCost.warn_backdated_transactions_will_be_blocked": "On new documents only, shows an orange alert saying that after submission, stock transactions dated before the effective date will be blocked.",
+  "symbol:erpnext/stock/doctype/item_standard_cost/item_standard_cost.py#ItemStandardCost.validate_item": "Requires the item to be a stock item and its effective valuation method (item or company) to be 'Standard Cost'. Throws otherwise.",
+  "symbol:erpnext/stock/doctype/item_standard_cost/item_standard_cost.py#ItemStandardCost.validate_effective_date": "Rejects future effective dates. Also requires the date to be strictly later than the previous submitted standard cost for the same item and company.",
+  "symbol:erpnext/stock/doctype/item_standard_cost/item_standard_cost.py#ItemStandardCost.validate_rate": "Requires a rate greater than zero. The first rate for an item and company is allowed only if no stock ledger entries exist yet. Later rates must not be effective before the last stock transaction date (rule R1).",
+  "symbol:erpnext/stock/doctype/item_standard_cost/item_standard_cost.py#ItemStandardCost.on_submit": "Clears the request-cached standard rate, then creates a revaluation Stock Reconciliation. It skips this when revaluation_entry is already set, because a source Stock Reconciliation does the revaluation itself.",
+  "symbol:erpnext/stock/doctype/item_standard_cost/item_standard_cost.py#ItemStandardCost.validate_revaluation_entry_is_own": "Prevents cancelling a record that was created by an earlier Stock Reconciliation, which has to be cancelled instead. The check is skipped when the from_source_reconciliation flag is set.",
+  "symbol:erpnext/stock/doctype/item_standard_cost/item_standard_cost.py#ItemStandardCost.has_stock_activity_on_or_after_effective_date": "Checks whether any non-cancelled stock ledger entry for the item and company has a posting_datetime on or after the effective date. It excludes the record's own revaluation reconciliation.",
+  "symbol:erpnext/stock/doctype/item_standard_cost/item_standard_cost.py#ItemStandardCost.validate_no_stock_activity_on_or_after_effective_date": "Blocks cancellation when later stock transactions exist, because they are valued at this rate and cancelling would corrupt their valuation.",
+  "symbol:erpnext/stock/doctype/item_standard_cost/item_standard_cost.py#ItemStandardCost.on_cancel": "Clears the rate cache, then cancels the linked revaluation Stock Reconciliation if it is still submitted. It sets the via_item_standard_cost and ignore_permissions flags first. It does nothing further when the cancel originated from the source reconciliation, to avoid a loop.",
+  "symbol:erpnext/stock/doctype/item_standard_cost/item_standard_cost.py#ItemStandardCost.create_revaluation_entry": "Builds and submits a Stock Reconciliation that sets every warehouse with non-zero stock to the new standard rate, keeping quantities unchanged. It uses reconcile_all_serial_batch and is posted on the effective date. Any submit failure rolls back this submission. On success it stores the reconciliation name in revaluation_entry.",
+  "symbol:erpnext/stock/doctype/item_standard_cost/item_standard_cost.py#ItemStandardCost.get_revaluation_posting_time": "Returns the time of the last stock ledger entry on the effective date, with microsecond precision, so the reconciliation sorts after same-day movements. If there are none, it returns the current time.",
+  "symbol:erpnext/stock/doctype/item_standard_cost/item_standard_cost.py#ItemStandardCost.get_warehouse_wise_balance": "Returns Bin rows with non-zero actual_qty for this item in warehouses of this company, as warehouse and actual_qty.",
+  "symbol:erpnext/stock/doctype/item_standard_cost/item_standard_cost.py#ItemStandardCost.get_last_standard_cost": "Returns the name and effective_date of the latest other submitted standard cost for the same item and company, or None.",
+  "symbol:erpnext/stock/doctype/item_standard_cost/item_standard_cost.py#ItemStandardCost.get_last_sle_date": "Returns the latest posting_date among non-cancelled stock ledger entries for the item and company, or None.",
+  "symbol:erpnext/stock/doctype/item_standard_cost/item_standard_cost.py#ItemStandardCost.has_any_sle": "Returns True if any non-cancelled stock ledger entry exists for the item and company.",
+  "symbol:erpnext/stock/doctype/item_standard_cost/item_standard_cost.py#submit_as_system_entry": "Inserts and submits a document with ignore_permissions set, so system-generated entries bypass user permissions.",
+  "symbol:erpnext/stock/doctype/item_standard_cost/item_standard_cost.py#get_item_standard_rate": "Returns the standard rate in effect for an item and company on a posting date, defaulting to today. This is the latest submitted record with an effective date on or before that date, or None. Results are request-cached.",
+  "symbol:erpnext/stock/doctype/item_standard_cost/item_standard_cost.py#has_item_standard_cost": "Returns True if any submitted Item Standard Cost exists for the item and company. Used to distinguish an opening Stock Reconciliation (rate editable) from a later one (only quantity adjustable).",
+  "symbol:erpnext/stock/doctype/item_standard_cost/item_standard_cost.py#clear_item_standard_rate_cache": "Removes the request-cache entry for get_item_standard_rate, so later reads in the same request see a newly submitted or cancelled rate.",
+  "symbol:erpnext/stock/doctype/item_standard_cost/item_standard_cost.py#get_purchase_price_variance_account": "Resolves the Purchase Price Variance account from item, item group and brand defaults, then the company default. Throws if none is set.",
+  "symbol:erpnext/stock/doctype/item_standard_cost/item_standard_cost.py#get_manufacturing_variance_account": "Resolves the Manufacturing Variance account from item, item group and brand defaults, then the company default. Throws if none is set.",
+  "symbol:erpnext/stock/doctype/item_standard_cost/item_standard_cost.py#get_variance_account": "Looks up a named field in the item defaults, then the item group defaults, then the brand defaults, and returns the first non-empty value, or None.",
+  "symbol:erpnext/stock/doctype/item_standard_cost/item_standard_cost.py#get_standard_cost_items": "Whitelisted link-field search query returning enabled, non-template stock items whose effective valuation method is Standard Cost. When the item has no method of its own, it falls back to the company or Stock Settings default. It checks permission on Item Standard Cost, respects company restrictions, and supports text search with ordering."
+ },
+ "tags": {
+  "file:erpnext/stock/doctype/item_standard_cost/item_standard_cost.py": [
+   "valuation",
+   "standard-cost",
+   "doctype"
+  ],
+  "file:erpnext/stock/doctype/item_standard_cost/item_standard_cost.js": [
+   "form",
+   "client"
+  ]
+ }
+}

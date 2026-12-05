@@ -1,0 +1,32 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/party_link": "The Party Link doctype links a Customer and a Supplier that are the same underlying entity, so their accounting can be treated together. It has a server controller that validates roles and rejects duplicate links, a client script that restricts role choices, and tests. Sales Invoice and Purchase Invoice use it to find the linked party.",
+  "file:erpnext/accounts/doctype/party_link/__init__.py": "Empty package marker for the party_link doctype module.",
+  "file:erpnext/accounts/doctype/party_link/party_link.js": "Client script for the Party Link form. It limits primary_role to Customer or Supplier. It limits secondary_role to the party types in frappe.boot.party_account_types, excluding the primary role. It clears the dependent party and role fields when a role changes.",
+  "file:erpnext/accounts/doctype/party_link/party_link.py": "Controller for the Party Link doctype. It validates the primary role and rejects duplicate or conflicting links. It also exposes the whitelisted create_party_link helper.",
+  "file:erpnext/accounts/doctype/party_link/test_party_link.py": "Tests for Party Link. They cover creating links with either role as primary, rejecting an invalid primary role, and rejecting an exact duplicate link. One test records a suspected bug: a party can be primary in two links.",
+  "symbol:erpnext/accounts/doctype/party_link/party_link.py#PartyLink": "Document class for Party Link, which pairs a primary party and role with a secondary party and role. Its validate method enforces the role and uniqueness rules.",
+  "symbol:erpnext/accounts/doctype/party_link/party_link.py#PartyLink.validate": "Throws unless primary_role is Customer or Supplier. It then throws if the same primary/secondary pair already exists. It also throws if the secondary party is already a primary elsewhere, or if the primary party is already a secondary elsewhere. It does not block a party that is primary in another link with a different secondary, so one customer can link to two suppliers.",
+  "symbol:erpnext/accounts/doctype/party_link/party_link.py#create_party_link": "Whitelisted API that creates and saves a Party Link. The secondary role is set to the opposite of primary_role (Customer if primary is Supplier, otherwise Supplier). It returns the saved document, and validation errors propagate to the caller.",
+  "symbol:erpnext/accounts/doctype/party_link/test_party_link.py#TestPartyLink": "Test suite for Party Link validation and the create_party_link helper. It sets the user to Administrator in setUp.",
+  "symbol:erpnext/accounts/doctype/party_link/test_party_link.py#TestPartyLink.test_create_party_link_with_customer_primary": "Checks that create_party_link with Customer as primary sets the secondary role to Supplier, keeps both parties, and persists the document.",
+  "symbol:erpnext/accounts/doctype/party_link/test_party_link.py#TestPartyLink.test_create_party_link_with_supplier_primary": "Checks that create_party_link with Supplier as primary sets the secondary role to Customer, keeps both parties, and persists the document.",
+  "symbol:erpnext/accounts/doctype/party_link/test_party_link.py#TestPartyLink.test_primary_role_must_be_customer_or_supplier": "Calls validate directly with primary_role set to Employee and expects a ValidationError.",
+  "symbol:erpnext/accounts/doctype/party_link/test_party_link.py#TestPartyLink.test_duplicate_link_throws": "Creates a link, then inserts an identical one and expects a ValidationError.",
+  "symbol:erpnext/accounts/doctype/party_link/test_party_link.py#TestPartyLink.test_party_can_wrongly_be_primary_in_two_links": "Locks in the current behaviour that one customer can be primary in two links to different suppliers. The test comment calls this a suspected bug in the asymmetric uniqueness checks."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/party_link": "## Party Link\n\nMaps a Customer to a Supplier that are the same real-world party.\n\n- `party_link.py`: `validate` allows only Customer or Supplier as the primary role. It rejects an identical pair, a secondary party that is already a primary, and a primary party that is already a secondary. `create_party_link` is a whitelisted helper that derives the opposite secondary role.\n- `party_link.js`: filters the role link fields and resets the dependent fields when a role changes.\n- Known gap: a party that is primary in several links is not blocked, so one customer can link to multiple suppliers. The tests record this behaviour.\n- Used by Sales Invoice and Purchase Invoice."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/party_link": [
+   "doctype",
+   "accounts",
+   "party"
+  ],
+  "symbol:erpnext/accounts/doctype/party_link/party_link.py#create_party_link": [
+   "whitelisted",
+   "api"
+  ]
+ }
+}

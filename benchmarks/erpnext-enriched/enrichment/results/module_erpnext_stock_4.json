@@ -1,0 +1,64 @@
+{
+ "summaries": {
+  "file:erpnext/stock/reorder_item.py": "Scheduled auto-reorder job. When Stock Settings auto_indent is on, it compares each item's Bin projected qty with its Item Reorder levels. It then creates and submits Material Requests grouped by request type and company, and sends email notifications and error reports.",
+  "file:erpnext/stock/serial_batch_identity.py": "Helper that maps physical Serial No or Batch numbers to record names for a given item. It resolves them in chunks, optionally creating missing records, and keeps numbers unique per item with a DB constraint. Matching is case-insensitive on postgres, and it raises localized errors for missing or duplicate numbers.",
+  "file:erpnext/stock/stock_balance.py": "Utilities that repost and reconcile stock balances. They queue Repost Item Valuation entries for actual qty and recompute Bin reserved, indented, ordered and planned quantities from open Sales Orders, Material Requests, Purchase and Subcontracting Orders, and Work Orders. They can also correct Bin actual qty to match the Serial No count.",
+  "symbol:erpnext/stock/reorder_item.py#ITEM_FIELDS": "Tuple of Item columns selected for reorder processing: identity, UOMs, description, group, brand, variant info and lead time.",
+  "symbol:erpnext/stock/reorder_item.py#reorder_item": "Scheduler entry point. It does nothing until a Company and Fiscal Year exist, and runs `_reorder_item` only if Stock Settings auto_indent is enabled.",
+  "symbol:erpnext/stock/reorder_item.py#_reorder_item": "Core reorder logic. For each non-template item and warehouse level, it compares projected qty with the reorder level, using the warehouse group's aggregate if one is set. It tops up the qty when projected plus reorder qty would still fall short, buckets the results by request type and company, and calls `create_material_request`. Disabled warehouses are skipped.",
+  "symbol:erpnext/stock/reorder_item.py#_item_is_alive": "Builds a query condition for items that are not end-of-life: end_of_life is null, in the future, or the MariaDB zero date. The zero-date term is added only on MariaDB, because postgres rejects that literal.",
+  "symbol:erpnext/stock/reorder_item.py#get_items_for_reorder": "Queries Item Reorder rows joined to enabled, live stock items. Returns them grouped by item code, with the template levels extended to variants.",
+  "symbol:erpnext/stock/reorder_item.py#get_reorder_levels_for_variants": "Gives variants that have no reorder rows of their own a copy of their template's levels, merged with the variant's own item details.",
+  "symbol:erpnext/stock/reorder_item.py#get_item_warehouse_projected_qty": "Builds an item to warehouse to projected_qty map from Bins. It also adds each Bin's qty to every ancestor warehouse, so warehouse-group reorder levels work.",
+  "symbol:erpnext/stock/reorder_item.py#create_material_request": "Creates and submits one Material Request per request type and company, with `auto_created_via_reorder` set. Qty is converted to the purchase UOM and rounded up for whole-number UOMs. Each request runs inside a savepoint that is rolled back on failure. Afterwards it optionally emails managers and reports errors, and returns the list of created requests.",
+  "symbol:erpnext/stock/reorder_item.py#send_email_notification": "Renders the reorder_item.html template and emails the Material Requests created for each company to its eligible Purchase and Stock Managers.",
+  "symbol:erpnext/stock/reorder_item.py#get_email_list": "Returns the emails of enabled users with the Purchase Manager or Stock Manager role who may access the company. It uses explicit Company User Permissions, or excludes restricted users when none are listed.",
+  "symbol:erpnext/stock/reorder_item.py#get_comapny_wise_users": "Returns users with an explicit Company User Permission for the company or an ancestor, respecting hide_descendants. Returns [] when only one Company exists. The function name is misspelled in the source.",
+  "symbol:erpnext/stock/reorder_item.py#get_company_restricted_users": "Returns users who have Company permissions but none that cover this company, so they should not be notified. Returns [] for a single-company site.",
+  "symbol:erpnext/stock/reorder_item.py#notify_errors": "Emails the system managers an HTML report of the exceptions raised while auto-creating Material Requests. Messages are HTML-escaped.",
+  "symbol:erpnext/stock/serial_batch_identity.py#SerialBatchNotFoundError": "ValidationError subclass raised when a serial or batch number does not exist for an item.",
+  "symbol:erpnext/stock/serial_batch_identity.py#SerialBatchIdentity": "Encapsulates identity handling for Serial No or Batch, selected by the doctype given to the constructor. It picks the item and number field names, the unique constraint name, and the resolve, lookup and create logic. Matching is case-insensitive on postgres.",
+  "symbol:erpnext/stock/serial_batch_identity.py#SerialBatchIdentity.add_unique_constraint": "Idempotently adds the unique (item, number) index. On postgres it is a functional index on lower(number); elsewhere it uses `frappe.db.add_unique`.",
+  "symbol:erpnext/stock/serial_batch_identity.py#SerialBatchIdentity.raise_duplicate": "Inspects a DB error. If it is a unique violation of this constraint, it throws a friendly UniqueValidationError. It extracts the constraint name from the MariaDB message text, or from `diag` on postgres, and ignores other errors.",
+  "symbol:erpnext/stock/serial_batch_identity.py#SerialBatchIdentity.resolve": "Validates input and maps physical numbers to record names for an item. It dedupes the numbers, checks Item select permission unless ignored, and optionally creates missing records. Returns names in the input order.",
+  "symbol:erpnext/stock/serial_batch_identity.py#SerialBatchIdentity._resolve_chunk": "Resolves one chunk of numbers via `_match_chunk`. It throws if a number is missing and create is off, otherwise creates one record per distinct number. It errors if a number matches multiple records.",
+  "symbol:erpnext/stock/serial_batch_identity.py#SerialBatchIdentity.get_label": "Returns the HTML-escaped physical number for a record name, for use in messages. Falls back to the name itself.",
+  "symbol:erpnext/stock/serial_batch_identity.py#SerialBatchIdentity.get_numbers": "Converts record names to physical numbers for an item, in the input order. Throws SerialBatchNotFoundError if any name is missing.",
+  "symbol:erpnext/stock/serial_batch_identity.py#SerialBatchIdentity.throw_missing": "Throws SerialBatchNotFoundError with a localized message saying the number does not exist for the item.",
+  "symbol:erpnext/stock/serial_batch_identity.py#SerialBatchIdentity.get_number_map": "Returns a name to physical number mapping, queried in chunks and optionally filtered by item.",
+  "symbol:erpnext/stock/serial_batch_identity.py#SerialBatchIdentity.get_records": "Fetches the requested fields for records whose number matches any given number, with case folding on postgres. Optionally filters by item. Permission checks are skipped by default.",
+  "symbol:erpnext/stock/serial_batch_identity.py#SerialBatchIdentity.get_new_names": "Generates `count` unique hash-based autonames for new records.",
+  "symbol:erpnext/stock/serial_batch_identity.py#SerialBatchIdentity.get_shared_numbers": "Self-joins the table to find up to `limit` numbers that exist for both of two items. Used to detect conflicts.",
+  "symbol:erpnext/stock/serial_batch_identity.py#SerialBatchIdentity._match_chunk": "Builds a VALUES-like UNION ALL of the input numbers with their ordinals and left-joins it to the table. Returns (ordinal, name or None, first ordinal of the same number). The window Min makes duplicates share one created record.",
+  "symbol:erpnext/stock/stock_balance.py#repost": "Reposts everything. For every Bin or SLE item-warehouse pair it calls `repost_stock`, committing after each pair and rolling back on failure. It can temporarily enable allow_negative_stock and turns on auto-commit during the run.",
+  "symbol:erpnext/stock/stock_balance.py#repost_stock": "For one item and warehouse, queues an actual-qty repost unless only_bin is set. Unless only_actual is set, it also recomputes the reserved, indented, ordered and planned Bin quantities, and with only_bin it takes actual qty from the last SLE. It then updates the Bin.",
+  "symbol:erpnext/stock/stock_balance.py#repost_actual_qty": "Creates a Repost Item Valuation entry for the item and warehouse starting from 1900-01-01, so the whole ledger is reposted.",
+  "symbol:erpnext/stock/stock_balance.py#get_balance_qty_from_sle": "Returns qty_after_transaction from the latest non-cancelled Stock Ledger Entry for the item and warehouse, or 0.",
+  "symbol:erpnext/stock/stock_balance.py#get_reserved_qty": "Computes the quantity reserved by open Sales Orders for an item and warehouse. It sums direct Sales Order items and packed bundle items, and skips closed or supplier-delivered rows. With dont_reserve_sales_order_qty_on_sales_return, returned qty is subtracted. The aggregation runs in SQL, and rows with qty 0 are excluded to avoid division by zero.",
+  "symbol:erpnext/stock/stock_balance.py#get_indented_qty": "Returns the pending Material Request qty for an item and warehouse. Inbound request types add to it and Material Issue requests subtract from it. Stopped and non-submitted requests are ignored.",
+  "symbol:erpnext/stock/stock_balance.py#get_ordered_qty": "Returns the pending qty on order, in stock UOM: open Purchase Order qty plus open Subcontracting Order qty.",
+  "symbol:erpnext/stock/stock_balance.py#get_whole_number_qty_precision": "Returns the Bin ordered_qty precision if the item's stock UOM must be a whole number. Otherwise it returns None, so no rounding is applied.",
+  "symbol:erpnext/stock/stock_balance.py#get_purchase_order_qty": "Sums (qty - received_qty) × conversion_factor over submitted, open Purchase Order items for the item and warehouse. It excludes closed and delivered orders and supplier-delivered items, and rounds when a precision is given.",
+  "symbol:erpnext/stock/stock_balance.py#get_subcontracting_order_qty": "Sums the pending (qty - received_qty) × conversion_factor over submitted Subcontracting Orders that are not Closed or Completed. It rounds when a precision is given.",
+  "symbol:erpnext/stock/stock_balance.py#get_planned_qty": "Sums the unproduced qty (qty - produced_qty - process_loss_qty) of submitted Work Orders that produce the item into the warehouse. Stopped, completed and closed orders are excluded.",
+  "symbol:erpnext/stock/stock_balance.py#update_bin_qty": "Gets the Bin and writes only those fields in qty_dict whose values differ from the Bin's current ones, using `update_bin_columns`.",
+  "symbol:erpnext/stock/stock_balance.py#set_stock_balance_as_per_serial_no": "For each serial-tracked Bin, inserts a manual Stock Ledger Entry for the difference between the Serial No count and Bin actual_qty. It uses the latest valuation rate as the incoming rate when the count is higher. The entry is inserted with validation and link checks skipped, and the item and warehouse are then queued for repost."
+ },
+ "tags": {
+  "file:erpnext/stock/reorder_item.py": [
+   "reorder",
+   "material-request",
+   "scheduler"
+  ],
+  "file:erpnext/stock/serial_batch_identity.py": [
+   "serial-no",
+   "batch",
+   "identity"
+  ],
+  "file:erpnext/stock/stock_balance.py": [
+   "bin",
+   "repost",
+   "stock-balance"
+  ]
+ }
+}

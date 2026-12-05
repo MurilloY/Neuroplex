@@ -1,0 +1,52 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/pos_opening_entry": "POS Opening Entry doctype: a submittable record that opens a cashier's POS session for a POS Profile, with per-payment-mode opening balances. It checks that the profile, cashier and payment accounts are valid and that no other session is open. It blocks cancellation while unconsolidated POS invoices exist. The POS Closing Entry, POS Invoice and POS Profile modules depend on it. The files are the Python controller, the form and list-view JS, and tests.",
+  "file:erpnext/accounts/doctype/pos_opening_entry/__init__.py": "Empty package marker for the POS Opening Entry doctype.",
+  "file:erpnext/accounts/doctype/pos_opening_entry/pos_opening_entry.js": "Form script. On a draft it defaults period_start_date and user to the current session. It filters the cashier link through pos_closing_entry.get_cashiers, and makes posting_date editable only when set_posting_date is checked. Choosing a POS Profile fills balance_details with one row per unique payment mode from the profile.",
+  "file:erpnext/accounts/doctype/pos_opening_entry/pos_opening_entry.py": "Server controller for POS Opening Entry, built on StatusUpdater. It validates the POS Profile, the cashier, session uniqueness, opening balances and payment-mode accounts. It sets the status on submit and cancel, and refuses to cancel while unconsolidated invoices exist.",
+  "file:erpnext/accounts/doctype/pos_opening_entry/pos_opening_entry_list.js": "List view settings that map status to indicator colours: Draft and Cancelled red, Open orange, Closed green.",
+  "file:erpnext/accounts/doctype/pos_opening_entry/test_pos_opening_entry.py": "Tests for opening and cancelling POS sessions. They cover disabled profiles, one open session per profile and per user, cashier eligibility including blank user rows, cancellation with and without invoices, and balance validation. Also defines the create_opening_entry helper.",
+  "symbol:erpnext/accounts/doctype/pos_opening_entry/pos_opening_entry.py#POSOpeningEntry": "Document controller for a POS session opening, carrying pos_profile, user, company, period dates, status and balance_details. It extends StatusUpdater and enforces the opening rules in validate and the cancel hooks.",
+  "symbol:erpnext/accounts/doctype/pos_opening_entry/pos_opening_entry.py#POSOpeningEntry.validate": "Runs the checks in order: profile and cashier, open-session uniqueness for the profile and for the user, balance rows, and payment accounts. Then calls set_status.",
+  "symbol:erpnext/accounts/doctype/pos_opening_entry/pos_opening_entry.py#POSOpeningEntry.validate_pos_profile_and_cashier": "Throws if the POS Profile does not exist, is disabled, or belongs to a different company, or if the user is disabled. Then delegates to validate_cashier_of_pos_profile.",
+  "symbol:erpnext/accounts/doctype/pos_opening_entry/pos_opening_entry.py#POSOpeningEntry.validate_cashier_of_pos_profile": "Restricts the cashier to the users listed in the profile's POS Profile User rows. If any row has a blank user (the `all(cashiers)` check fails), or the list is empty, every user is allowed.",
+  "symbol:erpnext/accounts/doctype/pos_opening_entry/pos_opening_entry.py#POSOpeningEntry.check_open_pos_exists": "Throws if another POS Opening Entry for the same POS Profile already has status Open. This allows only one open session per profile.",
+  "symbol:erpnext/accounts/doctype/pos_opening_entry/pos_opening_entry.py#POSOpeningEntry.check_user_already_assigned": "Throws if the user already has any Open POS Opening Entry. This stops a cashier from being on two POS profiles at once. The query does not exclude the current document.",
+  "symbol:erpnext/accounts/doctype/pos_opening_entry/pos_opening_entry.py#POSOpeningEntry.validate_balance_details": "Checks each balance row. An opening amount cannot be negative, and a mode of payment cannot appear twice.",
+  "symbol:erpnext/accounts/doctype/pos_opening_entry/pos_opening_entry.py#POSOpeningEntry.validate_payment_method_account": "Checks that every mode of payment has a default account for the company in Mode of Payment Account. It throws with links to the modes that are missing one. The singular/plural check `invalid_modes == 1` compares a list to an int, so it is never true and the plural message is always used.",
+  "symbol:erpnext/accounts/doctype/pos_opening_entry/pos_opening_entry.py#POSOpeningEntry.on_cancel": "Updates the status after cancellation, then publishes a realtime event `poe_<name>` with operation \"Cancelled\" so open POS clients can react.",
+  "symbol:erpnext/accounts/doctype/pos_opening_entry/pos_opening_entry.py#POSOpeningEntry.check_poe_is_cancellable": "Calls POS Closing Entry's get_invoices for the period from start to now, for this profile and user. It throws if any unconsolidated invoices exist, so a session with sales cannot be cancelled.",
+  "symbol:erpnext/accounts/doctype/pos_opening_entry/test_pos_opening_entry.py#TestPOSOpeningEntry": "Test case for POS Opening Entry validation, uniqueness and cancel rules, built on ERPNextTestSuite.",
+  "symbol:erpnext/accounts/doctype/pos_opening_entry/test_pos_opening_entry.py#TestPOSOpeningEntry.setUp": "Sets POS Settings invoice_type to POS Invoice, creates stock, and imports the init_user_and_profile helper from the closing entry tests.",
+  "symbol:erpnext/accounts/doctype/pos_opening_entry/test_pos_opening_entry.py#TestPOSOpeningEntry.test_pos_opening_entry": "A valid entry is submitted with status Open.",
+  "symbol:erpnext/accounts/doctype/pos_opening_entry/test_pos_opening_entry.py#TestPOSOpeningEntry.test_pos_opening_entry_on_disabled_pos": "Opening a session on a disabled POS Profile raises a ValidationError.",
+  "symbol:erpnext/accounts/doctype/pos_opening_entry/test_pos_opening_entry.py#TestPOSOpeningEntry.test_multiple_pos_opening_entries_for_same_pos_profile": "A second opening on a profile that is already open is rejected.",
+  "symbol:erpnext/accounts/doctype/pos_opening_entry/test_pos_opening_entry.py#TestPOSOpeningEntry.test_multiple_pos_opening_entry_for_multiple_pos_profiles": "Different users can each open a session on a different POS Profile.",
+  "symbol:erpnext/accounts/doctype/pos_opening_entry/test_pos_opening_entry.py#TestPOSOpeningEntry.test_multiple_pos_opening_entry_for_same_pos_profile_by_multiple_user": "A second user cannot open a profile that already has an open session.",
+  "symbol:erpnext/accounts/doctype/pos_opening_entry/test_pos_opening_entry.py#TestPOSOpeningEntry.test_user_assignment_to_multiple_pos_profile": "A user with an open session cannot open a second one on another profile.",
+  "symbol:erpnext/accounts/doctype/pos_opening_entry/test_pos_opening_entry.py#TestPOSOpeningEntry.test_cancel_pos_opening_entry_without_invoices": "Cancelling a session with no invoices succeeds and the status becomes Cancelled.",
+  "symbol:erpnext/accounts/doctype/pos_opening_entry/test_pos_opening_entry.py#TestPOSOpeningEntry.test_cancel_pos_opening_entry_with_invoice": "Cancelling a session that has a submitted unconsolidated POS invoice raises a ValidationError.",
+  "symbol:erpnext/accounts/doctype/pos_opening_entry/test_pos_opening_entry.py#TestPOSOpeningEntry.test_user_not_in_pos_profile_cannot_open_session": "A user who is not in the profile's Applicable for Users list is rejected with an \"Applicable for Users\" error.",
+  "symbol:erpnext/accounts/doctype/pos_opening_entry/test_pos_opening_entry.py#TestPOSOpeningEntry.test_blank_user_row_keeps_pos_profile_open_to_every_user": "A profile with a blank-user row (default=1) lets any user open a session.",
+  "symbol:erpnext/accounts/doctype/pos_opening_entry/test_pos_opening_entry.py#TestPOSOpeningEntry.test_blank_user_row_lets_unlisted_user_open_session": "Adding an empty user row to a restricted profile lets an unlisted user open a session.",
+  "symbol:erpnext/accounts/doctype/pos_opening_entry/test_pos_opening_entry.py#TestPOSOpeningEntry.test_negative_or_duplicate_opening_balance_is_refused": "Inserting entries with a negative opening amount or a duplicate mode of payment raises the matching validation message.",
+  "symbol:erpnext/accounts/doctype/pos_opening_entry/test_pos_opening_entry.py#create_opening_entry": "Test helper that builds and submits a POS Opening Entry for a profile and user, with a balance row for each profile payment mode. It returns the document or its dict, depending on get_obj."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/pos_opening_entry": "## POS Opening Entry\n\nStarts a cashier session on a POS Profile.\n\n- **Validation:** the profile must exist, be enabled and match the company. The user must be enabled and allowed by the profile's user list (a blank row means everyone). Only one Open entry is allowed per profile and per user. Opening balances cannot be negative or duplicated, and every payment mode needs a company default account.\n- **Cancel:** blocked if `pos_closing_entry.get_invoices` finds unconsolidated invoices. On cancel it publishes a realtime event `poe_<name>`.\n- **Client:** the JS fills balance rows from the profile's payments and filters cashiers through `get_cashiers`. The list view colours the status.\n- **Tests:** reuse the `init_user_and_profile` helper from the closing entry tests."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/pos_opening_entry": [
+   "pos",
+   "doctype",
+   "accounts"
+  ],
+  "file:erpnext/accounts/doctype/pos_opening_entry/pos_opening_entry.py": [
+   "controller",
+   "validation"
+  ],
+  "file:erpnext/accounts/doctype/pos_opening_entry/test_pos_opening_entry.py": [
+   "tests"
+  ]
+ }
+}

@@ -1,0 +1,51 @@
+{
+ "summaries": {
+  "file:erpnext/stock/doctype/pick_list/__init__.py": "Empty package marker for the pick_list doctype package.",
+  "file:erpnext/stock/doctype/pick_list/mapper.py": "Whitelisted mapping helpers that turn a Pick List into Delivery Notes, Sales Invoices (with update_stock) or Stock Entries. It groups Sales Orders by header and tax compatibility, maps picked locations to target item rows, works out pending serial numbers, adds product bundle parents, and fills Stock Entry items from Job Card, Work Order, Material Request or no reference. It also keeps backward-compatible wrappers such as create_dn_wo_so and create_dn_with_so.",
+  "file:erpnext/stock/doctype/pick_list/pick_list.js": "Client script for the Pick List form. It handles form events, serial/batch selection and item detail fetching. The bottom of the file holds helpers that render the stock availability dialog: summary cards, a per-item table, and a tree of the Pick Lists and Stock Reservation Entries holding the stock.",
+  "symbol:erpnext/stock/doctype/pick_list/mapper.py#create_delivery": "Whitelisted entry point that builds Delivery Notes or Sales Invoices from a Pick List. It groups the Sales Orders on the locations by compatible header and tax key, makes one document per group, and makes one more for picked rows with no Sales Order. It throws if nothing is left to deliver, returns the single document, or shows a message listing several.",
+  "symbol:erpnext/stock/doctype/pick_list/mapper.py#SALES_ORDER_HEADER_FIELDS": "Tuple of Sales Order header fields (customer, addresses, currency, price list, taxes template, discount, terms and payment terms). Sales Orders can only share one delivery document if all of these match.",
+  "symbol:erpnext/stock/doctype/pick_list/mapper.py#SALES_ORDER_TAX_KEY_FIELDS": "Tuple of tax row fields (charge type, account head, rate, row id, included in print rate, cost center) that go into the grouping key. Tax rows must match for Sales Orders to be merged.",
+  "symbol:erpnext/stock/doctype/pick_list/mapper.py#get_header_key": "Builds a hashable grouping key from a Sales Order's header fields and tax rows. It also adds the Sales Order name when the order has amounts specific to it, so those orders are never merged.",
+  "symbol:erpnext/stock/doctype/pick_list/mapper.py#has_order_specific_amounts": "Returns True when a Sales Order has a fixed discount amount with no discount percentage, or any tax row of type Actual. These amounts cannot be split across merged documents.",
+  "symbol:erpnext/stock/doctype/pick_list/mapper.py#get_sales_order_headers": "Loads the header fields of the given Sales Orders with frappe.get_all and attaches each order's tax rows. It returns an empty list for empty input.",
+  "symbol:erpnext/stock/doctype/pick_list/mapper.py#get_sales_order_taxes": "Queries Sales Taxes and Charges for the given Sales Orders with the query builder. It returns the tax rows in idx order, in a dict keyed by parent Sales Order.",
+  "symbol:erpnext/stock/doctype/pick_list/mapper.py#create_delivery_wo_so": "Builds or extends a target document (Delivery Note or Sales Invoice) from Pick List rows that have no Sales Order. It sets company and customer, maps the locations, and ignores mandatory fields. For a Sales Invoice it sets update_stock.",
+  "symbol:erpnext/stock/doctype/pick_list/mapper.py#create_dn_for_pick_lists": "Whitelisted function that builds a Delivery Note from one Pick List, optionally filtered by sales_order, customer or filtered_children passed in kwargs. It maps the Sales Order rows first, then adds rows without a Sales Order, unless the filter targets another customer or a specific order.",
+  "symbol:erpnext/stock/doctype/pick_list/mapper.py#create_delivery_with_so": "Creates and saves one target document for each group of Sales Orders in sales_dict. It skips documents with no items, for example when a product bundle is not fully picked. The save also updates packed_items.",
+  "symbol:erpnext/stock/doctype/pick_list/mapper.py#create_dn_from_so": "Backward-compatible wrapper that calls create_delivery_from_so with the target set to Delivery Note.",
+  "symbol:erpnext/stock/doctype/pick_list/mapper.py#create_delivery_from_so": "Creates a Delivery Note or Sales Invoice header from the first Sales Order in the list, using the Sales Order mapper with item mapping skipped. It then maps the Pick List locations for each Sales Order. Items are limited to undelivered, non-drop-ship rows.",
+  "symbol:erpnext/stock/doctype/pick_list/mapper.py#map_pl_locations": "Maps Pick List locations to child rows of the target document. Quantity is picked minus delivered, divided by the conversion factor. It also sets warehouse, batch, pending serial numbers and the pick list references, drops rows with zero quantity, and adds product bundle parents. Finally it fills in missing values, company and customer.",
+  "symbol:erpnext/stock/doctype/pick_list/mapper.py#get_moved_serial_nos": "For partly moved rows with serial numbers, finds the serial numbers already taken by earlier deliveries or transfers. Returns a dict of row name to a set of lower-cased serial numbers.",
+  "symbol:erpnext/stock/doctype/pick_list/mapper.py#get_pending_serial_nos": "Returns the serial numbers a row still has to move. It drops those already moved and caps the list at the pending quantity. If nothing has moved yet it returns the row's serial_no unchanged.",
+  "symbol:erpnext/stock/doctype/pick_list/mapper.py#get_moved_entries": "Finds submitted Delivery Note Item, Sales Invoice Item and Stock Entry Detail rows that point at the given pick list rows. Then it fetches their outward Serial and Batch Bundle entries. Returns the serial and batch entries grouped by pick list row.",
+  "symbol:erpnext/stock/doctype/pick_list/mapper.py#add_product_bundles_to_target": "Adds the parent product bundle item rows that are missing from the locations to the target document. Quantity is the pending bundle quantity from the Pick List, and the code throws if the bundle version cannot be resolved. It respects the Sales Order and the selected locations.",
+  "symbol:erpnext/stock/doctype/pick_list/mapper.py#create_stock_entry": "Whitelisted function that builds an unsaved Stock Entry dict from a Pick List. It chooses the source in this order: Job Card from the Material Request, Work Order, Material Request, or no reference. It shows a message if everything is already transferred.",
+  "symbol:erpnext/stock/doctype/pick_list/mapper.py#update_child_item": "Sets the cost center on a target row. It tries the project's cost center first, then the Item default, then the Item Group default.",
+  "symbol:erpnext/stock/doctype/pick_list/mapper.py#get_cost_center": "Looks up the buying_cost_center in Item Default for an Item or Item Group and a company.",
+  "symbol:erpnext/stock/doctype/pick_list/mapper.py#set_target_missing_values": "Runs set_missing_values, set_po_nos and calculate_taxes_and_totals on the target document.",
+  "symbol:erpnext/stock/doctype/pick_list/mapper.py#update_stock_entry_based_on_job_card": "Configures a Stock Entry for Material Transfer for Manufacture from a Job Card's data. It sets the BOM, quantity still to transfer, WIP warehouse and project. Items still pending in the Pick List are added, with a job_card_item link.",
+  "symbol:erpnext/stock/doctype/pick_list/mapper.py#get_job_card_items_by_material_request_item": "Returns a dict from Material Request Item name to its job_card_item, for the Material Request items on the Pick List locations.",
+  "symbol:erpnext/stock/doctype/pick_list/mapper.py#update_stock_entry_based_on_work_order": "Configures a Stock Entry for Material Transfer for Manufacture from a Work Order. It sets the BOM, project and inspection flag. The WIP warehouse is left empty when it is a group warehouse and skip_transfer is set. Items that are still pending are added.",
+  "symbol:erpnext/stock/doctype/pick_list/mapper.py#update_stock_entry_based_on_material_request": "Adds the pending Pick List rows to a Stock Entry, taking the target warehouse from the linked Material Request Item.",
+  "symbol:erpnext/stock/doctype/pick_list/mapper.py#update_stock_entry_items_with_no_reference": "Adds the pending Pick List rows to a Stock Entry with no target warehouse, when no Job Card, Work Order or Material Request is linked.",
+  "symbol:erpnext/stock/doctype/pick_list/mapper.py#update_common_item_properties": "Fills the fields every Stock Entry item gets from a Pick List row: item, source warehouse, pending transfer quantity, UOM and conversion factor, pending serial numbers, batch, and links to the Material Request and pick list row.",
+  "symbol:erpnext/stock/doctype/pick_list/pick_list.js#get_availability_html": "Builds the full HTML of the availability dialog from three parts: the summary cards, the per-item table and the table of holding documents.",
+  "symbol:erpnext/stock/doctype/pick_list/pick_list.js#get_availability_cards_html": "Renders three cards: the number of items, the number held by other documents, and the number not free to pick. The counts are coloured by severity.",
+  "symbol:erpnext/stock/doctype/pick_list/pick_list.js#get_availability_summary_html": "Renders a table with one row per item and warehouse. It shows actual quantity, quantity held by Pick Lists, reserved quantity and free quantity, with a coloured status indicator. Values are escaped.",
+  "symbol:erpnext/stock/doctype/pick_list/pick_list.js#get_holding_documents_html": "Renders the Stock Held By table for items that have holding Pick Lists or reservations. It returns an empty string when there are none, and tells the user to cancel or delete the documents to release the stock.",
+  "symbol:erpnext/stock/doctype/pick_list/pick_list.js#get_holding_tree_rows_html": "Renders a tree of table rows for one item. The parent row shows the item, warehouse and total held. Child rows link to each holding Pick List and each Stock Reservation Entry, with status, batch and quantity."
+ },
+ "tags": {
+  "file:erpnext/stock/doctype/pick_list/mapper.py": [
+   "mapper",
+   "delivery-note",
+   "stock-entry",
+   "serial-batch"
+  ],
+  "file:erpnext/stock/doctype/pick_list/pick_list.js": [
+   "client-script",
+   "availability"
+  ]
+ }
+}

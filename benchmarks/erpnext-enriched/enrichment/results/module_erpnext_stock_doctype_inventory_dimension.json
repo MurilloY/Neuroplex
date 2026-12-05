@@ -1,0 +1,114 @@
+{
+ "summaries": {
+  "module:erpnext/stock/doctype/inventory_dimension": "Defines the Inventory Dimension doctype. It lets users add custom stock-tracking dimensions, such as a Link to a doctype like Store or Project, to stock documents. When a dimension is saved, it generates Custom Fields on the stock transaction doctypes, on Stock Ledger Entry and on Stock Closing Balance. It also provides the helpers other stock modules use to look up, filter and evaluate dimensions. The module holds the server controller, the form script and a large test suite.",
+  "file:erpnext/stock/doctype/inventory_dimension/__init__.py": "Empty package marker for the inventory_dimension doctype module.",
+  "file:erpnext/stock/doctype/inventory_dimension/inventory_dimension.js": "Form script for Inventory Dimension. It restricts the reference_document and document_type link queries and makes most fields read-only once stock ledger entries exist for the dimension. It loads the 'fetch from parent' options through get_parent_fields and adds a Delete Dimension button that calls the server delete_dimension method.",
+  "file:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py": "Server logic for Inventory Dimension. It validates the reference doctype and blocks edits or deletion once stock ledger entries exist. It creates and deletes the Custom Fields (source, to_, from_ and rejected_ variants) on stock documents, Stock Ledger Entry and Stock Closing Balance. It also exposes cached lookups, whitelisted APIs and condition evaluation that the stock ledger code uses.",
+  "file:erpnext/stock/doctype/inventory_dimension/test_inventory_dimension.py": "Test suite for Inventory Dimension. It covers validation, creation and deletion of custom fields, and permissions. It also covers mandatory and conditional dimensions, transfers and returns across Purchase Receipt, Delivery Note and Stock Entry, and negative-stock validation per dimension, including backdated entries. Serial number behaviour with dimensions is covered too.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#DoNotChangeError": "ValidationError raised when a dimension that already has stock transactions is edited or deleted.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#CanNotBeChildDoc": "ValidationError raised when the reference document is a child table.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#CanNotBeDefaultDimension": "ValidationError raised when the reference document is Batch, Serial No, Warehouse or Item, which are already built-in dimensions.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#InventoryDimension": "Controller for the Inventory Dimension doctype. It validates the dimension, derives the source and target fieldnames, and keeps the generated custom fields in step with the dimension on update and delete.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#InventoryDimension.has_stock_ledger": "Returns the first non-cancelled Stock Ledger Entry whose target_fieldname column is set, or None if there is none. It is used as a truthy check for whether the dimension is already in use.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#InventoryDimension.before_save": "Runs the pre-save steps: blocks edits to locked fields, resets values when the dimension applies to all doctypes, fills the source and target fieldnames, and sets the transaction type.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#InventoryDimension.do_not_update_document": "When the dimension already has stock ledger entries, throws DoNotChangeError if any field outside fetch_from_parent, type_of_transaction, condition and validate_negative_stock has changed.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#InventoryDimension.on_trash": "Blocks deletion when stock ledger entries exist for the dimension. Otherwise it deletes the related custom fields.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#InventoryDimension.delete_custom_fields": "Deletes this dimension's custom fields: source, to_, from_ and rejected_ on its documents, and the target field on Stock Ledger Entry and Stock Closing Balance. It matches only fields with this dimension's own fieldnames, then shows a message.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#InventoryDimension.get_dimension_doctypes": "Returns the doctypes the dimension applies to: its document_type, or every inventory document when apply_to_all_doctypes is set.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#InventoryDimension.reset_value": "For apply_to_all_doctypes dimensions, clears type_of_transaction, mandatory_depends_on, istable, document_type and condition.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#InventoryDimension.validate_reference_document": "Rejects a reference document that is a child table or one of Batch, Serial No, Warehouse or Item.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#InventoryDimension.set_source_and_target_fieldname": "Defaults source_fieldname and target_fieldname to the scrubbed dimension_name when they are empty.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#InventoryDimension.get_insert_after_fieldname": "Static method that returns the fieldname of the last DocField of a doctype, so the new section can be inserted at the end.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#InventoryDimension.get_dimension_fields": "Builds the custom-field definitions for one doctype: an 'Inventory Dimension' section break and the Link field. The label gets a Source or Target prefix, and the mandatory rules vary by doctype (Stock Entry Detail, Subcontracting Receipt Supplied Item and Packed Item are special cases). Purchase Receipt Item and Purchase Invoice Item also get a rejected_ field.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#InventoryDimension.add_custom_fields": "Collects the field definitions for the target doctype or for all inventory documents, plus the Stock Ledger Entry and Stock Closing Balance columns. It skips ignored doctypes and fields that already exist, then creates the rest through create_dimension_custom_fields.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#InventoryDimension.add_transfer_field": "For transfer-capable doctypes, appends a column break and a to_ or from_ Link field for the counterpart dimension. Its visibility depends on is_internal_supplier or is_internal_customer, or on t_warehouse for Stock Entry Detail.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#get_inventory_documents": "Whitelisted link-search query that returns the doctypes that have DocFields suitable for dimensions. These are doctypes with Batch or Serial No links, plus Putaway Rule. It excludes Batch, Serial No and Item Price.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#get_evaluated_inventory_dimension": "Returns the dimensions for a document's doctype that pass the transaction-type check (Inward or Outward, based on docstatus and quantity sign) and whose safe_eval'd condition is true.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#get_condition_values": "Builds the evaluation context for dimension conditions: 'doc', plus 'parent' when a parent document is given.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#get_field_values": "Converts a document into a plain _dict of its valid field values, so conditions can only read field values and not call document methods.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#get_document_wise_inventory_dimensions": "Request-cached query for the dimensions that apply to a doctype, either by document_type or because they apply to all doctypes.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#get_inventory_dimensions": "Whitelisted, request-cached list of all dimensions: fieldname, source_fieldname, doctype, validate_negative_stock and dimension_name.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#delete_dimension": "Whitelisted API that deletes an Inventory Dimension document. The form's Delete Dimension button calls it.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#get_parent_fields": "Whitelisted API that requires read permission on Inventory Dimension. It returns the fields (DocField and Custom Field) on the parents of a child doctype that link to the dimension's reference doctype. They populate the fetch_from_parent options.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#create_dimension_custom_fields": "Saves the custom fields for each doctype with the in_create_custom_fields flag set. It then clears the cache and runs updatedb for each affected doctype.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#save_dimension_custom_field": "Creates a system-generated Custom Field, or updates an existing one if its values differ. It saves with permissions ignored.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#delete_dimension_custom_field": "Deletes one Custom Field with permissions ignored, then removes its property setters and its entries in DocType Layouts, and clears the doctype cache.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#remove_field_from_doctype_layouts": "Removes the given fieldname from every DocType Layout of the doctype and saves each changed layout.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/test_inventory_dimension.py#TestInventoryDimension": "Test class for Inventory Dimension. It covers the doctype's lifecycle and permissions, and how dimensions propagate through stock, purchase and sales transactions, serial numbers and negative-stock checks.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/test_inventory_dimension.py#TestInventoryDimension.test_validate_inventory_dimension": "Checks that invalid reference documents are rejected and that fields cannot be changed once stock entries exist.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/test_inventory_dimension.py#TestInventoryDimension.test_delete_inventory_dimension": "Checks that deleting a dimension removes its custom fields, and that deletion is blocked once stock transactions exist.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/test_inventory_dimension.py#TestInventoryDimension.test_delete_dimension_removes_only_its_own_custom_fields": "Checks that deleting a dimension removes only its own custom fields and leaves other dimensions' fields intact.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/test_inventory_dimension.py#TestInventoryDimension.test_stock_manager_can_create_dimension_fields": "Checks that a Stock Manager user can create a dimension and its custom fields, because the custom fields are saved with permissions ignored.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/test_inventory_dimension.py#TestInventoryDimension.test_parent_fields_need_inventory_dimension_access": "Checks that get_parent_fields requires read access to Inventory Dimension.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/test_inventory_dimension.py#TestInventoryDimension.test_inventory_dimension": "End-to-end check that a dimension set on a Stock Entry flows through to the stock ledger entries.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/test_inventory_dimension.py#TestInventoryDimension.test_inventory_dimension_for_purchase_receipt_and_delivery_note": "Checks that dimensions are carried from Purchase Receipt and Delivery Note items into the stock ledger entries.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/test_inventory_dimension.py#TestInventoryDimension.test_check_standard_dimensions": "Checks that the standard dimensions are present in the dimension list.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/test_inventory_dimension.py#TestInventoryDimension.test_check_mandatory_dimensions": "Checks that a mandatory (reqd) dimension is enforced on documents.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/test_inventory_dimension.py#TestInventoryDimension.test_new_mandatory_dimension_keeps_document_field_mandatory": "Checks that creating a mandatory dimension keeps the generated document field mandatory.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/test_inventory_dimension.py#TestInventoryDimension.test_dimension_condition_limits_rows": "Checks that a dimension condition limits which rows get the dimension.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/test_inventory_dimension.py#TestInventoryDimension.test_dimension_condition_reads_field_values_only": "Checks that conditions can only read field values and cannot call document methods.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/test_inventory_dimension.py#TestInventoryDimension.test_check_mandatory_depends_on_dimensions": "Checks that mandatory_depends_on expressions on dimension fields work.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/test_inventory_dimension.py#TestInventoryDimension.test_for_purchase_sales_and_stock_transaction": "Broad scenario check across purchase, sales and stock transactions with dimensions, including transfer fields.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/test_inventory_dimension.py#TestInventoryDimension.test_inter_transfer_return_against_inventory_dimension": "Checks that returns of internal transfers keep the dimensions correct.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/test_inventory_dimension.py#TestInventoryDimension.test_validate_negative_stock_for_inventory_dimension": "Checks that negative stock is blocked per dimension value when validate_negative_stock is set.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/test_inventory_dimension.py#TestInventoryDimension.test_serial_no_cannot_be_issued_from_incorrect_inventory_dimension": "Checks that a serial number cannot be issued from a dimension different from the one it was received into.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/test_inventory_dimension.py#TestInventoryDimension.test_serial_no_cannot_move_from_empty_inventory_dimension": "Checks that a serial number cannot be moved out of an empty dimension.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/test_inventory_dimension.py#TestInventoryDimension.test_serial_no_cannot_be_issued_without_inventory_dimension": "Checks that a serial number received with a dimension cannot be issued with no dimension.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/test_inventory_dimension.py#TestInventoryDimension.test_end_transit_takes_serial_no_from_transit_inventory_dimension": "Checks that ending a transit takes the serial numbers from the transit dimension.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/test_inventory_dimension.py#TestInventoryDimension.test_blank_inventory_dimension_matches_unset_dimension": "Checks that a blank dimension value matches an unset one.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/test_inventory_dimension.py#TestInventoryDimension.test_serial_no_inventory_dimension_with_legacy_inward_sle": "Checks serial number dimension handling against legacy inward stock ledger entries that have no dimension.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/test_inventory_dimension.py#TestInventoryDimension.test_backdated_issue_cannot_make_later_dimension_balance_negative": "Checks that a backdated issue is rejected if it would make a later balance negative for the dimension.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/test_inventory_dimension.py#TestInventoryDimension.test_backdated_issue_before_a_transfer_within_the_dimension_is_allowed": "Checks that a backdated issue before a transfer within the same dimension is allowed.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/test_inventory_dimension.py#TestInventoryDimension.test_backdated_transfer_keeping_checked_dimension_is_allowed": "Checks that a backdated transfer that keeps the checked dimension is allowed.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/test_inventory_dimension.py#TestInventoryDimension.test_validate_negative_stock_with_multiple_dimension": "Checks negative-stock validation when several dimensions are checked at the same time.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/test_inventory_dimension.py#TestInventoryDimension.test_validate_negative_stock_for_multiple_rows_in_single_voucher": "Checks negative-stock validation when one voucher has several rows for the same dimension.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/test_inventory_dimension.py#get_voucher_sl_entries": "Test helper that returns the Stock Ledger Entry rows of a voucher with the requested fields.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/test_inventory_dimension.py#create_inventory_dimension": "Test helper that creates an Inventory Dimension from keyword arguments, or reuses an existing one.",
+  "symbol:erpnext/stock/doctype/inventory_dimension/test_inventory_dimension.py#prepare_data_for_internal_transfer": "Test helper that creates the internal supplier, customer, company and warehouse data needed for internal transfer tests."
+ },
+ "notes": {
+  "module:erpnext/stock/doctype/inventory_dimension": "## Inventory Dimension\n\nUser-defined stock dimensions, for example Store or Project.\n\n- Saving a dimension creates Custom Fields on the stock documents (a Link named after `source_fieldname`, plus `to_`, `from_` and `rejected_` variants). It also creates a `target_fieldname` column on **Stock Ledger Entry** and **Stock Closing Balance**.\n- Once stock ledger entries exist for a dimension, only `fetch_from_parent`, `type_of_transaction`, `condition` and `validate_negative_stock` can be edited, and the dimension cannot be deleted.\n- Conditions are evaluated with `frappe.safe_eval` against plain field dicts only.\n- Helper functions such as `get_inventory_dimensions` and `get_evaluated_inventory_dimension` are used by the stock ledger, stock entry, reports and patches.\n- The JS form mirrors the lock-down and offers Delete Dimension."
+ },
+ "tags": {
+  "module:erpnext/stock/doctype/inventory_dimension": [
+   "stock",
+   "doctype",
+   "custom-fields",
+   "inventory-dimension"
+  ],
+  "file:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py": [
+   "controller",
+   "custom-fields"
+  ],
+  "file:erpnext/stock/doctype/inventory_dimension/test_inventory_dimension.py": [
+   "tests"
+  ],
+  "file:erpnext/stock/doctype/inventory_dimension/inventory_dimension.js": [
+   "form-script"
+  ]
+ },
+ "concepts": [
+  {
+   "name": "Inventory Dimension",
+   "summary": "User-defined stock tracking dimensions backed by auto-generated custom fields on stock documents and ledgers.",
+   "members": [
+    "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#InventoryDimension",
+    "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#get_inventory_dimensions",
+    "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#get_evaluated_inventory_dimension"
+   ]
+  }
+ ],
+ "flows": [
+  {
+   "name": "Create dimension custom fields",
+   "summary": "Saving a dimension generates the custom fields on documents and ledgers.",
+   "steps": [
+    "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#InventoryDimension.before_save",
+    "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#InventoryDimension.add_custom_fields",
+    "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#InventoryDimension.get_dimension_fields",
+    "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#create_dimension_custom_fields",
+    "symbol:erpnext/stock/doctype/inventory_dimension/inventory_dimension.py#save_dimension_custom_field"
+   ]
+  }
+ ]
+}

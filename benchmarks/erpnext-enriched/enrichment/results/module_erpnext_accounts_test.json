@@ -1,0 +1,91 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/test": "Shared test support and cross-cutting tests for the accounts module. It provides `AccountsTestMixin`, a fixture helper that many accounts doctype and report tests reuse. It also holds tests for the credit-limit and packed-qty pre-submit warnings, a smoke test that runs the main accounts script reports, and tests for `erpnext.accounts.utils`.",
+  "file:erpnext/accounts/test/__init__.py": "Empty package marker that makes the test directory importable.",
+  "file:erpnext/accounts/test/accounts_mixin.py": "Defines `AccountsTestMixin`, a mixin for test cases. It creates customers, suppliers, items, a test company with its accounts, and USD party accounts. It also toggles advance-as-liability settings and clears old ledger and document data for the company.",
+  "file:erpnext/accounts/test/test_pre_submit_validation.py": "Tests the non-blocking orange warnings from `_check_credit_limit_warn` and `_check_packed_qty_warn` in `erpnext.accounts.utils`. It covers Sales Invoice, Sales Order and Delivery Note. It builds unsaved in-memory documents and inspects `frappe.message_log`.",
+  "file:erpnext/accounts/test/test_reports.py": "Smoke test that executes the listed Accounts script reports (General Ledger, AP/AR, Consolidated Financial Statement, Gross Profit, registers) with default and per-report filters. It checks that each report runs without error.",
+  "file:erpnext/accounts/test/test_utils.py": "Unit tests for helpers in `erpnext.accounts.utils`. They cover finance-book-aware balances, voucher-wise GL entries, stock voucher sorting, payment entry reference updates, naming-series parsing, CoA root lookup, zero cutoff, currency precision, party shipping address, and the permission check in `get_company_default`.",
+  "symbol:erpnext/accounts/test/accounts_mixin.py#AccountsTestMixin": "Test mixin that gives test classes helpers for building accounting fixtures. Helpers store their results on `self`, for example `self.customer`, `self.supplier`, `self.company`, the account attributes and `self.warehouse_*`.",
+  "symbol:erpnext/accounts/test/accounts_mixin.py#AccountsTestMixin.create_customer": "Creates an Individual customer if it doesn't exist and sets `self.customer`. It optionally sets the default currency and a company-specific default receivable account. If the customer exists, it only resets the accounts table when a company and account are given.",
+  "symbol:erpnext/accounts/test/accounts_mixin.py#AccountsTestMixin.create_supplier": "Creates a supplier in the 'Local' group and an Individual supplier type if it doesn't exist, with an optional default currency. It sets `self.supplier`.",
+  "symbol:erpnext/accounts/test/accounts_mixin.py#AccountsTestMixin.create_item": "Wraps the test_item `create_item` helper to build an item with stock flag, warehouse, company and valuation rate. It stores the result on the test case.",
+  "symbol:erpnext/accounts/test/accounts_mixin.py#AccountsTestMixin.create_company": "Creates or reuses a test company with a given currency and abbreviation, and sets up its accounts. It stores the account names as attributes on the test case, then calls `identify_default_warehouses`. It is the main fixture for accounts tests.",
+  "symbol:erpnext/accounts/test/accounts_mixin.py#AccountsTestMixin.enable_advance_as_liability": "Turns on booking of advance payments in a separate party account for `self.company`. It sets the default advance received and paid accounts and saves the company.",
+  "symbol:erpnext/accounts/test/accounts_mixin.py#AccountsTestMixin.disable_advance_as_liability": "Turns off separate-account advance booking on the company. It clears the default advance paid and received accounts and saves.",
+  "symbol:erpnext/accounts/test/accounts_mixin.py#AccountsTestMixin.identify_default_warehouses": "Looks up the company's warehouses and sets attributes like `self.warehouse_stores`, named from each warehouse_name in lowercase with underscores.",
+  "symbol:erpnext/accounts/test/accounts_mixin.py#AccountsTestMixin.create_usd_receivable_account": "Gets or creates a 'Debtors USD' receivable account in USD under the company's Accounts Receivable group. It sets `self.debtors_usd`.",
+  "symbol:erpnext/accounts/test/accounts_mixin.py#AccountsTestMixin.create_usd_payable_account": "Gets or creates a 'Creditors USD' payable account in USD under the company's Accounts Payable group. It sets `self.creditors_usd`.",
+  "symbol:erpnext/accounts/test/accounts_mixin.py#AccountsTestMixin.clear_old_entries": "Deletes, via the query builder, GL entries, payment ledger entries, invoices, payment entries, journal entries, sales orders, exchange rate revaluations, bank accounts and bank transactions for the company. It resets state between tests and bypasses document hooks.",
+  "symbol:erpnext/accounts/test/test_pre_submit_validation.py#_CreditLimitBase": "Base test class that holds the company, customer, and over/under credit-limit amounts. `setUp` sets a credit limit of 100 on the customer and clears `frappe.message_log`.",
+  "symbol:erpnext/accounts/test/test_pre_submit_validation.py#TestCreditLimitWarnSalesInvoice": "Tests `_check_credit_limit_warn` on Sales Invoices. It expects a warning when the grand total exceeds the limit. It expects none for returns, for customers with no limit, for amounts within the limit, or when items are linked to an SO or DN.",
+  "symbol:erpnext/accounts/test/test_pre_submit_validation.py#TestCreditLimitWarnSalesInvoice._make_si": "Builds an unsaved Sales Invoice with one item and the given `base_grand_total` and `is_return` flag.",
+  "symbol:erpnext/accounts/test/test_pre_submit_validation.py#TestCreditLimitWarnSalesInvoice.test_warns_when_amount_exceeds_credit_limit": "Asserts that an orange warning is shown when the invoice total exceeds the credit limit.",
+  "symbol:erpnext/accounts/test/test_pre_submit_validation.py#TestCreditLimitWarnSalesInvoice.test_no_warning_when_amount_within_credit_limit": "Asserts that no warning appears when the amount is below the limit.",
+  "symbol:erpnext/accounts/test/test_pre_submit_validation.py#TestCreditLimitWarnSalesInvoice.test_no_warning_for_return_invoices": "Asserts that return invoices skip the credit-limit warning even when the amount is over the limit.",
+  "symbol:erpnext/accounts/test/test_pre_submit_validation.py#TestCreditLimitWarnSalesInvoice.test_no_warning_when_customer_has_no_credit_limit": "Deletes the customer's credit limit rows and asserts that no warning is raised.",
+  "symbol:erpnext/accounts/test/test_pre_submit_validation.py#TestCreditLimitWarnSalesInvoice.test_no_warning_when_all_items_linked_to_so_or_dn": "Links the invoice item to a sales order and asserts that the check is skipped, because the SO already counted that amount.",
+  "symbol:erpnext/accounts/test/test_pre_submit_validation.py#TestCreditLimitWarnSalesOrder": "Tests `_check_credit_limit_warn` on Sales Orders. It covers a warning on the first save, over and under the limit, and the `bypass_credit_limit_check` flag.",
+  "symbol:erpnext/accounts/test/test_pre_submit_validation.py#TestCreditLimitWarnSalesOrder._make_so": "Builds an unsaved Sales Order with one item and the given `base_grand_total`.",
+  "symbol:erpnext/accounts/test/test_pre_submit_validation.py#TestCreditLimitWarnSalesOrder.test_warns_on_first_save_when_limit_exceeded": "Asserts that a new, unsaved SO over the limit already produces a warning.",
+  "symbol:erpnext/accounts/test/test_pre_submit_validation.py#TestCreditLimitWarnSalesOrder.test_warns_when_amount_exceeds_credit_limit": "Asserts that a warning appears when the SO total exceeds the limit.",
+  "symbol:erpnext/accounts/test/test_pre_submit_validation.py#TestCreditLimitWarnSalesOrder.test_no_warning_when_amount_within_credit_limit": "Asserts that no warning appears when the SO total is within the limit.",
+  "symbol:erpnext/accounts/test/test_pre_submit_validation.py#TestCreditLimitWarnSalesOrder.test_no_warning_when_bypass_is_set": "Sets `bypass_credit_limit_check` on the customer's credit limit row and asserts that the warning is suppressed.",
+  "symbol:erpnext/accounts/test/test_pre_submit_validation.py#TestCreditLimitWarnDeliveryNote": "Tests the credit-limit warning on Delivery Notes with the bypass flag both off and on. It covers items linked to an SO or invoice, partial links that warn in proportion, and the first save of a new document.",
+  "symbol:erpnext/accounts/test/test_pre_submit_validation.py#TestCreditLimitWarnDeliveryNote._make_dn": "Builds an unsaved Delivery Note with totals and one item. It can set the bypass flag and link the item to a sales order or sales invoice.",
+  "symbol:erpnext/accounts/test/test_pre_submit_validation.py#TestCreditLimitWarnDeliveryNote.test_bypass_false_warns_for_existing_draft": "With bypass off, an over-limit DN draft produces a warning.",
+  "symbol:erpnext/accounts/test/test_pre_submit_validation.py#TestCreditLimitWarnDeliveryNote.test_bypass_false_no_warning_when_under_limit": "With bypass off, a DN under the limit produces no warning.",
+  "symbol:erpnext/accounts/test/test_pre_submit_validation.py#TestCreditLimitWarnDeliveryNote.test_bypass_false_no_warning_when_all_items_linked_to_so": "With bypass off, a DN whose items are all linked to a sales order is not warned, because the SO already counted the amount.",
+  "symbol:erpnext/accounts/test/test_pre_submit_validation.py#TestCreditLimitWarnDeliveryNote.test_bypass_false_partial_link_warns_proportionally": "With bypass off, a DN with only some items linked to an SO is checked only for the unlinked portion. A warning appears only if that portion exceeds the limit.",
+  "symbol:erpnext/accounts/test/test_pre_submit_validation.py#TestCreditLimitWarnDeliveryNote.test_bypass_true_warns_on_first_save_new_doc": "With bypass on, a new DN over the limit still warns on the first save.",
+  "symbol:erpnext/accounts/test/test_pre_submit_validation.py#TestCreditLimitWarnDeliveryNote.test_bypass_true_no_warning_when_all_items_billed": "With bypass on, a DN whose items are all billed (linked to a sales invoice) produces no warning.",
+  "symbol:erpnext/accounts/test/test_pre_submit_validation.py#TestPackedQtyWarn": "Tests `_check_packed_qty_warn` on Delivery Notes. It warns when the packed quantity doesn't match the item quantity. It does not warn for new documents or when the quantities match.",
+  "symbol:erpnext/accounts/test/test_pre_submit_validation.py#TestPackedQtyWarn._make_dn": "Builds a Delivery Note fixture with item and packing rows for the packed-qty tests.",
+  "symbol:erpnext/accounts/test/test_pre_submit_validation.py#TestPackedQtyWarn.test_no_warning_for_new_doc": "Asserts that a new, unsaved DN produces no packed-qty warning.",
+  "symbol:erpnext/accounts/test/test_pre_submit_validation.py#TestPackedQtyWarn.test_warns_when_packed_qty_mismatches": "Asserts that a warning appears when packed quantities differ from the item quantities.",
+  "symbol:erpnext/accounts/test/test_pre_submit_validation.py#TestPackedQtyWarn.test_no_warning_when_packed_qty_matches": "Asserts that no warning appears when the packed quantity equals the item quantity.",
+  "symbol:erpnext/accounts/test/test_reports.py#DEFAULT_FILTERS": "Default filters (company `_Test Company` and a wide date range from 2010 to 2030) applied to every report in the smoke test.",
+  "symbol:erpnext/accounts/test/test_reports.py#REPORT_FILTER_TEST_CASES": "List of (report name, extra filters) pairs for the Accounts script reports to execute, with variants such as the General Ledger categorisations and the Gross Profit group_by options.",
+  "symbol:erpnext/accounts/test/test_reports.py#TestReports": "Test suite that runs every configured Accounts report through `execute_script_report`.",
+  "symbol:erpnext/accounts/test/test_reports.py#TestReports.test_execute_all_accounts_reports": "Loops over `REPORT_FILTER_TEST_CASES` and runs each report as a subTest in module 'Accounts' with the default filters. The docstring wrongly says 'stock modules'.",
+  "symbol:erpnext/accounts/test/test_utils.py#TestUtils": "Test case for utility functions in `erpnext.accounts.utils` and related helpers, including GL, payment reference, naming series, currency and permission behaviours.",
+  "symbol:erpnext/accounts/test/test_utils.py#TestUtils.test_balances_respect_finance_books": "Checks that account and party balances honour the finance book filter, using journal entries posted to different finance books.",
+  "symbol:erpnext/accounts/test/test_utils.py#TestUtils.test_get_voucher_wise_gl_entry": "Checks that GL entries are grouped correctly by voucher.",
+  "symbol:erpnext/accounts/test/test_utils.py#TestUtils.test_stock_voucher_sorting": "Checks the ordering of stock vouchers when stock reposting sorts them.",
+  "symbol:erpnext/accounts/test/test_utils.py#TestUtils.test_update_reference_in_payment_entry": "Checks that `update_reference_in_payment_entry` updates the references of a payment entry when it is reconciled against an invoice.",
+  "symbol:erpnext/accounts/test/test_utils.py#TestUtils.test_naming_series_variable_parsing": "Checks that naming-series variables are parsed correctly under the supplier-naming setting. It restores the `supp_master_name` default afterwards.",
+  "symbol:erpnext/accounts/test/test_utils.py#TestUtils.test_get_coa_root_with_translated_label": "Checks that `get_coa` finds the root accounts when the root label is in a translated language, as the setup wizard sends it.",
+  "symbol:erpnext/accounts/test/test_utils.py#TestUtils.test_get_zero_cutoff": "Checks that `get_zero_cutoff` returns 0.005 for no currency or EUR, and 0.0005 for BHD, which has three decimals.",
+  "symbol:erpnext/accounts/test/test_utils.py#TestUtils.test_get_currency_precision_respects_zero_and_fallback": "Checks that `get_currency_precision` returns 0 when the default is '0', and falls back to 2 when it is empty. It restores the defaults in a finally block.",
+  "symbol:erpnext/accounts/test/test_utils.py#TestUtils.test_get_company_default_requires_company_read": "Creates a user who only has the Manufacturing User role. It checks that `get_company_default` raises PermissionError for that user and returns the company value for the default user."
+ },
+ "notes": {
+  "module:erpnext/accounts/test": "## erpnext/accounts/test\n\nShared testing support for the accounts module.\n\n- `accounts_mixin.py`: `AccountsTestMixin`, imported by many doctype and report tests under `accounts` (receivable and payable reports, registers, ledger tools and so on). It builds the company, parties, items and USD accounts, and cleans up ledger data.\n- `test_pre_submit_validation.py`: tests for the soft warnings for credit limit and packed quantity, shown as orange messages.\n- `test_reports.py`: a smoke test that executes the main Accounts script reports with default filters.\n- `test_utils.py`: tests for `erpnext.accounts.utils`.\n\nTests rely on `ERPNextTestSuite` from `erpnext/tests`."
+ },
+ "tags": {
+  "module:erpnext/accounts/test": [
+   "tests",
+   "accounts",
+   "fixtures"
+  ],
+  "file:erpnext/accounts/test/accounts_mixin.py": [
+   "test-helper",
+   "fixtures",
+   "mixin"
+  ],
+  "file:erpnext/accounts/test/test_pre_submit_validation.py": [
+   "tests",
+   "credit-limit",
+   "validation"
+  ],
+  "file:erpnext/accounts/test/test_reports.py": [
+   "tests",
+   "reports",
+   "smoke-test"
+  ],
+  "file:erpnext/accounts/test/test_utils.py": [
+   "tests",
+   "utils"
+  ]
+ }
+}

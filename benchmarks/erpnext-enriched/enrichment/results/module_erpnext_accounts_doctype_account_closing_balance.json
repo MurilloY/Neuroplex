@@ -1,0 +1,43 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/account_closing_balance": "Account Closing Balance doctype: a per-period snapshot of GL balances, written when a Period Closing Voucher is submitted. It is keyed by account, currency, cost center, project, finance book and accounting dimensions. The module merges the voucher's closing entries with the previous voucher's balances so each snapshot carries forward, converts amounts to the reporting currency, and bulk-inserts the rows. Reports and GL queries use these snapshots as opening balances.",
+  "file:erpnext/accounts/doctype/account_closing_balance/__init__.py": "Empty package marker for the doctype module.",
+  "file:erpnext/accounts/doctype/account_closing_balance/account_closing_balance.js": "Client-side script stub for the Account Closing Balance form. It has no custom logic, because the records are system-generated.",
+  "file:erpnext/accounts/doctype/account_closing_balance/account_closing_balance.py": "Defines the AccountClosingBalance document and the helpers that build a closing-balance snapshot. The helpers merge new closing entries with the last period's balances, convert amounts to the reporting currency, and bulk-insert the rows.",
+  "file:erpnext/accounts/doctype/account_closing_balance/test_account_closing_balance.py": "Tests for the merge and key logic, bulk insertion and reporting-currency handling of closing balances. Test helpers build synthetic closing entries and read the saved rows back.",
+  "symbol:erpnext/accounts/doctype/account_closing_balance/account_closing_balance.py#AccountClosingBalance": "Document class for Account Closing Balance. It holds only auto-generated field type hints and has no custom behavior.",
+  "symbol:erpnext/accounts/doctype/account_closing_balance/account_closing_balance.py#make_closing_entries": "Entry point called when a period closing voucher is made. It loads the previous period's balances and merges them with the new entries. It then builds one row per key with the reporting-currency exchange rate, which is fetched once, and writes them with a chunked `frappe.db.bulk_insert` of 10,000 rows to stay under the transaction write limit. It returns without writing if there is nothing to insert.",
+  "symbol:erpnext/accounts/doctype/account_closing_balance/account_closing_balance.py#get_closing_balance_row": "Builds the dict for one submitted Account Closing Balance row without saving it. It sets the voucher, date, docstatus, owner and timestamps, applies the reporting-currency conversion, and runs the `validate` hooks. It then assigns a name and returns the valid dict for bulk insert.",
+  "symbol:erpnext/accounts/doctype/account_closing_balance/account_closing_balance.py#aggregate_with_last_account_closing_balance": "Groups entries by the key from `generate_key` and sums debit, credit and their account-currency counterparts. Previous-period balances merge with the current entries this way, and the key's dimension values are kept with each group. It returns a dict of key to totals.",
+  "symbol:erpnext/accounts/doctype/account_closing_balance/account_closing_balance.py#generate_key": "Builds the grouping key tuple and the matching dict of dimension values for an entry. The key covers account, account currency, cost center, project, finance book, the period-closing-entry flag and all accounting dimensions. The flag is part of the key, so P&L reversals and closing-account entries never merge.",
+  "symbol:erpnext/accounts/doctype/account_closing_balance/account_closing_balance.py#get_previous_closing_entries": "Finds the latest submitted Period Closing Voucher for the company with an end date before the closing date. It returns that voucher's Account Closing Balance rows, including the accounting dimension columns, or an empty list if none exists.",
+  "symbol:erpnext/accounts/doctype/account_closing_balance/account_closing_balance.py#get_reporting_currency_exchange_rate": "Returns the exchange rate from the company's default currency to its reporting currency on the closing date. It returns None if no reporting currency is set, and throws ReportingCurrencyExchangeNotFoundError if no rate is found.",
+  "symbol:erpnext/accounts/doctype/account_closing_balance/account_closing_balance.py#set_amount_with_exchange_rate": "Sets reporting_currency_exchange_rate and computes debit_in_reporting_currency and credit_in_reporting_currency on the row from its debit and credit.",
+  "symbol:erpnext/accounts/doctype/account_closing_balance/test_account_closing_balance.py#entry": "Test helper that returns an entry dict with zeroed debit and credit amounts, updated with any overrides.",
+  "symbol:erpnext/accounts/doctype/account_closing_balance/test_account_closing_balance.py#TestAccountClosingBalance": "Test suite for the closing-balance merge, keying, bulk insert and reporting-currency conversion.",
+  "symbol:erpnext/accounts/doctype/account_closing_balance/test_account_closing_balance.py#TestAccountClosingBalance.test_matching_entries_are_summed": "Checks that entries with the same key merge into one row. The debit, credit and account-currency columns are all summed.",
+  "symbol:erpnext/accounts/doctype/account_closing_balance/test_account_closing_balance.py#TestAccountClosingBalance.test_entries_are_kept_separate_per_dimension": "Checks that entries for the same account but different cost centers stay as separate rows.",
+  "symbol:erpnext/accounts/doctype/account_closing_balance/test_account_closing_balance.py#TestAccountClosingBalance.test_period_closing_flag_is_part_of_the_key": "Checks that `generate_key` returns different keys when is_period_closing_voucher_entry differs.",
+  "symbol:erpnext/accounts/doctype/account_closing_balance/test_account_closing_balance.py#TestAccountClosingBalance.test_closing_entries_are_bulk_inserted": "Creates 500 closing entries and checks that few transaction writes occurred, that all rows are saved as submitted with debit 10, and that they carry the right closing date.",
+  "symbol:erpnext/accounts/doctype/account_closing_balance/test_account_closing_balance.py#TestAccountClosingBalance.test_reporting_currency_rate_is_fetched_once": "Sets the reporting currency to USD and patches `get_exchange_rate`. It checks that the rate is fetched once for the whole batch and that every row gets the converted reporting-currency amounts.",
+  "symbol:erpnext/accounts/doctype/account_closing_balance/test_account_closing_balance.py#make_test_closing_entries": "Test helper that calls `make_closing_entries` with the given number of synthetic entries, one per project dimension value, for a test voucher.",
+  "symbol:erpnext/accounts/doctype/account_closing_balance/test_account_closing_balance.py#get_test_closing_balances": "Test helper that fetches the saved Account Closing Balance rows for the test voucher with the fields the assertions check."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/account_closing_balance": "## Account Closing Balance\n\nSystem-generated snapshot rows written by Period Closing Voucher processing.\n\n**Flow:** `make_closing_entries` -> `get_previous_closing_entries` -> `aggregate_with_last_account_closing_balance` (using `generate_key`) -> `get_closing_balance_row` -> `frappe.db.bulk_insert` in chunks of 10,000.\n\n- The `is_period_closing_voucher_entry` flag and all accounting dimensions are part of the merge key.\n- The reporting-currency rate is fetched once per batch.\n- Validate hooks still run per row, but the write is batched to avoid transaction write limits.\n- `set_amount_in_reporting_currency` is a helper used by other modules, such as patches."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/account_closing_balance": [
+   "accounting",
+   "period-closing",
+   "doctype"
+  ],
+  "file:erpnext/accounts/doctype/account_closing_balance/account_closing_balance.py": [
+   "accounting",
+   "bulk-insert"
+  ],
+  "file:erpnext/accounts/doctype/account_closing_balance/test_account_closing_balance.py": [
+   "tests"
+  ]
+ }
+}

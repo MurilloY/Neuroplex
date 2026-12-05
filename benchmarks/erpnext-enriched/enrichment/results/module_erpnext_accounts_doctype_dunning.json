@@ -1,0 +1,118 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/dunning": "Dunning doctype: a submittable dunning notice (payment reminder) sent to a customer for overdue Sales Invoices or their payment-schedule installments. It computes interest and a fee, renders letter text, and tracks Unresolved/Resolved status as invoices and payment entries change. dunning.py has the controller and status logic, dunning.js and dunning_list.js are the form and list UI, and test_dunning.py is the test suite. Sales Invoice and Payment Entry code call back into it to refresh dunning status.",
+  "file:erpnext/accounts/doctype/dunning/__init__.py": "Empty package marker for the dunning doctype module.",
+  "file:erpnext/accounts/doctype/dunning/dunning.js": "Client script for the Dunning form. It sets link filters and the 'Fetch Overdue Payments' mapper button, and adds 'Resolve' and 'Create > Payment' buttons. It handles currency and conversion-rate changes, default fee conversion, fetching letter text, and client-side recalculation of overdue days, interest and totals.",
+  "file:erpnext/accounts/doctype/dunning/dunning.py": "Server controller for Dunning, an AccountsController subclass. It validates currency, fee, and the overdue-payment references against Sales Invoices and Payment Schedules. It computes interest and totals, sets the dunning level and party details, and renders letter text. It also holds the helpers that compute outstanding amounts and keep status in sync with invoice and payment changes, including superseded dunnings.",
+  "file:erpnext/accounts/doctype/dunning/dunning_list.js": "List view settings for Dunning. Status Resolved shows a green indicator and everything else shows a red 'Unresolved' indicator.",
+  "file:erpnext/accounts/doctype/dunning/test_dunning.py": "Test suite for Dunning. It covers fee and currency handling, reference validation, payment-schedule allocation, status resolution and reopening via payment entries, credit notes, and multi-currency cases. It also tests fetching overdue payments, and defines helpers to create dunnings, dunning types and payment terms templates.",
+  "symbol:erpnext/accounts/doctype/dunning/dunning.py#Dunning": "Dunning document controller. It charges interest and a fee on overdue invoices or installments and tracks whether the notice is resolved. It also supports superseding by later notices.",
+  "symbol:erpnext/accounts/doctype/dunning/dunning.py#Dunning.validate": "Runs currency, fee, reference, interest and total validation. It resets status to Draft for unsubmitted docs, then refreshes party details and dunning levels.",
+  "symbol:erpnext/accounts/doctype/dunning/dunning.py#Dunning.validate_currency": "Defaults currency to company currency and forces the rate to 1 in that case. It re-fetches the selling exchange rate when missing or when currency/company/date changed, and throws if the rate is not positive.",
+  "symbol:erpnext/accounts/doctype/dunning/dunning.py#Dunning.before_submit": "Requires an income account when there is a dunning amount. Sets status to Unresolved and clears superseded_by.",
+  "symbol:erpnext/accounts/doctype/dunning/dunning.py#Dunning.set_dunning_fee": "Defaults the fee from the Dunning Type, converted by conversion_rate, when it is unset. It also re-converts an untouched default fee when the rate changes, and preserves manual overrides.",
+  "symbol:erpnext/accounts/doctype/dunning/dunning.py#Dunning.validate_overdue_payment_references": "Checks every overdue-payment row against live data. The invoice must be submitted, not a return, and match customer, company and currency. Rows must be unique, and the payment schedule, due date and copied schedule fields must match. The payment must be overdue at posting date, and the outstanding must be positive and within the invoice and installment balances. Rows without a schedule are normalized to the full invoice amount.",
+  "symbol:erpnext/accounts/doctype/dunning/dunning.py#Dunning.validate_overdue_payments": "Computes each row's overdue days and simple daily interest (rate/100/365 × outstanding × days).",
+  "symbol:erpnext/accounts/doctype/dunning/dunning.py#Dunning.validate_totals": "Sums the totals: total_outstanding and total_interest, then dunning_amount (interest + fee), base_dunning_amount (in company currency) and grand_total.",
+  "symbol:erpnext/accounts/doctype/dunning/dunning.py#Dunning.set_party_details": "Fetches the customer's address and contact details and the company address display through _get_party_details, without payment terms.",
+  "symbol:erpnext/accounts/doctype/dunning/dunning.py#Dunning.set_dunning_level": "Sets each row's dunning_level to one more than the number of earlier submitted Overdue Payments for the same invoice and schedule.",
+  "symbol:erpnext/accounts/doctype/dunning/dunning.py#Dunning.get_unpaid_base_dunning_amount": "Returns the interest and fee still uncollected in company currency (base amount minus paid deductions). It is 0 if a settled successor notice supersedes this one, unless ignore_successors is set.",
+  "symbol:erpnext/accounts/doctype/dunning/dunning.py#Dunning.get_settled_successor": "Looks for a later or equal submitted dunning with at least the same dunning amount that covers all this one's installments, has no unpaid payments and has its own charges paid. Returns its name, otherwise None. Only applies to submitted dunnings whose rows all have payment schedules.",
+  "symbol:erpnext/accounts/doctype/dunning/dunning.py#Dunning.get_unpaid_dunning_amount": "Unpaid interest and fee converted back to the dunning currency using conversion_rate.",
+  "symbol:erpnext/accounts/doctype/dunning/dunning.py#Dunning.get_unpaid_overdue_payments": "Returns (row, outstanding) pairs for overdue rows whose live outstanding is still above zero.",
+  "symbol:erpnext/accounts/doctype/dunning/dunning.py#Dunning.on_cancel": "Runs the parent's on_cancel. Adds ledger and repost doctypes to ignore_linked_doctypes so cancelling is not blocked by them.",
+  "symbol:erpnext/accounts/doctype/dunning/dunning.py#Dunning.get_dunning_letter_text": "Whitelisted. Finds the Dunning Letter Text of the dunning type in the chosen or default language. Renders body and closing text into the doc and sets the language, with a warning if none is found.",
+  "symbol:erpnext/accounts/doctype/dunning/dunning.py#get_invoice_outstanding": "Returns the invoice balance in transaction currency. It divides by conversion_rate when the receivable account currency differs.",
+  "symbol:erpnext/accounts/doctype/dunning/dunning.py#get_payment_schedule_outstanding": "Maps each installment name to its outstanding. Payments not allocated to terms are applied to the oldest installments first. Can return amounts in account currency.",
+  "symbol:erpnext/accounts/doctype/dunning/dunning.py#update_linked_dunnings": "Hook called when a Sales Invoice's outstanding changes. It finds submitted dunnings, including related ones sharing installments, that need a status change. It then recomputes whether any invoice or installment is still outstanding and calls set_dunning_status, respecting manual resolution.",
+  "symbol:erpnext/accounts/doctype/dunning/dunning.py#update_dunnings_linked_to_payment": "Called for a Payment Entry. For dunnings referenced in its deductions and any related ones, it refreshes status from the unpaid overdue payments.",
+  "symbol:erpnext/accounts/doctype/dunning/dunning.py#update_superseded_dunnings": "Walks all unresolved submitted dunnings and resolves those with no unpaid overdue payments left.",
+  "symbol:erpnext/accounts/doctype/dunning/dunning.py#set_dunning_status": "Sets Resolved only when the invoiced amounts and the interest and fee are paid, or a settled successor exists. It keeps a manual resolution unless the invoice is owed again. Writes status and superseded_by via db_set.",
+  "symbol:erpnext/accounts/doctype/dunning/dunning.py#get_paid_dunning_amount": "Sums, via query builder, the negative Payment Entry Deduction amounts booked to the dunning's income account by submitted customer Receive payments. Returns the paid amount as a positive figure in company currency.",
+  "symbol:erpnext/accounts/doctype/dunning/dunning.py#get_current_outstanding": "Returns the live outstanding of an overdue-payment row, in transaction currency or account currency. It is capped by the installment's and invoice's current outstanding, and is 0 if the invoice is settled.",
+  "symbol:erpnext/accounts/doctype/dunning/dunning.py#get_related_dunnings": "Expands a set of dunning names to all submitted dunnings sharing a Payment Schedule with them.",
+  "symbol:erpnext/accounts/doctype/dunning/test_dunning.py#TestDunning": "Test case class for Dunning behaviour: validation, fees, currency, status lifecycle and payments.",
+  "symbol:erpnext/accounts/doctype/dunning/test_dunning.py#TestDunning.test_opening_invoice_dunning_payment_lifecycle": "Tests the payment lifecycle of a dunning on an opening invoice.",
+  "symbol:erpnext/accounts/doctype/dunning/test_dunning.py#TestDunning.test_opening_invoice_dunning_reference_validation": "Tests reference validation for opening invoices (with or without a payment schedule).",
+  "symbol:erpnext/accounts/doctype/dunning/test_dunning.py#TestDunning.test_document_api_defaults_converted_fee_and_preserves_overrides": "Tests that creating the doc through the API defaults the converted fee and keeps explicit fee overrides.",
+  "symbol:erpnext/accounts/doctype/dunning/test_dunning.py#TestDunning.test_missing_fee_uses_company_currency_conversion_rate": "Tests that a missing fee is derived using the company-currency conversion rate.",
+  "symbol:erpnext/accounts/doctype/dunning/test_dunning.py#TestDunning.test_missing_fee_requires_positive_foreign_conversion_rate": "Tests that a foreign-currency dunning with a non-positive conversion rate is rejected.",
+  "symbol:erpnext/accounts/doctype/dunning/test_dunning.py#TestDunning.test_unallocated_payments_reduce_oldest_installments": "Tests that payments not allocated to terms reduce the oldest installments first.",
+  "symbol:erpnext/accounts/doctype/dunning/test_dunning.py#TestDunning.test_copied_payment_schedule_fields_cannot_be_changed": "Tests that fields copied from the payment schedule cannot be edited.",
+  "symbol:erpnext/accounts/doctype/dunning/test_dunning.py#TestDunning.test_dunning_without_fees": "Tests the totals of a dunning with no fee.",
+  "symbol:erpnext/accounts/doctype/dunning/test_dunning.py#TestDunning.test_dunning_with_fees_and_interest": "Tests the totals of a dunning with fee and interest.",
+  "symbol:erpnext/accounts/doctype/dunning/test_dunning.py#TestDunning.test_dunning_with_payment_entry": "Tests that a payment entry covering the invoice and dunning amount resolves the dunning.",
+  "symbol:erpnext/accounts/doctype/dunning/test_dunning.py#TestDunning.test_dunning_not_resolved_by_payment_of_invoiced_sum_only": "Tests that paying only the invoiced sum leaves the dunning unresolved until interest and fee are paid.",
+  "symbol:erpnext/accounts/doctype/dunning/test_dunning.py#TestDunning.test_paid_dunning_requires_payment_cancellation": "Tests that a dunning with a paid amount cannot be cancelled until the payment is cancelled.",
+  "symbol:erpnext/accounts/doctype/dunning/test_dunning.py#TestDunning.test_waived_interest_keeps_a_manually_resolved_dunning_resolved": "Tests that a manually resolved dunning, with interest waived, stays resolved after later invoice updates.",
+  "symbol:erpnext/accounts/doctype/dunning/test_dunning.py#TestDunning.test_unpaid_dunning_amount_is_tracked_in_company_currency": "Tests that the unpaid dunning amount is tracked in company currency across currencies.",
+  "symbol:erpnext/accounts/doctype/dunning/test_dunning.py#TestDunning.test_fetch_overdue_payments": "Tests that the mapper fetches overdue payments from invoices into a dunning.",
+  "symbol:erpnext/accounts/doctype/dunning/test_dunning.py#TestDunning.test_fetch_overdue_payments_with_dialog_args": "Tests fetching overdue payments with the arguments the client dialog passes.",
+  "symbol:erpnext/accounts/doctype/dunning/test_dunning.py#TestDunning.test_fetch_overdue_payments_with_positional_ignore_permissions": "Tests that the fetch accepts ignore_permissions as a positional argument.",
+  "symbol:erpnext/accounts/doctype/dunning/test_dunning.py#TestDunning.test_dunning_and_payment_against_partially_due_invoice": "Tests a dunning and payment for an invoice with only some installments due.",
+  "symbol:erpnext/accounts/doctype/dunning/test_dunning.py#TestDunning.test_payment_against_invoice_with_multiple_overdue_installments_in_dunning": "Tests payment against an invoice whose several overdue installments are in one dunning.",
+  "symbol:erpnext/accounts/doctype/dunning/test_dunning.py#TestDunning.test_payment_after_partial_invoice_payment_without_term_allocation": "Tests a payment made after a partial invoice payment that had no term allocation.",
+  "symbol:erpnext/accounts/doctype/dunning/test_dunning.py#TestDunning.test_dunning_resolution_from_credit_note": "Tests that a credit note reducing the outstanding resolves the dunning.",
+  "symbol:erpnext/accounts/doctype/dunning/test_dunning.py#TestDunning.test_dunning_outstanding_uses_transaction_currency": "Tests that dunning outstanding is expressed in transaction currency.",
+  "symbol:erpnext/accounts/doctype/dunning/test_dunning.py#TestDunning.test_dunning_uses_recalculated_foreign_currency_schedule_outstanding": "Tests that a foreign-currency dunning uses the recalculated schedule outstanding.",
+  "symbol:erpnext/accounts/doctype/dunning/test_dunning.py#TestDunning.test_payment_uses_receivable_currency": "Tests that a payment entry for a dunning uses the receivable account currency, including the dunning deduction.",
+  "symbol:erpnext/accounts/doctype/dunning/test_dunning.py#TestDunning.test_dunning_not_affected_by_standalone_credit_note": "Tests that a credit note not linked to the invoice leaves the dunning Unresolved.",
+  "symbol:erpnext/accounts/doctype/dunning/test_dunning.py#create_dunning": "Test helper. Creates an invoice overdue by N days, maps it to a dunning, optionally applies a dunning type's interest, fee and accounts, and saves it.",
+  "symbol:erpnext/accounts/doctype/dunning/test_dunning.py#create_dunning_type": "Test helper. Creates a '_Test Company' Dunning Type with fee, interest, accounts and an English letter text, unless it already exists.",
+  "symbol:erpnext/accounts/doctype/dunning/test_dunning.py#get_income_account": "Test helper. Returns the company's default income account, or any non-group income or temporary account.",
+  "symbol:erpnext/accounts/doctype/dunning/test_dunning.py#create_payment_terms_template_for_dunning": "Test helper. Creates two payment terms and a 50-50 Payment Terms Template, with payment allocation based on terms, for installment tests."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/dunning": "## Dunning\n\nA submittable doctype (`DUNN-.MM.-.YY.-`) for reminders on overdue Sales Invoices. Each row of its `overdue_payments` child table (Overdue Payment) references an invoice and optionally one Payment Schedule installment.\n\n- **Creation**: the form's *Fetch Overdue Payments* button uses `sales_invoice.mapper.create_dunning`. Rows cannot be added by hand, and `validate_overdue_payment_references` re-checks them server-side.\n- **Amounts**: interest is simple (`rate/100/365 × outstanding × days`). Total charges are `dunning_amount = interest + fee`, with a company-currency `base_dunning_amount`.\n- **Status**: `Unresolved` stays until the invoiced amounts and the charges (paid through negative Payment Entry deductions to the income account) are settled. Sales Invoice and Payment Entry code call `update_linked_dunnings` and `update_dunnings_linked_to_payment`. A later settled dunning can supersede earlier ones (`superseded_by`). Manual resolution waives interest.\n- **Currency**: outstanding is computed in transaction currency, while the unpaid charges are tracked in company currency."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/dunning": [
+   "dunning",
+   "accounts",
+   "receivables",
+   "doctype"
+  ],
+  "file:erpnext/accounts/doctype/dunning/dunning.py": [
+   "controller",
+   "dunning",
+   "status"
+  ],
+  "file:erpnext/accounts/doctype/dunning/dunning.js": [
+   "client-script",
+   "form"
+  ],
+  "file:erpnext/accounts/doctype/dunning/dunning_list.js": [
+   "list-view"
+  ],
+  "file:erpnext/accounts/doctype/dunning/test_dunning.py": [
+   "tests"
+  ]
+ },
+ "concepts": [
+  {
+   "name": "Dunning status resolution",
+   "summary": "A dunning is Resolved only when the invoiced amounts and its interest and fee are paid, or a settled later dunning supersedes it. Manual resolution is respected.",
+   "members": [
+    "symbol:erpnext/accounts/doctype/dunning/dunning.py#set_dunning_status",
+    "symbol:erpnext/accounts/doctype/dunning/dunning.py#update_linked_dunnings",
+    "symbol:erpnext/accounts/doctype/dunning/dunning.py#update_dunnings_linked_to_payment",
+    "symbol:erpnext/accounts/doctype/dunning/dunning.py#Dunning.get_settled_successor"
+   ]
+  }
+ ],
+ "flows": [
+  {
+   "name": "Dunning validation",
+   "summary": "What happens when a Dunning is saved.",
+   "steps": [
+    "symbol:erpnext/accounts/doctype/dunning/dunning.py#Dunning.validate",
+    "symbol:erpnext/accounts/doctype/dunning/dunning.py#Dunning.validate_currency",
+    "symbol:erpnext/accounts/doctype/dunning/dunning.py#Dunning.set_dunning_fee",
+    "symbol:erpnext/accounts/doctype/dunning/dunning.py#Dunning.validate_overdue_payment_references",
+    "symbol:erpnext/accounts/doctype/dunning/dunning.py#Dunning.validate_overdue_payments",
+    "symbol:erpnext/accounts/doctype/dunning/dunning.py#Dunning.validate_totals",
+    "symbol:erpnext/accounts/doctype/dunning/dunning.py#Dunning.set_dunning_level"
+   ]
+  }
+ ]
+}

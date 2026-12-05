@@ -1,0 +1,92 @@
+{
+ "summaries": {
+  "file:erpnext/stock/report/stock_ageing/__init__.py": "Empty package marker that makes the Stock Ageing report directory an importable Python package.",
+  "file:erpnext/stock/report/stock_ageing/stock_ageing.js": "Client-side definition of the \"Stock Ageing\" query report. It declares the filters: company, as-on date, warehouse type, warehouse (restricted by type and company), item, brand, ageing range (default \"30, 60, 90\") and a show-warehouse-wise-stock checkbox.",
+  "file:erpnext/stock/report/stock_ageing/stock_ageing.py": "Backend of the Stock Ageing report. It replays Stock Ledger Entries into FIFO/LIFO slots with `FIFOSlots`, covering serial, batch, transfer, reconciliation and negative-stock cases. It then buckets the remaining qty and value by age range and returns columns, rows and an average-age bar chart. Other reports (stock balance, warehouse-wise age and value) reuse `FIFOSlots`.",
+  "file:erpnext/stock/report/stock_ageing/stock_ageing_fifo_logic.md": "Developer documentation of the FIFO slot model used by the report. It explains that each inward entry becomes a slot, how outward entries consume slots, and how the transfer-qty bucket re-adds stock moved within the same voucher, with worked examples.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#execute": "Report entry point. It parses the age ranges, builds the columns, runs `FIFOSlots(filters).generate()`, formats the rows and returns (columns, data, None, chart_data).",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#format_report_data": "Turns the FIFO item details into report rows. It skips items whose total qty rounds to zero or that have an empty queue, and builds each row with `get_report_row`.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#get_report_fifo_queue": "Drops slots without a posting date and sorts the rest by it. For batch items it also converts batch slots to the plain [qty, date, value] shape.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#get_batch_report_slot": "Strips the batch number and valuation flag from a 5-element batch slot, leaving [qty, date, value]. Other slots are returned unchanged.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#get_report_row": "Builds one report row: item details, an optional warehouse, total qty, average age, the per-range qty and value pairs, earliest and latest age in days, and the UOM.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#get_average_age": "Computes the qty-weighted average age in days of the queue as of to_date. Serial slots count as qty 1. It returns 0 when the queue holds no qty.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#get_slot_qty": "Returns a slot's qty if its first element is numeric. Otherwise the slot is a serial-number slot and counts as 1.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#get_range_age": "Sums qty and stock value of the slots into age buckets. The result is a flat list of (qty, value) pairs, plus one pair for the overflow bucket. Serial-number items count 1 per slot.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#get_age_bucket_index": "Returns the even list index of the first age bucket whose limit is at or above the slot's age in days. Slots older than every limit go in the last bucket.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#add_to_range_bucket": "Adds qty and value to a bucket in place, rounded to precision. If the qty comes out zero and the value is near zero, it zeroes the value to avoid float noise.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#get_columns": "Builds the report column definitions: item fields, an optional warehouse column, qty, average age, the dynamic range columns, earliest, latest and UOM.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#get_chart_data": "Builds a bar chart of the 10 items with the highest average age. It returns an empty result when there is no data or when warehouse-wise display is on. Side effect: it sorts `data` in place.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#setup_ageing_columns": "Creates the Age and Value column pairs for each range, with labels such as \"0 - 30\" and \"91 - Above\", and appends them to range_columns.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots": "Engine that replays Stock Ledger Entries up to a date into per-(item, warehouse) FIFO queues of inward slots. Slots are [qty, date, value], [serial, date, value] or 5-element batch slots. It handles serial and batch bundles, stock reconciliations, same-voucher transfer buckets, returns, LIFO and moving-average items, and negative stock, then optionally aggregates by item.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots.generate": "Main driver. It resolves the bundle lookups and prefetches valuation flags, then streams ledger entries through `AdjustmentNetting`, using an unbuffered cursor on MariaDB or a buffered result on Postgres. Each entry goes to `_process_stock_ledger_entry`. Afterwards it recomputes moving-average values, rebalances batch values and aggregates by item unless warehouse-wise display is on. It returns the item details dict.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots._rebalance_batch_slot_values": "Treats each batch valuation pool as one unit and spreads its total value across its slots in proportion to qty. Batchwise-valued batches are grouped by batch, and the rest are pooled together.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots._process_stock_ledger_entry": "Processes one ledger entry. It initialises the key stores, converts reconciliation balances to deltas, and resolves the serial and batch numbers. Positive qty goes through incoming handling and the rest through outgoing, using LIFO order when the item is LIFO. It then revalues reconciliation slots, updates balances and trims the serial queue.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots._set_stock_reconciliation_actual_qty": "For Stock Reconciliation rows, which store a final balance, it overwrites actual_qty with the delta against the previous balance. Legacy single-SLE serial reconciliations reset the queue first. Adjustment entries are skipped.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots._revalue_stock_reconciliation_slots": "After a non-serial Stock Reconciliation, it revalues the slots. Plain items get the row's valuation rate on every slot. Batch items revalue only the reconciled batches on a positive delta, and adjustment entries are ignored.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots._revalue_reconciled_batch_slots": "For each reconciled batch whose slots sum to the reconciled qty, it resets the slot values to the reconciliation's value-per-unit rate.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots._get_serial_and_batch_nos": "Resolves the serial numbers (uppercased) and batch entries for a ledger row from its legacy fields or its Serial and Batch Bundle. It uses the prefetched bundle maps when they exist and queries per bundle otherwise.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots._prefetch_batchwise_valuations": "Loads the use_batchwise_valuation flag of every batch seen in the filtered ledger into a cache. This runs before streaming because nested queries would break the streaming cursor.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots._get_item_valuation_method": "Returns an item's valuation method (FIFO, LIFO or Moving Average), from the prefetch cache or lazily via `get_valuation_method`.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots._prefetch_valuation_methods": "Bulk-loads the valuation method of the filtered items before streaming. Items with no item-level method get the company or global default, which is resolved only once.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots._compute_incoming_stock": "Handles positive-qty entries. A matching same-voucher transfer bucket is re-added via `_adjust_incoming_transfer_qty`. Otherwise it adds serial slots, batch slots or a negative head merge, or appends a plain [qty, date, value] slot.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots._neutralize_negative_batch_stock": "Offsets incoming batch qty against existing negative slots for the same batch and warehouse. It updates the slot's date and value, removes slots that reach zero, and returns the remaining qty and value. It also keeps the set of negative batches current.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots._is_matching_negative_batch_slot": "Tests whether a slot is a batch slot for the given batch and valuation mode with negative qty. Zero qty also matches when include_zero_qty is set.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots._compute_outgoing_stock": "Dispatches outward entries to serial consumption, batch consumption or plain FIFO/LIFO consumption.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots._consume_batch_fifo_slots": "Consumes batch slots, from the head or from the tail for LIFO. Whole slots are removed and partial ones reduced, and consumed pieces go into the transfer bucket. Any shortfall becomes a negative batch slot.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots._append_negative_batch_slot": "Appends a negative-qty batch slot when an outward entry exceeds the stock, and records the (batch, warehouse) as owing stock. It also logs the shortfall in the transfer bucket.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots._consume_fifo_slots": "Consumes plain qty slots for an outward entry, from the head or from the tail for LIFO. Returns against purchase and subcontracting documents first match slots at the return rate. Consumed pieces go into the transfer bucket, and a shortfall creates a negative slot.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots._consume_slots_at_return_rate": "Pre-consumes slots whose per-unit value matches the return's rate within 0.01. This keeps a purchase return from consuming slots of a different cost. It returns the qty and value still left to pop.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots._adjust_incoming_transfer_qty": "For an inward entry in a voucher that already had outward entries for the same item and warehouse (repack, reconciliation, transfer), it re-adds the stock using the transfer bucket's original dates and values. Any extra qty beyond the bucket gets the row's own date.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots._get_incoming_transfer_slots": "Builds the slots to add for a transfer qty. It makes serial slots, or batch slots split across the available batches with proportional values, or a plain slot for any remainder.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots._get_serial_incoming_transfer_slots": "Builds serial slots for transferred qty. The value is split evenly with the rounding remainder on the last one, and each serial keeps its first-seen posting date for that warehouse.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots._add_transfer_slot_to_fifo_queue": "Inserts a transfer slot into the queue. It merges into a negative head slot or a matching negative batch slot if one exists, and appends otherwise.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots._get_matching_negative_batch_slot": "Finds the first slot of the same batch and valuation mode with qty at or below zero, for a transfer slot to merge into. Non-batch slots return None.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots._aggregate_details_by_item": "Collapses the (item, warehouse) keyed data into one entry per item. It concatenates the FIFO queues and sums qty and total qty.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots._get_stock_ledger_entries": "Builds the query for non-cancelled Stock Ledger Entries up to to_date, joined with the filtered item rows. It applies user warehouse permissions, company restrictions and warehouse or warehouse-type filters, ordered by posting_datetime and creation. It returns a streaming iterator on MariaDB and a buffered result on Postgres.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots._get_bundle_wise_serial_nos": "Fetches serial numbers of submitted Serial and Batch Bundles up to the date, grouped by bundle name, with the item and warehouse filters applied.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots._get_bundle_wise_batch_nos": "Fetches batch entries (uppercased batch, batchwise-valuation flag, absolute qty and value) of submitted bundles, grouped by bundle name. It can be restricted to a single bundle.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots._get_item_query": "Builds the Item subquery with the filtered fields (name, group, brand, UOM, serial and batch flags). It is filtered by item_code and brand and used as a derived table in the ledger query.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots._apply_filter": "Adds an equality filter to a query for a filter field, or an IN filter when the value is a list, tuple or set. It does nothing when the filter is empty.",
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots.prepare_stock_reco_voucher_wise_count": "Finds serial-item Stock Reconciliation rows that have only one SLE (legacy format). It stores their current_qty by voucher_detail_no, so that `_set_stock_reconciliation_actual_qty` can reset the queue for them."
+ },
+ "tags": {
+  "file:erpnext/stock/report/stock_ageing/stock_ageing.py": [
+   "report",
+   "fifo",
+   "stock-ledger"
+  ],
+  "file:erpnext/stock/report/stock_ageing/stock_ageing.js": [
+   "report",
+   "filters"
+  ],
+  "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots": [
+   "fifo",
+   "stock-ledger",
+   "core"
+  ]
+ },
+ "concepts": [
+  {
+   "name": "FIFO ageing slots",
+   "summary": "Inward stock is kept as slots of qty, date and value. Outward entries consume the slots, and the remaining slots are bucketed by age.",
+   "members": [
+    "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots",
+    "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#get_range_age",
+    "file:erpnext/stock/report/stock_ageing/stock_ageing_fifo_logic.md"
+   ]
+  }
+ ],
+ "flows": [
+  {
+   "name": "Generate stock ageing report",
+   "summary": "The report computes FIFO slots from the ledger, formats them into age buckets and returns rows with a chart.",
+   "steps": [
+    "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#execute",
+    "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots.generate",
+    "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#FIFOSlots._process_stock_ledger_entry",
+    "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#format_report_data",
+    "symbol:erpnext/stock/report/stock_ageing/stock_ageing.py#get_chart_data"
+   ]
+  }
+ ]
+}

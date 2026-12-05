@@ -1,0 +1,55 @@
+{
+ "summaries": {
+  "file:erpnext/stock/doctype/stock_ledger_entry/README.md": "Describes the Stock Ledger Entry as the internal, consolidated record of every stock movement and the key table behind inventory reports.",
+  "file:erpnext/stock/doctype/stock_ledger_entry/__init__.py": "Empty package marker for the Stock Ledger Entry doctype.",
+  "file:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.js": "Client script for the Stock Ledger Entry form. On refresh it hides the secondary page button, because entries are system-generated and not user-editable.",
+  "file:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py": "Server controller for the Stock Ledger Entry doctype. It validates each entry (mandatory fields, batch expiry, fiscal year, group and disabled warehouses, back-dated posting rights, inventory-dimension negative stock, serial/inventory-dimension consistency). On submit it checks the stock freeze and the serial/batch bundle. It also defines the doctype's DB indexes, the stock-frozen-date check and the custom exceptions.",
+  "symbol:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py#StockFreezeError": "Validation error raised when a stock transaction falls inside the frozen period.",
+  "symbol:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py#BackDatedStockTransaction": "Validation error raised when a user without the authorized role posts a stock transaction earlier than the last one for the item and warehouse.",
+  "symbol:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py#InventoryDimensionNegativeStockError": "Validation error raised when an entry would make stock negative for an inventory dimension that has negative-stock validation enabled.",
+  "symbol:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py#SerialNoInventoryDimensionError": "Validation error raised when an outgoing serial number's inventory dimensions don't match those of its last inward entry.",
+  "symbol:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py#StockLedgerEntry": "Document class for a single stock movement row. It is created by stock vouchers and is not cancellable on its own. It runs the validations for warehouse, batch, fiscal year, back-dating, inventory dimensions and serial/batch bundles.",
+  "symbol:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py#StockLedgerEntry.autoname": "Assigns a temporary random 10-character hash name for fast insertion. A scheduled job renames the entry later according to the configured autoname. The entry is flagged to_rename=0 when the doctype autoname is already \"hash\".",
+  "symbol:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py#StockLedgerEntry.validate": "Runs the validation pipeline in order: posting datetime, mandatory fields, batch expiry, warehouse checks, posting time, fiscal year, group warehouse, back-dated rights, later adjustment entries, inventory-dimension negative stock and serial/dimension consistency.",
+  "symbol:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py#StockLedgerEntry.set_posting_datetime": "Combines posting_date and posting_time into the posting_datetime field, which is used for ordering.",
+  "symbol:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py#StockLedgerEntry.validate_inventory_dimension_negative_stock": "For outgoing, non-cancelled entries, it checks whether the quantity after this entry stays non-negative for the dimension combination. It also checks later entries unless the defer_future_dimension_check flag is set. Raises InventoryDimensionNegativeStockError.",
+  "symbol:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py#StockLedgerEntry.validate_future_dimension_balance_after_voucher": "Re-runs the future-balance check for an outgoing entry. It starts from the balance up to this entry's posting time. Used to apply the deferred check after a whole voucher has posted.",
+  "symbol:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py#StockLedgerEntry.validate_future_inventory_dimension_balance": "Walks the later per-voucher quantity changes in time order, accumulating the balance. Throws if it ever goes below zero.",
+  "symbol:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py#StockLedgerEntry.get_available_qty_after_prev_transaction": "Returns the summed actual_qty of non-cancelled entries for the same item, warehouse, company and dimension values. It includes entries up to and including this entry's posting_datetime.",
+  "symbol:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py#StockLedgerEntry.get_future_dimension_qty": "Returns the quantity changes of later entries for the same dimension combination. They are grouped by posting time and voucher and ordered chronologically.",
+  "symbol:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py#StockLedgerEntry.get_dimension_sle_query": "Builds the base query-builder query. It filters non-cancelled entries by item, warehouse, company and each active inventory dimension value.",
+  "symbol:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py#StockLedgerEntry.throw_validation_error": "Raises InventoryDimensionNegativeStockError with a message giving the shortfall, item, warehouse, dimension values and voucher link.",
+  "symbol:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py#StockLedgerEntry._get_inventory_dimensions": "Returns a dict of the inventory dimensions that have validate_negative_stock enabled and a value set on this entry. Each dimension dict also carries that value.",
+  "symbol:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py#StockLedgerEntry.validate_serial_no_inventory_dimension": "For outgoing serialized entries, it compares each serial number's inventory dimension values with those of its last inward entry. Serial numbers come from the bundle or the legacy serial_no text. It throws SerialNoInventoryDimensionError on a mismatch, treating blank and NULL as equal.",
+  "symbol:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py#StockLedgerEntry.get_last_inward_dimensions": "Queries the latest positive, non-cancelled entries up to this entry's time for the given serial numbers. It matches both bundle entries and legacy serial_no text via a regex condition. Returns a map of each serial number to the row holding its dimension values.",
+  "symbol:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py#StockLedgerEntry.on_submit": "Checks the stock frozen date. Unless the entry is a bundle-less adjustment entry or skipped in tests, it creates a SerialBatchBundle handler (not for landed cost voucher entries). It then validates the serial/batch bundle requirements.",
+  "symbol:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py#StockLedgerEntry.validate_mandatory": "Requires warehouse, posting_date, voucher_type, voucher_no and company. It also requires a non-zero actual_qty, except for Stock Reconciliation.",
+  "symbol:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py#StockLedgerEntry.validate_serial_batch_no_bundle": "Syncs the has_batch_no and has_serial_no flags on the entry with the Item, using db_set when they differ. It rejects template items, non-stock items, and serial/batch items without a bundle. It also rejects a bundle on an item that is neither serialized nor batched. Skipped for cancelled entries.",
+  "symbol:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py#StockLedgerEntry.validate_batch": "Throws if the batch has expired at the posting date. Stock Entry vouchers are skipped, as are returns, i.e. outgoing Purchase documents and incoming Sales documents.",
+  "symbol:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py#StockLedgerEntry.validate_and_set_fiscal_year": "Sets fiscal_year from the posting date and company if empty. Otherwise it validates that the posting date falls within the given fiscal year.",
+  "symbol:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py#StockLedgerEntry.block_transactions_against_group_warehouse": "Rejects entries against a group warehouse, via is_group_warehouse.",
+  "symbol:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py#StockLedgerEntry.validate_with_last_transaction_posting_time": "If Stock Settings names a role allowed to create back-dated transactions, other users cannot post earlier than the latest submitted entry for the item and warehouse. Violations raise BackDatedStockTransaction, listing the authorized users.",
+  "symbol:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py#StockLedgerEntry.on_cancel": "Always throws. A single Stock Ledger Entry cannot be cancelled, so the user must cancel the originating voucher.",
+  "symbol:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py#on_doctype_update": "Adds DB indexes on (voucher_no, voucher_type) and on (item_code, warehouse, posting_datetime, creation). On Postgres it also adds the partial index sle_active_posting on (company, posting_datetime, creation) where is_cancelled = 0, for all-item date-range reports.",
+  "symbol:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py#check_stock_frozen_date": "Enforces the Stock Settings freeze rules. It blocks postings on or before stock_frozen_upto, and postings older than stock_frozen_upto_days. Users with stock_auth_role are exempt. Raises StockFreezeError."
+ },
+ "tags": {
+  "file:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py": [
+   "stock",
+   "ledger",
+   "validation",
+   "doctype"
+  ]
+ },
+ "concepts": [
+  {
+   "name": "Stock Ledger Entry validation",
+   "summary": "Checks run when a stock ledger entry is saved or submitted. They cover the stock freeze, back-dated posting rights, batch expiry, fiscal year, inventory-dimension negative stock, and serial/batch bundles.",
+   "members": [
+    "symbol:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py#StockLedgerEntry.validate",
+    "symbol:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py#StockLedgerEntry.on_submit",
+    "symbol:erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py#check_stock_frozen_date"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,71 @@
+{
+ "summaries": {
+  "module:erpnext/stock/doctype/delivery_note/services": "Service layer extracted from the Delivery Note doctype. It holds billing-status tracking and credit-note creation for returns (billing_status), the stock GL composer (gl_composer), and packing-slip and product-bundle checks (packing). Each service wraps a Delivery Note document, and the doctype delegates to these services. Sales Invoice code also uses the billing helpers.",
+  "file:erpnext/stock/doctype/delivery_note/services/__init__.py": "Empty package marker for the Delivery Note services package.",
+  "file:erpnext/stock/doctype/delivery_note/services/billing_status.py": "Handles Delivery Note status updates and billing. It recomputes per-row billed_amt and billing percentage from Sales Invoices, including FIFO distribution of Sales Order-level invoices across deliveries. It also works out which returned quantities can be credited or are already settled, and auto-creates credit notes for returns.",
+  "file:erpnext/stock/doctype/delivery_note/services/gl_composer.py": "Defines the Delivery Note GL composer, a thin subclass of the base stock GL composer.",
+  "file:erpnext/stock/doctype/delivery_note/services/packing.py": "Packing slip and product bundle logic for Delivery Note: validates packed quantities, detects unpacked items, looks up active product bundles and cancels linked submitted Packing Slips.",
+  "symbol:erpnext/stock/doctype/delivery_note/services/billing_status.py#BillingStatusService": "Service bound to a Delivery Note doc. It manages status transitions, billed-amount and billing-percentage updates, and automatic credit-note creation for returns.",
+  "symbol:erpnext/stock/doctype/delivery_note/services/billing_status.py#BillingStatusService.update_status": "Sets the document status. Reopening from Closed first validates the parent reopen. It then notifies clients and clears the doctype notifications.",
+  "symbol:erpnext/stock/doctype/delivery_note/services/billing_status.py#BillingStatusService.update_billing_status": "Updates billed_amt on rows invoiced directly (si_detail) or through a Sales Order (so_detail). It then refreshes the billing percentage of every affected Delivery Note and of the returns against it, and reloads the doc from the DB. The return_against note keeps its modified timestamp.",
+  "symbol:erpnext/stock/doctype/delivery_note/services/billing_status.py#BillingStatusService.make_return_invoice": "Auto-creates and submits a return Sales Invoice (Credit Note) from a return Delivery Note, limited to the creditable quantities. It shows a message and skips creation if nothing was invoiced. Any failure is rethrown as a generic error telling the user to uncheck 'Issue Credit Note'.",
+  "symbol:erpnext/stock/doctype/delivery_note/services/billing_status.py#get_creditable_qty": "Computes the quantity per return row that can be credited. It starts from the billed qty of the original rows, subtracts earlier credits and settled returns, and allocates the rest first to rows linked by dn_detail, then by item_code. Results are in the row's UOM.",
+  "symbol:erpnext/stock/doctype/delivery_note/services/billing_status.py#get_original_rows": "Fetches the original Delivery Note Item rows a return refers to. These are the rows linked by dn_detail plus rows of return_against with matching items, sorted by idx.",
+  "symbol:erpnext/stock/doctype/delivery_note/services/billing_status.py#take_credit": "Takes up to the needed quantity from the available map across the given source rows. It mutates available in place and returns the amount taken.",
+  "symbol:erpnext/stock/doctype/delivery_note/services/billing_status.py#apply_earlier_credits": "Deducts quantities already credited by earlier returns from the available map. Credits linked to a row are applied first, then unlinked credits are applied by item_code.",
+  "symbol:erpnext/stock/doctype/delivery_note/services/billing_status.py#get_billed_stock_qty": "Returns the billed stock qty per original Delivery Note row. It combines quantity invoiced directly (non-return invoices, or returns that update DN billing) with billed_amt that came through the Sales Order, converted to stock UOM.",
+  "symbol:erpnext/stock/doctype/delivery_note/services/billing_status.py#get_row_billed_qty": "Computes the billed qty of one row. This is the directly invoiced qty plus the part of billed_amt not covered by direct invoices, divided by the rate. Zero-rate rows use the invoiced qty, or the full row qty if there is no invoice.",
+  "symbol:erpnext/stock/doctype/delivery_note/services/billing_status.py#get_earlier_credits": "Queries stock quantities already credited by submitted return Delivery Notes through Sales Invoice Items with negative qty. It excludes the current return and groups by return row.",
+  "symbol:erpnext/stock/doctype/delivery_note/services/billing_status.py#get_settled_return_qty": "Works out how much of each return row is already settled, meaning an invoice already deducted it. A row is settled once its original row is invoiced up to the net qty. Rows delivered from an invoice are never settled, and Sales Order over-billing is subtracted. Earlier returns settle first and UOM differences are handled.",
+  "symbol:erpnext/stock/doctype/delivery_note/services/billing_status.py#get_overbilled_qty_of_delivery_rows": "Splits each Sales Order row's over-billed stock qty across its Delivery Note rows. The earliest deliveries get it first, capped by the returned and uninvoiced qty of each row. It returns the quantities in the row's UOM.",
+  "symbol:erpnext/stock/doctype/delivery_note/services/billing_status.py#get_so_overbilled_stock_qty": "Returns the stock qty per Sales Order row invoiced above net delivered qty (deliveries minus returns), capped by the qty invoiced directly against the Sales Order without a Delivery Note.",
+  "symbol:erpnext/stock/doctype/delivery_note/services/billing_status.py#update_billing_percentage_of_returns": "Refreshes the billing percentage of submitted returns against a Delivery Note, skipping those already updated. It keeps the modified timestamp.",
+  "symbol:erpnext/stock/doctype/delivery_note/services/billing_status.py#limit_to_creditable_qty": "Trims a return invoice's items to the creditable quantities. Rows with no creditable qty are dropped and the rest get a negative qty capped at the creditable amount.",
+  "symbol:erpnext/stock/doctype/delivery_note/services/billing_status.py#update_billed_amount_based_on_so": "Recalculates billed_amt of Delivery Note Items for one Sales Order row. Delivery rows are processed in posting order. Amounts billed directly against the Delivery Note, or delivered from an invoice, are credited first. Amounts billed directly against the Sales Order are then spread across the rows FIFO. It writes billed_amt with db.set_value and returns the parent delivery notes.",
+  "symbol:erpnext/stock/doctype/delivery_note/services/billing_status.py#get_invoiced_qty_against_dn": "Returns the qty directly invoiced per Delivery Note row. It can filter by delivery note or by row names. Return invoices count only if they update the billed amount in the Delivery Note.",
+  "symbol:erpnext/stock/doctype/delivery_note/services/billing_status.py#get_invoiced_qty_of_rows": "Returns the invoiced qty per Delivery Note row. It merges the direct invoicing with the FIFO-distributed Sales Order invoicing.",
+  "symbol:erpnext/stock/doctype/delivery_note/services/billing_status.py#get_invoiced_qty_based_on_so": "Distributes the qty invoiced directly against a Sales Order row across its Delivery Note rows FIFO, mirroring the amount-based logic. It caps each row at its net delivered qty so returns free capacity for later deliveries.",
+  "symbol:erpnext/stock/doctype/delivery_note/services/billing_status.py#get_returned_qty_in_row_uom": "Converts a Delivery Note Item's returned_qty from stock UOM to the row's UOM, rounded to the qty precision.",
+  "symbol:erpnext/stock/doctype/delivery_note/services/gl_composer.py#DeliveryNoteGLComposer": "BaseStockGLComposer subclass that posts the standard stock/COGS entries with no extra rows. It sets enforce_pl_expense_account=False, so the difference account can be a balance-sheet account, for example on internal customer transfers.",
+  "symbol:erpnext/stock/doctype/delivery_note/services/packing.py#PackingService": "Service bound to a Delivery Note doc. It handles packing slips and product-bundle-aware packed quantity checks.",
+  "symbol:erpnext/stock/doctype/delivery_note/services/packing.py#PackingService.validate_packed_qty": "If any submitted Packing Slip exists for the note, it throws when a non-bundle item or packed item has a packed_qty that is non-zero and different from qty.",
+  "symbol:erpnext/stock/doctype/delivery_note/services/packing.py#PackingService.has_unpacked_items": "Returns True if any non-bundle item or packed item has packed_qty below qty.",
+  "symbol:erpnext/stock/doctype/delivery_note/services/packing.py#PackingService.get_product_bundle_list": "Returns the names of active, submitted Product Bundles whose parent item appears in the note's items.",
+  "symbol:erpnext/stock/doctype/delivery_note/services/packing.py#PackingService.cancel_packing_slips": "Cancels all submitted Packing Slips linked to the delivery note. It sets the flag cancelled_by_delivery_note on each and shows a message."
+ },
+ "notes": {
+  "module:erpnext/stock/doctype/delivery_note/services": "## Delivery Note services\n\n- **billing_status.py**: `BillingStatusService` plus module-level query helpers. These cover billed_amt, FIFO distribution of Sales Order billing, settled and creditable return quantities, and credit note creation.\n- **packing.py**: `PackingService` for Packing Slip validation and cancellation.\n- **gl_composer.py**: `DeliveryNoteGLComposer`, which relaxes P&L expense-account enforcement for the base stock GL composer.\n\nThe Delivery Note doctype delegates to these services, and Sales Invoice code reuses the billing helpers."
+ },
+ "tags": {
+  "module:erpnext/stock/doctype/delivery_note/services": [
+   "delivery-note",
+   "billing",
+   "service-layer"
+  ],
+  "file:erpnext/stock/doctype/delivery_note/services/billing_status.py": [
+   "billing",
+   "returns",
+   "credit-note"
+  ],
+  "file:erpnext/stock/doctype/delivery_note/services/gl_composer.py": [
+   "gl",
+   "stock"
+  ],
+  "file:erpnext/stock/doctype/delivery_note/services/packing.py": [
+   "packing",
+   "product-bundle"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Auto credit note for Delivery Note return",
+   "summary": "Creates a Credit Note when a return Delivery Note is submitted.",
+   "steps": [
+    "symbol:erpnext/stock/doctype/delivery_note/services/billing_status.py#BillingStatusService.make_return_invoice",
+    "symbol:erpnext/stock/doctype/delivery_note/services/billing_status.py#get_creditable_qty",
+    "symbol:erpnext/stock/doctype/delivery_note/services/billing_status.py#get_settled_return_qty",
+    "symbol:erpnext/stock/doctype/delivery_note/services/billing_status.py#limit_to_creditable_qty"
+   ]
+  }
+ ]
+}

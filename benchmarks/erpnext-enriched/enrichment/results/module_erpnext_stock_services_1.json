@@ -1,0 +1,66 @@
+{
+ "summaries": {
+  "file:erpnext/stock/services/__init__.py": "Empty package marker for the stock services package.",
+  "file:erpnext/stock/services/base_stock_gl_composer.py": "Defines BaseStockGLComposer, the shared builder of general-ledger entries for stock vouchers. It pairs inventory (warehouse) accounts with expense/difference accounts from stock ledger entries. It also books internal-transfer rounding gain/loss and optional 'expenses added to stock' entries.",
+  "file:erpnext/stock/services/internal_transfer.py": "Stock-side validation service for internal (inter-company) transfers, extracted from StockController. It covers in-transit warehouses, currency, packed items, posting datetime ordering, and over-receipt against the source Delivery Note or Sales Invoice.",
+  "file:erpnext/stock/services/quality_inspection_service.py": "Validates that items needing quality inspection have a Quality Inspection on stock vouchers. It checks that the inspection is present, submitted, accepted, and references the right document and item. It also defines the purpose lists that decide which Stock Entry rows need inspection.",
+  "file:erpnext/stock/services/return_charges.py": "Service that sets the 'Actual' valuation charges on a purchase return. Each charge is the share the returned stock carried on the original document. It also holds a helper that selects those charges.",
+  "symbol:erpnext/stock/services/base_stock_gl_composer.py#BaseStockGLComposer": "Base class for stock voucher GL composers. Subclasses override compose() and call super().compose() for the warehouse/expense pairs, then add their own entries. Class flags control whether the expense account must be Profit and Loss (enforce_pl_expense_account) and whether to book expenses added to stock.",
+  "symbol:erpnext/stock/services/base_stock_gl_composer.py#BaseStockGLComposer.compose": "Builds the GL entry list from the voucher's stock ledger entries. For each SLE it posts the inventory account against the expense account, or against the target warehouse account when one is set. For internal transfers it adds rounding gain/loss entries against the company default expense account. It throws if a warehouse has no account. Optionally appends 'expenses added to stock' entries, then returns the result of process_gl_map.",
+  "symbol:erpnext/stock/services/base_stock_gl_composer.py#BaseStockGLComposer.get_debit_field_precision": "Returns the GL Entry debit precision, cached in frappe.flags.",
+  "symbol:erpnext/stock/services/base_stock_gl_composer.py#BaseStockGLComposer.book_stock_expense_enabled": "Returns the 'book_stock_expense_gl_entries' flag from Accounts Settings, memoized on the instance.",
+  "symbol:erpnext/stock/services/base_stock_gl_composer.py#BaseStockGLComposer.append_expenses_added_to_stock_entries": "If enabled in settings, sums the stock value difference per item row. It then calls append_expenses_added_to_stock_pair for each row with a non-zero amount.",
+  "symbol:erpnext/stock/services/base_stock_gl_composer.py#BaseStockGLComposer.append_expenses_added_to_stock_pair": "Appends a debit/credit pair between the 'expenses added to stock' account and its contra account. It skips non-stock (service) items and zero amounts, and throws if either account is not configured.",
+  "symbol:erpnext/stock/services/base_stock_gl_composer.py#BaseStockGLComposer.get_voucher_details": "Returns the document's item rows. It fills in a default expense account and cost center on rows that lack them (this mutates the rows).",
+  "symbol:erpnext/stock/services/base_stock_gl_composer.py#BaseStockGLComposer.check_expense_account": "Throws if the item row has no expense account. It also throws if the account is not Profit and Loss while enforce_pl_expense_account is set, or if a P&L account has no cost center.",
+  "symbol:erpnext/stock/services/base_stock_gl_composer.py#get_expenses_added_to_stock_accounts": "Request-cached lookup of the 'expenses added to stock' account and its contra account for an item and company. It falls back from Item defaults to Item Group defaults, then Brand defaults, then the Company.",
+  "symbol:erpnext/stock/services/internal_transfer.py#SOURCE_DOCUMENT": "Maps a receiving doctype (Purchase Receipt, Purchase Invoice) to its source doctype (Delivery Note, Sales Invoice) and the reference field that links to it.",
+  "symbol:erpnext/stock/services/internal_transfer.py#StockInternalTransferService": "Wraps a stock document and runs the internal-transfer validations: warehouses, currency, packed items, posting time, and received quantity.",
+  "symbol:erpnext/stock/services/internal_transfer.py#StockInternalTransferService.validate_internal_transfer": "Entry point for Sales Invoice, Delivery Note, Purchase Invoice and Purchase Receipt. For internal transfers it runs the warehouse, currency, packed-item and posting-datetime checks. On submit of a non-return internal-supplier document it also runs the quantity check. For other documents it clears the transfer warehouses.",
+  "symbol:erpnext/stock/services/internal_transfer.py#StockInternalTransferService.validate_internal_transfer_warehouse": "For documents that are not internal transfers, clears target_warehouse and from_warehouse on all item rows.",
+  "symbol:erpnext/stock/services/internal_transfer.py#StockInternalTransferService.validate_in_transit_warehouses": "Requires target_warehouse on outgoing documents (Delivery Note, Sales Invoice with update_stock) and from_warehouse on incoming ones (Purchase Receipt, Purchase Invoice with update_stock). It is skipped for drafts saved with ignore_mandatory.",
+  "symbol:erpnext/stock/services/internal_transfer.py#StockInternalTransferService.validate_posting_datetime": "Stops a receipt from being posted before the delivery that sent the stock. It compares the document's posting datetime with the source voucher's Stock Ledger Entry. Returns and non-receipts are skipped.",
+  "symbol:erpnext/stock/services/internal_transfer.py#StockInternalTransferService.validate_internal_transfer_qty": "Blocks receiving more than was transferred, net of returns and within the over-delivery/receipt allowance. It compares the source Delivery Note or Sales Invoice quantities with quantities already received and raises OverAllowanceError.",
+  "symbol:erpnext/stock/services/internal_transfer.py#StockInternalTransferService.get_inter_company_reference": "Returns the linked source document name. A Purchase Invoice return uses the reference of the invoice it returns against.",
+  "symbol:erpnext/stock/services/internal_transfer.py#StockInternalTransferService.get_item_wise_inter_transfer_qty": "Queries the submitted source document for transferred qty keyed by (row name, item_code). It subtracts returned quantity for Delivery Notes and, for those, adds component quantities from packed items.",
+  "symbol:erpnext/stock/services/internal_transfer.py#StockInternalTransferService.add_component_transfer_qty": "For Delivery Note bundle rows, replaces the bundle entry with its Packed Item components. Each component's quantity is the pending amount, net of the returned share.",
+  "symbol:erpnext/stock/services/internal_transfer.py#StockInternalTransferService.get_item_wise_inter_received_qty": "Sums quantities already received against the source document, keyed by source row (or packed item) and item_code. It counts other documents plus this one only when it is submitted.",
+  "symbol:erpnext/stock/services/quality_inspection_service.py#INSPECTION_FIELDNAME_MAP": "Maps doctype to the Item-level 'inspection required' field name (before purchase or before delivery). It is shared with stock_controller.",
+  "symbol:erpnext/stock/services/quality_inspection_service.py#QI_INCOMING_PURPOSES": "Stock Entry purposes whose incoming (target warehouse) rows get inspected.",
+  "symbol:erpnext/stock/services/quality_inspection_service.py#QI_OUTGOING_PURPOSES": "Explicit allow-list of Stock Entry purposes whose outgoing (source warehouse) rows get inspected. Material Consumption for Manufacture is deliberately excluded, and the list must stay in sync with the JavaScript qi_* helpers.",
+  "symbol:erpnext/stock/services/quality_inspection_service.py#is_inspection_exempt_secondary_row": "True when the row is a secondary item (it has secondary_item_type or valuation_type) on a Stock Entry whose purpose is Manufacture, Repack or Disassemble, or on a Subcontracting Receipt. Such rows are exempt from inspection.",
+  "symbol:erpnext/stock/services/quality_inspection_service.py#stock_entry_row_requires_inspection": "Decides whether a Stock Entry row needs a Quality Inspection. Secondary items are exempt. Manufacture inspects only finished items, incoming purposes inspect rows with a target warehouse, and outgoing purposes inspect rows with a source warehouse that differs from the target.",
+  "symbol:erpnext/stock/services/quality_inspection_service.py#QualityInspectionService": "Wraps a stock document and validates its rows' Quality Inspections.",
+  "symbol:erpnext/stock/services/quality_inspection_service.py#QualityInspectionService.validate_inspection": "Main entry point. It returns early when inspection is not required at document level, or for invoices without update_stock. Otherwise it validates each row's QI reference. For rows needing inspection, unless the 'allow QI after purchase/delivery' setting skips it, it checks presence, and on submit also submission status and rejection.",
+  "symbol:erpnext/stock/services/quality_inspection_service.py#QualityInspectionService.validate_qi_presence": "If the row has no Quality Inspection, throws QualityInspectionRequiredError on submit and shows a message on save.",
+  "symbol:erpnext/stock/services/quality_inspection_service.py#QualityInspectionService.validate_qi_submission": "Checks that the linked Quality Inspection is submitted. Depending on the Stock Settings action it either throws QualityInspectionNotSubmittedError or only warns.",
+  "symbol:erpnext/stock/services/quality_inspection_service.py#QualityInspectionService.validate_qi_rejection": "Checks that the linked Quality Inspection status is Accepted. Depending on the Stock Settings action it either throws QualityInspectionRejectedError or only warns.",
+  "symbol:erpnext/stock/services/quality_inspection_service.py#validate_qi_reference": "Ensures a row's Quality Inspection references this document (doctype and name) and the same item code. It throws on mismatch and is skipped when the row has no QI.",
+  "symbol:erpnext/stock/services/return_charges.py#ReturnChargesService": "Handles Actual valuation charges on purchase returns. It stores the document and the field that links each return row to its original row.",
+  "symbol:erpnext/stock/services/return_charges.py#ReturnChargesService.set_returned_valuation_charges": "For a return that is traced to its original, sets each Actual valuation tax amount to the negative of the share carried by the returned stock. The charge is matched to the original's by account head and description and converted by the conversion rate. It does nothing if rows are not linked to the original.",
+  "symbol:erpnext/stock/services/return_charges.py#ReturnChargesService.get_returned_qty_by_original_row": "Returns the accepted and rejected stock quantities being returned, keyed by original row. Rows that return from the rejected warehouse count as rejected only.",
+  "symbol:erpnext/stock/services/return_charges.py#ReturnChargesService.get_returned_base_share": "Static method. Spreads the original charge over the original's items, optionally only stock and asset items. It then sums each row's per-item charge times returned quantity over carried quantity, in company currency. Rejected quantity counts only if the original bills rejected quantity.",
+  "symbol:erpnext/stock/services/return_charges.py#get_actual_valuation_charges": "Returns the document's taxes with charge type Actual and category Valuation or Valuation and Total."
+ },
+ "tags": {
+  "file:erpnext/stock/services/base_stock_gl_composer.py": [
+   "gl",
+   "stock",
+   "accounting"
+  ],
+  "file:erpnext/stock/services/internal_transfer.py": [
+   "internal-transfer",
+   "validation",
+   "stock"
+  ],
+  "file:erpnext/stock/services/quality_inspection_service.py": [
+   "quality-inspection",
+   "validation"
+  ],
+  "file:erpnext/stock/services/return_charges.py": [
+   "returns",
+   "valuation",
+   "landed-cost"
+  ]
+ }
+}

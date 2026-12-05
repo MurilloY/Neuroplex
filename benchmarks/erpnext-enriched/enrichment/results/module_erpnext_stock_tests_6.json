@@ -1,0 +1,94 @@
+{
+ "summaries": {
+  "file:erpnext/stock/tests/test_serial_batch_link_queries.py": "Tests for the link-field search queries and reports that list serial and batch numbers. They check that results show physical numbers (titles) instead of internal IDs. They also cover scoping by item, ledger quantity aggregation, expired and empty batches, permissions, pagination, and ordering by number.",
+  "file:erpnext/stock/tests/test_serial_batch_messages.py": "Tests that Serial and Batch Bundle validation and return error messages show the physical serial and batch numbers (HTML-escaped) instead of internal record names. They also check that the bundle entries still keep the original references.",
+  "file:erpnext/stock/tests/test_serial_batch_printing.py": "Tests the print output for Serial and Batch Bundles via `get_serial_or_batch_nos` and the print-format template. The output must show escaped physical numbers and quantities, never internal IDs. It must be stable across repeated calls and must not mutate the bundle.",
+  "file:erpnext/stock/tests/test_serial_batch_services.py": "Tests how service documents (Installation Note, Maintenance Schedule, Maintenance Visit, Warranty Claim) work with serial numbers whose ID differs from the physical number. Covers physical text from bundles, case-variant duplicates, AMC expiry updates, item-specific ID queries, delivery date checks, and rejecting a serial from another item.",
+  "file:erpnext/stock/tests/test_serial_number_generation.py": "Tests auto-generation of Serial Nos through `SerialBatchCreation` using an item naming series. Generated records get an ID separate from the physical number, the series counter advances, the same number may exist for another item, and a collision within the same item raises an error that mentions the naming series.",
+  "file:erpnext/stock/tests/test_stock_ledger.py": "Tests for `stock_ledger.py`. It checks the raw-SQL to query-builder conversions (`set_as_cancel`, `get_valuation_rate`, `get_future_sle_with_negative_qty`) and the `RepostQueue` ordering. It also checks that a repost fetches each ledger entry only once.",
+  "symbol:erpnext/stock/tests/test_serial_batch_link_queries.py#TestSerialBatchLinkQueries": "Test suite for the batch and serial link queries and the reports that sort batches by number. It builds batches, serials, bundles, ledger entries, and users directly through `db_insert` to control the data.",
+  "symbol:erpnext/stock/tests/test_serial_batch_link_queries.py#TestSerialBatchLinkQueries.setUp": "Creates two serial- and batch-tracked items and sets the test warehouse.",
+  "symbol:erpnext/stock/tests/test_serial_batch_link_queries.py#TestSerialBatchLinkQueries.test_batch_link_combines_ledger_quantities_and_uses_physical_title": "Checks that `get_batch_no` adds up quantities from plain ledger entries and from bundle-based entries, and ignores other items. Also checks that the autosuggest label is the physical batch id and the value is the record name.",
+  "symbol:erpnext/stock/tests/test_serial_batch_link_queries.py#TestSerialBatchLinkQueries.test_empty_batch_search_preserves_expired_batches": "Checks that `get_empty_batches` skips disabled batches, unrelated batches, other items' batches and batches that already have stock. It lists expired batches first and handles the `include_expired_batches` flag and pagination.",
+  "symbol:erpnext/stock/tests/test_serial_batch_link_queries.py#TestSerialBatchLinkQueries.test_batch_number_query_returns_ids_and_titles_for_the_selected_item": "Checks that `get_batch_numbers` returns (name, number, item) rows filtered by item, accepts a search by name or by number, paginates, and raises PermissionError for Guest.",
+  "symbol:erpnext/stock/tests/test_serial_batch_link_queries.py#TestSerialBatchLinkQueries.test_batch_link_search_runs_for_roles_without_batch_document_access": "Checks that `get_batch_no` works for the Stock User and Sales User roles.",
+  "symbol:erpnext/stock/tests/test_serial_batch_link_queries.py#TestSerialBatchLinkQueries.test_batch_link_search_requires_batch_permission": "Checks that a user without Batch permission (Website Manager) gets a PermissionError from `get_batch_no`.",
+  "symbol:erpnext/stock/tests/test_serial_batch_link_queries.py#TestSerialBatchLinkQueries.test_batch_link_search_applies_batch_user_permissions": "Checks that `get_batch_no` respects Batch user permissions: all batches show before a restriction, and only the allowed batch shows after `add_user_permission`.",
+  "symbol:erpnext/stock/tests/test_serial_batch_link_queries.py#TestSerialBatchLinkQueries.test_report_links_include_all_selected_vouchers_and_preserve_item_scope": "Checks that the serial and batch summary report queries (`get_serial_nos`, `get_batch_nos`) return numbers from all the selected vouchers. They stay within the item, paginate, and return nothing for a missing search text.",
+  "symbol:erpnext/stock/tests/test_serial_batch_link_queries.py#TestSerialBatchLinkQueries.test_batch_link_lists_batches_in_number_order": "Checks that `get_batch_no` sorts batches by their number even when the record names sort differently.",
+  "symbol:erpnext/stock/tests/test_serial_batch_link_queries.py#TestSerialBatchLinkQueries.test_batch_reports_list_batches_in_number_order": "Checks that the Available Batch report and the Batch-wise Balance History report list batches in number order.",
+  "symbol:erpnext/stock/tests/test_serial_batch_link_queries.py#TestSerialBatchLinkQueries.test_batch_quantity_and_traceability_reports_list_batches_in_number_order": "Checks that the Stock Qty vs Batch Qty report and the Serial No and Batch Traceability report return batches in number order.",
+  "symbol:erpnext/stock/tests/test_serial_batch_link_queries.py#TestSerialBatchLinkQueries.test_serial_cell_is_sorted_by_number_with_its_ids": "Checks that `sort_serial_nos_by_number` sorts the multi-line serial number cell by number and reorders the matching ID cell the same way.",
+  "symbol:erpnext/stock/tests/test_serial_batch_link_queries.py#TestSerialBatchLinkQueries.make_batches_with_names_against_number_order": "Helper that creates batches whose record names sort in the opposite order to their batch ids, each with one submitted ledger entry. It is used to check number-based ordering.",
+  "symbol:erpnext/stock/tests/test_serial_batch_link_queries.py#TestSerialBatchLinkQueries.make_number": "Helper that inserts a Batch or Serial No with a given physical number, using `SerialBatchIdentity` to pick the field names. It defaults to the main test item.",
+  "symbol:erpnext/stock/tests/test_serial_batch_link_queries.py#TestSerialBatchLinkQueries.make_user": "Helper that creates, if missing, a user with a single role and returns the email.",
+  "symbol:erpnext/stock/tests/test_serial_batch_link_queries.py#TestSerialBatchLinkQueries.make_bundle": "Helper that inserts a submitted Serial and Batch Bundle with one entry, using raw `db_insert` calls to skip validation.",
+  "symbol:erpnext/stock/tests/test_serial_batch_link_queries.py#TestSerialBatchLinkQueries.make_ledger": "Helper that inserts a Stock Ledger Entry directly with `db_insert`, using defaults that callers can override.",
+  "symbol:erpnext/stock/tests/test_serial_batch_messages.py#TestSerialBatchMessages": "Test suite for the wording of bundle validation and return errors. The test data has numbers like `LOT<001>` and `SER&001` that need HTML escaping.",
+  "symbol:erpnext/stock/tests/test_serial_batch_messages.py#TestSerialBatchMessages.setUp": "Creates an item with serial and batch tracking, a batch `LOT<001>`, a serial `SER&001`, and an unsaved inward bundle that uses them.",
+  "symbol:erpnext/stock/tests/test_serial_batch_messages.py#TestSerialBatchMessages.test_duplicate_messages_preserve_references": "Checks that the duplicate-entry error shows the escaped physical number, not the record name. It also checks that the entries still hold the record names.",
+  "symbol:erpnext/stock/tests/test_serial_batch_messages.py#TestSerialBatchMessages.test_existing_stock_message_shows_physical_serial": "Checks that `SerialNoDuplicateError` names the physical serial and the warehouse, not the internal ID. It patches `get_available_serial_nos` to fake existing stock.",
+  "symbol:erpnext/stock/tests/test_serial_batch_messages.py#TestSerialBatchMessages.test_serial_batch_mismatch_shows_both_physical_numbers": "Checks that the serial/batch mismatch error shows both physical numbers and no IDs, and that the serial's batch is not changed.",
+  "symbol:erpnext/stock/tests/test_serial_batch_messages.py#TestSerialBatchMessages.test_return_message_identifies_the_invalid_batch": "Checks that the return-bundle validation error names the invalid batch by its physical number. It does not mention the original batch or any ID, and the entries are left unchanged. The original document data is patched.",
+  "symbol:erpnext/stock/tests/test_serial_batch_printing.py#TestSerialBatchPrinting": "Test suite for printing serial and batch bundles in serial-only, batch-only and combined cases.",
+  "symbol:erpnext/stock/tests/test_serial_batch_printing.py#TestSerialBatchPrinting.test_serial_print_preserves_spelling_order_and_references": "Checks that serial print output keeps the original spelling and order, with HTML escaping. It uses two bundles to check that the IDs differ while the printed text is the same.",
+  "symbol:erpnext/stock/tests/test_serial_batch_printing.py#TestSerialBatchPrinting.assert_print": "Shared assertion. It prints a bundle twice and checks that the expected HTML appears, that no internal names leak, and that the template renders the same HTML. It also checks that the bundle and the row are not changed.",
+  "symbol:erpnext/stock/tests/test_serial_batch_printing.py#TestSerialBatchPrinting.make_bundle": "Helper that creates an item, optional batch and serials, and an inserted inward Serial and Batch Bundle. Batch-only bundles get quantity 3.",
+  "symbol:erpnext/stock/tests/test_serial_batch_services.py#TestSerialBatchServices": "Test suite for the service documents' handling of serial numbers whose physical number is the same for two items (`Service-001`) but whose IDs differ.",
+  "symbol:erpnext/stock/tests/test_serial_batch_services.py#TestSerialBatchServices.setUp": "Creates two serial-tracked items, each with a serial numbered `Service-001`.",
+  "symbol:erpnext/stock/tests/test_serial_batch_services.py#TestSerialBatchServices.test_installation_uses_physical_text_and_checks_delivery_serials": "Checks that `make_installation_note` converts a delivery bundle into physical serial text. Also checks that serial validation is case-insensitive and rejects a serial from another item, naming the Delivery Note.",
+  "symbol:erpnext/stock/tests/test_serial_batch_services.py#TestSerialBatchServices.test_installation_rejects_duplicate_case_variants": "Checks that Installation Note validation rejects the same serial entered twice with different letter case.",
+  "symbol:erpnext/stock/tests/test_serial_batch_services.py#TestSerialBatchServices.test_schedule_generates_physical_text_from_bundles": "Checks that `generate_schedule` fills the physical serial text from a bundle, and that it rejects a bundle whose serial belongs to another item.",
+  "symbol:erpnext/stock/tests/test_serial_batch_services.py#TestSerialBatchServices.test_schedule_serial_text_updates_amc_on_submit_and_cancel": "Checks that submitting a Maintenance Schedule sets the AMC expiry on the matching serial only, and that cancelling clears it.",
+  "symbol:erpnext/stock/tests/test_serial_batch_services.py#TestSerialBatchServices.test_schedule_query_and_visit_mapping_return_item_specific_ids": "Checks that the schedule's serial number helpers and the visit mapping return IDs specific to the item. Guest access raises PermissionError.",
+  "symbol:erpnext/stock/tests/test_serial_batch_services.py#TestSerialBatchServices.test_schedule_validates_delivery_date_from_stock_entries": "Checks the schedule's serial validation with a Delivery Note and a Sales Invoice. A date before delivery is rejected, a date after is accepted, and a serial that is still in stock after cancellation is rejected.",
+  "symbol:erpnext/stock/tests/test_serial_batch_services.py#TestSerialBatchServices.test_service_links_reject_a_serial_from_another_item": "Checks that Maintenance Visit and Warranty Claim validation reject a serial from a different item.",
+  "symbol:erpnext/stock/tests/test_serial_batch_services.py#TestSerialBatchServices.make_serial": "Helper that inserts a Serial No for an item with a given number.",
+  "symbol:erpnext/stock/tests/test_serial_batch_services.py#TestSerialBatchServices.make_schedule": "Helper that builds an unsaved Maintenance Schedule with one item, extra field values allowed.",
+  "symbol:erpnext/stock/tests/test_serial_batch_services.py#TestSerialBatchServices.make_bundle": "Helper that inserts a Serial and Batch Bundle with one serial entry, using `db_insert` to skip validation.",
+  "symbol:erpnext/stock/tests/test_serial_number_generation.py#TestSerialNumberGeneration": "Test suite for Serial No auto-generation from the item's naming series.",
+  "symbol:erpnext/stock/tests/test_serial_number_generation.py#TestSerialNumberGeneration.test_generated_numbers_have_separate_ids_and_preserve_counter": "Checks that the generated serials have unique IDs, with the physical number following the series. The series counter advances, and the next generation continues from it.",
+  "symbol:erpnext/stock/tests/test_serial_number_generation.py#TestSerialNumberGeneration.test_generated_number_can_exist_for_another_item": "Checks that generation works when another item already has a serial with the same number.",
+  "symbol:erpnext/stock/tests/test_serial_number_generation.py#TestSerialNumberGeneration.test_series_collision_keeps_naming_series_guidance": "Checks that a collision for the same item raises `UniqueValidationError` with a message to change the naming series.",
+  "symbol:erpnext/stock/tests/test_serial_number_generation.py#TestSerialNumberGeneration.generator": "Helper that returns a `SerialBatchCreation` configured to generate the given quantity for the test item.",
+  "symbol:erpnext/stock/tests/test_serial_number_generation.py#TestSerialNumberGeneration.make_serial": "Helper that inserts a Serial No for an item with a given number.",
+  "symbol:erpnext/stock/tests/test_stock_ledger.py#TestStockLedgerConversions": "Regression tests that check the stock ledger functions converted from raw SQL to the query builder still run correctly.",
+  "symbol:erpnext/stock/tests/test_stock_ledger.py#TestStockLedgerConversions.test_set_as_cancel_marks_entries_cancelled": "Cancels a stock entry and checks that its ledger entries are marked as cancelled.",
+  "symbol:erpnext/stock/tests/test_stock_ledger.py#TestStockLedgerConversions.test_get_valuation_rate_returns_last_sle_rate": "Checks that `get_valuation_rate` returns the latest ledger valuation rate (250) for the item and warehouse.",
+  "symbol:erpnext/stock/tests/test_stock_ledger.py#TestStockLedgerConversions.test_get_future_sle_with_negative_qty_runs": "Smoke test that `get_future_sle_with_negative_qty` runs and returns a list or tuple.",
+  "symbol:erpnext/stock/tests/test_stock_ledger.py#TestRepostQueue": "Tests for the `RepostQueue` and for how reposting uses it.",
+  "symbol:erpnext/stock/tests/test_stock_ledger.py#TestRepostQueue.test_entries_pop_in_posting_order_with_ties_in_insertion_order": "Checks that queue entries come out in posting time order, that `extend` merges new entries into the order, and that `peek` and `len` work. Entries with the same posting time come out in creation order.",
+  "symbol:erpnext/stock/tests/test_stock_ledger.py#TestRepostQueue.test_repost_fetches_each_entry_once_when_dependants_join_the_queue": "Runs `update_entries_after` over a chain of transfers with `get_sle_entries_by_names` patched to record calls. Checks that the dependent entries in the target warehouse are fetched and that no entry is fetched twice."
+ },
+ "tags": {
+  "file:erpnext/stock/tests/test_serial_batch_link_queries.py": [
+   "tests",
+   "serial-batch",
+   "queries"
+  ],
+  "file:erpnext/stock/tests/test_serial_batch_messages.py": [
+   "tests",
+   "serial-batch",
+   "messages"
+  ],
+  "file:erpnext/stock/tests/test_serial_batch_printing.py": [
+   "tests",
+   "serial-batch",
+   "printing"
+  ],
+  "file:erpnext/stock/tests/test_serial_batch_services.py": [
+   "tests",
+   "serial-batch",
+   "maintenance"
+  ],
+  "file:erpnext/stock/tests/test_serial_number_generation.py": [
+   "tests",
+   "serial-no"
+  ],
+  "file:erpnext/stock/tests/test_stock_ledger.py": [
+   "tests",
+   "stock-ledger",
+   "repost"
+  ]
+ }
+}

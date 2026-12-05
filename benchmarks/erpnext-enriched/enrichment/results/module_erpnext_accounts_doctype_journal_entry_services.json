@@ -1,0 +1,47 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/journal_entry/services": "Service classes extracted from the Journal Entry controller. They cover three jobs: syncing Assets with depreciation, disposal and adjustment entries (AssetService), projecting account rows into GL entries (JournalEntryGLComposer), and validating rows against referenced invoices and orders (JournalEntryReferenceValidator). Each is built around the Journal Entry doc and called from its lifecycle hooks. The asset service is also used from the asset module.",
+  "file:erpnext/accounts/doctype/journal_entry/services/__init__.py": "Empty package marker for the Journal Entry services package.",
+  "file:erpnext/accounts/doctype/journal_entry/services/asset_service.py": "Defines AssetService, which keeps Assets in sync with Journal Entries. On submit it applies depreciation or disposal to the linked assets. On cancel it reverses those effects and guards entries tied to scrapping or Asset Value Adjustments.",
+  "file:erpnext/accounts/doctype/journal_entry/services/gl_composer.py": "Defines JournalEntryGLComposer, a BaseGLComposer subclass. It turns a Journal Entry's account rows into GL entry dicts, resolving the transaction currency and rate and handling advance-document references.",
+  "file:erpnext/accounts/doctype/journal_entry/services/reference_validator.py": "Defines JournalEntryReferenceValidator and the REFERENCE_PARTY_ACCOUNT_FIELDS map. It checks that Journal Entry rows referencing Sales/Purchase Invoices or Orders have a valid direction, party and account, and that totals stay within outstanding amounts or order grand totals.",
+  "symbol:erpnext/accounts/doctype/journal_entry/services/asset_service.py#AssetService": "Wraps a Journal Entry doc and applies or reverses its effects on Assets. Covers depreciation (asset value, finance book value, schedule link), disposal and Asset Value Adjustment links, plus cancellation guards.",
+  "symbol:erpnext/accounts/doctype/journal_entry/services/asset_service.py#AssetService.validate_depr_account_and_depr_entry_voucher_type": "Throws if any row has a Depreciation account type while the voucher type is not Depreciation Entry. Also throws if that account's root type is not Expense.",
+  "symbol:erpnext/accounts/doctype/journal_entry/services/asset_service.py#AssetService.has_asset_adjustment_entry": "On cancel, blocks cancellation if a submitted Asset Value Adjustment references this entry. Skipped when the via_asset_value_adjustment flag is set.",
+  "symbol:erpnext/accounts/doctype/journal_entry/services/asset_service.py#AssetService.update_asset_value": "Submit-time entry point. Runs the depreciation update, then the disposal update.",
+  "symbol:erpnext/accounts/doctype/journal_entry/services/asset_service.py#AssetService.update_asset_on_depreciation": "For Depreciation Entry vouchers, finds Asset-referenced debit rows on Expense accounts. For assets with calculate_depreciation it links the schedule row and lowers the finance-book value. Other assets get value_after_depreciation reduced directly. Then refreshes the asset's status and total booked depreciation.",
+  "symbol:erpnext/accounts/doctype/journal_entry/services/asset_service.py#AssetService.update_value_after_depreciation": "Subtracts the depreciation amount from the Asset Finance Book row matching the entry's finance book, defaulting to the first row. Writes the new value to the DB.",
+  "symbol:erpnext/accounts/doctype/journal_entry/services/asset_service.py#AssetService.update_journal_entry_link_on_depr_schedule": "Finds the active depreciation schedule row with the same date and amount (to precision) and no journal entry yet. Sets this entry's name on it.",
+  "symbol:erpnext/accounts/doctype/journal_entry/services/asset_service.py#AssetService.update_asset_on_disposal": "For Asset Disposal vouchers, sets disposal_date and journal_entry_for_scrap on each distinct referenced asset. Then refreshes the asset's status.",
+  "symbol:erpnext/accounts/doctype/journal_entry/services/asset_service.py#AssetService.unlink_asset_reference": "On cancel, reverses depreciation for depreciation rows. For plain Journal Entries that reference an Asset, it blocks cancellation if the entry is the asset's scrap voucher.",
+  "symbol:erpnext/accounts/doctype/journal_entry/services/asset_service.py#AssetService.unlink_asset_adjustment_entry": "Clears the journal_entry field on any Asset Value Adjustment pointing at this entry, using a query-builder update.",
+  "symbol:erpnext/accounts/doctype/journal_entry/services/gl_composer.py#JournalEntryGLComposer": "GL composer for Journal Entries. It maps each account row to a GL dict through get_gl_dict, using a transaction currency taken from the first foreign-currency row.",
+  "symbol:erpnext/accounts/doctype/journal_entry/services/gl_composer.py#JournalEntryGLComposer.compose": "Sets the transaction currency, then returns GL dicts for rows with a debit or credit. Rows of an Exchange Gain Or Loss voucher are included even when both are zero.",
+  "symbol:erpnext/accounts/doctype/journal_entry/services/gl_composer.py#JournalEntryGLComposer._gl_row": "Builds the GL dict for one row, with amounts in company, account and transaction currency, remarks, cost center, project and finance book. For advance-payment doctypes it points against_voucher at the Journal Entry itself and moves the original reference to advance_voucher. As a side effect it sets frappe.flags.party_not_required for Receivable/Payable accounts when the doc allows it.",
+  "symbol:erpnext/accounts/doctype/journal_entry/services/reference_validator.py#REFERENCE_PARTY_ACCOUNT_FIELDS": "Maps each referenceable doctype to the party field and account field that rows must match. Sales Invoice uses Customer and Debit To, Purchase Invoice uses Supplier and Credit To, and the orders use only the party.",
+  "symbol:erpnext/accounts/doctype/journal_entry/services/reference_validator.py#JournalEntryReferenceValidator": "Validates Journal Entry rows that link to invoices or orders. It checks direction, party/account and order status, and enforces the advance and outstanding limits. Totals are stored on the doc in reference_totals, reference_types and reference_accounts.",
+  "symbol:erpnext/accounts/doctype/journal_entry/services/reference_validator.py#JournalEntryReferenceValidator.validate": "Resets the reference lookups on the doc. For each row it normalizes the reference, checks direction, registers the amount and validates party and account. Then it validates the referenced orders and invoices.",
+  "symbol:erpnext/accounts/doctype/journal_entry/services/reference_validator.py#JournalEntryReferenceValidator._resolve_invoice_party_account": "Returns the expected (party_account, party) for an invoice row. Deferred Revenue/Expense vouchers use the deferred booking account with an empty party. Sales Invoices may use the invoice-discounting account. Otherwise it uses the account stored on the invoice.",
+  "symbol:erpnext/accounts/doctype/journal_entry/services/reference_validator.py#JournalEntryReferenceValidator._validate_order_advance_total": "Throws if the order's advance_paid plus the journal total exceeds its grand total. It compares base_grand_total when the account is in company currency, otherwise grand_total."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/journal_entry/services": "## Journal Entry services\n\nLogic split out of the Journal Entry controller into three classes. Each takes the doc as a constructor argument.\n\n- **AssetService**: submit and cancel effects on Assets (depreciation, disposal, Asset Value Adjustment links) and the related cancellation guards.\n- **JournalEntryGLComposer**: extends `BaseGLComposer` from `erpnext.accounts.services`. It builds the GL map from the `accounts` rows.\n- **JournalEntryReferenceValidator**: validates the rows that reference invoices or orders. The totals it collects on the doc (`reference_totals`, `reference_types`, `reference_accounts`) feed the order and invoice checks.\n\nThe Journal Entry controller calls these, and the Asset module also uses them."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/journal_entry/services": [
+   "services",
+   "journal-entry",
+   "accounting"
+  ],
+  "file:erpnext/accounts/doctype/journal_entry/services/asset_service.py": [
+   "assets",
+   "depreciation"
+  ],
+  "file:erpnext/accounts/doctype/journal_entry/services/gl_composer.py": [
+   "general-ledger"
+  ],
+  "file:erpnext/accounts/doctype/journal_entry/services/reference_validator.py": [
+   "validation"
+  ]
+ }
+}

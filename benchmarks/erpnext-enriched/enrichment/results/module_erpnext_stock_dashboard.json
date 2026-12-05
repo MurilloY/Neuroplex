@@ -1,0 +1,36 @@
+{
+ "summaries": {
+  "module:erpnext/stock/dashboard": "Backend and UI support for the Stock dashboards: the Item Dashboard (stock levels per item and warehouse, with quick Move/Add stock entry actions) and the Warehouse Capacity Dashboard (Putaway Rule capacity against current stock balance). The Python modules expose permission-checked whitelisted endpoints, and item_dashboard.js renders the item dashboard on the client. It is used by the Item form, the Putaway Rule form and shared public JS.",
+  "file:erpnext/stock/dashboard/__init__.py": "Empty package marker that makes the stock dashboard directory a Python module.",
+  "file:erpnext/stock/dashboard/item_dashboard.js": "Client-side ItemDashboard class (erpnext.stock.ItemDashboard). It renders the item_dashboard template and handles the Move, Add and Edit buttons: Move and Add open a quick stock entry dialog, or a full Stock Entry for batch or serial items, and Edit routes to the matching Putaway Rule. It also handles paging with 'more' and sorting, and refreshes the data from item_dashboard.get_data.",
+  "file:erpnext/stock/dashboard/item_dashboard.py": "Server endpoints for the Item Dashboard. get_data lists Bin stock quantities per item and warehouse with filters, sorting and paging. make_stock_entry builds an unsaved Stock Entry for the quick Move and Add actions.",
+  "file:erpnext/stock/dashboard/warehouse_capacity_dashboard.py": "Server endpoint and helpers for the Warehouse Capacity Dashboard. They read Putaway Rule capacities, filtered by item, warehouse, parent warehouse and company and by the user's permissions. Each rule is joined with the latest Stock Ledger Entry balance to compute actual quantity and percent occupied.",
+  "symbol:erpnext/stock/dashboard/item_dashboard.py#QTY_FIELDS": "Tuple of Bin quantity field names. It is the whitelist of valid sort_by columns, and it is also used to hide Bins where every one of these quantities is zero.",
+  "symbol:erpnext/stock/dashboard/item_dashboard.py#make_stock_entry": "Whitelisted function that returns an unsaved Stock Entry with one item row. The company comes from the warehouse, and the type defaults to Material Transfer when there is a source warehouse, otherwise Material Receipt. It checks create permission against the document and throws a generic 'Not permitted' error so restricted values are not leaked.",
+  "symbol:erpnext/stock/dashboard/item_dashboard.py#get_data": "Whitelisted function that returns up to 21 Bin rows for the item dashboard. It validates sort_by against QTY_FIELDS, filters by item, warehouse (including its descendants) and item group tree, and applies warehouse user permissions. It adds reserved stock from Stock Reservation Entries, rounds quantities and HTML-escapes strings. It returns [] when the user lacks read permission on Bin or Warehouse.",
+  "symbol:erpnext/stock/dashboard/warehouse_capacity_dashboard.py#get_data": "Whitelisted entry point for the capacity dashboard. It checks permissions, validates the sort options, and builds the filters. It returns an empty list when the user has no warehouse access. When sorting by a computed field (actual_qty or percent_occupied) it sorts in Python and slices 11 rows.",
+  "symbol:erpnext/stock/dashboard/warehouse_capacity_dashboard.py#get_filters": "Builds the Putaway Rule filter list: rules not disabled, plus optional item, warehouse and company. For parent_warehouse it checks read permission and expands the name to all warehouses within its lft/rgt range.",
+  "symbol:erpnext/stock/dashboard/warehouse_capacity_dashboard.py#get_warehouse_filter_based_on_permissions": "Restricts the filters to warehouses the user is allowed to see when user-permission match conditions exist. It returns a (no_permission, filters) pair, and returns True with empty filters if a PermissionError is raised.",
+  "symbol:erpnext/stock/dashboard/warehouse_capacity_dashboard.py#get_warehouse_capacity_data": "Fetches Putaway Rules and attaches actual_qty and percent_occupied to each row, with HTML-escaped fields. It pages in SQL (11 rows) only when sorting by stock_capacity. For other sorts it fetches all rows so get_data can sort them in Python.",
+  "symbol:erpnext/stock/dashboard/warehouse_capacity_dashboard.py#get_stock_balances": "Returns a {rule name: balance} dict. For each rule it takes the latest non-cancelled Stock Ledger Entry's qty_after_transaction for that item and warehouse, up to now, using a correlated subquery. It returns {} for empty input."
+ },
+ "notes": {
+  "module:erpnext/stock/dashboard": "## Stock dashboards\n\n- **Item Dashboard**: `item_dashboard.js` calls `item_dashboard.get_data` and `make_stock_entry`.\n- **Warehouse Capacity Dashboard**: `warehouse_capacity_dashboard.get_data` serves the Putaway Rule capacity view.\n- Both endpoints enforce permissions and HTML-escape output.\n- Item Dashboard reserved stock comes from `stock_reservation_entry`."
+ },
+ "tags": {
+  "file:erpnext/stock/dashboard/item_dashboard.py": [
+   "dashboard",
+   "stock",
+   "api"
+  ],
+  "file:erpnext/stock/dashboard/warehouse_capacity_dashboard.py": [
+   "dashboard",
+   "putaway",
+   "api"
+  ],
+  "file:erpnext/stock/dashboard/item_dashboard.js": [
+   "dashboard",
+   "ui"
+  ]
+ }
+}

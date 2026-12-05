@@ -1,0 +1,96 @@
+{
+ "summaries": {
+  "file:erpnext/stock/doctype/material_request/README.md": "Short README describing Material Request as a request for items from an internal warehouse or by purchase.",
+  "file:erpnext/stock/doctype/material_request/__init__.py": "Empty package marker for the Material Request doctype module.",
+  "file:erpnext/stock/doctype/material_request/mapper.py": "Document-mapping helpers that turn a submitted Material Request into downstream documents: Purchase Order (single or per supplier), Request for Quotation, Supplier Quotation, Stock Entry (including in-transit) and Pick List. It computes pending quantities from ordered/received qty, refuses stopped requests, and also provides default-supplier lookups used by the 'create PO by supplier' flow.",
+  "file:erpnext/stock/doctype/material_request/material_request.js": "Client-side form script for Material Request. It sets up the form, schedule-date handling, warehouse labels, item filters and accounting dimensions. It adds the 'Create' buttons that call the mapper methods (Purchase Order, RFQ, Supplier Quotation, Stock Entry, Pick List, Work Order, in-transit entry), handles stop/reopen, and defines MaterialRequestController on top of the buying controller.",
+  "file:erpnext/stock/doctype/material_request/material_request.py": "Server controller for the Material Request doctype (extends BuyingController). It validates request types, items, schedule dates and production-plan quantities, and manages status. It tracks ordered/requested quantities against Sales Orders, Work Orders, Job Cards, Production Plans and Bins. It also exposes whitelisted helpers to change status, raise Work Orders and search requests by supplier.",
+  "file:erpnext/stock/doctype/material_request/material_request_dashboard.py": "Dashboard configuration listing the documents linked to a Material Request (Sales Order, RFQ, Supplier Quotation, Purchase Order, Stock Entry, Purchase Receipt, Pick List, Work Order, Project, Cost Center), grouped into sections.",
+  "file:erpnext/stock/doctype/material_request/material_request_list.js": "List view settings that load the status-related fields and compute the indicator label and colour for each request. It uses status, transfer_status, per_ordered, per_received and request type to choose Stopped, Pending, Partially Ordered, Ordered, Transferred, Issued, Received and similar states.",
+  "symbol:erpnext/stock/doctype/material_request/mapper.py#set_missing_values": "Post-processing hook for mapped documents. It clears a Purchase Order schedule_date that is already in the past, then runs the target's set_missing_values and calculate_taxes_and_totals.",
+  "symbol:erpnext/stock/doctype/material_request/mapper.py#get_source_item_for_qty": "Returns a copy of a request row with ordered/received qty zeroed and stock_qty set to the given qty times the conversion factor. This makes the row's pending quantity equal the quantity the user chose.",
+  "symbol:erpnext/stock/doctype/material_request/mapper.py#update_item": "Child-row postprocess for Purchase Order mapping. It sets qty and stock_qty from the pending quantity and clears past schedule dates. For subcontracting rows (fg_item set) it swaps in the service item, UOM and quantity from the active Subcontracting BOM, if there is one.",
+  "symbol:erpnext/stock/doctype/material_request/mapper.py#notify_missing_service_items": "Shows an orange message listing finished goods in a mapped subcontracting Purchase Order that have no service item, because no active Subcontracting BOM was found. The user then has to pick the service items by hand.",
+  "symbol:erpnext/stock/doctype/material_request/mapper.py#make_purchase_order": "Whitelisted mapper from a submitted Purchase or Subcontracting Material Request to a Purchase Order. It supports per-item requested quantities, a preset supplier, child filtering, and quantities already mapped into the target. Only rows with pending quantity are included. For subcontracting, finished-good fields are mapped and a notice is shown if service items are missing.",
+  "symbol:erpnext/stock/doctype/material_request/mapper.py#make_request_for_quotation": "Whitelisted mapper from a submitted Purchase Material Request to a Request for Quotation. It copies only rows with pending quantity and sets their qty from the pending amount.",
+  "symbol:erpnext/stock/doctype/material_request/mapper.py#get_default_supplier_for_item": "Resolves an item's default supplier for a company. It looks at Item defaults first, then Item Group defaults, then Brand defaults, via get_default_supplier.",
+  "symbol:erpnext/stock/doctype/material_request/mapper.py#get_item_default_suppliers": "Whitelisted. Returns the pending (not fully ordered) rows of a Material Request, each with pending quantity, UOM and default supplier. It requires read permission and can be limited to chosen rows. It feeds the supplier-selection dialog.",
+  "symbol:erpnext/stock/doctype/material_request/mapper.py#make_purchase_orders_by_supplier": "Whitelisted POST. Validates the user's item/supplier/qty selection (no duplicates, a supplier required, qty within the pending amount). It groups rows by supplier, builds one draft Purchase Order per supplier with make_purchase_order, and inserts each. Past schedule dates are reset to today with a toast. Returns the created PO names.",
+  "symbol:erpnext/stock/doctype/material_request/mapper.py#get_items_based_on_default_supplier": "Whitelisted. Returns item codes whose Item Default lists the given supplier as default supplier. It checks Item select permission and filters the result to items the user may see.",
+  "symbol:erpnext/stock/doctype/material_request/mapper.py#make_supplier_quotation": "Whitelisted mapper from a submitted Purchase Material Request to a Supplier Quotation. It includes only rows with pending quantity, links back to the request and Sales Order, and disables load_after_mapping on the result.",
+  "symbol:erpnext/stock/doctype/material_request/mapper.py#make_stock_entry": "Whitelisted mapper from a submitted Material Transfer, Material Issue or Customer Provided request to a Stock Entry. Warehouses are chosen by request type. The purpose becomes Material Transfer for Manufacture when a job card or work order is linked, and Material Receipt for Customer Provided. It copies BOM, fg qty and multi-level BOM data from the Job Card or Work Order, and recomputes transfer qty, actual qty and rates.",
+  "symbol:erpnext/stock/doctype/material_request/mapper.py#get_open_pick_qty": "Returns a dict mapping each request row to the stock qty picked on submitted Pick Lists but not yet transferred (picked_qty minus transferred_qty).",
+  "symbol:erpnext/stock/doctype/material_request/mapper.py#create_pick_list": "Whitelisted mapper from a submitted Material Transfer request to a Pick List. Quantity per row is the pending qty after subtracting what is already ordered and what is open on other pick lists. It automatically sets item locations unless pick_manually is set.",
+  "symbol:erpnext/stock/doctype/material_request/mapper.py#make_in_transit_stock_entry": "Whitelisted. Builds the regular Stock Entry from the request, then flags it as add_to_transit. It sets the to_warehouse and every row's t_warehouse to the given in-transit warehouse.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#MaterialRequest": "Material Request document controller, built on BuyingController. It declares status_updater rules that push requested_qty to Sales Order Items and Packed Items. It validates, submits, cancels, stops and recalculates ordered/requested quantities across Bin, Work Order, Job Card and Production Plan.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#MaterialRequest.validate_with_previous_doc": "Cross-checks the request against its Sales Order (company) and Sales Order Item (item_code, uom, conversion_factor). Duplicate previous-row references are allowed.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#MaterialRequest.validate_qty_against_so": "Checks that the quantity requested per Sales Order and item, plus what other submitted requests already cover, does not exceed the Sales Order quantity. Its call in validate is currently commented out, because combined BOM and FG quantities make the check unreliable.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#MaterialRequest.validate": "Main validation. It clears the source warehouse, validates the request type, runs the buying controller validation, then checks schedule dates, Sales Order hold/closed state, previous-doc links, integer UOMs, status and items. It sets the title, resets default warehouse fields, validates production plan qty and sets the buying price list.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#MaterialRequest.set_buying_price_list": "Keeps buying_price_list only if it is enabled and a buying list. Otherwise it falls back to the default buying price list from the defaults, provided the user may read it.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#MaterialRequest.on_update": "When an existing document's buying_price_list changed, calls update_item_rates to reprice the items.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#MaterialRequest.update_item_rates": "Looks up each item's rate in the selected buying price list. It writes price_list_rate, rate and amount directly with db_set for rows that have a price, then shows an alert.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#MaterialRequest.validate_pp_qty": "For rows that come from a Production Plan material request plan item, makes sure the requested quantity, in the plan's UOM, does not exceed the plan's remaining quantity. It also accumulates quantities across rows that share a plan item.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#MaterialRequest.get_plan_items": "Fetches the Material Request Plan Item records (quantity, requested_qty, conversion_factor) referenced by the given rows, keyed by name.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#MaterialRequest.clear_source_warehouse": "Clears from_warehouse on all rows unless the request type is Material Transfer. The field is hidden and would otherwise keep stale values.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#MaterialRequest.validate_material_request_type": "Type-specific checks. Customer Provided requests need customer-provided items, and all other types clear the customer. Subcontracting requests validate their items.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#MaterialRequest.validate_customer_provided_items": "Throws if any item on a Customer Provided request is not flagged is_customer_provided_item.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#MaterialRequest.validate_subcontracted_items": "For Subcontracting requests, requires each item to be a stock item and a sub-contracted item (Supply Raw Materials for Purchase). Otherwise it throws with the row number.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#MaterialRequest.set_title": "Sets a default title, if none exists, from the translated request type and the first three item names, truncated to 100 characters.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#MaterialRequest.on_submit": "After submit it updates requested qty in the Production Plan, Bin, Work Order and Job Card, and updates the previous-doc (Sales Order) status. For Purchase requests it validates the budget if a submitted Budget applies to Material Requests.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#MaterialRequest.before_submit": "Sets the status, then validates incoming material demand against the linked Job Card and Work Order (both locked for update).",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#MaterialRequest.validate_pending_qty_in_job_card": "If a Job Card is linked, locks it and calls its validate_incoming_material_demand with this request.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#MaterialRequest.validate_pending_qty_in_work_order": "For a Material Transfer linked to a Work Order (and not to a Job Card), totals the stock qty per item. It then validates that incoming demand through RequiredItemsService on the locked Work Order. Job card requests are tracked on the job card instead.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#MaterialRequest.before_cancel": "Blocks cancellation if the request is on hold or closed, then sets the status to Cancelled.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#MaterialRequest.check_modified_date": "Optimistic-concurrency check. Throws if the stored modified timestamp differs from the one in the loaded document.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#MaterialRequest.update_status": "Used for Stop and Reopen. It checks the modified date, checks the transition is allowed, saves the status, then refreshes the requested qty in Bin, Work Order and Job Card.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#MaterialRequest.status_can_change": "Guards status transitions. A Cancelled request cannot change, and a Draft request may only move to Pending. It throws InvalidStatusError otherwise.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#MaterialRequest.on_cancel": "Reverses the effects of submission. It updates requested qty in the Production Plan (cancel mode), Bin, Work Order and Job Card, and updates the previous-doc status.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#MaterialRequest.get_mr_items_ordered_qty": "Computes ordered quantity per request row from submitted Stock Entry Details (transfer_qty) for Issue, Transfer and Customer Provided types. For Manufacture it uses Work Order qty, or produced qty if the order is closed short. Returns a dict, empty for other types.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#MaterialRequest.update_completed_qty": "Recomputes and stores ordered_qty on rows for non-Purchase requests. It enforces the Stock Settings mr_qty_allowance and throws when over-ordered. It then updates per_ordered and the Work Order requested qty. Purchase requests return early, because they are updated via the status updater.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#MaterialRequest.update_per_ordered": "Recalculates the document's per_ordered percentage from ordered_qty against stock_qty.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#MaterialRequest.validate_work_order_qty": "For Manufacture requests, when a row's ordered qty has increased it throws if the request is Stopped. It also throws if the total Work Order qty exceeds stock_qty plus the allowance.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#MaterialRequest.update_requested_qty_in_work_order": "For Material Transfer requests linked to a Work Order, refreshes the requested and picked quantities of the Work Order's required items through RequiredItemsService.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#MaterialRequest.update_requested_qty": "Recomputes Bin.indented_qty for each stock item/warehouse pair on the request using get_indented_qty and update_bin_qty. Non-stock items and rows without a warehouse are skipped.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#MaterialRequest.update_requested_qty_in_production_plan": "For rows tied to a Production Plan, recalculates the plan item requested_qty and refreshes the Production Plan status.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#update_production_plan_status": "Reloads each Production Plan, recomputes its status ignoring permissions, and saves it with db_set.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#update_plan_item_requested_qty": "Sums the stock qty of submitted request rows per Material Request Plan Item. It converts to the plan UOM and stores it as the plan item's requested_qty.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#get_list_context": "Portal/website list context for Material Request. It builds on the contact list context with a sidebar, search, no breadcrumbs, a title and the list template.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#update_status": "Whitelisted endpoint used by the Stop and Reopen buttons. It checks write permission on the request, then calls the controller's update_status.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#get_material_requests_based_on_supplier": "Link-field search query returning submitted, non-stopped Purchase Material Requests of a company that are not fully ordered and contain items whose default supplier is the given one. It supports text and date-range filters and respects permissions. It throws if the supplier is not the default for any item.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#raise_work_orders": "Whitelisted POST. For a submitted, non-stopped Manufacture request, creates a draft Work Order for each row's pending qty, minus ordered qty and qty in draft Work Orders. It requires a default (or variant-parent) active BOM and the company's default WIP warehouse. Rows without a BOM are collected as errors and thrown at the end. Returns the created names.",
+  "symbol:erpnext/stock/doctype/material_request/material_request.py#get_draft_work_order_qty": "Returns a dict of the qty on draft (docstatus 0) Work Orders per request item, so raise_work_orders does not duplicate them.",
+  "symbol:erpnext/stock/doctype/material_request/material_request_dashboard.py#get_data": "Returns the dashboard configuration. It defines the material_request link field, internal links to Sales Order, Project and Cost Center, and the grouped transaction doctypes."
+ },
+ "tags": {
+  "file:erpnext/stock/doctype/material_request/mapper.py": [
+   "mapping",
+   "purchasing",
+   "stock"
+  ],
+  "file:erpnext/stock/doctype/material_request/material_request.py": [
+   "controller",
+   "stock",
+   "procurement"
+  ],
+  "file:erpnext/stock/doctype/material_request/material_request.js": [
+   "client",
+   "form"
+  ],
+  "file:erpnext/stock/doctype/material_request/material_request_list.js": [
+   "client",
+   "list-view"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Create Purchase Orders per supplier from a Material Request",
+   "summary": "The user selects items in the supplier dialog and the system creates one draft Purchase Order per supplier.",
+   "steps": [
+    "symbol:erpnext/stock/doctype/material_request/mapper.py#get_item_default_suppliers",
+    "symbol:erpnext/stock/doctype/material_request/mapper.py#make_purchase_orders_by_supplier",
+    "symbol:erpnext/stock/doctype/material_request/mapper.py#make_purchase_order",
+    "symbol:erpnext/stock/doctype/material_request/mapper.py#update_item"
+   ]
+  }
+ ]
+}

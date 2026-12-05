@@ -1,0 +1,56 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/accounting_period": "Accounting Period doctype: lets a company close a date range so that selected document types can't be created or changed with posting dates inside it. It holds the controller (date and overlap validation, auto-naming, default closed-document list), a doc-event hook function that enforces the closure on other doctypes, a form script that preloads the closable doctypes, and tests.",
+  "file:erpnext/accounts/doctype/accounting_period/__init__.py": "Empty package marker for the Accounting Period doctype module.",
+  "file:erpnext/accounts/doctype/accounting_period/accounting_period.js": "Client script for the Accounting Period form. On load, if the closed_documents table is empty, it calls the server method get_doctypes_for_closing and fills the table with each doctype marked closed. It also restricts the document_type link in that table to a custom query, erpnext.controllers.queries.get_doctypes_for_closing.",
+  "file:erpnext/accounts/doctype/accounting_period/accounting_period.py": "Controller for the Accounting Period doctype. It validates dates and overlaps, names records as '<period_name> - <company abbr>', and seeds closed_documents from the period_closing_doctypes hooks. It also defines validate_accounting_period_on_doc_save, which blocks documents dated in a closed period unless the user has the exempted role. Defines the OverlapError and ClosedAccountingPeriod exceptions.",
+  "file:erpnext/accounts/doctype/accounting_period/test_accounting_period.py": "Tests for Accounting Period: overlap detection and the effect of disabling a period, blocking a Sales Invoice in a closed period, and letting a user with the exempted role (Accounts Manager) submit. It also provides the create_accounting_period helper.",
+  "symbol:erpnext/accounts/doctype/accounting_period/accounting_period.py#OverlapError": "ValidationError subclass raised when an enabled accounting period overlaps another enabled period of the same company.",
+  "symbol:erpnext/accounts/doctype/accounting_period/accounting_period.py#ClosedAccountingPeriod": "ValidationError subclass raised when a document is saved with a date inside a closed accounting period.",
+  "symbol:erpnext/accounts/doctype/accounting_period/accounting_period.py#AccountingPeriod": "Document controller for a company's closed date range. It holds a closed_documents child table, an optional exempted_role and a disabled flag. validate runs the date and overlap checks, before_insert seeds the closed-doctype list, and autoname builds the name from the period name and company abbreviation.",
+  "symbol:erpnext/accounts/doctype/accounting_period/accounting_period.py#AccountingPeriod.validate_dates": "Throws if start_date is after end_date. Also throws if end_date is in the future, so periods can only be created for dates up to today.",
+  "symbol:erpnext/accounts/doctype/accounting_period/accounting_period.py#AccountingPeriod.validate_overlap": "Skips the check when the period is disabled. Otherwise it queries for other enabled periods of the same company whose date range intersects this one, and throws OverlapError naming the first match.",
+  "symbol:erpnext/accounts/doctype/accounting_period/accounting_period.py#AccountingPeriod.get_doctypes_for_closing": "Whitelisted method. Reads the period_closing_doctypes hook from all installed apps and returns a list of {document_type, closed: 1} dicts. The client form calls it to prefill the table.",
+  "symbol:erpnext/accounts/doctype/accounting_period/accounting_period.py#AccountingPeriod.bootstrap_doctypes_for_closing": "Called from before_insert. If closed_documents is empty, it appends every hook-provided doctype, marked closed.",
+  "symbol:erpnext/accounts/doctype/accounting_period/accounting_period.py#validate_accounting_period_on_doc_save": "Doc-event hook that rejects a document whose date falls in a closed period for its company. The date field depends on the doctype: posting_date by default, available_for_use_date for Asset, completion_date for Asset Repair, period_end_date for Period Closing Voucher. Bank Clearance and Existing Assets are skipped. A user holding the period's exempted_role bypasses the check. Otherwise it throws ClosedAccountingPeriod.",
+  "symbol:erpnext/accounts/doctype/accounting_period/test_accounting_period.py#TestAccountingPeriod": "Test suite for the Accounting Period doctype, built on ERPNextTestSuite.",
+  "symbol:erpnext/accounts/doctype/accounting_period/test_accounting_period.py#TestAccountingPeriod.test_overlap": "Checks that overlapping periods raise OverlapError, that disabling the first period allows the second to save, and that re-enabling the first raises OverlapError again.",
+  "symbol:erpnext/accounts/doctype/accounting_period/test_accounting_period.py#TestAccountingPeriod.test_accounting_period": "Creates a period covering today and checks that saving a Sales Invoice dated today raises ClosedAccountingPeriod.",
+  "symbol:erpnext/accounts/doctype/accounting_period/test_accounting_period.py#TestAccountingPeriod.test_accounting_period_exempted_role": "Creates a period for December 2025 with exempted_role Accounts Manager. A user with only Accounts User fails to submit a Sales Invoice inside it. After the user is given Accounts Manager, the submit succeeds. It changes the current user and clears the cache.",
+  "symbol:erpnext/accounts/doctype/accounting_period/test_accounting_period.py#create_accounting_period": "Test helper that builds an unsaved Accounting Period. It defaults to today's dates, the company _Test Company and a fixed period name, and adds a closed Sales Invoice row. It optionally sets exempted_role."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/accounting_period": [
+   "accounting",
+   "period-closing",
+   "doctype"
+  ],
+  "file:erpnext/accounts/doctype/accounting_period/accounting_period.py": [
+   "controller",
+   "validation"
+  ],
+  "symbol:erpnext/accounts/doctype/accounting_period/accounting_period.py#validate_accounting_period_on_doc_save": [
+   "hook",
+   "enforcement"
+  ]
+ },
+ "concepts": [
+  {
+   "name": "Accounting period closing",
+   "summary": "Closing a company's date range for chosen doctypes so that backdated postings are blocked, with an optional role exemption.",
+   "members": [
+    "symbol:erpnext/accounts/doctype/accounting_period/accounting_period.py#AccountingPeriod",
+    "symbol:erpnext/accounts/doctype/accounting_period/accounting_period.py#validate_accounting_period_on_doc_save"
+   ]
+  }
+ ],
+ "flows": [
+  {
+   "name": "Block posting in a closed period",
+   "summary": "A document save is checked against the company's closed accounting periods.",
+   "steps": [
+    "symbol:erpnext/accounts/doctype/accounting_period/accounting_period.py#validate_accounting_period_on_doc_save"
+   ]
+  }
+ ]
+}

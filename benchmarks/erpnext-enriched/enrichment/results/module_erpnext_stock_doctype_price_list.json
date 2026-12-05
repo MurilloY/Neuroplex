@@ -1,0 +1,49 @@
+{
+ "summaries": {
+  "module:erpnext/stock/doctype/price_list": "Price List doctype: a master that defines a named price list with a currency, selling/buying applicability, an enabled flag and optional country restrictions. It validates that a list stays applicable for the sides where it is a default (Settings, Customer, Customer Group, POS Profile, Supplier). It also blocks currency changes once prices exist, and pushes currency and side flags down to Item Price rows. It exposes cached lookup and validation helpers that the controllers, selling, buying and accounts modules use.",
+  "file:erpnext/stock/doctype/price_list/README.md": "Short description of the Item Price List master, which can be defined per country and currency.",
+  "file:erpnext/stock/doctype/price_list/__init__.py": "Empty package marker for the price_list doctype module.",
+  "file:erpnext/stock/doctype/price_list/price_list.js": "Client script for the Price List form. On refresh it adds an 'Add / Edit Prices' button that opens the Item Price report filtered to this price list.",
+  "file:erpnext/stock/doctype/price_list/price_list.py": "Server logic for the Price List doctype. It holds the validations, the sync to Item Price, the cleanup of the default-price-list settings on delete, and the cached helpers other modules call (get_price_list_details, validate_default_price_list_side, validate_price_list_country).",
+  "file:erpnext/stock/doctype/price_list/test_price_list.py": "Tests for Price List. They cover propagating flags and currency to Item Price, scoping that update to the list's own prices, blocking a currency change while prices exist, and refusing default usage on the wrong side. They also cover country restrictions.",
+  "symbol:erpnext/stock/doctype/price_list/price_list.py#DEFAULT_PRICE_LIST_SETTINGS": "Maps each side (selling/buying) to the single Settings doctype and field that hold the default price list.",
+  "symbol:erpnext/stock/doctype/price_list/price_list.py#DEFAULT_PRICE_LIST_HOLDERS": "Maps each side to the (doctype, field) pairs that can reference a price list as their default: Customer, Customer Group and POS Profile for selling, Supplier for buying.",
+  "symbol:erpnext/stock/doctype/price_list/price_list.py#PriceList": "Document controller for Price List. It validates applicability, currency and defaults. On update it syncs Item Price and invalidates the cached details, and on trash it clears the default settings.",
+  "symbol:erpnext/stock/doctype/price_list/price_list.py#PriceList.validate": "Requires that the list be applicable for buying or selling. It then checks the currency change and that neither side is removed while the list is in use as a default.",
+  "symbol:erpnext/stock/doctype/price_list/price_list.py#PriceList.validate_side_not_used_as_default": "For an existing document, throws if a side was switched off while the list is still a default for that side. Skips new documents and sides that were not previously enabled.",
+  "symbol:erpnext/stock/doctype/price_list/price_list.py#PriceList.get_doctype_using_as_default": "Returns the first doctype (the Settings doctype, or a holder such as Customer or POS Profile) that uses this list as its default for the given side. Returns None if no doctype does.",
+  "symbol:erpnext/stock/doctype/price_list/price_list.py#PriceList.validate_currency_change": "Throws if the currency of an existing list changes while Item Prices reference it, and tells the user to create a new price list instead.",
+  "symbol:erpnext/stock/doctype/price_list/price_list.py#PriceList.on_update": "Post-save hook that sets a default if none exists, syncs the Item Price rows and clears the cached price list details.",
+  "symbol:erpnext/stock/doctype/price_list/price_list.py#PriceList.set_default_if_missing": "Makes this list the default in Selling Settings if it is a selling list and none is set. Otherwise, if it is a buying list, it does the same in Buying Settings. A list that is both selling and buying only gets the Selling default, because the buying check is an elif.",
+  "symbol:erpnext/stock/doctype/price_list/price_list.py#PriceList.update_item_price": "Bulk-updates, with a query-builder UPDATE, the currency, buying and selling flags and modified timestamp of all Item Price rows for this list. It bypasses document hooks.",
+  "symbol:erpnext/stock/doctype/price_list/price_list.py#PriceList.on_trash": "Clears the cache and removes this list as the default in Selling Settings and Buying Settings, saving them with permissions ignored.",
+  "symbol:erpnext/stock/doctype/price_list/price_list.py#get_price_list_details": "Returns the price list's currency, price_not_uom_dependent and enabled values, using a Redis hash cache. It throws if the list is disabled or missing.",
+  "symbol:erpnext/stock/doctype/price_list/price_list.py#validate_default_price_list_side": "Throws if the given price list is not flagged applicable for the given side (selling/buying).",
+  "symbol:erpnext/stock/doctype/price_list/price_list.py#validate_price_list_country": "Throws if the price list has a country table that does not include the given country. A list with no countries has no restriction.",
+  "symbol:erpnext/stock/doctype/price_list/test_price_list.py#TestPriceList": "Test case class for Price List behaviors.",
+  "symbol:erpnext/stock/doctype/price_list/test_price_list.py#TestPriceList.make_price_list": "Test helper that creates a Price List with the given currency and buying/selling flags.",
+  "symbol:erpnext/stock/doctype/price_list/test_price_list.py#TestPriceList.make_item_price": "Test helper that creates an Item Price for a given price list.",
+  "symbol:erpnext/stock/doctype/price_list/test_price_list.py#TestPriceList.test_update_item_price_propagates_flags": "Checks that saving a price list propagates its currency and buying/selling flags to its Item Prices.",
+  "symbol:erpnext/stock/doctype/price_list/test_price_list.py#TestPriceList.test_update_item_price_scoped_to_own_price_list": "Checks that updating one price list does not touch the Item Prices of other lists.",
+  "symbol:erpnext/stock/doctype/price_list/test_price_list.py#TestPriceList.test_currency_cannot_change_while_list_has_prices": "Checks that changing the currency is refused while Item Prices exist.",
+  "symbol:erpnext/stock/doctype/price_list/test_price_list.py#TestPriceList.test_buying_list_cannot_be_customer_default": "Checks that a buying-only list is rejected as a Customer default.",
+  "symbol:erpnext/stock/doctype/price_list/test_price_list.py#TestPriceList.test_selling_cannot_be_removed_while_customer_default": "Checks that the selling flag cannot be removed while a Customer uses the list as its default.",
+  "symbol:erpnext/stock/doctype/price_list/test_price_list.py#TestPriceList.test_selling_cannot_be_removed_while_pos_profile_default": "Checks that the selling flag cannot be removed while a POS Profile uses the list as its default.",
+  "symbol:erpnext/stock/doctype/price_list/test_price_list.py#TestPriceList.test_price_list_restricted_to_other_country_is_refused": "Checks that a price list restricted to other countries is refused for a country outside its list."
+ },
+ "notes": {
+  "module:erpnext/stock/doctype/price_list": "## Price List\n\n- **Doctype** with currency, `selling`/`buying`, `enabled`, `price_not_uom_dependent` and a `countries` child table (Price List Country).\n- **Validation**: it must apply to at least one side, the currency is frozen once Item Prices exist, and a side cannot be switched off while the list is a default (see `DEFAULT_PRICE_LIST_SETTINGS` and `DEFAULT_PRICE_LIST_HOLDERS`).\n- **Sync**: `on_update` bulk-updates the currency and flags on Item Price, and clears the Redis `price_list_details` cache.\n- **Helpers** for other modules: `get_price_list_details`, `is_price_list_enabled`, `validate_default_price_list_side` and `validate_price_list_country`.\n- **UI**: the form has an 'Add / Edit Prices' button that opens the Item Price report."
+ },
+ "tags": {
+  "file:erpnext/stock/doctype/price_list/price_list.py": [
+   "doctype",
+   "pricing",
+   "validation"
+  ],
+  "module:erpnext/stock/doctype/price_list": [
+   "doctype",
+   "pricing",
+   "stock"
+  ]
+ }
+}
