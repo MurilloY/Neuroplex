@@ -29,8 +29,15 @@ export default defineConfig({
           },
         },
       ],
-      social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/MurilloY/Neuroplex' }],
+      social: [
+        { icon: 'github', label: 'GitHub', href: 'https://github.com/MurilloY/Neuroplex' },
+        { icon: 'npm', label: 'npm', href: 'https://www.npmjs.com/package/neuroplex' },
+      ],
       customCss: ['./src/styles/theme.css'],
+      components: {
+        SiteTitle: './src/components/SiteTitle.astro',
+        Footer: './src/components/Footer.astro',
+      },
       sidebar: [
         {
           label: 'Get started',
@@ -44,7 +51,7 @@ export default defineConfig({
         },
         {
           label: 'Guides',
-          items: ['guides/ask', 'guides/impact', 'guides/multi-repo', 'guides/keep-fresh', 'guides/obsidian'],
+          items: ['guides/why-a-graph', 'guides/ask', 'guides/impact', 'guides/multi-repo', 'guides/keep-fresh', 'guides/obsidian'],
         },
         {
           label: 'Reference',
@@ -52,6 +59,16 @@ export default defineConfig({
         },
         { label: 'Team', items: ['team/shared-brain'] },
         { label: 'Benchmarks', items: ['benchmarks'] },
+        {
+          label: 'Project',
+          items: [
+            'project/faq',
+            'project/troubleshooting',
+            'project/changelog',
+            'project/contributing',
+            { label: 'Neuroplex Cloud', link: 'https://neuroplex.dev/#cloud', attrs: { target: '_blank' }, badge: { text: 'Soon', variant: 'tip' } },
+          ],
+        },
       ],
     }),
   ],
