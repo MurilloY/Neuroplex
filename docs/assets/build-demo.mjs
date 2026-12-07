@@ -101,71 +101,133 @@ term += line(SUM, rowY(10.6), [['✔ ', C.green], ['6 dependents', C.text], [' a
 term += line(SUM + 0.3, rowY(11.6), [['  answered from the graph, no files reread', C.muted]]);
 
 // ---- graph pane -----------------------------------------------------------------
+// Balanced layout: the changed function in the middle, direct callers around it, transitive ones outside.
 const N = {
-  target: { x: 660, y: 262, label: 'validateToken', d: 0 },
-  auth: { x: 790, y: 178, label: 'authMiddleware', d: 1 },
-  refresh: { x: 762, y: 356, label: 'refreshSession', d: 1 },
-  login: { x: 548, y: 182, label: 'login', d: 1 },
-  router: { x: 905, y: 122, label: 'apiRouter', d: 2 },
-  user: { x: 912, y: 250, label: 'UserController', d: 2, side: 'below' },
-  cron: { x: 868, y: 404, label: 'sessionCron', d: 2 },
+  target: { x: 706, y: 258, label: 'validateToken', d: 0, side: 'below' },
+  login: { x: 556, y: 162, label: 'login', d: 1 },
+  auth: { x: 838, y: 176, label: 'authMiddleware', d: 1 },
+  refresh: { x: 650, y: 372, label: 'refreshSession', d: 1, side: 'below' },
+  router: { x: 930, y: 92, label: 'apiRouter', d: 2 },
+  user: { x: 926, y: 300, label: 'UserController', d: 2, side: 'below' },
+  cron: { x: 506, y: 360, label: 'sessionCron', d: 2, side: 'below' },
 };
-// [dependent, dependency, relation, depth]
+// [dependent, dependency, relation, depth, bend]
 const hotEdges = [
-  ['auth', 'target', 'calls', 1],
-  ['refresh', 'target', 'calls', 1],
-  ['login', 'target', 'calls', 1],
-  ['router', 'auth', 'uses', 2],
-  ['user', 'auth', 'calls', 2],
-  ['cron', 'refresh', 'calls', 2, 0.32],
+  ['auth', 'target', 'calls', 1, 0],
+  ['refresh', 'target', 'calls', 1, 0],
+  ['login', 'target', 'calls', 1, 0],
+  ['router', 'auth', 'uses', 2, 0],
+  ['user', 'auth', 'calls', 2, 0],
+  ['cron', 'refresh', 'calls', 2, 0],
 ];
 const hot = Object.values(N);
 const color = (d) => (d === 0 ? C.green : d === 1 ? C.hot : C.violet);
 
-let seed = 7;
+/** Quadratic curve from a to b, bent sideways by `bend` of its length. */
+const curve = (a, b, bend) => {
+  const mx = (a.x + b.x) / 2;
+  const my = (a.y + b.y) / 2;
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const q = { x: mx - dy * bend, y: my + dx * bend };
+  return { d: `M${a.x} ${a.y} Q${q.x.toFixed(1)} ${q.y.toFixed(1)} ${b.x} ${b.y}`, q, mid: { x: (a.x + 2 * q.x + b.x) / 4, y: (a.y + 2 * q.y + b.y) / 4 } };
+};
+
+// label pills (used for layout and to keep the background mesh away from them)
+const pill = (n) => {
+  const r = n.d === 0 ? 9 : 7;
+  const w = n.label.length * 7.3 + 16;
+  const y = n.side === 'below' ? n.y + r + 10 : n.y - r - 31;
+  return { x: n.x - w / 2, y, w, h: 21, r };
+};
+
+// background mesh: a jittered grid, linked to near neighbours only, kept clear of the highlighted graph
+let seed = 11;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-const gx0 = SPLIT + 26;
-const gx1 = W - 26;
-const gy0 = BAR + 30;
-const gy1 = H - 46;
+const gx0 = SPLIT + 24;
+const gx1 = W - 24;
+const gy0 = BAR + 36;
+const gy1 = H - 44;
+const segDist = (p, a, b) => {
+  const vx = b.x - a.x, vy = b.y - a.y;
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * vx + (p.y - a.y) * vy) / (vx * vx + vy * vy)));
+  return Math.hypot(p.x - a.x - t * vx, p.y - a.y - t * vy);
+};
+const hotSegs = hotEdges.map(([f, t]) => [N[t], N[f]]);
+const inPill = (p, pad) => hot.some((n) => { const b = pill(n); return p.x > b.x - pad && p.x < b.x + b.w + pad && p.y > b.y - pad && p.y < b.y + b.h + pad; });
+const blocked = (p) => hot.some((n) => Math.hypot(n.x - p.x, n.y - p.y) < 30) || inPill(p, 10) || hotSegs.some(([a, b]) => segDist(p, a, b) < 16);
 const bg = [];
-let guard = 0;
-while (bg.length < 40 && guard++ < 5000) {
-  const x = gx0 + rnd() * (gx1 - gx0);
-  const y = gy0 + rnd() * (gy1 - gy0);
-  if (hot.some((n) => Math.hypot(n.x - x, n.y - y) < 46) || bg.some((p) => Math.hypot(p.x - x, p.y - y) < 36)) continue;
-  bg.push({ x, y });
+const STEP = 46;
+for (let y = gy0; y <= gy1; y += STEP * 0.87) {
+  const row = Math.round((y - gy0) / (STEP * 0.87));
+  for (let x = gx0 + (row % 2) * (STEP / 2); x <= gx1; x += STEP) {
+    const p = { x: x + (rnd() - 0.5) * STEP * 0.55, y: y + (rnd() - 0.5) * STEP * 0.5 };
+    if (p.x < gx0 || p.x > gx1 || p.y < gy0 || p.y > gy1 || rnd() < 0.1 || blocked(p)) continue;
+    bg.push(p);
+  }
 }
-const all = [...bg, ...hot];
-const bgEdges = new Set();
-for (let i = 0; i < bg.length; i++) {
-  all
-    .map((p, j) => ({ j, d: Math.hypot(p.x - bg[i].x, p.y - bg[i].y) }))
-    .filter((o) => o.j !== i)
+const crosses = (p1, p2, p3, p4) => {
+  const o = (a, b, c) => Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
+  return o(p1, p2, p3) !== o(p1, p2, p4) && o(p3, p4, p1) !== o(p3, p4, p2);
+};
+const bgEdges = [];
+const linkOk = (a, b) => {
+  const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  if (blocked(m) || inPill({ x: (a.x * 3 + b.x) / 4, y: (a.y * 3 + b.y) / 4 }, 6) || inPill({ x: (a.x + b.x * 3) / 4, y: (a.y + b.y * 3) / 4 }, 6)) return false;
+  if (hotSegs.some(([h1, h2]) => crosses(a, b, h1, h2))) return false;
+  return !bgEdges.some(([i, j]) => { const c1 = bg[i], c2 = bg[j]; return c1 !== a && c1 !== b && c2 !== a && c2 !== b && crosses(a, b, c1, c2); });
+};
+bg.forEach((p, i) => {
+  bg.map((q, j) => ({ j, d: Math.hypot(q.x - p.x, q.y - p.y) }))
+    .filter((o) => o.j > i && o.d < STEP * 1.45)
     .sort((a, b) => a.d - b.d)
     .slice(0, 2)
-    .forEach((o) => bgEdges.add([Math.min(i, o.j), Math.max(i, o.j)].join('-')));
-}
+    .forEach((o) => { if (rnd() < 0.88 && linkOk(p, bg[o.j])) bgEdges.push([i, o.j]); });
+});
+
+// the highlighted nodes are part of the same mesh: link each one to its nearest background points
+const hotLinks = [];
+const angle = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
+const angDiff = (x, y) => { const d = Math.abs(x - y) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; };
+Object.entries(N).forEach(([key, n]) => {
+  const own = hotSegs.filter(([a, b]) => a === n || b === n).map(([a, b]) => angle(n, a === n ? b : a));
+  const others = hotSegs.filter(([a, b]) => a !== n && b !== n);
+  bg.map((q, j) => ({ j, d: Math.hypot(q.x - n.x, q.y - n.y) }))
+    .filter((o) => o.d < STEP * 1.7)
+    .sort((a, b) => a.d - b.d)
+    .filter((o) => {
+      const q = bg[o.j];
+      if (own.some((a) => angDiff(a, angle(n, q)) < 0.5)) return false;
+      if (inPill({ x: (n.x + q.x) / 2, y: (n.y + q.y) / 2 }, 4) || inPill({ x: (n.x + 3 * q.x) / 4, y: (n.y + 3 * q.y) / 4 }, 4)) return false;
+      if (others.some(([h1, h2]) => crosses(n, q, h1, h2))) return false;
+      if (hotLinks.some(([, , k]) => k === o.j && false)) return false;
+      return !bgEdges.some(([i, j]) => { const c1 = bg[i], c2 = bg[j]; return c1 !== q && c2 !== q && crosses(n, q, c1, c2); });
+    })
+    .slice(0, n.d === 0 ? 4 : 3)
+    .forEach((o) => hotLinks.push([key, n, o.j]));
+});
 
 let graph = '';
 // glow behind the graph
 graph += `<rect x="${SPLIT}" y="${BAR}" width="${W - SPLIT}" height="${H - BAR}" fill="url(#glow)" style="${appear(RESULT, { from: 'opacity:0', to: 'opacity:1', dur: 1.2 })}"/>`;
-for (const e of bgEdges) {
-  const [a, b] = e.split('-').map(Number);
-  graph += `<line x1="${all[a].x.toFixed(1)}" y1="${all[a].y.toFixed(1)}" x2="${all[b].x.toFixed(1)}" y2="${all[b].y.toFixed(1)}" stroke="${C.dim}" stroke-width="1" opacity=".5"/>`;
+for (const [a, b] of bgEdges) {
+  graph += `<line x1="${bg[a].x.toFixed(1)}" y1="${bg[a].y.toFixed(1)}" x2="${bg[b].x.toFixed(1)}" y2="${bg[b].y.toFixed(1)}" stroke="${C.dim}" stroke-width="1" opacity=".42"/>`;
 }
-keyframes.push(`@keyframes tw{0%,100%{opacity:.25}50%{opacity:.9}}`);
+for (const [, n, j] of hotLinks) graph += `<line x1="${n.x}" y1="${n.y}" x2="${bg[j].x.toFixed(1)}" y2="${bg[j].y.toFixed(1)}" stroke="${C.dim}" stroke-width="1" opacity=".42"/>`;
+keyframes.push(`@keyframes tw{0%,100%{opacity:.2}50%{opacity:.85}}`);
 bg.forEach((p, i) => {
-  graph += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.4" fill="${C.dim}"/>`;
-  if (i % 6 === 0) {
-    graph += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.4" fill="#6e7681" style="animation:tw 3.2s ease-in-out ${((i * 0.41) % 3).toFixed(2)}s infinite;opacity:.25"/>`;
+  graph += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2.6" fill="${C.dim}"/>`;
+  if (i % 7 === 0) {
+    graph += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2.6" fill="#8b93a5" style="animation:tw 3.4s ease-in-out ${((i * 0.41) % 3).toFixed(2)}s infinite;opacity:.2"/>`;
   }
 });
-for (const n of hot) graph += `<circle cx="${n.x}" cy="${n.y}" r="3.4" fill="${C.dim}"/>`;
+// the highlighted graph, faint before the query runs
+for (const [from, to, , , bend] of hotEdges) graph += `<path d="${curve(N[to], N[from], bend).d}" fill="none" stroke="${C.dim}" stroke-width="1.2" opacity=".55"/>`;
+for (const n of hot) graph += `<circle cx="${n.x}" cy="${n.y}" r="3.6" fill="${C.dim}"/>`;
 
 // shockwaves radiating from the target at each depth
 const wave = (t, col) => {
-  const name = kf(`0%,${pct(t)}{transform:scale(1);opacity:0}${pct(t + 0.05)}{opacity:.55}${pct(t + 1.3)},100%{transform:scale(24);opacity:0}`);
+  const name = kf(`0%,${pct(t)}{transform:scale(1);opacity:0}${pct(t + 0.05)}{opacity:.5}${pct(t + 1.3)},100%{transform:scale(24);opacity:0}`);
   return `<circle cx="${N.target.x}" cy="${N.target.y}" r="10" fill="none" stroke="${col}" stroke-width="1.5" vector-effect="non-scaling-stroke" style="${run(name, 'cubic-bezier(.2,.7,.3,1)')};transform-box:fill-box;transform-origin:center"/>`;
 };
 graph += wave(RESULT, C.green) + wave(D1 - 0.1, C.hot) + wave(D2 - 0.1, C.violet);
@@ -178,42 +240,38 @@ const nodeAt = (key) => {
 };
 
 // edges grow outward from what changed to what depends on it, then carry signals
-hotEdges.forEach(([from, to, label, d, at = 0.5], i) => {
+hotEdges.forEach(([from, to, label, d, bend], i) => {
   const a = N[to]; // dependency (start)
   const b = N[from]; // dependent (end)
   const t = (d === 1 ? D1 : D2) + (i % 3) * 0.25;
   const col = color(d);
-  graph += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" pathLength="1" stroke="${col}" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="1" stroke-dashoffset="1" style="${run(
+  const cv = curve(a, b, bend);
+  graph += `<path id="he${i}" d="${cv.d}" fill="none" pathLength="1" stroke="${col}" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="1" stroke-dashoffset="1" style="${run(
     kf(`0%,${pct(t)}{stroke-dashoffset:1;opacity:1}${pct(t + 0.55)},${pct(FADE_OUT)}{stroke-dashoffset:0;opacity:1}${pct(FADE_OUT + 0.4)},100%{stroke-dashoffset:0;opacity:0}`),
     'ease-out',
   )}"/>`;
-  // travelling signal
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const sig = kf(`0%{transform:translate(0,0);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translate(${dx}px,${dy}px);opacity:0}`);
-  graph += `<g style="${appear(t + 0.6)}"><circle cx="${a.x}" cy="${a.y}" r="2.6" fill="#fff" style="animation:${sig} 1.5s ease-in-out ${(i * 0.23).toFixed(2)}s infinite"/></g>`;
-  // relation label
-  const mx = a.x + dx * at;
-  const my = a.y + dy * at;
-  graph += `<text x="${mx}" y="${my - 7}" text-anchor="middle" font-size="10.5" font-style="italic" fill="${col}" style="${appear(t + 0.45, { to: 'opacity:.8' })}">${label}</text>`;
+  // travelling signal along the curve
+  graph += `<g style="${appear(t + 0.6)}"><circle r="2.6" fill="#fff"><animateMotion dur="1.6s" begin="${(i * 0.23).toFixed(2)}s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear"><mpath href="#he${i}"/></animateMotion></circle></g>`;
+  // relation label on a small chip at the middle of the curve
+  const lw = label.length * 6.6 + 10;
+  graph += `<g style="${appear(t + 0.45)}"><rect x="${(cv.mid.x - lw / 2).toFixed(1)}" y="${(cv.mid.y - 8.5).toFixed(1)}" width="${lw.toFixed(1)}" height="17" rx="8.5" fill="${C.bg}" stroke="${col}" stroke-opacity=".35"/><text x="${cv.mid.x.toFixed(1)}" y="${(cv.mid.y + 3.8).toFixed(1)}" text-anchor="middle" font-size="10.5" font-style="italic" fill="${col}">${label}</text></g>`;
 });
 
 // nodes: halo + core + label pill
 Object.entries(N).forEach(([key, n]) => {
   const t = nodeAt(key);
   const col = color(n.d);
-  const r = n.d === 0 ? 9 : 7;
+  const p = pill(n);
   graph += `<g style="${appear(t, { from: 'opacity:0;transform:scale(.2)', to: 'opacity:1;transform:scale(1)', dur: 0.45 })};transform-origin:${n.x}px ${n.y}px">`;
-  graph += `<circle cx="${n.x}" cy="${n.y}" r="${r * 2.7}" fill="url(#halo-${n.d})"/>`;
-  graph += `<circle cx="${n.x}" cy="${n.y}" r="${r}" fill="${col}"/>`;
-  graph += `<circle cx="${n.x}" cy="${n.y}" r="${r * 0.4}" fill="#fff" opacity=".85"/>`;
-  const below = n.side === 'below';
-  const lw = n.label.length * 7.3 + 16;
-  const ly = below ? n.y + r + 10 : n.y - r - 30;
-  graph += `<rect x="${n.x - lw / 2}" y="${ly}" width="${lw}" height="21" rx="10.5" fill="${C.bar}" stroke="${col}" stroke-opacity=".45"/>`;
-  graph += `<text x="${n.x}" y="${ly + 14.5}" text-anchor="middle" font-size="12" font-weight="600" fill="${C.text}">${n.label}</text>`;
+  graph += `<circle cx="${n.x}" cy="${n.y}" r="${p.r * 2.7}" fill="url(#halo-${n.d})"/>`;
+  graph += `<circle cx="${n.x}" cy="${n.y}" r="${p.r}" fill="${col}"/>`;
+  graph += `<circle cx="${n.x}" cy="${n.y}" r="${p.r * 0.4}" fill="#fff" opacity=".85"/>`;
+  graph += `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="10.5" fill="${C.bar}" stroke="${col}" stroke-opacity=".45"/>`;
+  graph += `<text x="${n.x}" y="${p.y + 14.5}" text-anchor="middle" font-size="12" font-weight="600" fill="${C.text}">${n.label}</text>`;
   graph += `</g>`;
 });
+// the mesh around each lit node takes its colour
+for (const [key, n, j] of hotLinks) graph += `<line x1="${n.x}" y1="${n.y}" x2="${bg[j].x.toFixed(1)}" y2="${bg[j].y.toFixed(1)}" stroke="${color(n.d)}" stroke-width="1" style="${appear(nodeAt(key) + 0.2, { to: 'opacity:.35', dur: 0.6 })}"/>`;
 // steady pulse on the target
 keyframes.push(`@keyframes pulse{0%{transform:scale(1);opacity:.7}100%{transform:scale(3.4);opacity:0}}`);
 graph += `<g style="${appear(RESULT)}"><circle cx="${N.target.x}" cy="${N.target.y}" r="9" fill="none" stroke="${C.green}" stroke-width="1.5" vector-effect="non-scaling-stroke" style="animation:pulse 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center"/></g>`;
