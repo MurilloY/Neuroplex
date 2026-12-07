@@ -113,12 +113,12 @@ const N = {
 };
 // [dependent, dependency, relation, depth, bend]
 const hotEdges = [
-  ['auth', 'target', 'calls', 1, -0.12],
-  ['refresh', 'target', 'calls', 1, 0.12],
-  ['login', 'target', 'calls', 1, 0.12],
-  ['router', 'auth', 'uses', 2, -0.14],
-  ['user', 'auth', 'calls', 2, 0.14],
-  ['cron', 'refresh', 'calls', 2, -0.14],
+  ['auth', 'target', 'calls', 1, -0.07],
+  ['refresh', 'target', 'calls', 1, 0.07],
+  ['login', 'target', 'calls', 1, 0.07],
+  ['router', 'auth', 'uses', 2, -0.07],
+  ['user', 'auth', 'calls', 2, 0.07],
+  ['cron', 'refresh', 'calls', 2, -0.07],
 ];
 const hot = Object.values(N);
 const color = (d) => (d === 0 ? C.green : d === 1 ? C.hot : C.violet);
@@ -155,7 +155,7 @@ const segDist = (p, a, b) => {
 };
 const hotSegs = hotEdges.map(([f, t]) => [N[t], N[f]]);
 const inPill = (p, pad) => hot.some((n) => { const b = pill(n); return p.x > b.x - pad && p.x < b.x + b.w + pad && p.y > b.y - pad && p.y < b.y + b.h + pad; });
-const blocked = (p) => hot.some((n) => Math.hypot(n.x - p.x, n.y - p.y) < 34) || inPill(p, 10) || hotSegs.some(([a, b]) => segDist(p, a, b) < 16);
+const blocked = (p) => hot.some((n) => Math.hypot(n.x - p.x, n.y - p.y) < 30) || inPill(p, 10) || hotSegs.some(([a, b]) => segDist(p, a, b) < 16);
 const bg = [];
 const STEP = 46;
 for (let y = gy0; y <= gy1; y += STEP * 0.87) {
@@ -185,12 +185,35 @@ bg.forEach((p, i) => {
     .forEach((o) => { if (rnd() < 0.88 && linkOk(p, bg[o.j])) bgEdges.push([i, o.j]); });
 });
 
+// the highlighted nodes are part of the same mesh: link each one to its nearest background points
+const hotLinks = [];
+const angle = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
+const angDiff = (x, y) => { const d = Math.abs(x - y) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; };
+Object.entries(N).forEach(([key, n]) => {
+  const own = hotSegs.filter(([a, b]) => a === n || b === n).map(([a, b]) => angle(n, a === n ? b : a));
+  const others = hotSegs.filter(([a, b]) => a !== n && b !== n);
+  bg.map((q, j) => ({ j, d: Math.hypot(q.x - n.x, q.y - n.y) }))
+    .filter((o) => o.d < STEP * 1.7)
+    .sort((a, b) => a.d - b.d)
+    .filter((o) => {
+      const q = bg[o.j];
+      if (own.some((a) => angDiff(a, angle(n, q)) < 0.5)) return false;
+      if (inPill({ x: (n.x + q.x) / 2, y: (n.y + q.y) / 2 }, 4) || inPill({ x: (n.x + 3 * q.x) / 4, y: (n.y + 3 * q.y) / 4 }, 4)) return false;
+      if (others.some(([h1, h2]) => crosses(n, q, h1, h2))) return false;
+      if (hotLinks.some(([, , k]) => k === o.j && false)) return false;
+      return !bgEdges.some(([i, j]) => { const c1 = bg[i], c2 = bg[j]; return c1 !== q && c2 !== q && crosses(n, q, c1, c2); });
+    })
+    .slice(0, n.d === 0 ? 4 : 3)
+    .forEach((o) => hotLinks.push([key, n, o.j]));
+});
+
 let graph = '';
 // glow behind the graph
 graph += `<rect x="${SPLIT}" y="${BAR}" width="${W - SPLIT}" height="${H - BAR}" fill="url(#glow)" style="${appear(RESULT, { from: 'opacity:0', to: 'opacity:1', dur: 1.2 })}"/>`;
 for (const [a, b] of bgEdges) {
   graph += `<line x1="${bg[a].x.toFixed(1)}" y1="${bg[a].y.toFixed(1)}" x2="${bg[b].x.toFixed(1)}" y2="${bg[b].y.toFixed(1)}" stroke="${C.dim}" stroke-width="1" opacity=".42"/>`;
 }
+for (const [, n, j] of hotLinks) graph += `<line x1="${n.x}" y1="${n.y}" x2="${bg[j].x.toFixed(1)}" y2="${bg[j].y.toFixed(1)}" stroke="${C.dim}" stroke-width="1" opacity=".42"/>`;
 keyframes.push(`@keyframes tw{0%,100%{opacity:.2}50%{opacity:.85}}`);
 bg.forEach((p, i) => {
   graph += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2.6" fill="${C.dim}"/>`;
@@ -247,6 +270,8 @@ Object.entries(N).forEach(([key, n]) => {
   graph += `<text x="${n.x}" y="${p.y + 14.5}" text-anchor="middle" font-size="12" font-weight="600" fill="${C.text}">${n.label}</text>`;
   graph += `</g>`;
 });
+// the mesh around each lit node takes its colour
+for (const [key, n, j] of hotLinks) graph += `<line x1="${n.x}" y1="${n.y}" x2="${bg[j].x.toFixed(1)}" y2="${bg[j].y.toFixed(1)}" stroke="${color(n.d)}" stroke-width="1" style="${appear(nodeAt(key) + 0.2, { to: 'opacity:.35', dur: 0.6 })}"/>`;
 // steady pulse on the target
 keyframes.push(`@keyframes pulse{0%{transform:scale(1);opacity:.7}100%{transform:scale(3.4);opacity:0}}`);
 graph += `<g style="${appear(RESULT)}"><circle cx="${N.target.x}" cy="${N.target.y}" r="9" fill="none" stroke="${C.green}" stroke-width="1.5" vector-effect="non-scaling-stroke" style="animation:pulse 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center"/></g>`;
