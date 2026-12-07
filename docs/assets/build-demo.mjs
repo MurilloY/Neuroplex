@@ -113,12 +113,12 @@ const N = {
 };
 // [dependent, dependency, relation, depth, bend]
 const hotEdges = [
-  ['auth', 'target', 'calls', 1, -0.07],
-  ['refresh', 'target', 'calls', 1, 0.07],
-  ['login', 'target', 'calls', 1, 0.07],
-  ['router', 'auth', 'uses', 2, -0.07],
-  ['user', 'auth', 'calls', 2, 0.07],
-  ['cron', 'refresh', 'calls', 2, -0.07],
+  ['auth', 'target', 'calls', 1, 0],
+  ['refresh', 'target', 'calls', 1, 0],
+  ['login', 'target', 'calls', 1, 0],
+  ['router', 'auth', 'uses', 2, 0],
+  ['user', 'auth', 'calls', 2, 0],
+  ['cron', 'refresh', 'calls', 2, 0],
 ];
 const hot = Object.values(N);
 const color = (d) => (d === 0 ? C.green : d === 1 ? C.hot : C.violet);
