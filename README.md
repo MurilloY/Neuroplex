@@ -42,7 +42,7 @@
 </p>
 
 > [!NOTE]
-> **0.8.0 is out.** The new `ask` tool answers most questions in a single call, with compact MCP responses: **31% fewer tool turns and 22% lower cost** than 0.7.0 on our benchmark. Neuroplex is still young, so expect a few rough edges. [Release notes](https://github.com/MurilloY/Neuroplex/releases/tag/v0.8.0) · [Documentation](https://docs.neuroplex.dev)
+> **0.8.1 is out**, the first release under Apache 2.0 on npm. It follows 0.8.0's `ask` tool, which answers most questions in a single call: **31% fewer tool turns and 22% lower cost** than 0.7.0 on our benchmark. Neuroplex is still young, so expect a few rough edges. [Changelog](https://docs.neuroplex.dev/project/changelog/) · [Documentation](https://docs.neuroplex.dev)
 
 ## Why Neuroplex
 
@@ -148,6 +148,18 @@ Every tool and its inputs: [MCP tools reference](https://docs.neuroplex.dev/refe
 | Connect the frontend to the backend | *"Which screens call `GET /orders/{id}`?"* |
 | Find where something lives | *"Where is authentication handled?"* |
 | Read code from another repository | *"Show me `TicketService.getById` in the backend"* |
+
+## How it compares
+
+| | Neuroplex | Reading files (grep) | Vector search (RAG) |
+|---|---|---|---|
+| Knows who calls what | **Yes**, resolved calls and imports | One search at a time | No |
+| Follows an HTTP call to its route | **Yes**, across repositories | No | No |
+| "What breaks if I change this?" | **Yes**, every dependent | Partially | No |
+| Remembers what the AI learned | **Yes**, and flags it stale when the code changes | No | No |
+| Cost to build | Seconds of local parsing, no LLM tokens | None | An embedding pass |
+
+Grep still has its place: the brain tells your AI where to look, a file read confirms the detail. More in [Why a graph](https://docs.neuroplex.dev/guides/why-a-graph/).
 
 ## Benchmark
 
@@ -261,12 +273,14 @@ claude mcp add --transport http your-project https://brain.your-company.com/mcp 
 
 It's read-only by default, requires a token, and can follow `main` with auto-sync. See [Shared brain for a team](https://docs.neuroplex.dev/team/shared-brain/) for Docker, docker-compose, HTTPS and security.
 
+Rather not run the server yourself? **Neuroplex Cloud**, a hosted shared brain for teams, is in the works. [Join the waitlist](https://neuroplex.dev/#cloud).
+
 ## Principles
 
 - **Free and open source.** The CLI and the MCP server are free and Apache 2.0 licensed: no account, no lock-in.
 - **Plug-and-play.** If your AI can follow a link, it can install Neuroplex.
 - **AI-agnostic.** Works with any assistant that speaks MCP.
-- **Your code stays yours.** Everything runs locally. Nothing is sent anywhere you didn't choose.
+- **Your code stays yours.** Everything runs locally, with no telemetry. Nothing is sent anywhere you didn't choose.
 - **Separate brain.** The graph lives in its own repo, so it never clutters your codebase and can be shared with your team.
 
 ## Roadmap
@@ -304,6 +318,8 @@ It's read-only by default, requires a token, and can follow `main` with auto-syn
 | [**Guides**](https://docs.neuroplex.dev/guides/ask/) | Asking good questions, impact, multi-repo brains, keeping it fresh, Obsidian |
 | [**Reference**](https://docs.neuroplex.dev/reference/mcp-tools/) | MCP tools, CLI commands, `neuroplex.json`, supported languages |
 | [**Team**](https://docs.neuroplex.dev/team/shared-brain/) | A shared brain over HTTP, in Docker, with a token |
+| [**FAQ**](https://docs.neuroplex.dev/project/faq/) · [**Troubleshooting**](https://docs.neuroplex.dev/project/troubleshooting/) | Common questions, and fixes for the problems people hit most |
+| [**Changelog**](https://docs.neuroplex.dev/project/changelog/) | What changed in each release |
 
 ## Development
 
@@ -336,12 +352,13 @@ Enrichment (summaries, concepts, flows) is done by an AI: run `/neuroplex` in Cl
 
 ## Contributing
 
-Ideas, feedback and bug reports are welcome: open an issue. Before your first pull request is merged, a bot will ask you to sign the [Contributor License Agreement](CLA.md) with a one-line comment. You keep the copyright to your work.
+Ideas, feedback, bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the setup and how changes are reviewed, and [SECURITY.md](SECURITY.md) to report a vulnerability privately. Before your first pull request is merged, a bot will ask you to sign the [Contributor License Agreement](CLA.md) with a one-line comment. You keep the copyright to your work.
 
 ---
 
 <p align="center">
   <img src="docs/assets/brand/neuroplex-icon.svg" alt="" width="40"><br>
+  <a href="https://neuroplex.dev">Website</a> · <a href="https://docs.neuroplex.dev">Docs</a> · <a href="https://www.npmjs.com/package/neuroplex">npm</a> · <a href="https://neuroplex.dev/#cloud">Neuroplex Cloud</a><br>
   <sub><a href="LICENSE">Apache 2.0</a> © Murillo Yamamoto · Built so your AI never starts from zero again.</sub><br>
   <sub>"Neuroplex" and its logo are trademarks of Murillo Yamamoto. See <a href="TRADEMARKS.md">TRADEMARKS.md</a> and <a href="NOTICE">NOTICE</a>.</sub>
 </p>
