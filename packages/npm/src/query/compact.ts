@@ -179,7 +179,14 @@ export async function sourceText(brain: Brain, node: GraphNode, start?: number, 
 // ── ask: one call that is usually enough to answer ───────────────────
 
 export const ASK_BUDGET = 9000; // characters (~2.3k tokens)
+/**
+ * Most of the budget a question's code may take. The code is what holds the details (a lookup
+ * table, a constant), so it is placed before anything else is cut: long summaries and flows
+ * used to fill the budget and push the code out.
+ */
+const CODE_RESERVE = 4500;
 const SNIPPET_LINES = 30;
+const CONSTANT_LINES = 14;
 /** Declarations whose code rarely answers a question (their summary does). */
 const DATA_KINDS = new Set(['type', 'interface', 'variable', 'constant', 'enum']);
 
@@ -410,6 +417,71 @@ function dependentsByFile(graph: Graph, node: GraphNode, maxFiles = 45): string[
   ];
 }
 
+/** The first sentence of a summary: in `ask` a summary is a pointer, and `explain` has the rest. */
+export function firstSentence(text: string, max = 160): string {
+  const m = /^.+?[.!?](?=\s|$)/s.exec(text.trim());
+  return short((m?.[0] ?? text).replace(/\s+/g, ' '), max);
+}
+
+/** Two words match when equal or when they share a stem of 5+ letters ("reserved", "reservation"). */
+const sameWord = (a: string, b: string): boolean => a === b || (a.length >= 5 && b.length >= 5 && a.slice(0, 5) === b.slice(0, 5));
+
+/** Words of flow and concept names that say what happens, not what it happens to (stemmed, like the question). */
+const GENERIC_NAME_WORDS = new Set(
+  tokenize('submit submits submitted submission create creates creation update updates updating cancel cancels save saves ' +
+    'post posts posting process processing validate validation make new get set flow handle handling sync run ' +
+    'entry entries document documents doc docs record records data the of and to on for in from with'),
+);
+
+/**
+ * Whether a flow or concept is about what the question asks. The search matches them on any word,
+ * so "Submit Purchase Invoice" came up for a question on Stock Entry through "submit". Most of the
+ * distinctive words of the name must appear in the question.
+ */
+export function aboutQuestion(name: string, question: string): boolean {
+  const q = tokenize(question);
+  const words = [...new Set(tokenize(name))].filter((w) => !GENERIC_NAME_WORDS.has(w));
+  if (!words.length) return false;
+  const hit = words.filter((w) => q.some((t) => sameWord(w, t))).length;
+  return hit / words.length >= 0.6;
+}
+
+/** A flow as steps, without each step's summary: the steps name the code, the code holds the detail. */
+function flowBrief(brain: Brain, flow: GraphNode): string {
+  const r = flowSteps(brain.graph, flow);
+  const out = [`${flow.name}${flow.summary ? `: ${firstSentence(flow.summary, 200)}` : ''}`];
+  for (const s of r.steps) out.push(`${s.step}. ${label(s)}`);
+  return out.join('\n');
+}
+
+/**
+ * Module-level constants and lookup tables near the code the question is about, whose names share
+ * its words (`QI_INCOMING_PURPOSES` for a question on Stock Entry purposes). Their summary rarely
+ * holds what an answer needs; their few lines do.
+ */
+function constantsFor(graph: Graph, question: string, code: GraphNode[]): GraphNode[] {
+  const q = tokenize(proseToQuery(question)).filter((t) => t.length >= 4);
+  const paths = new Set(code.slice(0, 6).map((n) => n.path).filter(Boolean));
+  const isConstant = (n: GraphNode) =>
+    n.type === 'symbol' && n.kind === 'variable' && !n.name.includes('.') && !isTest(n);
+  const score = (n: GraphNode) => tokenize(n.name).filter((w) => q.some((t) => sameWord(w, t))).length;
+  const found = new Map<string, number>();
+  for (const n of code) if (isConstant(n) && score(n)) found.set(n.id, score(n) + 1);
+  for (const n of graph.nodes()) {
+    if (!paths.has(n.path) || !isConstant(n) || found.has(n.id)) continue;
+    const s = score(n);
+    if (s) found.set(n.id, s);
+  }
+  return [...found].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id]) => graph.getNode(id)!);
+}
+
+/** Cut text to a budget at a line boundary. */
+function fit(text: string, budget: number, note: string): string {
+  if (text.length <= budget) return text;
+  const cut = text.lastIndexOf('\n', budget - note.length - 1);
+  return `${text.slice(0, cut > 0 ? cut : budget - note.length - 1)}\n${note}`;
+}
+
 /**
  * Answers "where/how/what breaks" questions in one round trip: the most
  * relevant nodes with their summaries and relationships (including HTTP links
@@ -426,16 +498,19 @@ export async function askText(brain: Brain, question: string): Promise<string> {
 
   const out: string[] = [`(${freshness(brain)})`];
   // Flows and concepts are searched on their own so code nodes cannot crowd them out.
+  // Only those about the question: one flow and one concept at most.
   const semantic = brain.search
-    .search(question, { limit: 2, types: ['flow', 'concept'] })
-    .map((h) => g.getNode(h.id)!);
+    .search(question, { limit: 4, types: ['flow', 'concept'] })
+    .map((h) => g.getNode(h.id)!)
+    .filter((n) => aboutQuestion(n.name, question))
+    .filter((n, i, all) => all.findIndex((m) => m.type === n.type) === i);
   const code = hits.filter((n) => n.type !== 'concept' && n.type !== 'flow' && n.type !== 'project').slice(0, 8);
 
   for (const f of semantic) {
-    if (f.type === 'flow') out.push('', `FLOW ${flowText(brain, f)}`);
+    if (f.type === 'flow') out.push('', `FLOW ${flowBrief(brain, f)}`);
     else {
       const members = g.incoming(f.id, ['implements_concept']).map((e) => ref(g.getNode(e.from)!));
-      out.push('', `CONCEPT ${f.name}${f.summary ? `: ${f.summary}` : ''}`, `  where: ${members.slice(0, 8).map((m) => handle(m)).join(', ')}`);
+      out.push('', `CONCEPT ${f.name}${f.summary ? `: ${firstSentence(f.summary, 200)}` : ''}`, `  where: ${members.slice(0, 8).map((m) => handle(m)).join(', ')}`);
     }
   }
 
@@ -453,7 +528,7 @@ export async function askText(brain: Brain, question: string): Promise<string> {
     const e = explain(g, n);
     out.push(`- ${label(r)}  id=${handle(r)}`);
     const k = knowledge(r);
-    if (k) out.push(`  ${short(k, 220)}`);
+    if (k) out.push(`  ${firstSentence(k)}`);
     const rel = [
       ...(['calls', 'requests', 'imports', 'extends', 'implements'] as const).map((t) => (e.uses[t]?.total ? `${EDGE_LABEL[t]![0]}: ${names(e.uses[t]!.nodes, 5)}` : '')),
       ...(['calls', 'requests', 'imports'] as const).map((t) => (e.usedBy[t]?.total ? `${EDGE_LABEL[t]![1]}: ${namesNoTests(e.usedBy[t]!.nodes, 5)}` : '')),
@@ -491,20 +566,33 @@ export async function askText(brain: Brain, question: string): Promise<string> {
     .sort((a, b) => order(a.n) - order(b.n) || a.i - b.i)
     .map((x) => x.n)
     .slice(0, 4);
-  let shown = 0;
+  const snippets: string[] = [];
   for (const s of symbols) {
-    if (shown === 2) break;
+    if (snippets.filter((s) => s.startsWith('CODE ')).length === 2) break;
     try {
       const span = (s.range?.end ?? 0) - (s.range?.start ?? 0) + 1;
       const end = (s.range?.start ?? 1) + Math.min(span, SNIPPET_LINES) - 1;
       const text = await sourceText(brain, s, s.range?.start, end);
-      out.push('', `CODE ${text}${span > SNIPPET_LINES ? '\n… (truncated)' : ''}`);
-      shown++;
+      snippets.push('', `CODE ${text}${span > SNIPPET_LINES ? '\n… (truncated)' : ''}`);
     } catch {
       // no local copy of the code: the summaries above still answer most questions
     }
   }
+  // Constants and lookup tables the question names, in full when short.
+  for (const c of constantsFor(g, question, code)) {
+    try {
+      const span = (c.range?.end ?? 0) - (c.range?.start ?? 0) + 1;
+      const end = (c.range?.start ?? 1) + Math.min(span, CONSTANT_LINES) - 1;
+      const text = await sourceText(brain, c, c.range?.start, end);
+      snippets.push('', `CONSTANT ${text}${span > CONSTANT_LINES ? '\n… (truncated)' : ''}`);
+    } catch {
+      // no local copy of the code
+    }
+  }
 
-  const text = out.join('\n');
-  return text.length > ASK_BUDGET ? `${text.slice(0, ASK_BUDGET)}\n… (truncated; use explain/source for more)` : text;
+  // The code is kept; the map above it gives way when both do not fit.
+  const mapText = out.join('\n');
+  const codeText = fit(snippets.join('\n'), Math.max(CODE_RESERVE, ASK_BUDGET - mapText.length - 1), '… (truncated; use source for more)');
+  const map = fit(mapText, ASK_BUDGET - codeText.length - 1, '… (truncated; use explain/source for more)');
+  return codeText ? `${map}\n${codeText}` : map;
 }

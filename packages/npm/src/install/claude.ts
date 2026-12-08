@@ -154,7 +154,7 @@ export function guidanceBlock(serverName: string): string {
     '',
     `This project has a Neuroplex knowledge graph available through the \`${serverName}\` MCP server. **Use it first** to find code and understand how things connect:`,
     'Start with `ask` (your question or keywords): one call maps the relevant code with summaries, callers, entry points, dependents, flows and the key code. Before answering, check that you cover what triggers the code, the functions that do the work and what they write; use `explain`, `impact`, `path` or `source` on the nodes `ask` named for anything it does not show.',
-    'Use grep and file reads only for details the brain does not show, and do not re-read code it already showed. Nodes marked `stale` may be outdated.',
+    'Use grep and file reads only for details the brain does not show, and do not re-read code it already showed. Summaries are a map, not the code: confirm details such as conditions, lookup tables and constants in the code before you state them. Nodes marked `stale` may be outdated.',
     GUIDANCE_END,
   ].join('\n');
 }

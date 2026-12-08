@@ -51,3 +51,12 @@ Options:
 Finished runs are skipped, so an interrupted benchmark resumes where it stopped.
 
 **Each run uses your Claude usage.** A full suite is 8 questions × 3 modes × the number of repeats.
+
+## Check `ask` without a model
+
+`ask-check.mjs` runs `neuroplex ask` on every question of a suite and reports, per brain, the gold facts named in the output, the code snippets shown and whether the output hit its size budget. It costs nothing, so it is the loop for changing `ask`. It is not a result: the agent still decides what to read, and questions used to tune `ask` stop being held out.
+
+```bash
+node benchmarks/ask-check.mjs --suite benchmarks/erpnext-hard --project ../erpnext \
+  --brain ../erpnext-brain --brain ../erpnext-brain-enriched --cli packages/npm/dist/cli/index.js
+```

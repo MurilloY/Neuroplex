@@ -197,6 +197,7 @@ function moduleFileTasks(graph: Graph, mod: GraphNode, files: GraphNode[]): Enri
       instructions:
         `Read the files listed below (paths are relative to the source project) and write a summary for every node in \`targets\`. ` +
         'Files: what the file is for and its main responsibilities. Symbols: what it does, important inputs/outputs or side effects, and anything surprising. ' +
+        'Name where behaviour is decided, by exact identifier: the lookup tables, constants, settings and functions that hold the rules ("the handler is picked from `HANDLERS` by event type"), so a reader knows which code to open. Do not restate code a reader can see in a few lines. ' +
         (moduleTarget.length
           ? `Module: the role of \`${mod.path}\` in the project and how its files${subs.length ? ' and submodules' : ''} work together; add a short markdown note for it under "notes". `
           : '') +
