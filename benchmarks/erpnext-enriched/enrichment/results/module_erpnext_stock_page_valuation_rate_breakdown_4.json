@@ -1,0 +1,63 @@
+{
+ "summaries": {
+  "module:erpnext/stock/page/valuation_rate_breakdown": "Desk page `valuation-rate-breakdown` that explains, one Stock Ledger Entry at a time, how an item's quantity, stock value and valuation rate in a warehouse were arrived at, covering FIFO/LIFO lots, moving average, batch and serial valuation, returns and backdated entries. It can also narrow the view to a single batch or serial number, flag inconsistencies in the ledger, and submit a Repost Item Valuation from a chosen entry.",
+  "file:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py": "Server API of the page, with the whitelisted `get_valuation_steps`, `get_stock_breakdown` and `repost_from_entry`. It checks access, fetches a paged window of Stock Ledger Entries, builds the before/after state of each one, and delegates serial/batch, backdated, legacy and ledger-check details to sibling files.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#RETURN_VOUCHERS": "Voucher doctypes that `set_return_details` queries for return documents (purchase and sales receipts, deliveries, invoices and subcontracting receipts).",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#get_valuation_steps": "Whitelisted main endpoint: returns the valuation steps of an item and warehouse, paged with `upto`/`before` entry names and optionally focused on a `batch_no` or `serial_no`. It adds return, serial/batch and backdated details; ledger problems and the suggested repost start are computed only when there is no focus.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#repost_from_entry": "Whitelisted POST endpoint that creates and submits an \"Item and Warehouse\" Repost Item Valuation starting at the posting date and time of the given Stock Ledger Entry, and returns its name. It rejects missing or cancelled entries and requires create permission on Repost Item Valuation.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#get_stock_breakdown": "Whitelisted endpoint that returns what the stock as of entry `upto` is made of, per serial or batch, through `get_stock_summary`. Items not valued by serial or batch get an empty `stock_parts` and no gap.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#check_access": "Requires read permission on Stock Ledger Entry and on the specific Item and Warehouse, raising `DoesNotExistError` if either record is missing.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#make_result": "Assembles the response dict: item context, warehouse, company and currency, the built entries, the opening balance and the repost status, with `focus` initially empty.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#get_focus": "Validates that the requested batch or serial number belongs to the item and is readable, and returns a focus descriptor (field, name, doctype, label). It silently returns None if the item is not valued by that dimension; `batch_no` takes precedence over `serial_no`.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#apply_focus": "Rewrites the result for a single batch or serial: converts each entry with `focus_entry`, derives the opening balance from the first entry in the window, and stores the closing qty, value and rate on `result.focus`.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#focus_entry": "Mutates an entry so its qty, value and rate before and after reflect only its first serial/batch part instead of the whole warehouse. Entries without `parts` are left unchanged.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#get_item_context": "Collects item name, UOM, valuation method and `valued_by` (\"serial\", \"batch\" or None, honoring the setting that disables serial-no-wise valuation). Serial takes precedence over batch, and batch items also get their batch valuation mode.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#get_ledger_window": "Returns up to `PAGE_SIZE` rows in chronological order, the row preceding them and whether earlier history exists. On a first, unfocused load it also trims the window to start at the latest reconciliation or zero-stock restart point.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#get_anchor": "Loads the Stock Ledger Entry used as a paging or as-of cursor and throws if it does not belong to the item and warehouse. Returns None when no entry is given.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#fetch_ledger_rows": "Queries non-cancelled Stock Ledger Entries newest first, ordered by posting datetime and creation, up to `PAGE_SIZE + 1` to detect earlier history. It can be bounded by an anchor (inclusive or exclusive) and filtered to a focused batch or serial.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#moves_focus": "Builds the query condition matching ledger rows that move the focused batch or serial, either through a submitted Serial and Batch Entry or through the legacy fields handled by `legacy.focus_condition`.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#get_restart_index": "Finds the index of the last row in the window that is a stock reconciliation or starts from zero quantity, so the display can begin where the valuation effectively restarts.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#get_balance": "Turns a ledger row into a qty, value, rate and lots balance (all zero without a row). Lots are parsed only for FIFO and LIFO.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#parse_lots": "Decodes the `stock_queue` JSON into `[qty, rate]` pairs, dropping zero-quantity lots and returning an empty list for invalid JSON.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#build_entries": "Chains ledger rows into display entries, using each row's resulting balance as the next one's starting balance, and adds lot changes for FIFO/LIFO.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#build_entry": "Builds one entry dict with voucher information, kind, movement qty, value change and before/after balances. Incoming rows use `incoming_rate`; outgoing rates are derived from value change divided by qty.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#get_entry_kind": "Classifies a ledger row as \"reconciliation\", \"revaluation\" (zero quantity), \"in\" or \"out\".",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#get_lot_changes": "Compares the queue before and after, aggregated by rate, to report which lots were consumed and which were added. It is a net difference, so lots sharing a rate are merged.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#sum_lots_by_rate": "Sums lot quantities by rate.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#set_return_details": "Marks entries from return vouchers with `is_return`, `return_against` and the rate of the original transaction in the opposite direction of stock movement.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#get_returns_of_type": "Returns, keyed by name, the given vouchers of one doctype that are returns and have `return_against` set.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#get_original_rates": "Fetches the non-cancelled, non-zero-qty ledger rows of the original vouchers for this item and warehouse and returns their weighted rates.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#get_weighted_rates": "Computes the quantity-weighted rate per (voucher, inward) pair, valuing inward rows at `incoming_rate` and outward rows at their stock value difference.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#get_repost_status": "Returns \"pending\" if a repost affecting the item and warehouse is queued or in progress, \"failed\" if the most recently created finished one failed, otherwise None.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#get_reposts": "Returns the status of the newest submitted Repost Item Valuation in the given statuses that is based on this item and warehouse, or on a transaction with ledger entries for them."
+ },
+ "notes": {
+  "module:erpnext/stock/page/valuation_rate_breakdown": "## Valuation Rate Breakdown page\n\n- `valuation_rate_breakdown.js` / `.json`: the Desk page and its UI, which calls the whitelisted methods.\n- `valuation_rate_breakdown.py`: entry points, permissions, ledger paging, entry building, returns and repost status.\n- `serial_batch.py`: per-serial and per-batch parts and the stock composition summary.\n- `legacy.py`: ledger rows that use the old `batch_no`/`serial_no` fields instead of a Serial and Batch Bundle.\n- `backdated.py`: details on entries affected by later-entered, backdated transactions, replaying history where possible.\n- `ledger_checks.py`: detects ledger inconsistencies and where a repost should start.\n- `test_valuation_rate_breakdown.py`: tests.\n\n**Behaviour to know**\n- The window holds 50 entries; a first unfocused load may be trimmed to the last reconciliation or zero-stock point.\n- With a batch or serial focus, ledger problem checks and repost suggestions are skipped.\n- FIFO/LIFO lot display applies only to items not valued by serial or batch.\n- The only write is `repost_from_entry`."
+ },
+ "tags": {
+  "module:erpnext/stock/page/valuation_rate_breakdown": [
+   "stock",
+   "valuation",
+   "desk-page"
+  ],
+  "file:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py": [
+   "api",
+   "valuation",
+   "stock-ledger"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Load valuation steps",
+   "summary": "The page requests the ledger window for an item and warehouse, and the server builds and annotates each valuation step.",
+   "steps": [
+    "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#get_valuation_steps",
+    "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#check_access",
+    "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#get_ledger_window",
+    "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#make_result",
+    "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#build_entries",
+    "symbol:erpnext/stock/page/valuation_rate_breakdown/valuation_rate_breakdown.py#set_return_details"
+   ]
+  }
+ ]
+}

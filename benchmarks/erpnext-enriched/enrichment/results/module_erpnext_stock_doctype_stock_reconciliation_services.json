@@ -1,0 +1,31 @@
+{
+ "summaries": {
+  "module:erpnext/stock/doctype/stock_reconciliation/services": "Holds the accounting logic for Stock Reconciliation, kept apart from the DocType controller. `StockReconciliationGLComposer` specializes the shared `BaseStockGLComposer` from `erpnext/stock/services` to turn the voucher's stock value differences into GL entries between warehouse inventory accounts and the document's difference account. The controller's `get_gl_entries` delegates to it.",
+  "file:erpnext/stock/doctype/stock_reconciliation/services/__init__.py": "Package marker for the Stock Reconciliation `services` package.",
+  "file:erpnext/stock/doctype/stock_reconciliation/services/gl_composer.py": "Defines `StockReconciliationGLComposer`, which builds the GL entries for a Stock Reconciliation. It requires a cost center, applies the document-level expense account and cost center to every stock movement, and leaves the main composition loop to `BaseStockGLComposer`.",
+  "symbol:erpnext/stock/doctype/stock_reconciliation/services/gl_composer.py#StockReconciliationGLComposer": "Subclass of `BaseStockGLComposer` for Stock Reconciliation. It sets `enforce_pl_expense_account = False`, so the difference account may be a balance-sheet account, and `book_expenses_added_to_stock = True`, which adds extra 'Expenses Added To Stock' GL pairs when `book_stock_expense_gl_entries` is enabled in Accounts Settings.",
+  "symbol:erpnext/stock/doctype/stock_reconciliation/services/gl_composer.py#StockReconciliationGLComposer.compose": "Stops with an error if the document has no `cost_center`, then calls the base `compose` with the document's `expense_account` and `cost_center` as defaults. Returns the processed GL entry list for the optional `inventory_account_map`.",
+  "symbol:erpnext/stock/doctype/stock_reconciliation/services/gl_composer.py#StockReconciliationGLComposer.get_voucher_details": "Overrides the base method, which reads the `items` table, and instead creates one synthetic row per `voucher_detail_no` key in `sle_map`, carrying the default expense account and cost center. `is_opening` is \"Yes\" only when the purpose is \"Opening Stock\"."
+ },
+ "notes": {
+  "module:erpnext/stock/doctype/stock_reconciliation/services": "## Stock Reconciliation GL composition\n\n**Entry point:** `StockReconciliation.get_gl_entries` (in `stock_reconciliation.py`) imports the composer locally and calls `compose(inventory_account_map)`.\n\n**How it works**\n1. `compose` requires `doc.cost_center`.\n2. `BaseStockGLComposer.compose` loads the stock ledger details and calls the overridden `get_voucher_details`.\n3. For each stock ledger entry with an inventory account, it books `stock_value_difference` between that account and `doc.expense_account`.\n4. If enabled in Accounts Settings, it also books the 'Expenses Added To Stock' account pairs.\n5. `process_gl_map` processes the result.\n\n**Things to watch**\n- The synthetic rows contain only `name`, `expense_account`, `cost_center` and `is_opening`. Fields from the real item rows, such as `item_code` or `project`, are not on them.\n- Turning off P&L enforcement here does not allow every account. The controller's `validate_expense_account` (with perpetual inventory) rejects Stock-type accounts, and rejects Profit and Loss accounts for opening stock or when the company has no active stock ledger entries."
+ },
+ "tags": {
+  "module:erpnext/stock/doctype/stock_reconciliation/services": [
+   "stock",
+   "accounting",
+   "general-ledger"
+  ],
+  "file:erpnext/stock/doctype/stock_reconciliation/services/__init__.py": [
+   "package"
+  ],
+  "file:erpnext/stock/doctype/stock_reconciliation/services/gl_composer.py": [
+   "general-ledger",
+   "stock-reconciliation"
+  ],
+  "symbol:erpnext/stock/doctype/stock_reconciliation/services/gl_composer.py#StockReconciliationGLComposer": [
+   "general-ledger",
+   "composer"
+  ]
+ }
+}

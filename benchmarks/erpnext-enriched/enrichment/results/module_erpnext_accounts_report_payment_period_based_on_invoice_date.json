@@ -1,0 +1,57 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/payment_period_based_on_invoice_date": "Script report \"Payment Period Based On Invoice Date\": lists customer or supplier payments against invoices and buckets each amount by the days between invoice date and payment date (0-30, 30-60, 60-90, 90 Above). It combines Payment Ledger Entries from Payment Entries and Journal Entries with payments recorded on POS Sales Invoices and paid Purchase Invoices, and reuses the ageing logic of `ReceivablePayableReport`. The folder holds the Python backend, the client-side filter definitions and integration tests.",
+  "file:erpnext/accounts/report/payment_period_based_on_invoice_date/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/accounts/report/payment_period_based_on_invoice_date/payment_period_based_on_invoice_date.js": "Registers the report's filters in the Desk UI: company, date range (from the fiscal year start to today), payment type (Incoming/Outgoing), party type (Customer/Supplier) and party. Entering a party without a party type raises an error.",
+  "file:erpnext/accounts/report/payment_period_based_on_invoice_date/payment_period_based_on_invoice_date.py": "Report backend: validates filters, collects payments from the Payment Ledger and from invoices paid directly, joins them with invoice posting and due dates, and ages each payment into four buckets. It also applies the user's permission restrictions.",
+  "file:erpnext/accounts/report/payment_period_based_on_invoice_date/test_payment_period_based_on_invoice_date.py": "Integration tests for the report, covering age bucketing, which transactions are listed, POS payments, Customer user permissions, column definitions and invalid filter combinations.",
+  "symbol:erpnext/accounts/report/payment_period_based_on_invoice_date/payment_period_based_on_invoice_date.py#execute": "Report entry point that returns `(columns, rows)`, ageing each payment by payment date minus invoice date through `ReceivablePayableReport.get_ageing_data` with ranges fixed at \"30, 60, 90\". Rows are positional lists, and the delay-in-payment value is appended only when the invoice has a due date.",
+  "symbol:erpnext/accounts/report/payment_period_based_on_invoice_date/payment_period_based_on_invoice_date.py#validate_filters": "Throws when the payment type contradicts the party type (Incoming with Supplier, or Outgoing with Customer).",
+  "symbol:erpnext/accounts/report/payment_period_based_on_invoice_date/payment_period_based_on_invoice_date.py#get_columns": "Defines the report columns, including the four age buckets and the delay in days. The invoice link targets Purchase Invoice for Outgoing and Sales Invoice otherwise.",
+  "symbol:erpnext/accounts/report/payment_period_based_on_invoice_date/payment_period_based_on_invoice_date.py#get_conditions": "Builds the Payment Ledger Entry criteria: non-delinked Payment Entry or Journal Entry rows against the relevant invoice type, plus party, date, company and permission filters. The party type is derived from `payment_type`, not from the `party_type` filter.",
+  "symbol:erpnext/accounts/report/payment_period_based_on_invoice_date/payment_period_based_on_invoice_date.py#get_allowed_parties": "Returns the parties that the user's User Permissions allow for Payment Ledger Entry, or `None` if unrestricted. It is needed because `party` is a Dynamic Link, which the standard match conditions skip.",
+  "symbol:erpnext/accounts/report/payment_period_based_on_invoice_date/payment_period_based_on_invoice_date.py#get_entries": "Queries the matching Payment Ledger Entries, negating `amount` so payments are positive and refunds negative, and appends the results of `get_paid_invoice_entries`.",
+  "symbol:erpnext/accounts/report/payment_period_based_on_invoice_date/payment_period_based_on_invoice_date.py#get_paid_invoice_entries": "Fetches payments recorded on submitted invoices themselves: POS Sales Invoices (paid amount minus change) and Purchase Invoices marked `is_paid`. Returns are attributed to the original invoice unless they update their own outstanding.",
+  "symbol:erpnext/accounts/report/payment_period_based_on_invoice_date/payment_period_based_on_invoice_date.py#get_invoice_posting_date_map": "Maps every submitted invoice of the company to its posting and due dates, with no date filter. It reads Sales Invoice only when `payment_type` is Incoming and Purchase Invoice otherwise, unlike `get_conditions`, which treats an empty payment type as Incoming.",
+  "symbol:erpnext/accounts/report/payment_period_based_on_invoice_date/test_payment_period_based_on_invoice_date.py#TestPaymentPeriodBasedOnInvoiceDate": "`ERPNextTestSuite` test class that creates real invoices and payments and checks the report output, with helpers for running the report and setting up restricted users.",
+  "symbol:erpnext/accounts/report/payment_period_based_on_invoice_date/test_payment_period_based_on_invoice_date.py#TestPaymentPeriodBasedOnInvoiceDate.run_report": "Runs `execute` with default Incoming/Customer filters for 2026, overridable by keyword, and returns the columns plus rows converted to dicts keyed by fieldname.",
+  "symbol:erpnext/accounts/report/payment_period_based_on_invoice_date/test_payment_period_based_on_invoice_date.py#TestPaymentPeriodBasedOnInvoiceDate.find_payment_row": "Returns the report row for a given payment document name, or `None`.",
+  "symbol:erpnext/accounts/report/payment_period_based_on_invoice_date/test_payment_period_based_on_invoice_date.py#TestPaymentPeriodBasedOnInvoiceDate.pay_invoice": "Creates and submits a Payment Entry for a Sales Invoice on the given date and returns it.",
+  "symbol:erpnext/accounts/report/payment_period_based_on_invoice_date/test_payment_period_based_on_invoice_date.py#TestPaymentPeriodBasedOnInvoiceDate.test_paid_amount_lands_in_0_30_bucket": "Checks that a payment made 19 days after the invoice has the correct row details and falls entirely in `range1`.",
+  "symbol:erpnext/accounts/report/payment_period_based_on_invoice_date/test_payment_period_based_on_invoice_date.py#TestPaymentPeriodBasedOnInvoiceDate.test_paid_amount_lands_in_30_60_bucket": "Checks that a payment made 45 days after the invoice falls in `range2`.",
+  "symbol:erpnext/accounts/report/payment_period_based_on_invoice_date/test_payment_period_based_on_invoice_date.py#TestPaymentPeriodBasedOnInvoiceDate.test_payment_over_90_days_lands_in_90_above_bucket": "Regression test that a payment made 151 days after the invoice lands in `range4` rather than an unread fifth bucket.",
+  "symbol:erpnext/accounts/report/payment_period_based_on_invoice_date/test_payment_period_based_on_invoice_date.py#TestPaymentPeriodBasedOnInvoiceDate.test_only_payments_are_listed": "Checks that unpaid invoices and credit notes do not appear as rows, only the actual payment.",
+  "symbol:erpnext/accounts/report/payment_period_based_on_invoice_date/test_payment_period_based_on_invoice_date.py#TestPaymentPeriodBasedOnInvoiceDate.test_cash_invoice_payments_are_listed": "Checks that a POS Sales Invoice paid in cash is listed as both the payment document and the invoice.",
+  "symbol:erpnext/accounts/report/payment_period_based_on_invoice_date/test_payment_period_based_on_invoice_date.py#TestPaymentPeriodBasedOnInvoiceDate.test_user_sees_payments_of_permitted_customers_only": "Checks that a user with a Customer User Permission sees only that customer's payments.",
+  "symbol:erpnext/accounts/report/payment_period_based_on_invoice_date/test_payment_period_based_on_invoice_date.py#TestPaymentPeriodBasedOnInvoiceDate.test_customer_permission_for_other_doctype_does_not_restrict": "Checks that a Customer permission applicable only to Sales Invoice does not restrict the ledger-based rows.",
+  "symbol:erpnext/accounts/report/payment_period_based_on_invoice_date/test_payment_period_based_on_invoice_date.py#TestPaymentPeriodBasedOnInvoiceDate.pay_invoices_of_two_customers": "Creates and pays one invoice for each of two test customers.",
+  "symbol:erpnext/accounts/report/payment_period_based_on_invoice_date/test_payment_period_based_on_invoice_date.py#TestPaymentPeriodBasedOnInvoiceDate.create_user_with_customer_permission": "Inserts a new Accounts User with a User Permission for one customer, accepting extra permission fields, and returns the user name.",
+  "symbol:erpnext/accounts/report/payment_period_based_on_invoice_date/test_payment_period_based_on_invoice_date.py#TestPaymentPeriodBasedOnInvoiceDate.run_report_as": "Runs the report as the given user and returns its rows, restoring Administrator afterwards.",
+  "symbol:erpnext/accounts/report/payment_period_based_on_invoice_date/test_payment_period_based_on_invoice_date.py#TestPaymentPeriodBasedOnInvoiceDate.test_columns_expose_expected_age_buckets": "Checks the four bucket labels and that the invoice column links to Sales Invoice for Incoming payments.",
+  "symbol:erpnext/accounts/report/payment_period_based_on_invoice_date/test_payment_period_based_on_invoice_date.py#TestPaymentPeriodBasedOnInvoiceDate.test_invalid_payment_type_party_type_combo_throws": "Checks that Incoming with Supplier and Outgoing with Customer raise `ValidationError`."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/payment_period_based_on_invoice_date": "## Payment Period Based On Invoice Date\n\n**Flow:** the `.js` filters feed `execute`, which validates them, builds the columns, collects payments (`get_entries`), looks up invoice dates (`get_invoice_posting_date_map`) and ages each row with `ReceivablePayableReport`.\n\n**Two payment sources**\n- Payment Ledger Entry rows from Payment Entry and Journal Entry.\n- Invoices carrying their own payment: POS Sales Invoice and Purchase Invoice with `is_paid`.\n\n**Things to watch**\n- `age` is payment date minus invoice posting date, not the age as of today.\n- Ledger rows need an explicit party permission filter (`get_allowed_parties`) because `party` is a Dynamic Link.\n- `party_type` is only used for validation and the party picker; the queries derive it from `payment_type`.\n- Rows are positional, so their order must match `get_columns`."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/payment_period_based_on_invoice_date": [
+   "report",
+   "accounts",
+   "payments",
+   "ageing"
+  ],
+  "file:erpnext/accounts/report/payment_period_based_on_invoice_date/payment_period_based_on_invoice_date.py": [
+   "report",
+   "ageing",
+   "permissions"
+  ],
+  "file:erpnext/accounts/report/payment_period_based_on_invoice_date/payment_period_based_on_invoice_date.js": [
+   "report",
+   "filters",
+   "ui"
+  ],
+  "file:erpnext/accounts/report/payment_period_based_on_invoice_date/test_payment_period_based_on_invoice_date.py": [
+   "tests"
+  ]
+ }
+}

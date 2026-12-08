@@ -1,0 +1,46 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/sales_invoice_trends": "The \"Sales Invoice Trends\" report shows quantity and amount sold over a fiscal year, split into period buckets and grouped by a chosen dimension such as Item, Customer or Project. It is a thin wrapper: the Python side delegates columns and data to `erpnext.controllers.trends`, and the JS side reuses the shared `erpnext.sales_trends_filters`. A test suite checks the bucketing, grouping, filtering and user-permission behaviour.",
+  "file:erpnext/accounts/report/sales_invoice_trends/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/accounts/report/sales_invoice_trends/sales_invoice_trends.js": "Registers the filters for the \"Sales Invoice Trends\" query report by copying the shared `erpnext.sales_trends_filters` object from `erpnext/public/js/sales_trends_filters.js`. It adds no filters of its own.",
+  "file:erpnext/accounts/report/sales_invoice_trends/sales_invoice_trends.py": "Server-side entry point of the report. It runs the shared trends engine in `erpnext.controllers.trends` for the `Sales Invoice` doctype.",
+  "file:erpnext/accounts/report/sales_invoice_trends/test_sales_invoice_trends.py": "Integration tests for the report, covering Yearly, Monthly and Quarterly buckets, the Customer, Project and group-by views, the item filter and user permissions. Most numeric checks compare before and after creating invoices, so existing data does not affect them.",
+  "symbol:erpnext/accounts/report/sales_invoice_trends/sales_invoice_trends.py#execute": "Report entry point: defaults `filters` to an empty dict, builds the column and query specification with `get_columns(filters, \"Sales Invoice\")` and fetches rows with `get_data`. Returns `(columns, data)`.",
+  "symbol:erpnext/accounts/report/sales_invoice_trends/test_sales_invoice_trends.py#TestSalesInvoiceTrends": "Test suite for the Sales Invoice Trends report, built on `ERPNextTestSuite`. It uses `_Test Company`, `_Test Fiscal Year 2026` and invoices posted on 2026-06-01.",
+  "symbol:erpnext/accounts/report/sales_invoice_trends/test_sales_invoice_trends.py#TestSalesInvoiceTrends.run_report": "Runs `execute` with default filters (Item, Yearly), overridden by keyword arguments. Returns column labels, taken from either string or dict column definitions, together with the data rows.",
+  "symbol:erpnext/accounts/report/sales_invoice_trends/test_sales_invoice_trends.py#TestSalesInvoiceTrends._cell": "Looks up the row whose `key_label` column equals `key_value` and returns its `col_label` value. Returns 0 if the row is missing or the value is empty, which keeps before/after differences simple.",
+  "symbol:erpnext/accounts/report/sales_invoice_trends/test_sales_invoice_trends.py#TestSalesInvoiceTrends.test_yearly_item_amount_and_total": "Checks that a new invoice raises the item's fiscal-year Qty and Amt bucket and its Total(Qty) and Total(Amt) by the invoiced values.",
+  "symbol:erpnext/accounts/report/sales_invoice_trends/test_sales_invoice_trends.py#TestSalesInvoiceTrends.test_monthly_lands_in_june_bucket": "Checks that with the Monthly period a June invoice is counted in the Jun columns and the total. It also asserts that the item's Jan amount is zero.",
+  "symbol:erpnext/accounts/report/sales_invoice_trends/test_sales_invoice_trends.py#TestSalesInvoiceTrends.test_quarterly_lands_in_apr_jun_bucket": "Checks that with the Quarterly period a June invoice is counted in Apr-Jun. It also asserts that the item's Jan-Mar amount is zero.",
+  "symbol:erpnext/accounts/report/sales_invoice_trends/test_sales_invoice_trends.py#TestSalesInvoiceTrends.test_based_on_customer_total": "Checks that with `based_on=Customer` the customer's Total(Qty) and Total(Amt) rise by the new sale.",
+  "symbol:erpnext/accounts/report/sales_invoice_trends/test_sales_invoice_trends.py#TestSalesInvoiceTrends.test_group_by_item_under_customer": "Checks that `based_on=Customer` with `group_by=Item` adds an Item column and that the item detail row's total rises by the sale. The row is matched by item only, so it takes the first matching row regardless of customer.",
+  "symbol:erpnext/accounts/report/sales_invoice_trends/test_sales_invoice_trends.py#TestSalesInvoiceTrends.test_restricted_user_sees_only_permitted_sales": "Creates an Accounts User restricted to `_Test Customer` and checks that a sale to another customer does not appear in that user's customer row, customer-view total or item-view total.",
+  "symbol:erpnext/accounts/report/sales_invoice_trends/test_sales_invoice_trends.py#TestSalesInvoiceTrends.get_customer_and_totals_as": "Runs the Customer and Item views as the given user, then restores `Administrator`. Returns the permitted customer's amount and the Total(Amt) from the last row of each view, or 0 for an empty view.",
+  "symbol:erpnext/accounts/report/sales_invoice_trends/test_sales_invoice_trends.py#TestSalesInvoiceTrends.test_based_on_project_excludes_invoices_without_project": "Checks that the Project view leaves out invoices with no project and that the total row equals the sum of the listed project rows.",
+  "symbol:erpnext/accounts/report/sales_invoice_trends/test_sales_invoice_trends.py#TestSalesInvoiceTrends.test_item_filter_restricts_rows": "Checks that the `item_code` list filter keeps the selected item and excludes other items from the rows."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/sales_invoice_trends": "## Sales Invoice Trends\n\n**Flow**\n1. `sales_invoice_trends.js` supplies the filter UI from the shared `erpnext.sales_trends_filters`.\n2. `execute` calls `get_columns(filters, \"Sales Invoice\")`.\n3. `get_data` runs the query and returns the rows.\n\nThe report logic (periods, `based_on`, `group_by`, permission match conditions) lives in `erpnext/controllers/trends.py`, so changes there can also affect other trend reports. The shared JS filters are also used by the Quotation, Sales Order and Delivery Note trend reports.\n\n**Tests** (`test_sales_invoice_trends.py`) cover period bucketing, grouping, the Project view, the item filter and user-permission restrictions."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/sales_invoice_trends": [
+   "report",
+   "sales",
+   "trends",
+   "accounts"
+  ],
+  "file:erpnext/accounts/report/sales_invoice_trends/sales_invoice_trends.py": [
+   "report",
+   "entry-point"
+  ],
+  "file:erpnext/accounts/report/sales_invoice_trends/sales_invoice_trends.js": [
+   "report",
+   "filters",
+   "ui"
+  ],
+  "file:erpnext/accounts/report/sales_invoice_trends/test_sales_invoice_trends.py": [
+   "test",
+   "permissions"
+  ]
+ }
+}

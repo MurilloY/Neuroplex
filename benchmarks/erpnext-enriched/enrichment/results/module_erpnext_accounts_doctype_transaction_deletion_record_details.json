@@ -1,0 +1,32 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/transaction_deletion_record_details": "Defines the child DocType `Transaction Deletion Record Details`, used as the per-DocType progress tracker in the `doctypes` table of a Transaction Deletion Record. Each row records which DocType (and which Company link field) is being purged, how many documents have been processed and whether it is finished. The module has no logic of its own; the batched deletion in `erpnext/setup/doctype/transaction_deletion_record` creates and updates the rows, although the DocType belongs to the Accounts module.",
+  "file:erpnext/accounts/doctype/transaction_deletion_record_details/__init__.py": "Package marker that makes the DocType folder importable by Python and Frappe.",
+  "file:erpnext/accounts/doctype/transaction_deletion_record_details/transaction_deletion_record_details.py": "Controller for the `Transaction Deletion Record Details` child DocType. It holds only the document class with auto-generated type hints; the schema is in the sibling JSON file and the behaviour is in the parent Transaction Deletion Record.",
+  "symbol:erpnext/accounts/doctype/transaction_deletion_record_details/transaction_deletion_record_details.py#TransactionDeletionRecordDetails": "Empty `Document` subclass for a progress row with `doctype_name`, `docfield_name` (the Company link field, optional), `no_of_docs` (documents processed so far) and `done`. The parent record writes these values while deleting in batches."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/transaction_deletion_record_details": "## Progress tracker for company transaction deletion\n\nChild table (`istable`) behind the `doctypes` field of **Transaction Deletion Record**. All its fields are read-only in the schema.\n\n| Field | Meaning |\n| --- | --- |\n| `doctype_name` | DocType being purged (required) |\n| `docfield_name` | Company link field used to filter; if empty, **all** documents of the DocType are deleted |\n| `no_of_docs` | Running count of processed documents, not the initial total |\n| `done` | Set once no matching documents remain |\n\n### Lifecycle (in the parent controller)\n1. `before_save` clears the `doctypes` table.\n2. Initialization adds a row, through `populate_doctypes_table`, for each entry in `doctypes_to_delete` that has matching documents. Child table DocTypes are skipped, and an existing row is reset to `done = 0`.\n3. `delete_company_transactions` processes one batch (`batch_size`) per pending row, updates `no_of_docs` or `done`, and re-enqueues itself until no row is pending. It then moves on to deleting Bins.\n\nThe ignore list (`doctypes_to_be_ignored`) is a different child table, not this one."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/transaction_deletion_record_details": [
+   "doctype",
+   "child-table",
+   "data-deletion",
+   "progress-tracking"
+  ],
+  "file:erpnext/accounts/doctype/transaction_deletion_record_details/__init__.py": [
+   "package-marker"
+  ],
+  "file:erpnext/accounts/doctype/transaction_deletion_record_details/transaction_deletion_record_details.py": [
+   "doctype",
+   "controller",
+   "child-table"
+  ],
+  "symbol:erpnext/accounts/doctype/transaction_deletion_record_details/transaction_deletion_record_details.py#TransactionDeletionRecordDetails": [
+   "document",
+   "child-table",
+   "progress-tracking"
+  ]
+ }
+}

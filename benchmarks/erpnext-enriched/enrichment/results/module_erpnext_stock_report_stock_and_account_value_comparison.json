@@ -1,0 +1,77 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/stock_and_account_value_comparison": "The \"Stock and Account Value Comparison\" query report, which lists vouchers whose stock ledger value and stock-account General Ledger value differ under perpetual inventory. From the selected rows it can queue Repost Item Valuation documents, either to revalue stock and GL or to rebuild only the accounting ledgers. The Python file holds the queries and repost logic, the JS file the filters and buttons, and the test file covers both.",
+  "file:erpnext/stock/report/stock_and_account_value_comparison/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/stock/report/stock_and_account_value_comparison/stock_and_account_value_comparison.js": "Client side of the report: defines the Company, Account, From Date and As On Date filters and enables row checkboxes. Adds the \"Repost Stock & GL Entries\" button (with a confirmation) and, for Accounts Managers only, \"Repost GL Entries\" (without one).",
+  "file:erpnext/stock/report/stock_and_account_value_comparison/stock_and_account_value_comparison.py": "Server side of the report: compares per-voucher Stock Ledger Entry value with GL Entry balances on stock accounts and returns the mismatches. Also provides the whitelisted endpoints that queue Repost Item Valuation documents, with role, closed-period and duplicate guards on the GL-only path.",
+  "file:erpnext/stock/report/stock_and_account_value_comparison/test_stock_and_account_value_comparison.py": "Integration tests for mismatch detection, date filters, the warehouse-to-account mapping and both reposting actions, including permission, closed-period, duplicate and skip rules.",
+  "symbol:erpnext/stock/report/stock_and_account_value_comparison/stock_and_account_value_comparison.py#execute": "Report entry point: throws unless the company uses perpetual inventory, defaults a blank `as_on_date` to today, and returns `(columns, data)`.",
+  "symbol:erpnext/stock/report/stock_and_account_value_comparison/stock_and_account_value_comparison.py#get_data": "Matches stock ledger and GL totals by `(voucher_type, voucher_no)` and keeps vouchers differing by more than a hard-coded 0.1, then appends vouchers that have only GL entries. It honours an optional `from_date` and rejects one later than `as_on_date`.",
+  "symbol:erpnext/stock/report/stock_and_account_value_comparison/stock_and_account_value_comparison.py#get_gl_ledgers_with_no_stock_ledger_entries": "Turns the GL totals left unmatched into report rows with `ledger_type` \"GL Entry\", zero stock value and a difference equal to minus the account value. These rows are not subject to the 0.1 threshold.",
+  "symbol:erpnext/stock/report/stock_and_account_value_comparison/stock_and_account_value_comparison.py#get_stock_ledger_data": "Sums `stock_value_difference` per voucher from Stock Ledger Entry, ordered by posting date and time. When an account filter is set, it adds a warehouse restriction by mutating the shared `filters` dict.",
+  "symbol:erpnext/stock/report/stock_and_account_value_comparison/stock_and_account_value_comparison.py#get_gl_data": "Returns debit minus credit (in account currency) per voucher for the selected account or all company stock accounts, keyed by `(voucher_type, voucher_no)`. It mutates `filters`, adding `account` and removing the `warehouse` key left by the stock ledger query.",
+  "symbol:erpnext/stock/report/stock_and_account_value_comparison/stock_and_account_value_comparison.py#get_columns": "Defines the report columns: ledger record and type, posting date and time, voucher, stock value, account value and difference.",
+  "symbol:erpnext/stock/report/stock_and_account_value_comparison/stock_and_account_value_comparison.py#create_reposting_entries": "Whitelisted POST endpoint for full reposting: Purchase Receipts and Invoices are reposted per transaction, while other vouchers are reduced to the earliest SLE per item and warehouse and reposted on that basis. Already-queued duplicates are rolled back to a savepoint, and created entries are shown in a message.",
+  "symbol:erpnext/stock/report/stock_and_account_value_comparison/stock_and_account_value_comparison.py#repost_based_on_transaction": "Submits a Transaction-based Repost Item Valuation, with valuation rate recalculation, for each unique Purchase Receipt or stock-updating Purchase Invoice, appending links to `entries`. Savepoints keep a `DuplicateEntryError` from aborting the whole transaction, notably on PostgreSQL.",
+  "symbol:erpnext/stock/report/stock_and_account_value_comparison/stock_and_account_value_comparison.py#create_gl_reposting_entries": "Whitelisted POST endpoint, restricted to Accounts Managers, that queues accounting-ledger-only reposts and leaves stock valuation untouched. It takes posting date and time from the stock ledger rather than the submitted rows, skips vouchers without SLEs, repeated or already pending, and rejects the whole selection if any voucher is in a closed period.",
+  "symbol:erpnext/stock/report/stock_and_account_value_comparison/stock_and_account_value_comparison.py#validate_closed_periods": "Throws if any voucher is dated on or before the company's last Period Closing Voucher end date, or inside an Accounting Period closed for its document type. The error lists all offending vouchers.",
+  "symbol:erpnext/stock/report/stock_and_account_value_comparison/stock_and_account_value_comparison.py#get_closed_accounting_periods": "Returns the enabled Accounting Periods of a company with their closed document types, excluding those whose exempted role the current user holds.",
+  "symbol:erpnext/stock/report/stock_and_account_value_comparison/stock_and_account_value_comparison.py#get_stock_voucher_postings": "Maps each requested voucher that has non-cancelled SLEs in the company to its posting date and time, querying in batches of 1000.",
+  "symbol:erpnext/stock/report/stock_and_account_value_comparison/stock_and_account_value_comparison.py#get_pending_gl_reposting_vouchers": "Returns the vouchers that already have a submitted GL-only Repost Item Valuation in Queued or In Progress status, so they are not queued again.",
+  "symbol:erpnext/stock/report/stock_and_account_value_comparison/test_stock_and_account_value_comparison.py#TestStockAndAccountValueComparison": "Test suite for the report and its reposting endpoints, run against the perpetual-inventory test company.",
+  "symbol:erpnext/stock/report/stock_and_account_value_comparison/test_stock_and_account_value_comparison.py#TestStockAndAccountValueComparison.test_balanced_warehouse_not_flagged": "Checks that a receipt with matching stock and GL values produces no report rows.",
+  "symbol:erpnext/stock/report/stock_and_account_value_comparison/test_stock_and_account_value_comparison.py#TestStockAndAccountValueComparison.test_stock_account_gl_mismatch_is_flagged": "Alters a GL debit and checks that the voucher is reported with the expected stock, account and difference values.",
+  "symbol:erpnext/stock/report/stock_and_account_value_comparison/test_stock_and_account_value_comparison.py#TestStockAndAccountValueComparison.test_purchase_voucher_reposted_transaction_based": "Checks that a Purchase Receipt with missing GL entries is reposted per transaction, not per item and warehouse.",
+  "symbol:erpnext/stock/report/stock_and_account_value_comparison/test_stock_and_account_value_comparison.py#TestStockAndAccountValueComparison.test_child_account_override_excluded_from_group_account": "Checks that `get_warehouses_based_on_account` includes a child inheriting the group's account and excludes one with its own account.",
+  "symbol:erpnext/stock/report/stock_and_account_value_comparison/test_stock_and_account_value_comparison.py#TestStockAndAccountValueComparison.test_gl_reposting_only_repost_accounting_ledgers": "Checks that GL reposting creates a single accounting-only entry and restores the deleted GL entries.",
+  "symbol:erpnext/stock/report/stock_and_account_value_comparison/test_stock_and_account_value_comparison.py#TestStockAndAccountValueComparison.test_gl_reposting_skips_already_queued_voucher": "Checks that duplicate rows and a second run do not create more than one reposting entry per voucher.",
+  "symbol:erpnext/stock/report/stock_and_account_value_comparison/test_stock_and_account_value_comparison.py#TestStockAndAccountValueComparison.test_gl_reposting_skips_journal_entry_rows": "Checks that a Journal Entry row without stock ledger entries is skipped while the other selected voucher is still reposted.",
+  "symbol:erpnext/stock/report/stock_and_account_value_comparison/test_stock_and_account_value_comparison.py#TestStockAndAccountValueComparison.test_report_from_date_filter": "Checks that vouchers posted before `from_date` are left out of the report.",
+  "symbol:erpnext/stock/report/stock_and_account_value_comparison/test_stock_and_account_value_comparison.py#TestStockAndAccountValueComparison.test_gl_reposting_rejects_rows_in_closed_accounting_period": "Checks that one row in a closed Accounting Period blocks the whole selection and nothing is queued.",
+  "symbol:erpnext/stock/report/stock_and_account_value_comparison/test_stock_and_account_value_comparison.py#TestStockAndAccountValueComparison.test_gl_reposting_skips_gl_only_rows": "Checks that a GL-only row, such as a Payment Entry without SLEs, creates no repost.",
+  "symbol:erpnext/stock/report/stock_and_account_value_comparison/test_stock_and_account_value_comparison.py#TestStockAndAccountValueComparison.test_gl_reposting_uses_voucher_posting_date": "Checks that the repost uses the voucher's real posting date, not the one sent in the row.",
+  "symbol:erpnext/stock/report/stock_and_account_value_comparison/test_stock_and_account_value_comparison.py#TestStockAndAccountValueComparison.test_gl_reposting_requires_accounts_manager": "Checks that Stock Manager and Accounts User are refused GL reposting, while an Accounts Manager can run the report and repost.",
+  "symbol:erpnext/stock/report/stock_and_account_value_comparison/test_stock_and_account_value_comparison.py#TestStockAndAccountValueComparison.test_gl_reposting_skips_rows_before_optional_from_date": "Checks that passing `from_date` to `create_gl_reposting_entries` skips older vouchers.",
+  "symbol:erpnext/stock/report/stock_and_account_value_comparison/test_stock_and_account_value_comparison.py#TestStockAndAccountValueComparison.test_gl_reposting_not_allowed_against_gl_entry_voucher_type": "Checks that Repost Item Valuation itself rejects accounting-only reposting for voucher type \"GL Entry\".",
+  "symbol:erpnext/stock/report/stock_and_account_value_comparison/test_stock_and_account_value_comparison.py#TestStockAndAccountValueComparison.run_report": "Helper that runs `execute` for the test company as on 2026-12-31, with extra filters, and returns the data rows.",
+  "symbol:erpnext/stock/report/stock_and_account_value_comparison/test_stock_and_account_value_comparison.py#TestStockAndAccountValueComparison.test_blank_as_on_date_reports_up_to_today": "Checks that a blank `as_on_date` still reports mismatches up to today."
+ },
+ "notes": {
+  "module:erpnext/stock/report/stock_and_account_value_comparison": "## Stock and Account Value Comparison\n\nReconciles the stock ledger with the General Ledger, voucher by voucher.\n\n**Detection**\n- `execute` → `get_data` → `get_stock_ledger_data` + `get_gl_data`.\n- Stock-ledger vouchers are listed when the difference exceeds 0.1.\n- Vouchers found only in the GL are always listed.\n\n**Repair**\n| Action | Endpoint | Effect |\n|---|---|---|\n| Repost Stock & GL Entries | `create_reposting_entries` | Transaction-based for purchase vouchers, Item and Warehouse based for the rest |\n| Repost GL Entries | `create_gl_reposting_entries` | Accounting ledgers only; Accounts Manager role, closed-period check |\n\n**Things to know**\n- `get_data` calls `get_currency_precision() or 2` and discards the result.\n- Only the GL-only path has an explicit role check and closed-period validation in this file.\n- A code comment says a weekly auto-repost job uses `from_date` to limit the scan.\n- A `v14_0` patch (`fix_subcontracting_receipt_gl_entries`) imports from this module."
+ },
+ "tags": {
+  "module:erpnext/stock/report/stock_and_account_value_comparison": [
+   "report",
+   "stock",
+   "accounting",
+   "reconciliation",
+   "reposting"
+  ],
+  "file:erpnext/stock/report/stock_and_account_value_comparison/stock_and_account_value_comparison.py": [
+   "report",
+   "reposting",
+   "gl-entry",
+   "stock-ledger"
+  ],
+  "file:erpnext/stock/report/stock_and_account_value_comparison/stock_and_account_value_comparison.js": [
+   "report-ui",
+   "filters"
+  ],
+  "file:erpnext/stock/report/stock_and_account_value_comparison/test_stock_and_account_value_comparison.py": [
+   "tests"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Repost GL entries from the value comparison report",
+   "summary": "An Accounts Manager selects mismatched rows and queues accounting-only reposts after stock-ledger, closed-period and pending-repost checks.",
+   "steps": [
+    "symbol:erpnext/stock/report/stock_and_account_value_comparison/stock_and_account_value_comparison.py#create_gl_reposting_entries",
+    "symbol:erpnext/stock/report/stock_and_account_value_comparison/stock_and_account_value_comparison.py#get_stock_voucher_postings",
+    "symbol:erpnext/stock/report/stock_and_account_value_comparison/stock_and_account_value_comparison.py#validate_closed_periods",
+    "symbol:erpnext/stock/report/stock_and_account_value_comparison/stock_and_account_value_comparison.py#get_closed_accounting_periods",
+    "symbol:erpnext/stock/report/stock_and_account_value_comparison/stock_and_account_value_comparison.py#get_pending_gl_reposting_vouchers"
+   ]
+  }
+ ]
+}

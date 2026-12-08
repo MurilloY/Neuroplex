@@ -1,0 +1,236 @@
+{
+  "id": "rel-quality-inspection",
+  "mode": "enriched",
+  "run": 3,
+  "model": "claude-opus-5-5",
+  "wallMs": 27827,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask,mcp__neuroplex__source\"}"
+    },
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"question\":\"Quality Inspection validation on Purchase Receipt submit: inspection_required_before_purchase, action_if_quality_inspection_is_not_submitted, rejected\"}"
+    },
+    {
+      "name": "mcp__neuroplex__source",
+      "input": "{\"id\":\"erpnext/stock/services/quality_inspection_service.py\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"QualityInspectionService|def validate_items_quality_inspection|def validate_inspection\",\"path\":\"erpnext\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"validate_inspection\\\\(\\\\)|\\\"validate_inspection\\\"\",\"path\":\"erpnext\",\"output_mode\":\"content\",\"-B\":3}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\stock\\\\doctype\\\\purchase_receipt\\\\purchase_receipt.py\",\"offset\":350,\"limit\":20}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\stock\\\\doctype\\\\quality_inspection\\\\quality_inspection.py\",\"offset\":160,\"limit\":110}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\controllers\\\\stock_controller.py\",\"offset\":60,\"limit\":22}"
+    }
+  ],
+  "duration_api_ms": 24128,
+  "stop_reason": "end_turn",
+  "session_id": "a0c81185-31bb-4674-8fc8-3bbab8ea375f",
+  "total_cost_usd": 0.25924220000000003,
+  "usage": {
+    "input_tokens": 16,
+    "cache_creation_input_tokens": 19301,
+    "cache_read_input_tokens": 261851,
+    "output_tokens": 2620,
+    "output_tokens_details": {
+      "thinking_tokens": 170
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 19301,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1568,
+        "cache_read_input_tokens": 45645,
+        "cache_creation_input_tokens": 519,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 519
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 16,
+      "outputTokens": 2620,
+      "cacheReadInputTokens": 261851,
+      "cacheCreationInputTokens": 19301,
+      "webSearchRequests": 0,
+      "costUSD": 0.25924220000000003,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 170,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 19301,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 9,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "The gate is `QualityInspectionService.validate_inspection` (`erpnext/stock/services/quality_inspection_service.py:84`). It runs during the Purchase Receipt's `validate`. Frappe runs `validate` on both save and submit. On save it only shows messages; on submit (`docstatus == 1`) it can throw.\n\n## How it gets called\n- `PurchaseReceipt.validate` (`erpnext/stock/doctype/purchase_receipt/purchase_receipt.py:277`) goes up through `BuyingController` to `StockController.validate` (`erpnext/controllers/stock_controller.py:66`).\n- That calls `self.validate_inspection()` at line 80, but only if the receipt is not a return (`is_return`). That method (`stock_controller.py:589`) hands off to `QualityInspectionService(self).validate_inspection()`.\n- Separately, `PurchaseReceipt.validate_items_quality_inspection` (`purchase_receipt.py:353`) runs `validate_qi_reference` on each row.\n\n## What `validate_inspection` checks\n1. **Which items need an inspection.** `INSPECTION_FIELDNAME_MAP` maps \"Purchase Receipt\" to the **Item** field `inspection_required_before_purchase`. Rows whose item doesn't have this flag are skipped.\n2. **The linked inspection belongs to this row.** `validate_qi_reference` (line 168) throws if the inspection's `reference_type`/`reference_name` isn't this receipt, or its `item_code` doesn't match the row. This applies to every row that has a `quality_inspection` link.\n3. **Global bypass.** If Stock Settings `allow_to_make_quality_inspection_after_purchase_or_delivery` is on, rows that need an inspection are skipped (line 116). Missing, draft and rejected inspections then never block the receipt.\n4. **Otherwise, per row:**\n\n| Check | Function | Setting | Behaviour |\n|---|---|---|---|\n| **Missing** inspection | `validate_qi_presence` (l.126) | none (always applies) | On save: blue message only. On submit: throws `QualityInspectionRequiredError`. |\n| **Draft** inspection (`docstatus != 1`) | `validate_qi_submission` (l.137), submit only | Stock Settings `action_if_quality_inspection_is_not_submitted` | `\"Stop\"` throws `QualityInspectionNotSubmittedError`. Any other value (`\"Warn\"`) shows an orange alert and lets the submit through. |\n| **Rejected** inspection (`status != \"Accepted\"`) | `validate_qi_rejection` (l.152), submit only | Stock Settings `action_if_quality_inspection_is_rejected` | `\"Stop\"` throws `QualityInspectionRejectedError`. Otherwise an orange alert only. |\n\n## The Quality Inspection side (`quality_inspection.py`)\n- **`validate_inspection_required`** (l.164): you can't create an inspection against a Purchase Receipt or Purchase Invoice for an item without `inspection_required_before_purchase`. This is skipped when the \"allow after purchase\" setting is on.\n- **`on_update` / `on_submit`** (l.228–241): these write the inspection back into the receipt row's `quality_inspection` field via `update_qc_reference`. When the \"not submitted\" action is `\"Warn\"` (or empty), that happens as soon as the inspection is saved. When it's `\"Stop\"`, it only happens once the inspection is submitted. So in \"Stop\" mode a draft inspection normally isn't linked yet, and the receipt fails the missing-inspection check instead.\n- **`before_cancel` → `validate_not_used_by_submitted_document`** (l.246): you can't cancel an inspection that a submitted receipt still links to. This is also skipped when the \"allow after purchase\" setting is on.\n\nIn short, the Item flag `inspection_required_before_purchase` decides which rows are checked. Stock Settings `allow_to_make_quality_inspection_after_purchase_or_delivery` turns the whole gate off. A missing inspection always blocks the submit. `action_if_quality_inspection_is_not_submitted` and `action_if_quality_inspection_is_rejected` each choose Stop (block) or Warn for draft and rejected inspections.",
+  "ttft_ms": 1238,
+  "type": "result",
+  "duration_ms": 24873,
+  "uuid": "137091a0-37cc-4f03-933f-664892a9d922",
+  "ttft_stream_ms": 893,
+  "time_to_request_ms": 114,
+  "time_to_request_phases_ms": {
+    "other": 6,
+    "system_prompt": 13,
+    "resume_other": 0,
+    "process_user_input": 3,
+    "input_attachments": 17,
+    "input_hooks": 2,
+    "conversation_append": 1,
+    "tool_pool_refresh": 2,
+    "init_message": 20,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 4,
+    "message_prep": 3,
+    "model_config_wait": 1,
+    "autocompact": 2,
+    "request_announcements": 6,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 16,
+    "message_normalization": 2,
+    "client_creation": 4,
+    "request_build": 7
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 36,
+  "time_to_request_cpu_ms": 125,
+  "time_to_request_major_faults": 5115,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 10,
+    "cpu_ms": 31,
+    "major_faults": 758,
+    "setup_ms": 2,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 3,
+    "ambient_wait_ms": 9,
+    "render_ms": 1,
+    "producers": 42,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 5,
+    "placement_ms": 2,
+    "render_ms": 8,
+    "after_ms": 1,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 3,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 1,
+    "sent_build_surrogate_scan_ms": 0
+  },
+  "first_content_frame_ms": 894,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-opus-5-5": {
+      "inputTokens": 16,
+      "outputTokens": 2620,
+      "cacheReadInputTokens": 261851,
+      "cacheCreationInputTokens": 19301,
+      "webSearchRequests": 0,
+      "costUSD": 0.25924220000000003,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 170,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 19301,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z",
+  "written_at": "2026-12-08T12:37:49.507Z"
+}

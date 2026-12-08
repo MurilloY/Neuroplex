@@ -1,0 +1,64 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/received_items_to_be_billed": "The \"Received Items To Be Billed\" script report lists Purchase Receipt item lines of a company that still had an amount to invoice as of a chosen date. The module only defines the filters, columns and Purchase Receipt-specific arguments; the as-on-date calculation is delegated to the shared `non_billed_report` helper in `erpnext/accounts/report`. Its integration tests cover billing, returns, fixed assets and billing made directly against Purchase Orders.",
+  "file:erpnext/accounts/report/received_items_to_be_billed/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/accounts/report/received_items_to_be_billed/received_items_to_be_billed.js": "Client-side definition of the report's filters: mandatory Company (user default) and \"As on Date\" (`posting_date`, default today), plus an optional Purchase Receipt.",
+  "file:erpnext/accounts/report/received_items_to_be_billed/received_items_to_be_billed.py": "Server side of the report. It declares the columns and the Purchase Receipt arguments, and delegates the data query to `get_ordered_to_be_billed_data` in `non_billed_report`.",
+  "file:erpnext/accounts/report/received_items_to_be_billed/test_received_items_to_be_billed.py": "Integration tests that run the report on real Purchase Receipts, invoices, returns and orders, mostly checking that amounts reflect their state on the as-on date. It also defines helpers for building dated documents.",
+  "symbol:erpnext/accounts/report/received_items_to_be_billed/received_items_to_be_billed.py#execute": "Report entry point: returns the columns and the pending receipt rows from `get_ordered_to_be_billed_data`. Although `filters` defaults to None, the helper needs it, with `company` and `posting_date`.",
+  "symbol:erpnext/accounts/report/received_items_to_be_billed/received_items_to_be_billed.py#get_column": "Returns the column definitions: receipt, date, supplier, item, the amount, billed, returned and pending values in company currency, item name, description and project.",
+  "symbol:erpnext/accounts/report/received_items_to_be_billed/received_items_to_be_billed.py#get_args": "Returns the settings that adapt the shared non-billed query to this report: Purchase Receipt doctype, supplier party, `posting_date`, descending order by name, and `purchase_receipt` as the optional document filter.",
+  "symbol:erpnext/accounts/report/received_items_to_be_billed/test_received_items_to_be_billed.py#TestReceivedItemsToBeBilled": "`ERPNextTestSuite` test case for the report, covering pending, billed and returned amounts, filters, the date cutoff and the spreading of order-level billing.",
+  "symbol:erpnext/accounts/report/received_items_to_be_billed/test_received_items_to_be_billed.py#TestReceivedItemsToBeBilled.run_report": "Runs `execute` for `_Test Company` as on 2026-06-30, with optional filter overrides, and returns only the data rows.",
+  "symbol:erpnext/accounts/report/received_items_to_be_billed/test_received_items_to_be_billed.py#TestReceivedItemsToBeBilled.test_unbilled_receipt_appears_with_pending_amount": "Checks that an unbilled receipt is listed with its full amount pending and nothing billed or returned.",
+  "symbol:erpnext/accounts/report/received_items_to_be_billed/test_received_items_to_be_billed.py#TestReceivedItemsToBeBilled.test_billed_receipt_drops_out_of_report": "Checks that a receipt leaves the report once a Purchase Invoice bills it in full.",
+  "symbol:erpnext/accounts/report/received_items_to_be_billed/test_received_items_to_be_billed.py#TestReceivedItemsToBeBilled.test_reference_field_filter_limits_to_single_receipt": "Checks that the `purchase_receipt` filter keeps the selected receipt and excludes another one.",
+  "symbol:erpnext/accounts/report/received_items_to_be_billed/test_received_items_to_be_billed.py#TestReceivedItemsToBeBilled.test_posting_date_cutoff_excludes_later_receipts": "Checks that receipts posted after the as-on date are not listed.",
+  "symbol:erpnext/accounts/report/received_items_to_be_billed/test_received_items_to_be_billed.py#TestReceivedItemsToBeBilled.test_billing_after_the_as_on_date_is_not_deducted": "Checks that invoices and returns posted after the as-on date do not reduce the pending amount, but do once the date reaches them.",
+  "symbol:erpnext/accounts/report/received_items_to_be_billed/test_received_items_to_be_billed.py#TestReceivedItemsToBeBilled.test_return_in_a_bigger_uom_deducts_its_own_amount": "Checks that returning one unit of a UOM with conversion factor 10 deducts exactly that unit's value, guarding the stock-qty conversion.",
+  "symbol:erpnext/accounts/report/received_items_to_be_billed/test_received_items_to_be_billed.py#TestReceivedItemsToBeBilled.test_returning_rejected_qty_keeps_the_pending_amount": "Checks that returning rejected quantity from the rejected warehouse does not reduce the pending amount of the accepted quantity.",
+  "symbol:erpnext/accounts/report/received_items_to_be_billed/test_received_items_to_be_billed.py#TestReceivedItemsToBeBilled.test_fixed_asset_receipt_is_listed": "Checks that receipts of fixed asset items are listed, not only stock items.",
+  "symbol:erpnext/accounts/report/received_items_to_be_billed/test_received_items_to_be_billed.py#TestReceivedItemsToBeBilled.test_later_debit_note_not_updating_billing_is_ignored": "Checks that a later debit note with `update_billed_amount_in_purchase_receipt` off does not change the billed amount seen on an earlier date.",
+  "symbol:erpnext/accounts/report/received_items_to_be_billed/test_received_items_to_be_billed.py#TestReceivedItemsToBeBilled.test_order_billing_after_the_as_on_date_is_not_deducted": "Checks that, for invoices made against the Purchase Order and spread over its receipts, only billing posted by the as-on date is deducted.",
+  "symbol:erpnext/accounts/report/received_items_to_be_billed/test_received_items_to_be_billed.py#TestReceivedItemsToBeBilled.test_order_billing_at_another_rate_after_the_as_on_date_is_spread_by_qty": "With `maintain_same_rate` off, checks how a later order invoice at a lower rate affects the historical and current pending amounts across two receipts.",
+  "symbol:erpnext/accounts/report/received_items_to_be_billed/test_received_items_to_be_billed.py#TestReceivedItemsToBeBilled.test_fractional_order_billing_later_is_converted_before_rounding": "Unit-style test of `OrderBillingAsOn.get_line_billed_later`: a 0.004 difference at conversion rate 100 must yield 0.4, so currency conversion happens before rounding.",
+  "symbol:erpnext/accounts/report/received_items_to_be_billed/test_received_items_to_be_billed.py#make_receipt_from_order": "Test helper that creates and submits a Purchase Receipt from a Purchase Order with the given quantity and posting date.",
+  "symbol:erpnext/accounts/report/received_items_to_be_billed/test_received_items_to_be_billed.py#make_invoice_from_order": "Test helper that creates and submits a Purchase Invoice directly from a Purchase Order with the given quantity, posting date and optional rate.",
+  "symbol:erpnext/accounts/report/received_items_to_be_billed/test_received_items_to_be_billed.py#make_receipt_return": "Test helper that creates and submits a return against a Purchase Receipt with the given negative quantity and posting date."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/received_items_to_be_billed": "## Received Items To Be Billed\n\n**Flow:** JS filters → `execute` → `get_column` and `get_args` → `get_ordered_to_be_billed_data` (`erpnext/accounts/report/non_billed_report.py`).\n\n**Rules applied by the shared helper**\n- Only submitted receipts of the company posted on or before the as-on date; `Closed` ones are excluded.\n- `Completed` receipts appear only if some billing happened after the date.\n- Only stock or fixed asset items with a positive amount.\n- Pending = base amount − billed amount as on the date − returned amount.\n- Invoices posted after the date are taken out of the stored `billed_amt`. Return invoices that do not update billing are ignored.\n- Returns count only if posted by the date. Returns of rejected quantity are ignored.\n- Billing made directly against Purchase Order lines is reconstructed by `OrderBillingAsOn` (`order_billing_as_on.py`).\n\n**Change impact:** `non_billed_report` also has Delivery Note settings in `BILLING_LINKS`, so changes to the shared logic can affect more than this report."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/received_items_to_be_billed": [
+   "report",
+   "accounts",
+   "purchasing",
+   "billing"
+  ],
+  "file:erpnext/accounts/report/received_items_to_be_billed/received_items_to_be_billed.js": [
+   "report-filters",
+   "ui"
+  ],
+  "file:erpnext/accounts/report/received_items_to_be_billed/received_items_to_be_billed.py": [
+   "script-report",
+   "purchase-receipt"
+  ],
+  "file:erpnext/accounts/report/received_items_to_be_billed/test_received_items_to_be_billed.py": [
+   "tests",
+   "as-on-date"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Run Received Items To Be Billed report",
+   "summary": "The report builds its columns and Purchase Receipt arguments, then the shared helper computes the lines still pending billing as on the chosen date.",
+   "steps": [
+    "symbol:erpnext/accounts/report/received_items_to_be_billed/received_items_to_be_billed.py#execute",
+    "symbol:erpnext/accounts/report/received_items_to_be_billed/received_items_to_be_billed.py#get_column",
+    "symbol:erpnext/accounts/report/received_items_to_be_billed/received_items_to_be_billed.py#get_args",
+    "get_ordered_to_be_billed_data"
+   ]
+  }
+ ]
+}

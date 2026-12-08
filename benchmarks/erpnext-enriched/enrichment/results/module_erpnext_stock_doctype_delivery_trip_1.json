@@ -1,0 +1,66 @@
+{
+ "summaries": {
+  "file:erpnext/stock/doctype/delivery_trip/__init__.py": "Empty package marker for the Delivery Trip DocType module.",
+  "file:erpnext/stock/doctype/delivery_trip/delivery_trip.js": "Desk form script for Delivery Trip and its Delivery Stop rows. It filters drivers, addresses and contacts, imports stops from Delivery Notes, calls route calculation and optimization, sends customer notifications, and auto-fills driver email, address and contact details.",
+  "file:erpnext/stock/doctype/delivery_trip/delivery_trip.py": "Server controller for Delivery Trip. It validates stops and drivers, keeps linked Delivery Notes and the trip status in sync, estimates and optimizes routes through Google Maps, and exposes whitelisted helpers for contact and address lookup, driver email and customer dispatch emails.",
+  "file:erpnext/stock/doctype/delivery_trip/delivery_trip_list.js": "List view settings for Delivery Trip that color the status indicator: red for Draft and Cancelled, orange for Scheduled and In Transit, green for Completed.",
+  "symbol:erpnext/stock/doctype/delivery_trip/delivery_trip.py#DeliveryTrip": "Document class for a vehicle's delivery run made of Delivery Stops. Its lifecycle hooks maintain status and Delivery Note links, and its constructor loads the default distance UOM and the conversion factor from meters used by route calculation.",
+  "symbol:erpnext/stock/doctype/delivery_trip/delivery_trip.py#DeliveryTrip.after_mapping": "After mapping from a source document, removes delivery stop rows in which every field is empty.",
+  "symbol:erpnext/stock/doctype/delivery_trip/delivery_trip.py#DeliveryTrip.validate": "On every validation, checks that Delivery Notes are not on another trip, fills stop addresses and checks stop contacts. On submit it also requires an active driver with a valid licence and rejects draft Delivery Notes.",
+  "symbol:erpnext/stock/doctype/delivery_trip/delivery_trip.py#DeliveryTrip.validate_stop_addresses": "Fills each stop's `customer_address` display text from its linked Address when the text is empty. An existing text is not refreshed.",
+  "symbol:erpnext/stock/doctype/delivery_trip/delivery_trip.py#DeliveryTrip.validate_stop_contacts": "Throws if a stop's contact is not linked to that stop's customer through Dynamic Link. Stops lacking either value are skipped.",
+  "symbol:erpnext/stock/doctype/delivery_trip/delivery_trip.py#DeliveryTrip.validate_driver": "Throws unless the Driver is Active and the licence `expiry_date`, if set, is not before the departure date.",
+  "symbol:erpnext/stock/doctype/delivery_trip/delivery_trip.py#DeliveryTrip.validate_delivery_note_not_draft": "Blocks submission while any Delivery Note referenced by the stops is still in draft, and lists those notes in the error.",
+  "symbol:erpnext/stock/doctype/delivery_trip/delivery_trip.py#DeliveryTrip.validate_delivery_notes_not_on_other_trips": "Locks the referenced Delivery Note rows (`FOR UPDATE`), then throws if any belongs to another company or is already linked to another non-cancelled trip.",
+  "symbol:erpnext/stock/doctype/delivery_trip/delivery_trip.py#DeliveryTrip.update_status": "Derives status from `docstatus` and, for submitted trips, from visited stops (Scheduled, In Transit or Completed), and writes it with `db_set`.",
+  "symbol:erpnext/stock/doctype/delivery_trip/delivery_trip.py#DeliveryTrip.release_removed_delivery_notes": "Compares with the pre-save document and unlinks Delivery Notes whose stops were removed or changed.",
+  "symbol:erpnext/stock/doctype/delivery_trip/delivery_trip.py#DeliveryTrip.update_delivery_notes": "Links Delivery Notes to this trip and copies driver, vehicle and LR number/date onto them, or releases them when `delete=True`. It writes with `frappe.db.set_value` and reports the updated notes. Transport values that match neither the current nor the previous trip values are preserved.",
+  "symbol:erpnext/stock/doctype/delivery_trip/delivery_trip.py#DeliveryTrip.get_delivery_note_values": "Returns the Delivery Note transport fields derived from the trip: `driver`, `driver_name`, `vehicle_no`, `lr_no` (the trip name) and `lr_date` (the departure date).",
+  "symbol:erpnext/stock/doctype/delivery_trip/delivery_trip.py#DeliveryTrip.process_route": "Whitelisted method that gets Google Maps directions for each route segment, optionally reorders stops, sets each stop's coordinates, distance and estimated arrival (including the configured stop delay), updates total distance and saves the trip. Total distance includes the return leg home, while arrival estimates do not use it for any stop.",
+  "symbol:erpnext/stock/doctype/delivery_trip/delivery_trip.py#DeliveryTrip.form_route_list": "Builds sanitized address routes starting at the driver's address and, unless the final stop is a lock point during optimization, ending there. When optimizing, it splits the route at locked stops. Throws if the driver address is missing.",
+  "symbol:erpnext/stock/doctype/delivery_trip/delivery_trip.py#DeliveryTrip.rearrange_stops": "Reorders the slice of `delivery_stops` beginning at `start` according to Google's optimized waypoint order and renumbers their `idx`.",
+  "symbol:erpnext/stock/doctype/delivery_trip/delivery_trip.py#DeliveryTrip.get_directions": "Calls the Google Maps Directions API for one route using the key in Google Settings, optionally optimizing waypoints. Returns the first result or `False`, and throws on a missing key or API failure.",
+  "symbol:erpnext/stock/doctype/delivery_trip/delivery_trip.py#link_delivery_note": "Computes the values needed to link a Delivery Note to a trip. It fills transport fields only when they are empty or still hold a value set by the trip, so manual entries are not overwritten.",
+  "symbol:erpnext/stock/doctype/delivery_trip/delivery_trip.py#release_delivery_note": "Computes the values that unlink a Delivery Note from a trip, clearing only transport fields that match trip values. Returns nothing to update if the note is linked to a different trip or none.",
+  "symbol:erpnext/stock/doctype/delivery_trip/delivery_trip.py#get_contact_and_address": "Whitelisted lookup of a customer's default contact and shipping address. It requires only `select` permission on Customer, because several roles that run trips lack Customer read access.",
+  "symbol:erpnext/stock/doctype/delivery_trip/delivery_trip.py#get_default_contact": "Stores in `out.contact_person` the customer's primary contact, or else the first linked one, and returns it.",
+  "symbol:erpnext/stock/doctype/delivery_trip/delivery_trip.py#get_default_address": "Stores in `out.shipping_address` the customer's address flagged for shipping, or else the first linked one, and returns it.",
+  "symbol:erpnext/stock/doctype/delivery_trip/delivery_trip.py#get_contact_display": "Whitelisted method returning an HTML snippet with a contact's name and phone numbers, falling back to a Customer-based permission check when the user cannot read Contact. The field values are interpolated into the HTML without explicit escaping.",
+  "symbol:erpnext/stock/doctype/delivery_trip/delivery_trip.py#check_contact_customer_permission": "Raises `PermissionError` unless the user can read Delivery Trip and has `select` access to at least one Customer linked to the contact.",
+  "symbol:erpnext/stock/doctype/delivery_trip/delivery_trip.py#sanitize_address": "Turns an HTML address into a comma-separated string using only its first three `<br>` blocks, for Google Maps queries. Returns `None` for an empty input.",
+  "symbol:erpnext/stock/doctype/delivery_trip/delivery_trip.py#notify_customers": "Whitelisted POST method that emails each stop's contact using the dispatch Email Template, for submitted trips only and after permission checks. It records `email_sent_to` on each stop and sets `email_notification_sent` if any email was sent.",
+  "symbol:erpnext/stock/doctype/delivery_trip/delivery_trip.py#get_attachments": "Returns the stop's Delivery Note printed with the configured print format when Delivery Settings enables attachments, otherwise an empty list.",
+  "symbol:erpnext/stock/doctype/delivery_trip/delivery_trip.py#get_driver_email": "Whitelisted lookup returning `{email}` for a driver: the linked user, or else the Employee's company or preferred email if the caller can read that Employee."
+ },
+ "tags": {
+  "file:erpnext/stock/doctype/delivery_trip/delivery_trip.py": [
+   "stock",
+   "logistics",
+   "delivery",
+   "google-maps",
+   "email"
+  ],
+  "file:erpnext/stock/doctype/delivery_trip/delivery_trip.js": [
+   "form-script",
+   "ui",
+   "delivery"
+  ],
+  "file:erpnext/stock/doctype/delivery_trip/delivery_trip_list.js": [
+   "list-view",
+   "ui"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Delivery route estimation",
+   "summary": "Builds routes from the driver's address and the stops, queries Google Maps, optionally reorders stops and sets arrival times and distances.",
+   "steps": [
+    "symbol:erpnext/stock/doctype/delivery_trip/delivery_trip.py#DeliveryTrip.process_route",
+    "symbol:erpnext/stock/doctype/delivery_trip/delivery_trip.py#DeliveryTrip.form_route_list",
+    "symbol:erpnext/stock/doctype/delivery_trip/delivery_trip.py#sanitize_address",
+    "symbol:erpnext/stock/doctype/delivery_trip/delivery_trip.py#DeliveryTrip.get_directions",
+    "symbol:erpnext/stock/doctype/delivery_trip/delivery_trip.py#DeliveryTrip.rearrange_stops"
+   ]
+  }
+ ]
+}

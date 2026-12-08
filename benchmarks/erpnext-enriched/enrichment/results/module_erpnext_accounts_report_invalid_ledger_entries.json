@@ -1,0 +1,72 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/invalid_ledger_entries": "Script report \"Invalid Ledger Entries\", a ledger integrity check for Accounts. It lists vouchers that active GL Entry or Payment Ledger Entry rows still reference, as source or against-voucher, although the document is not submitted or no longer exists. The JS file defines the filters, the Python file runs the scan, and the tests simulate corrupted ledger states. It only reads data and repairs nothing.",
+  "file:erpnext/accounts/report/invalid_ledger_entries/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/accounts/report/invalid_ledger_entries/invalid_ledger_entries.js": "Client-side definition of the \"Invalid Ledger Entries\" query report. It registers the company, date range, account and voucher number filters in `frappe.query_reports`.",
+  "file:erpnext/accounts/report/invalid_ledger_entries/invalid_ledger_entries.py": "Server side of the report. It validates the filters, collects the vouchers referenced by active GL and Payment Ledger rows in the period, and returns those that are not submitted or are missing.",
+  "file:erpnext/accounts/report/invalid_ledger_entries/test_invalid_ledger_entries.py": "Integration tests for the report. They corrupt document and ledger state directly in the database, then check which vouchers are flagged, how the filters narrow the scan, and that bad input is rejected.",
+  "symbol:erpnext/accounts/report/invalid_ledger_entries/invalid_ledger_entries.js#get_filters": "Returns the report's filter definitions. Company, start date (default one month ago) and end date (default today) are required; account (a multi-select limited to the chosen company) and voucher number are optional.",
+  "symbol:erpnext/accounts/report/invalid_ledger_entries/invalid_ledger_entries.py#execute": "Report entry point called by the Frappe framework. It validates `filters` and returns the tuple `(columns, data)`.",
+  "symbol:erpnext/accounts/report/invalid_ledger_entries/invalid_ledger_entries.py#get_columns": "Returns the two report columns: Voucher Type (Link to DocType) and Voucher No (Dynamic Link resolved by `voucher_type`).",
+  "symbol:erpnext/accounts/report/invalid_ledger_entries/invalid_ledger_entries.py#get_data": "Collects the vouchers with active ledger rows for the period and keeps only the invalid ones. Despite the `list[list]` annotation and docstring, the rows are dicts with `voucher_type` and `voucher_no`.",
+  "symbol:erpnext/accounts/report/invalid_ledger_entries/invalid_ledger_entries.py#identify_cancelled_vouchers": "Groups the referenced vouchers by type and returns, deduplicated and sorted by name within each type, those not among the submitted documents. Despite its name, it also flags drafts and deleted vouchers, not only cancelled ones.",
+  "symbol:erpnext/accounts/report/invalid_ledger_entries/invalid_ledger_entries.py#get_submitted_vouchers": "Queries the table of `voucher_type` and returns the set of the given names that have `docstatus = 1`. It runs one query per voucher type.",
+  "symbol:erpnext/accounts/report/invalid_ledger_entries/invalid_ledger_entries.py#validate_filters": "Throws if filters or company are missing, then checks the date range with `validate_date_range`.",
+  "symbol:erpnext/accounts/report/invalid_ledger_entries/invalid_ledger_entries.py#build_query_filters": "Builds the optional query criteria for the account (scalar, list or tuple) and the voucher number. The voucher number is matched against whichever number field the caller passes, so it also applies to against-voucher references.",
+  "symbol:erpnext/accounts/report/invalid_ledger_entries/invalid_ledger_entries.py#get_active_vouchers_for_period": "Concatenates four lookups: source and against-voucher references from non-cancelled GL Entries and from non-delinked Payment Ledger Entries. The combined list can contain duplicates, which are removed later; it is empty when there are no filters.",
+  "symbol:erpnext/accounts/report/invalid_ledger_entries/invalid_ledger_entries.py#get_ledger_vouchers": "Returns the distinct, non-empty (type, number) pairs from one ledger table for the given field pair. Results are limited by the active-row condition, company, posting date range and optional account and voucher filters.",
+  "symbol:erpnext/accounts/report/invalid_ledger_entries/test_invalid_ledger_entries.py#TestInvalidLedgerEntries": "Test suite for the report, built on `ERPNextTestSuite`. It covers detection of orphaned ledger rows, the absence of false positives, filter scoping and input validation.",
+  "symbol:erpnext/accounts/report/invalid_ledger_entries/test_invalid_ledger_entries.py#TestInvalidLedgerEntries.setUp": "Sets the shared fixtures: test company, bank and cash accounts, the 2026 date window and a posting date inside it.",
+  "symbol:erpnext/accounts/report/invalid_ledger_entries/test_invalid_ledger_entries.py#TestInvalidLedgerEntries.run_report": "Runs `execute` with the default company and period, overridden by keyword arguments, and returns only the data rows.",
+  "symbol:erpnext/accounts/report/invalid_ledger_entries/test_invalid_ledger_entries.py#TestInvalidLedgerEntries.make_submitted_jv": "Creates and submits a 500-amount Journal Entry between the test bank and cash accounts, which posts active GL Entries.",
+  "symbol:erpnext/accounts/report/invalid_ledger_entries/test_invalid_ledger_entries.py#TestInvalidLedgerEntries.test_healthy_voucher_not_flagged": "Checks that a submitted Journal Entry with active GL Entries is not reported.",
+  "symbol:erpnext/accounts/report/invalid_ledger_entries/test_invalid_ledger_entries.py#TestInvalidLedgerEntries.test_orphaned_gl_entries_flagged": "Sets a Journal Entry to `docstatus = 2` without cancelling its ledger rows and checks that it is reported exactly once.",
+  "symbol:erpnext/accounts/report/invalid_ledger_entries/test_invalid_ledger_entries.py#TestInvalidLedgerEntries.test_payment_allocated_to_cancelled_invoice_flagged": "Checks that a cancelled Sales Invoice still referenced by an active payment allocation is flagged while the payment is not, including when filtering by the invoice number.",
+  "symbol:erpnext/accounts/report/invalid_ledger_entries/test_invalid_ledger_entries.py#TestInvalidLedgerEntries.test_gl_entries_of_deleted_voucher_flagged": "Deletes a Journal Entry directly from the database and checks that its remaining active GL rows get it reported.",
+  "symbol:erpnext/accounts/report/invalid_ledger_entries/test_invalid_ledger_entries.py#TestInvalidLedgerEntries.test_voucher_no_filter_scopes_scan": "With two orphaned vouchers, checks that the `voucher_no` filter reports the requested one and not the other.",
+  "symbol:erpnext/accounts/report/invalid_ledger_entries/test_invalid_ledger_entries.py#TestInvalidLedgerEntries.test_account_filter_scopes_scan": "Checks that a list-valued account filter includes an orphan touching that account and excludes it for an unrelated account.",
+  "symbol:erpnext/accounts/report/invalid_ledger_entries/test_invalid_ledger_entries.py#TestInvalidLedgerEntries.test_account_filter_accepts_a_scalar": "Checks that a single account string works as the account filter.",
+  "symbol:erpnext/accounts/report/invalid_ledger_entries/test_invalid_ledger_entries.py#TestInvalidLedgerEntries.test_period_filter_excludes_out_of_range": "Checks that an orphaned voucher posted outside the date window is not reported.",
+  "symbol:erpnext/accounts/report/invalid_ledger_entries/test_invalid_ledger_entries.py#TestInvalidLedgerEntries.test_cancelled_gl_entries_not_flagged": "Checks that a non-submitted voucher whose GL Entries are marked `is_cancelled = 1` is not reported.",
+  "symbol:erpnext/accounts/report/invalid_ledger_entries/test_invalid_ledger_entries.py#TestInvalidLedgerEntries.test_missing_filters_raises": "Checks that missing filters, a missing company or a reversed date range raise `frappe.ValidationError`."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/invalid_ledger_entries": "## Invalid Ledger Entries\n\nRead-only integrity report for finding orphaned ledger rows.\n\n**Pipeline** (`invalid_ledger_entries.py`)\n1. `validate_filters`: company is mandatory and the date range must be valid.\n2. `get_active_vouchers_for_period`: four `get_ledger_vouchers` queries over `GL Entry` (`is_cancelled=0`) and `Payment Ledger Entry` (`delinked=0`), covering both the source and the against-voucher fields.\n3. `identify_cancelled_vouchers`: for each voucher type, flags names without a `docstatus=1` document (cancelled, draft or deleted).\n\n**Things to know**\n- A flagged voucher may be one that is only referenced by another voucher's rows, such as a cancelled invoice that a payment is still allocated to.\n- The account filter matches the ledger row's `account`; the voucher number filter matches the referenced number field of each query."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/invalid_ledger_entries": [
+   "accounts",
+   "report",
+   "ledger",
+   "data-integrity"
+  ],
+  "file:erpnext/accounts/report/invalid_ledger_entries/invalid_ledger_entries.py": [
+   "report",
+   "gl-entry",
+   "payment-ledger"
+  ],
+  "file:erpnext/accounts/report/invalid_ledger_entries/invalid_ledger_entries.js": [
+   "report",
+   "filters",
+   "ui"
+  ],
+  "file:erpnext/accounts/report/invalid_ledger_entries/test_invalid_ledger_entries.py": [
+   "tests"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Detect invalid ledger entries",
+   "summary": "The report validates its filters, collects the vouchers referenced by active ledger rows and returns those without a submitted document.",
+   "steps": [
+    "symbol:erpnext/accounts/report/invalid_ledger_entries/invalid_ledger_entries.py#execute",
+    "symbol:erpnext/accounts/report/invalid_ledger_entries/invalid_ledger_entries.py#validate_filters",
+    "symbol:erpnext/accounts/report/invalid_ledger_entries/invalid_ledger_entries.py#get_data",
+    "symbol:erpnext/accounts/report/invalid_ledger_entries/invalid_ledger_entries.py#get_active_vouchers_for_period",
+    "symbol:erpnext/accounts/report/invalid_ledger_entries/invalid_ledger_entries.py#get_ledger_vouchers",
+    "symbol:erpnext/accounts/report/invalid_ledger_entries/invalid_ledger_entries.py#identify_cancelled_vouchers",
+    "symbol:erpnext/accounts/report/invalid_ledger_entries/invalid_ledger_entries.py#get_submitted_vouchers"
+   ]
+  }
+ ]
+}

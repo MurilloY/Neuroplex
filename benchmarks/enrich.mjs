@@ -102,6 +102,12 @@ async function doTask(task, listing) {
     Object.assign(rec, { durationMs: res.duration_ms, turns: res.num_turns, cost: res.total_cost_usd });
     if (res.is_error) throw new Error(`${res.subtype}: ${String(res.result ?? '').slice(0, 200)}`);
     const result = jsonIn(res.result);
+    // Keep only entries for this task's targets, and drop empty ones: `neuroplex write` rejects the whole
+    // result for one invented id or empty summary.
+    const keep = (k, v) => (!task.targets?.length || task.targets.includes(k)) && (Array.isArray(v) ? v.length : String(v ?? '').trim());
+    for (const field of ['summaries', 'notes', 'tags']) {
+      if (result[field]) result[field] = Object.fromEntries(Object.entries(result[field]).filter(([k, v]) => keep(k, v)));
+    }
     rec.covered = Object.keys(result.summaries ?? {}).filter((k) => task.targets?.includes(k)).length;
     const file = join(out, 'results', `${task.id.replace(/[^\w.-]+/g, '_')}.json`);
     writeFileSync(file, `${JSON.stringify(result, null, 1)}\n`);

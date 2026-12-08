@@ -1,0 +1,87 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/deferred_revenue_and_expense": "Script report \"Deferred Revenue and Expense\" for ERPNext Accounts. It shows, per period, how much deferred revenue (Sales Invoices) or deferred expense (Purchase Invoices) has been booked to the GL and, optionally, how much is still expected over the remaining service periods. A JS file defines the filters, a Python file queries, forecasts and aggregates by item, invoice and report, and a test suite covers booking, forecasting and user permissions.",
+  "file:erpnext/accounts/report/deferred_revenue_and_expense/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.js": "Client-side definition of the report: registers it in `frappe.query_reports` with its filters and, on load, pre-fills the start and end dates from the current fiscal year.",
+  "file:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.py": "Server side of the report. It fetches submitted invoices with deferred items and their GL postings, simulates future postings, aggregates them by item, invoice and report, and returns columns, rows and a chart.",
+  "file:erpnext/accounts/report/deferred_revenue_and_expense/test_deferred_revenue_and_expense.py": "Integration tests for the report. They cover booked revenue and expense amounts, zero-month and cross-year cases, forecast edge cases and Customer user permissions.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.js#get_filters": "Returns the report's filter definitions: company, fiscal year or date range, periodicity, Revenue/Expense type and whether to show upcoming postings. Changing \"Filter Based On\" toggles which date filters are visible and refreshes the report.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.py#Deferred_Item": "Models one deferred invoice item row with its service dates, net amount and GL entries, and computes its booked and forecast amounts per period. It is a Sale or Purchase item depending on which deferred account is set, and remembers the date of the last non-zero posting.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.py#Deferred_Item.report_data": "Builds the item's report row (item name, service dates, net amount and one column per period), indented under its invoice.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.py#Deferred_Item.get_amount": "Returns the signed amount of a GL entry as debit minus credit for both item types. Releases of deferred revenue therefore come out positive and releases of deferred expense negative.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.py#Deferred_Item.get_item_total": "Sums the signed amounts of all the item's GL entries, including simulated ones already appended.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.py#Deferred_Item.calculate_amount": "Estimates the amount to post between two dates, using the monthly or daily method according to the Accounts Settings field `book_deferred_entries_based_on`.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.py#Deferred_Item.calculate_monthly_amount": "Month-based estimate: divides the net amount by the prorated number of service months, scales partial months with `get_part_of_month`, then caps at the unbooked balance. The monthly figure never exceeds the item amount, and if the month count rounds to zero the whole balance is returned.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.py#Deferred_Item.calculate_days_amount": "Day-based estimate: prorates the net amount by the inclusive days in the range over the inclusive service days, capped at the unbooked balance.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.py#Deferred_Item.make_dummy_gle": "Creates an in-memory GL entry marked `posted: \"not\"`, putting the amount on debit for sales or credit for purchases. Nothing is written to the database.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.py#Deferred_Item.simulate_future_posting": "Appends monthly dummy GL entries from the day after the last posting (or from the service start) to the service end. The forecast periods ignore fiscal year limits, so they can extend past the last defined fiscal year.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.py#Deferred_Item.calculate_item_revenue_expense_for_period": "Buckets the item's entries into the report periods, storing `total` (booked plus simulated) and `actual` (booked only). It appends to `period_total`, so calling it twice on the same object duplicates entries.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.py#Deferred_Invoice": "Groups an invoice's query rows into `Deferred_Item` objects, one per invoice item, and holds the invoice type, total amount and period totals.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.py#Deferred_Invoice.calculate_invoice_revenue_expense_for_period": "Rolls up each item's per-period `total` and `actual` into invoice-level totals and returns them. It appends to existing state, so it is meant to run once per object.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.py#Deferred_Invoice.estimate_future": "Runs the future-posting simulation for every item on the invoice.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.py#Deferred_Invoice.report_data": "Returns the invoice summary row (indent 0) followed by one indented row per item.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.py#Deferred_Revenue_and_Expense_Report": "Orchestrates the report: resolves filters and the deferred booking basis, loads invoices, forecasts, aggregates totals and builds columns, rows and chart. Without filters it falls back to user defaults; that path passes the whole `get_fiscal_year` result as the Fiscal Year name, which looks fragile.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.py#Deferred_Revenue_and_Expense_Report.get_period_list": "Sets `self.period_list` from the filters using the shared financial statements `get_period_list` helper.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.py#Deferred_Revenue_and_Expense_Report.get_invoices": "Queries submitted Sales or Purchase Invoice items flagged as deferred whose service period overlaps the report range, left-joined to non-cancelled GL entries on the deferred account and grouped by posting date. It applies the user's permission match conditions and wraps the results in `Deferred_Invoice` objects.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.py#Deferred_Revenue_and_Expense_Report.estimate_future": "Triggers the future-posting simulation on all loaded invoices.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.py#Deferred_Revenue_and_Expense_Report.calculate_revenue_and_expense": "Aggregates every invoice's per-period totals and actuals into the report-wide `period_total`.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.py#Deferred_Revenue_and_Expense_Report.get_columns": "Defines the Name, Service Start Date, Service End Date and Amount columns plus one currency column per period.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.py#Deferred_Revenue_and_Expense_Report.generate_report_data": "Concatenates all invoice and item rows, then adds a blank row and a \"Total Deferred Income\" or \"Total Deferred Expense\" row.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.py#Deferred_Revenue_and_Expense_Report.prepare_chart": "Builds a mixed chart with bars for actual postings and, when upcoming postings are enabled, a line for expected totals.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.py#Deferred_Revenue_and_Expense_Report.run": "Runs the pipeline: periods, invoices, optional forecast, totals. It clears `deferred_invoices` but not `period_total`, so an instance is effectively single-use.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.py#execute": "Frappe report entry point: runs the report and returns columns, data, an empty message and the chart.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/test_deferred_revenue_and_expense.py#TestDeferredRevenueAndExpense": "Test suite for the report, using `_Test Company` fixtures and `AccountsTestMixin`.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/test_deferred_revenue_and_expense.py#TestDeferredRevenueAndExpense.clear_old_entries": "Deletes existing Sales and Purchase Invoices that have deferred items. Neither `setUp` nor any test in this file calls it.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/test_deferred_revenue_and_expense.py#TestDeferredRevenueAndExpense.setup_deferred_accounts_and_items": "Creates the Deferred Revenue (liability) and Deferred Expense (asset) accounts if missing. Despite its name, it creates no items.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/test_deferred_revenue_and_expense.py#TestDeferredRevenueAndExpense.setUp": "Sets the test company, parties, warehouse and accounts, then creates the deferred accounts.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/test_deferred_revenue_and_expense.py#TestDeferredRevenueAndExpense.test_deferred_revenue": "Books a 300 deferred sale through Process Deferred Accounting and checks that 100 is shown as actual in each of May to July 2021.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/test_deferred_revenue_and_expense.py#TestDeferredRevenueAndExpense.test_deferred_expense": "The purchase-side equivalent: checks that -100 is shown as actual in each of May to July 2021.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/test_deferred_revenue_and_expense.py#TestDeferredRevenueAndExpense.test_zero_months": "Checks that a deferred sale with `no_of_months` set to 0 and no explicit service dates shows the full 300 in the first month.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/test_deferred_revenue_and_expense.py#TestDeferredRevenueAndExpense.test_zero_amount": "For a service starting 2021-12-30, with booking via journal entry disabled, checks that January 2022 shows a non-zero (negative) actual deferred expense.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/test_deferred_revenue_and_expense.py#TestDeferredRevenueAndExpense.test_forecast_beyond_last_fiscal_year": "Checks that the report still lists an invoice whose service period ends after the last defined fiscal year.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/test_deferred_revenue_and_expense.py#TestDeferredRevenueAndExpense.test_customer_user_permission": "Checks that a user restricted to one Customer does not see other customers' deferred invoices.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/test_deferred_revenue_and_expense.py#TestDeferredRevenueAndExpense.test_forecast_includes_first_service_day": "Checks that day-based forecasting counts the first service day (April is 3000 of 36500) and that the periods add up to the full amount.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/test_deferred_revenue_and_expense.py#TestDeferredRevenueAndExpense.test_forecast_one_day_service": "Checks, for both the Days and Months bases, that a one-day service is forecast entirely in its own month.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/test_deferred_revenue_and_expense.py#TestDeferredRevenueAndExpense.test_forecast_last_month_ending_mid_month": "Checks that month-based forecasting of a 2.5-month service yields 3040, 3040 and 1520.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/test_deferred_revenue_and_expense.py#TestDeferredRevenueAndExpense.make_deferred_sales_invoice": "Helper that creates and submits a Sales Invoice with one deferred item for the given service dates, rate and optional customer.",
+  "symbol:erpnext/accounts/report/deferred_revenue_and_expense/test_deferred_revenue_and_expense.py#TestDeferredRevenueAndExpense.get_report_rows": "Helper that runs `execute` for monthly Revenue with upcoming postings over a date range and returns the data rows."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/deferred_revenue_and_expense": "## Deferred Revenue and Expense report\n\n**Pipeline** (`execute` → `Deferred_Revenue_and_Expense_Report.run`):\n1. Build the period list from the filters.\n2. Query deferred invoice items and their GL postings, applying user permissions.\n3. Optionally append simulated monthly postings (`posted: \"not\"`).\n4. Total by item, then invoice, then report.\n\n**Key points**\n- `total` is booked plus simulated; `actual` is booked only.\n- The forecast method follows Accounts Settings → `book_deferred_entries_based_on` (Days or Months). It reuses `get_part_of_month` from `erpnext/accounts/deferred_revenue.py`.\n- Expense amounts are negative.\n- The report only reads; it posts nothing to the ledger."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/deferred_revenue_and_expense": [
+   "accounts",
+   "report",
+   "deferred-accounting",
+   "forecast"
+  ],
+  "file:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.py": [
+   "report",
+   "deferred-accounting",
+   "gl-entry"
+  ],
+  "file:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.js": [
+   "report-filters",
+   "client"
+  ],
+  "file:erpnext/accounts/report/deferred_revenue_and_expense/test_deferred_revenue_and_expense.py": [
+   "tests"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Run Deferred Revenue and Expense report",
+   "summary": "Loads deferred invoices, forecasts upcoming postings, totals them per period and returns rows and a chart.",
+   "steps": [
+    "symbol:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.py#execute",
+    "symbol:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.py#Deferred_Revenue_and_Expense_Report.run",
+    "symbol:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.py#Deferred_Revenue_and_Expense_Report.get_invoices",
+    "symbol:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.py#Deferred_Item.simulate_future_posting",
+    "symbol:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.py#Deferred_Revenue_and_Expense_Report.calculate_revenue_and_expense",
+    "symbol:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.py#Deferred_Revenue_and_Expense_Report.generate_report_data",
+    "symbol:erpnext/accounts/report/deferred_revenue_and_expense/deferred_revenue_and_expense.py#Deferred_Revenue_and_Expense_Report.prepare_chart"
+   ]
+  }
+ ]
+}

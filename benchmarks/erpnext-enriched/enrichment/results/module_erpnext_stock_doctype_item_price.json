@@ -1,0 +1,86 @@
+{
+ "summaries": {
+  "module:erpnext/stock/doctype/item_price": "Defines the Item Price DocType, which stores an item's rate in a Price List, optionally narrowed by customer or supplier, batch, UOM, packing unit and validity dates. The server controller validates each record, copies in price list and item details and rejects duplicates, while the client scripts filter link fields and configure the list view. Its tests also cover how `get_price_list_rate_for` in `erpnext/stock/get_item_details.py` picks among these records.",
+  "file:erpnext/stock/doctype/item_price/README.md": "One-line description of the DocType: the price of an Item in a particular Price List.",
+  "file:erpnext/stock/doctype/item_price/__init__.py": "Package marker that makes the `item_price` DocType folder importable as a Python module.",
+  "file:erpnext/stock/doctype/item_price/item_price.js": "Form script for Item Price: hides template items from the item picker, limits batches to the chosen item and fetches price list and item fields. It also narrows the Price List picker to selling or buying lists when the item is only a sales item or only a purchase item.",
+  "file:erpnext/stock/doctype/item_price/item_price.py": "Server controller for Item Price. It validates the item, UOM, dates, price list, batch and template status, derives fields from the Price List and Item, and blocks duplicate price records.",
+  "file:erpnext/stock/doctype/item_price/item_price_list.js": "List view settings for Item Price that hide the name column.",
+  "file:erpnext/stock/doctype/item_price/test_item_price.py": "Integration tests for Item Price validation and duplicate detection, and for rate selection through `get_price_list_rate_for` by quantity, date, customer, supplier, batch and packing unit.",
+  "symbol:erpnext/stock/doctype/item_price/item_price.py#ItemPriceDuplicateItem": "`frappe.ValidationError` subclass raised when an Item Price matches an existing record, so callers and tests can tell duplicates apart from other validation failures.",
+  "symbol:erpnext/stock/doctype/item_price/item_price.py#ItemPrice": "Document controller for an item's rate in a Price List. It validates and normalizes the record on save and sets `reference` to the customer or supplier in `before_save`.",
+  "symbol:erpnext/stock/doctype/item_price/item_price.py#ItemPrice.validate": "Runs the save-time checks and field derivations in order. Price list flags are loaded before the inapplicable party is cleared, and both happen before the duplicate check, so the check compares normalized values.",
+  "symbol:erpnext/stock/doctype/item_price/item_price.py#ItemPrice.validate_item": "Throws if `item_code` does not exist, or if a `uom` is set that is not in the Item's UOM conversion table.",
+  "symbol:erpnext/stock/doctype/item_price/item_price.py#ItemPrice.update_price_list_details": "Overwrites `buying`, `selling` and `currency` from the selected Price List, throwing if the list does not exist or is disabled.",
+  "symbol:erpnext/stock/doctype/item_price/item_price.py#ItemPrice.update_item_details": "Overwrites `item_name` and `item_description` with the values from the Item master.",
+  "symbol:erpnext/stock/doctype/item_price/item_price.py#ItemPrice.validate_item_template": "Rejects prices for template items (`has_variants`), reading the flag from the cached Item.",
+  "symbol:erpnext/stock/doctype/item_price/item_price.py#ItemPrice.check_duplicates": "Runs the duplicate query and throws `ItemPriceDuplicateItem` if any other record matches.",
+  "symbol:erpnext/stock/doctype/item_price/item_price.py#ItemPrice.get_duplicate_price_query": "Builds a query for other Item Prices with the same item and price list and matching `uom`, `valid_from`, `customer`, `supplier`, `batch_no` and `packing_unit`, where empty matches only empty. `valid_upto` is not compared, so records that differ only in end date count as duplicates.",
+  "symbol:erpnext/stock/doctype/item_price/item_price.py#ItemPrice.get_match_condition": "Returns an equality condition when the document has a value for the column. Otherwise it matches rows where the column is NULL or meets the supplied empty condition (blank string or zero).",
+  "symbol:erpnext/stock/doctype/item_price/item_price.py#ItemPrice.clear_party_not_applicable": "Clears `supplier` on selling-only prices and `customer` on buying-only prices. Records on lists that are both buying and selling keep both.",
+  "symbol:erpnext/stock/doctype/item_price/item_price.py#ItemPrice.validate_batch": "Throws if `batch_no` is set but the batch belongs to a different item.",
+  "symbol:erpnext/stock/doctype/item_price/test_item_price.py#TestItemPrice": "Test suite for Item Price that loads the Item Price test records in `setUp` and checks both document validation and price lookup.",
+  "symbol:erpnext/stock/doctype/item_price/test_item_price.py#TestItemPrice.test_template_item_price": "Checks that saving a price for a template item raises a validation error.",
+  "symbol:erpnext/stock/doctype/item_price/test_item_price.py#TestItemPrice.test_addition_of_new_fields": "Regression test (issue 8456) asserting that fields such as party, UOM, lead time, packing unit, validity dates and note exist on the document.",
+  "symbol:erpnext/stock/doctype/item_price/test_item_price.py#TestItemPrice.test_dates_validation_error": "Checks that a `valid_upto` earlier than `valid_from` is rejected.",
+  "symbol:erpnext/stock/doctype/item_price/test_item_price.py#TestItemPrice.test_price_in_a_qty": "Checks that a customer price lookup at quantity 10 returns 20.",
+  "symbol:erpnext/stock/doctype/item_price/test_item_price.py#TestItemPrice.test_price_with_no_qty": "Checks that the same customer lookup without a quantity returns None.",
+  "symbol:erpnext/stock/doctype/item_price/test_item_price.py#TestItemPrice.test_prices_at_date": "Checks that a customer lookup at quantity 7 on a date within validity returns 20.",
+  "symbol:erpnext/stock/doctype/item_price/test_item_price.py#TestItemPrice.test_prices_at_invalid_date": "Checks that a lookup with a transaction date not covered by the test price returns None.",
+  "symbol:erpnext/stock/doctype/item_price/test_item_price.py#TestItemPrice.test_prices_outside_of_date": "Checks that a customer lookup dated outside the price's validity window returns None.",
+  "symbol:erpnext/stock/doctype/item_price/test_item_price.py#TestItemPrice.test_lowest_price_when_no_date_provided": "Checks that a lookup without a transaction date returns 10. Despite the name, the test only asserts that value and does not itself set up competing prices to prove the lowest one wins.",
+  "symbol:erpnext/stock/doctype/item_price/test_item_price.py#TestItemPrice.test_invalid_item": "Checks that a non-existent item code is rejected on save.",
+  "symbol:erpnext/stock/doctype/item_price/test_item_price.py#TestItemPrice.test_invalid_price_list": "Checks that a non-existent price list is rejected on save.",
+  "symbol:erpnext/stock/doctype/item_price/test_item_price.py#TestItemPrice.test_empty_duplicate_validation": "Checks that a price without a customer is not treated as a duplicate of the customer-specific one, and that a lookup without a customer returns its rate of 21.",
+  "symbol:erpnext/stock/doctype/item_price/test_item_price.py#TestItemPrice.make_price": "Helper that inserts and returns an Item Price, defaulting to `_Test Price List`, with keyword arguments overriding or adding fields.",
+  "symbol:erpnext/stock/doctype/item_price/test_item_price.py#TestItemPrice.test_customer_price_wins_over_newer_general_price": "Checks that an older customer-specific selling price takes precedence over a newer general price.",
+  "symbol:erpnext/stock/doctype/item_price/test_item_price.py#TestItemPrice.test_supplier_price_wins_over_newer_general_price": "Checks that an older supplier-specific buying price takes precedence over a newer general price.",
+  "symbol:erpnext/stock/doctype/item_price/test_item_price.py#TestItemPrice.test_batch_price_wins_over_newer_general_price": "Checks that an older batch-specific price takes precedence over a newer general price.",
+  "symbol:erpnext/stock/doctype/item_price/test_item_price.py#TestItemPrice.test_price_falls_back_when_packing_unit_does_not_fit": "Checks that a newer price with packing unit 12 applies at quantity 24, while quantity 5 falls back to the older price without a packing unit.",
+  "symbol:erpnext/stock/doctype/item_price/test_item_price.py#TestItemPrice.test_duplicate_check_gaps": "Checks that duplicates are still caught when they differ only by a supplier that gets cleared on a selling list, or only by `valid_upto`. It also checks that a batch belonging to another item is rejected."
+ },
+ "notes": {
+  "module:erpnext/stock/doctype/item_price": "## Item Price\n\n**Save flow** (`ItemPrice.validate`): item and UOM check, date range, price list details, clearing the inapplicable party, item details, batch ownership, duplicate check, template check. `before_save` then sets `reference = customer or supplier`.\n\n**Duplicate key:** `item_code`, `price_list`, `uom`, `valid_from`, `customer`, `supplier`, `batch_no`, `packing_unit`. Empty values match only empty values. `valid_upto` is not part of the key, although the error message mentions \"Dates\".\n\n**Derived fields:** `buying`, `selling`, `currency`, `item_name` and `item_description` are overwritten from the Price List and Item on every validation.\n\n**Price lookup** is not in this module. It lives in `erpnext/stock/get_item_details.py`, and the tests here cover it."
+ },
+ "tags": {
+  "module:erpnext/stock/doctype/item_price": [
+   "pricing",
+   "price-list",
+   "stock",
+   "doctype"
+  ],
+  "file:erpnext/stock/doctype/item_price/item_price.py": [
+   "controller",
+   "validation",
+   "pricing"
+  ],
+  "file:erpnext/stock/doctype/item_price/item_price.js": [
+   "form-script",
+   "ui"
+  ],
+  "file:erpnext/stock/doctype/item_price/item_price_list.js": [
+   "list-view",
+   "ui"
+  ],
+  "file:erpnext/stock/doctype/item_price/test_item_price.py": [
+   "tests",
+   "pricing"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Validate Item Price on save",
+   "summary": "Checks and normalizes an Item Price, then rejects duplicates and template items.",
+   "steps": [
+    "symbol:erpnext/stock/doctype/item_price/item_price.py#ItemPrice.validate",
+    "symbol:erpnext/stock/doctype/item_price/item_price.py#ItemPrice.validate_item",
+    "symbol:erpnext/stock/doctype/item_price/item_price.py#ItemPrice.update_price_list_details",
+    "symbol:erpnext/stock/doctype/item_price/item_price.py#ItemPrice.clear_party_not_applicable",
+    "symbol:erpnext/stock/doctype/item_price/item_price.py#ItemPrice.update_item_details",
+    "symbol:erpnext/stock/doctype/item_price/item_price.py#ItemPrice.validate_batch",
+    "symbol:erpnext/stock/doctype/item_price/item_price.py#ItemPrice.check_duplicates",
+    "symbol:erpnext/stock/doctype/item_price/item_price.py#ItemPrice.validate_item_template"
+   ]
+  }
+ ]
+}

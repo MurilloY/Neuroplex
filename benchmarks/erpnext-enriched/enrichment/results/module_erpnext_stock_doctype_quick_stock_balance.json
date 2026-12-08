@@ -1,0 +1,59 @@
+{
+ "summaries": {
+  "module:erpnext/stock/doctype/quick_stock_balance": "The Quick Stock Balance single DocType: a Stock module screen that shows the quantity, stock value and image of one item in a warehouse (or group warehouse) as of a date, with the item chosen by code or barcode. The client script collects the inputs and calls a whitelisted, permission-checked endpoint that reads the Stock Ledger; nothing is meant to be saved. Tests cover date boundaries, group warehouse totals and User Permission restrictions.",
+  "file:erpnext/stock/doctype/quick_stock_balance/__init__.py": "Package marker that makes the quick_stock_balance DocType folder importable.",
+  "file:erpnext/stock/doctype/quick_stock_balance/quick_stock_balance.js": "Form script for Quick Stock Balance: disables saving, re-fetches details when warehouse, date, item or barcode changes, and fills in item, qty, value and image. It asks for warehouse and date before an item can be looked up, and adds a button that opens the Stock Balance report.",
+  "file:erpnext/stock/doctype/quick_stock_balance/quick_stock_balance.py": "Server side of Quick Stock Balance: the empty DocType controller, the whitelisted `get_stock_item_details` endpoint with its permission checks, and helpers that compute the balance quantity from Stock Ledger Entry across leaf warehouses.",
+  "file:erpnext/stock/doctype/quick_stock_balance/test_quick_stock_balance.py": "Integration tests for `get_stock_item_details`, covering whole-day inclusion for past dates, group warehouse totals, and refusal of users restricted by Warehouse or Item User Permissions.",
+  "symbol:erpnext/stock/doctype/quick_stock_balance/quick_stock_balance.py#QuickStockBalance": "Document controller for the Quick Stock Balance single DocType. It has only auto-generated type hints and no server-side behaviour.",
+  "symbol:erpnext/stock/doctype/quick_stock_balance/quick_stock_balance.py#get_stock_item_details": "Whitelisted endpoint that takes a warehouse, a date and an item code or barcode, and returns `item`, `barcodes`, `qty`, `value` and `image`. It requires Item read access and User Permission for the warehouse, every descendant of a group warehouse, and the item; a barcode takes precedence over `item`, and an unknown barcode raises an error.",
+  "symbol:erpnext/stock/doctype/quick_stock_balance/quick_stock_balance.py#get_balance_qty": "Returns an item's quantity as of the end of a date by taking the latest non-cancelled Stock Ledger Entry per leaf warehouse (window function ordered by `posting_datetime`, then `creation`) and summing `qty_after_transaction`. Returns 0.0 when there are no entries.",
+  "symbol:erpnext/stock/doctype/quick_stock_balance/quick_stock_balance.py#get_leaf_warehouses": "Returns the warehouse itself if it is not a group, otherwise all non-group descendants found through the `lft`/`rgt` tree bounds. A group with no leaf descendants falls back to the group name.",
+  "symbol:erpnext/stock/doctype/quick_stock_balance/test_quick_stock_balance.py#TestQuickStockBalance": "ERPNext test suite for the Quick Stock Balance endpoint: balance calculation and permission restrictions.",
+  "symbol:erpnext/stock/doctype/quick_stock_balance/test_quick_stock_balance.py#TestQuickStockBalance.make_warehouse": "Test helper that creates a `_Test Company` warehouse under a given parent if it does not exist, and returns its full name with the ` - _TC` suffix.",
+  "symbol:erpnext/stock/doctype/quick_stock_balance/test_quick_stock_balance.py#TestQuickStockBalance.test_past_date_balance_covers_whole_day": "Checks that a past-date balance includes receipts from the very start to the last fraction of a second of that day (qty 17, value 1700).",
+  "symbol:erpnext/stock/doctype/quick_stock_balance/test_quick_stock_balance.py#TestQuickStockBalance.test_group_warehouse_balance_sums_children": "Checks that querying a group warehouse sums the quantity and value of its child warehouses.",
+  "symbol:erpnext/stock/doctype/quick_stock_balance/test_quick_stock_balance.py#TestQuickStockBalance.test_warehouse_and_item_fences": "Checks that users restricted to another warehouse or item are refused, including through a barcode lookup that must not reveal the item name, while a permitted user gets the result.",
+  "symbol:erpnext/stock/doctype/quick_stock_balance/test_quick_stock_balance.py#TestQuickStockBalance.test_group_warehouse_requires_every_descendant": "Checks that permission on a group warehouse alone, without its descendants, is refused without naming the children, and that permission covering the descendants succeeds."
+ },
+ "notes": {
+  "module:erpnext/stock/doctype/quick_stock_balance": "## Quick Stock Balance\n\nA single DocType (`issingle`) used as a lookup screen, available to System Manager, Stock User and Stock Manager.\n\n**How it works**\n1. `quick_stock_balance.js` waits for warehouse and date, then calls `get_stock_item_details` with the item code or barcode, whichever was edited last.\n2. The endpoint checks permissions, resolves the barcode through `Item Barcode`, and collects the item's barcodes and image.\n3. Quantity comes from `get_balance_qty` (over `get_leaf_warehouses`); value comes from `erpnext.stock.utils.get_stock_value_on`.\n\n**Things to know**\n- Quantity and value are computed by separate code paths.\n- A group warehouse requires User Permission on every descendant, not only on the group.\n- Refusals use `_refuse` / `require_user_permission` from `erpnext`."
+ },
+ "tags": {
+  "module:erpnext/stock/doctype/quick_stock_balance": [
+   "stock",
+   "inventory",
+   "doctype",
+   "permissions"
+  ],
+  "file:erpnext/stock/doctype/quick_stock_balance/quick_stock_balance.js": [
+   "client-script",
+   "form"
+  ],
+  "file:erpnext/stock/doctype/quick_stock_balance/quick_stock_balance.py": [
+   "api",
+   "stock-ledger",
+   "permissions"
+  ],
+  "file:erpnext/stock/doctype/quick_stock_balance/test_quick_stock_balance.py": [
+   "tests",
+   "permissions"
+  ],
+  "symbol:erpnext/stock/doctype/quick_stock_balance/quick_stock_balance.py#get_stock_item_details": [
+   "whitelisted",
+   "api",
+   "barcode"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Quick stock balance lookup",
+   "summary": "The form calls the endpoint, which checks permissions and computes the quantity from the latest ledger entry of each leaf warehouse.",
+   "steps": [
+    "symbol:erpnext/stock/doctype/quick_stock_balance/quick_stock_balance.py#get_stock_item_details",
+    "symbol:erpnext/stock/doctype/quick_stock_balance/quick_stock_balance.py#get_balance_qty",
+    "symbol:erpnext/stock/doctype/quick_stock_balance/quick_stock_balance.py#get_leaf_warehouses"
+   ]
+  }
+ ]
+}

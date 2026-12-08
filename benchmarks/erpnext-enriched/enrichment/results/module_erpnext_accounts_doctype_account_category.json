@@ -1,0 +1,46 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/account_category": "Defines the `Account Category` DocType, which groups accounts into the lines shown on financial statements; `Account` records link to it and Financial Report Row formulas filter on it. It also seeds categories from an app's `account_categories.json` during financial report template sync, and updates report formulas when a category is renamed.",
+  "file:erpnext/accounts/doctype/account_category/__init__.py": "Package marker that makes the `account_category` DocType folder importable as a Python module.",
+  "file:erpnext/accounts/doctype/account_category/account_category.js": "Placeholder for the `Account Category` form script. The whole `frappe.ui.form.on` handler is commented out, so it adds no client-side behavior.",
+  "file:erpnext/accounts/doctype/account_category/account_category.py": "Server-side controller for `Account Category`: propagates renames into Financial Report Row formulas and provides helpers that bulk-create categories from a JSON file shipped with an app.",
+  "file:erpnext/accounts/doctype/account_category/test_account_category.py": "Empty test stub for `Account Category`. It holds only the license header and a commented-out import, with no test cases.",
+  "symbol:erpnext/accounts/doctype/account_category/account_category.py#AccountCategory": "Document class for `Account Category`, named by `account_category_name`, with an optional `root_type` (Asset, Liability, Income, Expense or Equity) and `description`. Its only custom behavior is the `after_rename` hook.",
+  "symbol:erpnext/accounts/doctype/account_category/account_category.py#AccountCategory.after_rename": "Finds Financial Report Rows whose `calculation_formula` contains the old name and uses `FormulaFieldUpdater` to replace it in `account_category` conditions, leaving `like`/`not like` patterns untouched. Changed rows are bulk-updated without bumping `modified`, and the user is told how many were updated.",
+  "symbol:erpnext/accounts/doctype/account_category/account_category.py#import_account_categories": "Loads `account_categories.json` from the given financial report template folder and passes its entries to `create_account_categories`. Does nothing if the file does not exist.",
+  "symbol:erpnext/accounts/doctype/account_category/account_category.py#create_account_categories": "Bulk-inserts the categories that do not exist yet, skipping entries without `account_category_name` and duplicates within the input. Existing records are never updated, and `bulk_insert` bypasses the normal per-document insert validations and hooks."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/account_category": "## Account Category\n\nMaster DocType that classifies accounts for financial reporting. It is linked from `Account.account_category`.\n\n**Files**\n- `account_category.json`: schema and permissions. Renaming is allowed. Accounts User and Accounts Manager can create, edit and delete; Auditor is read-only.\n- `account_category.py`: rename propagation and seeding helpers.\n- `account_category.js` and `test_account_category.py`: empty stubs.\n\n**Relationship with `financial_report_template`** (dependency in both directions)\n- Template sync (`_sync_templates_for`) calls `import_account_categories` for each app module that has a `financial_report_template` folder, before it imports the templates.\n- `after_rename` imports `FormulaFieldUpdater` from `financial_report_engine`. The import is local to the method.\n\n**Caveats**\n- Seeding only adds missing categories, so changes to the JSON do not reach existing records.\n- On rename, formulas that cannot be parsed are silently skipped."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/account_category": [
+   "accounting",
+   "doctype",
+   "financial-reports",
+   "master-data"
+  ],
+  "file:erpnext/accounts/doctype/account_category/account_category.py": [
+   "controller",
+   "seeding",
+   "rename"
+  ],
+  "file:erpnext/accounts/doctype/account_category/account_category.js": [
+   "stub",
+   "form-script"
+  ],
+  "file:erpnext/accounts/doctype/account_category/test_account_category.py": [
+   "stub",
+   "test"
+  ],
+  "symbol:erpnext/accounts/doctype/account_category/account_category.py#AccountCategory.after_rename": [
+   "hook",
+   "rename",
+   "formulas"
+  ],
+  "symbol:erpnext/accounts/doctype/account_category/account_category.py#create_account_categories": [
+   "seeding",
+   "bulk-insert"
+  ]
+ }
+}

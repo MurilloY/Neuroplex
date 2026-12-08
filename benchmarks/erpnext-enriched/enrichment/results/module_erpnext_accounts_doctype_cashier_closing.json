@@ -1,0 +1,52 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/cashier_closing": "Implements the Cashier Closing DocType, which reconciles one user's shift for a given date and time window. On save it sums the outstanding amount of that user's Sales Invoices in the window and combines it with the payment rows, expense, custody and returns into `net_amount`. Payment rows come from the Cashier Closing Payments child table.",
+  "file:erpnext/accounts/doctype/cashier_closing/__init__.py": "Package marker that makes the `cashier_closing` DocType folder importable as a Python module.",
+  "file:erpnext/accounts/doctype/cashier_closing/cashier_closing.js": "Client-side form script for Cashier Closing. On form setup it fills an empty `user` field with the current session user.",
+  "file:erpnext/accounts/doctype/cashier_closing/cashier_closing.py": "Server-side controller for Cashier Closing. It validates the shift time window and, before saving, computes `outstanding_amount` and `net_amount`.",
+  "file:erpnext/accounts/doctype/cashier_closing/test_cashier_closing.py": "Integration tests for Cashier Closing: time-window validation, the `net_amount` calculation, and limiting outstanding invoices to their owner. They create and submit real Sales Invoices on a fixed date.",
+  "symbol:erpnext/accounts/doctype/cashier_closing/cashier_closing.py#CashierClosing": "Document controller for a cashier's shift closing. `validate` rejects a `from_time` that is not earlier than `time` (the end of the window), and `before_save` recalculates the outstanding and net amounts.",
+  "symbol:erpnext/accounts/doctype/cashier_closing/cashier_closing.py#CashierClosing.get_outstanding": "Sets `outstanding_amount` to the sum over Sales Invoices posted on `date`, between `from_time` and `time` inclusive, whose `owner` is `user`. It matches the document creator rather than a cashier field, and does not filter by `docstatus` or company, so draft invoices are not explicitly excluded.",
+  "symbol:erpnext/accounts/doctype/cashier_closing/cashier_closing.py#CashierClosing.make_calculations": "Sets `net_amount` to the total of the payment rows plus `outstanding_amount` plus `expense` minus `custody` plus `returns`. Note that `expense` is added, not subtracted.",
+  "symbol:erpnext/accounts/doctype/cashier_closing/test_cashier_closing.py#TestCashierClosing": "Test suite for the Cashier Closing controller, built on `ERPNextTestSuite` and run as Administrator.",
+  "symbol:erpnext/accounts/doctype/cashier_closing/test_cashier_closing.py#TestCashierClosing.make_invoice_in_window": "Test helper that creates a Sales Invoice dated `DATE` at 10:30, submits it and reloads it so the persisted `outstanding_amount` can be compared.",
+  "symbol:erpnext/accounts/doctype/cashier_closing/test_cashier_closing.py#TestCashierClosing.make_closing": "Test helper that builds an unsaved Cashier Closing with a default 09:00–18:00 window, optional Cash payment rows, and expense, custody and returns values.",
+  "symbol:erpnext/accounts/doctype/cashier_closing/test_cashier_closing.py#TestCashierClosing.test_equal_from_and_to_time_is_rejected": "Checks that saving a zero-length window (`from_time` equal to `time`) raises `ValidationError`.",
+  "symbol:erpnext/accounts/doctype/cashier_closing/test_cashier_closing.py#TestCashierClosing.test_net_amount_rolls_up_outstanding_and_adjustments": "Checks that an invoice inside the window is counted as outstanding and that `net_amount` follows the payments + outstanding + expense - custody + returns formula.",
+  "symbol:erpnext/accounts/doctype/cashier_closing/test_cashier_closing.py#TestCashierClosing.test_outstanding_is_scoped_to_the_invoice_owner": "Checks that a closing for another user (Guest) ignores an invoice created by Administrator. Its comment flags that relying on `Sales Invoice.owner` is fragile when invoices are created by a shared or system user."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/cashier_closing": "## Cashier Closing\n\nShift reconciliation for one user, on one `date`, from `from_time` to `time`.\n\n**Save flow**\n1. `validate` → `validate_time`: `from_time` must be strictly earlier than `time`.\n2. `before_save` → `get_outstanding`: sums `Sales Invoice.outstanding_amount` in the window.\n3. `before_save` → `make_calculations`: `net_amount = payments + outstanding_amount + expense - custody + returns`.\n\n**Files**\n- `cashier_closing.py`: controller logic.\n- `cashier_closing.js`: defaults `user` to the session user.\n- `test_cashier_closing.py`: behavior tests.\n- Payment rows use the `cashier_closing_payments` child DocType.\n\n**Caveats**\n- Invoices are matched by `owner` (document creator).\n- The query has no `docstatus` or company filter."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/cashier_closing": [
+   "accounts",
+   "pos",
+   "reconciliation",
+   "doctype"
+  ],
+  "file:erpnext/accounts/doctype/cashier_closing/cashier_closing.py": [
+   "controller",
+   "doctype",
+   "reconciliation"
+  ],
+  "file:erpnext/accounts/doctype/cashier_closing/cashier_closing.js": [
+   "client-script",
+   "form"
+  ],
+  "file:erpnext/accounts/doctype/cashier_closing/test_cashier_closing.py": [
+   "tests"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Save Cashier Closing",
+   "summary": "On save, the time window is validated, outstanding invoices are summed and the net amount is calculated.",
+   "steps": [
+    "symbol:erpnext/accounts/doctype/cashier_closing/cashier_closing.py#CashierClosing",
+    "symbol:erpnext/accounts/doctype/cashier_closing/cashier_closing.py#CashierClosing.get_outstanding",
+    "symbol:erpnext/accounts/doctype/cashier_closing/cashier_closing.py#CashierClosing.make_calculations"
+   ]
+  }
+ ]
+}

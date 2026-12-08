@@ -1,0 +1,54 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/payment_ledger_entry": "Defines the Payment Ledger Entry DocType, the receivable/payable sub-ledger that records how each voucher raises or settles the amount due against another voucher. Entries are derived from GL entries by `create_payment_ledger_entry` in `erpnext/accounts/utils.py`. The controller validates each row and triggers recalculation of the referenced voucher's outstanding amount, and the tests cover payment, return, journal, unlink and immutable-ledger scenarios.",
+  "file:erpnext/accounts/doctype/payment_ledger_entry/__init__.py": "Package marker for the Payment Ledger Entry DocType module.",
+  "file:erpnext/accounts/doctype/payment_ledger_entry/payment_ledger_entry.js": "Desk form script for Payment Ledger Entry. On refresh it only hides the page's secondary button, since these ledger rows are system-generated.",
+  "file:erpnext/accounts/doctype/payment_ledger_entry/payment_ledger_entry.py": "Server controller for Payment Ledger Entry: validates account, freeze, dimension and balance-type rules and updates the outstanding amount of the referenced voucher. `on_doctype_update` adds composite indexes on (`against_voucher_no`, `against_voucher_type`) and (`voucher_no`, `voucher_type`).",
+  "file:erpnext/accounts/doctype/payment_ledger_entry/test_payment_ledger_entry.py": "Integration tests checking the Payment Ledger Entry rows produced by invoices, payments, credit notes and journal entries, and their behaviour on cancellation with unlinking or the immutable ledger enabled.",
+  "symbol:erpnext/accounts/doctype/payment_ledger_entry/payment_ledger_entry.py#PaymentLedgerEntry": "Document class for one payment ledger row (account, party, voucher, against voucher, amount, `delinked`). `validate` only checks the account's company and type; most other checks and the outstanding update run in `on_update`.",
+  "symbol:erpnext/accounts/doctype/payment_ledger_entry/payment_ledger_entry.py#PaymentLedgerEntry.validate_account": "Throws if the account does not belong to the entry's company or if its `account_type` differs from the entry's (Receivable or Payable). It is the only check called from `validate`.",
+  "symbol:erpnext/accounts/doctype/payment_ledger_entry/payment_ledger_entry.py#PaymentLedgerEntry.validate_account_details": "Rejects group accounts, accounts with `docstatus` 2 (inactive) and accounts of another company, naming the source voucher in the error message.",
+  "symbol:erpnext/accounts/doctype/payment_ledger_entry/payment_ledger_entry.py#PaymentLedgerEntry.validate_allowed_dimensions": "Applies Accounting Dimension Filter rules for the entry's account: enforces mandatory dimensions and their allow or restrict value lists, raising `MandatoryAccountDimensionError` or `InvalidAccountDimensionError`.",
+  "symbol:erpnext/accounts/doctype/payment_ledger_entry/payment_ledger_entry.py#PaymentLedgerEntry.validate_dimensions_for_pl_and_bs": "Requires a value for each accounting dimension marked mandatory for Profit and Loss or Balance Sheet accounts in the entry's company, based on the account's `report_type`.",
+  "symbol:erpnext/accounts/doctype/payment_ledger_entry/payment_ledger_entry.py#PaymentLedgerEntry.on_update": "Unless reposting, checks for a frozen account and, for entries that are not delinked, validates account details, dimensions and balance type. If `flags.update_outstanding` is \"Yes\", the against voucher type is in `OUTSTANDING_DOCTYPES` and this is not a reverse depreciation entry, it recalculates that voucher's outstanding amount, even when reposting or delinked.",
+  "symbol:erpnext/accounts/doctype/payment_ledger_entry/test_payment_ledger_entry.py#TestPaymentLedgerEntry": "`ERPNextTestSuite` test case for payment ledger postings and their reversal or delinking, using `_Test Company` fixtures.",
+  "symbol:erpnext/accounts/doctype/payment_ledger_entry/test_payment_ledger_entry.py#TestPaymentLedgerEntry.setUp": "Sets the `Payment Ledger Entry` query-builder table and the default company, accounts, cost center, warehouse, item and customer used by the tests.",
+  "symbol:erpnext/accounts/doctype/payment_ledger_entry/test_payment_ledger_entry.py#TestPaymentLedgerEntry.create_sales_invoice": "Helper that wraps the shared `create_sales_invoice` factory with this suite's defaults (INR, no stock update, not POS), optionally leaving the invoice unsaved or unsubmitted.",
+  "symbol:erpnext/accounts/doctype/payment_ledger_entry/test_payment_ledger_entry.py#TestPaymentLedgerEntry.create_payment_entry": "Helper that builds a customer \"Receive\" Payment Entry from Debtors to Cash with the given amount and posting date. The tests in this file use `get_payment_entry` instead.",
+  "symbol:erpnext/accounts/doctype/payment_ledger_entry/test_payment_ledger_entry.py#TestPaymentLedgerEntry.create_sales_order": "Helper that creates a Sales Order through `make_sales_order` with suite defaults. It ignores its `rate` argument and always passes 100.",
+  "symbol:erpnext/accounts/doctype/payment_ledger_entry/test_payment_ledger_entry.py#TestPaymentLedgerEntry.create_journal_entry": "Helper that builds an unsaved two-line Journal Entry between `acc1` and `acc2`; a positive amount debits `acc1` and a negative one credits it.",
+  "symbol:erpnext/accounts/doctype/payment_ledger_entry/test_payment_ledger_entry.py#TestPaymentLedgerEntry.test_payment_against_invoice": "Verifies that a fully paid invoice has a positive ledger row for the invoice and an equal negative row for the Payment Entry, both against the invoice.",
+  "symbol:erpnext/accounts/doctype/payment_ledger_entry/test_payment_ledger_entry.py#TestPaymentLedgerEntry.test_partial_payment_against_invoice": "Verifies that a partial payment of 50 posts a -50 row against the 100 invoice.",
+  "symbol:erpnext/accounts/doctype/payment_ledger_entry/test_payment_ledger_entry.py#TestPaymentLedgerEntry.test_cr_note_against_invoice": "Verifies that a credit note with `return_against` posts its ledger row against itself, leaving only the original row against the invoice.",
+  "symbol:erpnext/accounts/doctype/payment_ledger_entry/test_payment_ledger_entry.py#TestPaymentLedgerEntry.test_je_against_inv_and_note": "Verifies that a Journal Entry reconciling an invoice with a standalone credit note posts offsetting rows against each of them.",
+  "symbol:erpnext/accounts/doctype/payment_ledger_entry/test_payment_ledger_entry.py#TestPaymentLedgerEntry.test_multi_payment_unlink_on_invoice_cancellation": "With unlink-on-cancel and linked-ledger deletion enabled, cancels an invoice paid by three Payment Entries and checks that no active rows still point to it and that it can be deleted.",
+  "symbol:erpnext/accounts/doctype/payment_ledger_entry/test_payment_ledger_entry.py#TestPaymentLedgerEntry.test_multi_je_unlink_on_invoice_cancellation": "Same unlink-and-delete check as the multi-payment test, with the invoice settled by three Journal Entries.",
+  "symbol:erpnext/accounts/doctype/payment_ledger_entry/test_payment_ledger_entry.py#TestPaymentLedgerEntry.test_advance_payment_unlink_on_order_cancellation": "Checks that cancelling a Sales Order with an advance payment leaves no active ledger rows against it and allows deleting the order.",
+  "symbol:erpnext/accounts/doctype/payment_ledger_entry/test_payment_ledger_entry.py#TestPaymentLedgerEntry.test_reverse_entries_on_cancel_for_immutable_ledger": "With the immutable ledger enabled, verifies that cancelling an invoice adds reversing GL and payment ledger rows that net to zero, without delinking or cancelling the originals.",
+  "symbol:erpnext/accounts/doctype/payment_ledger_entry/test_payment_ledger_entry.py#TestPaymentLedgerEntry.test_immutable_ledger_reversal_ignores_request_posting_date": "Checks that immutable-ledger reversal rows are dated today even when `frappe.form_dict.posting_date` holds another date."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/payment_ledger_entry": "## Payment Ledger Entry\n\nSub-ledger for receivables and payables, used to work out what is still outstanding on a voucher.\n\n**How rows are created** (in `erpnext/accounts/utils.py`, outside this module)\n- `create_payment_ledger_entry` derives rows from GL entries on receivable or payable accounts and submits them.\n- When a GL entry has no against voucher, the row points to its own voucher.\n- Amount sign: debit minus credit for Receivable, credit minus debit for Payable.\n\n**Cancellation**\n- Normally the original rows are marked `delinked = 1`, and the reversing rows are delinked too.\n- With the immutable ledger enabled, originals stay active and active reversing rows are posted, dated today unless a posting date is passed explicitly.\n\n**Controller behaviour** (`payment_ledger_entry.py`)\n- `validate` checks only the account's company and type.\n- `on_update` runs the freeze, account, dimension and balance-type checks (skipped on repost), then calls `update_voucher_outstanding`."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/payment_ledger_entry": [
+   "accounting",
+   "ledger",
+   "receivables",
+   "payables",
+   "doctype"
+  ],
+  "file:erpnext/accounts/doctype/payment_ledger_entry/payment_ledger_entry.py": [
+   "controller",
+   "validation",
+   "outstanding"
+  ],
+  "file:erpnext/accounts/doctype/payment_ledger_entry/payment_ledger_entry.js": [
+   "form-script"
+  ],
+  "file:erpnext/accounts/doctype/payment_ledger_entry/test_payment_ledger_entry.py": [
+   "tests",
+   "immutable-ledger"
+  ]
+ }
+}

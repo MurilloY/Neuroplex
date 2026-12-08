@@ -1,0 +1,57 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/delayed_item_report": "Script report \"Delayed Item Report\", which lists items from submitted Delivery Notes or stock-updating Sales Invoices that were posted after the delivery date promised on the Sales Order. The Python file queries and computes the delay, the JS file declares the filters, and the tests cover the main inclusion and exclusion rules. Its `DelayedItemReport` class is also the base class of the Delayed Order Report.",
+  "file:erpnext/stock/report/delayed_item_report/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/stock/report/delayed_item_report/delayed_item_report.js": "Client-side filter definitions for the report: company, date range and `based_on` (Delivery Note or Sales Invoice, default Sales Invoice) are required. Sales order, customer, customer group and item group are optional.",
+  "file:erpnext/stock/report/delayed_item_report/delayed_item_report.py": "Server side of the report. It selects delivered item lines linked to Sales Orders, compares each posting date with the expected delivery date, keeps only late rows and defines the columns.",
+  "file:erpnext/stock/report/delayed_item_report/test_delayed_item_report.py": "Integration tests for the report using Delivery Notes dated June 2026. They cover the delay calculation, exclusion of returns and on-time deliveries, and group filters that include child groups.",
+  "symbol:erpnext/stock/report/delayed_item_report/delayed_item_report.py#execute": "Report entry point: validates the date range, runs `DelayedItemReport` and returns columns followed by rows. The local names `data, columns` are swapped relative to their contents, and the `consolidated` argument is ignored.",
+  "symbol:erpnext/stock/report/delayed_item_report/delayed_item_report.py#DelayedItemReport": "Builds the delayed-delivery report from the filters: `run` returns the columns and the late rows. `DelayedOrderReport` subclasses it to show one row per Sales Order.",
+  "symbol:erpnext/stock/report/delayed_item_report/delayed_item_report.py#DelayedItemReport.get_data": "Queries submitted, non-return item lines of the `based_on` doctype that reference a Sales Order and match the filters, with group filters including descendants. Sales Invoices must update stock and not be POS. It stores the result in `self.transactions` and returns only rows with `delayed_days > 0`, or None when the query finds nothing.",
+  "symbol:erpnext/stock/report/delayed_item_report/delayed_item_report.py#DelayedItemReport.filter_transactions_data": "Adds `delivery_date` and `delayed_days` (posting date minus expected date) to each row in `self.transactions`, mutating them in place. Despite its name it removes no rows; the expected date comes from the Sales Order Item, or from the Sales Order header when `consolidated` is true.",
+  "symbol:erpnext/stock/report/delayed_item_report/delayed_item_report.py#DelayedItemReport.get_columns": "Returns the column definitions, with the first column labelled and linked according to the `based_on` doctype.",
+  "symbol:erpnext/stock/report/delayed_item_report/test_delayed_item_report.py#TestDelayedItemReport": "Test suite for the Delayed Item Report, built on `ERPNextTestSuite`. It creates stock, Sales Orders and Delivery Notes and checks the rows returned.",
+  "symbol:erpnext/stock/report/delayed_item_report/test_delayed_item_report.py#TestDelayedItemReport.run_report": "Helper that runs the report for `_Test Company`, based on Delivery Note, for June 2026, with optional extra filters, and returns only the data rows.",
+  "symbol:erpnext/stock/report/delayed_item_report/test_delayed_item_report.py#TestDelayedItemReport.test_late_delivery_shows_delay": "Checks that a delivery posted on 2026-06-10 against an expected date of 2026-06-05 appears with the right Sales Order, dates and 5 delayed days.",
+  "symbol:erpnext/stock/report/delayed_item_report/test_delayed_item_report.py#TestDelayedItemReport.make_order_with_deliveries": "Helper that stocks `_Test Item`, submits a Sales Order due 2026-06-05 and submits one Delivery Note of 5 units per given date. Returns the order and the delivery notes.",
+  "symbol:erpnext/stock/report/delayed_item_report/test_delayed_item_report.py#TestDelayedItemReport.test_returns_are_not_listed_as_deliveries": "Checks that a sales return against a late Delivery Note does not appear as a delivery row.",
+  "symbol:erpnext/stock/report/delayed_item_report/test_delayed_item_report.py#TestDelayedItemReport.test_group_filters_include_child_groups": "Checks that filtering by the root Item Group and Customer Group still matches records in their child groups.",
+  "symbol:erpnext/stock/report/delayed_item_report/test_delayed_item_report.py#TestDelayedItemReport.test_deliveries_on_time_are_not_listed": "Checks that for an order with one early and one late delivery, only the late Delivery Note is listed."
+ },
+ "notes": {
+  "module:erpnext/stock/report/delayed_item_report": "## Delayed Item Report\n\n**Flow:** `execute` → `validate_date_range` → `DelayedItemReport.run` → `get_columns` and `get_data` → `filter_transactions_data`.\n\n**Inclusion rules**\n- Submitted, non-return documents posted within the date range.\n- Item lines must reference a Sales Order (`against_sales_order` on Delivery Note, `sales_order` on Sales Invoice).\n- Sales Invoices also need `update_stock = 1` and `is_pos = 0`.\n- Only rows with `delayed_days > 0` are shown, so undelivered overdue orders do not appear.\n\n**Reuse:** `delayed_order_report` subclasses `DelayedItemReport`, calls `get_data(consolidated=True)`, keeps the latest late delivery per Sales Order and overrides the columns. Changes to `get_data` or the row fields affect both reports."
+ },
+ "tags": {
+  "module:erpnext/stock/report/delayed_item_report": [
+   "report",
+   "stock",
+   "delivery",
+   "sales-order"
+  ],
+  "file:erpnext/stock/report/delayed_item_report/delayed_item_report.py": [
+   "report",
+   "query-builder",
+   "delay"
+  ],
+  "file:erpnext/stock/report/delayed_item_report/delayed_item_report.js": [
+   "report",
+   "filters",
+   "ui"
+  ],
+  "file:erpnext/stock/report/delayed_item_report/test_delayed_item_report.py": [
+   "test"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Run Delayed Item Report",
+   "summary": "Validate the date range, fetch delivered lines linked to Sales Orders, compute delay days and return only late rows.",
+   "steps": [
+    "symbol:erpnext/stock/report/delayed_item_report/delayed_item_report.py#execute",
+    "symbol:erpnext/stock/report/delayed_item_report/delayed_item_report.py#DelayedItemReport.get_columns",
+    "symbol:erpnext/stock/report/delayed_item_report/delayed_item_report.py#DelayedItemReport.get_data",
+    "symbol:erpnext/stock/report/delayed_item_report/delayed_item_report.py#DelayedItemReport.filter_transactions_data"
+   ]
+  }
+ ]
+}

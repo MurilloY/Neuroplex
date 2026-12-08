@@ -1,0 +1,64 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/incorrect_serial_and_batch_bundle": "A Stock script report that finds Serial and Batch Bundles whose state disagrees with the Stock Ledger: submitted bundles with no Stock Ledger Entry, and cancelled bundles still used by an active entry. Users can select rows and repair them, which rewrites `docstatus` and `is_cancelled` directly in the database. Bundles of submitted POS Invoices are excluded from the unlinked check, and tests cover detection, the POS exception and the handling of drafts.",
+  "file:erpnext/stock/report/incorrect_serial_and_batch_bundle/__init__.py": "Package marker that makes the report folder importable as a Python module. It defines no symbols.",
+  "file:erpnext/stock/report/incorrect_serial_and_batch_bundle/incorrect_serial_and_batch_bundle.js": "Client-side report definition with Company, Item Code and multi-select Warehouse filters, and a checkbox column on the result table. Its \"Fix SABB Entry\" button sends the checked rows to `fix_sabb_entries` and then refreshes the report.",
+  "file:erpnext/stock/report/incorrect_serial_and_batch_bundle/incorrect_serial_and_batch_bundle.py": "Server side of the report: it queries the two kinds of inconsistent Serial and Batch Bundle and returns them as one list. It also exposes a whitelisted POST method that repairs the selected bundles.",
+  "file:erpnext/stock/report/incorrect_serial_and_batch_bundle/test_incorrect_serial_and_batch_bundle.py": "Integration tests for the report. They check that healthy bundles and bundles of submitted POS Invoices are not flagged, that orphaned bundles are flagged, and that the fix leaves draft bundles unchanged.",
+  "symbol:erpnext/stock/report/incorrect_serial_and_batch_bundle/incorrect_serial_and_batch_bundle.py#execute": "Report entry point: takes the optional filters and returns `(columns, data)`. `data` is the unlinked bundles followed by the cancelled bundles that still have active ledger entries.",
+  "symbol:erpnext/stock/report/incorrect_serial_and_batch_bundle/incorrect_serial_and_batch_bundle.py#get_columns": "Returns the column definitions: bundle, voucher type, voucher number (Dynamic Link), voucher detail number and the `is_cancelled` flag.",
+  "symbol:erpnext/stock/report/incorrect_serial_and_batch_bundle/incorrect_serial_and_batch_bundle.py#get_unlinked_serial_batch_bundles": "Returns submitted, non-cancelled bundles that no Stock Ledger Entry references. It skips voucher types that post no stock ledger (Installation Note, Job Card, Maintenance Schedule, Pick List) and bundles of submitted POS Invoices; a bundle referenced only by cancelled entries is not returned.",
+  "symbol:erpnext/stock/report/incorrect_serial_and_batch_bundle/incorrect_serial_and_batch_bundle.py#get_linked_cancelled_sabb": "Returns cancelled bundles that are still referenced by a non-cancelled Stock Ledger Entry. The inner join can yield one row per matching ledger entry.",
+  "symbol:erpnext/stock/report/incorrect_serial_and_batch_bundle/incorrect_serial_and_batch_bundle.py#apply_filters": "Adds a condition to the query for each report filter that has a value, using the filter key as the column name on the given doctype. `get_qb_filter_condition` turns one value into equality and several into `IN`.",
+  "symbol:erpnext/stock/report/incorrect_serial_and_batch_bundle/incorrect_serial_and_batch_bundle.py#fix_sabb_entries": "Whitelisted POST method that rechecks each selected bundle, after verifying write permission. It cancels submitted bundles with no active ledger entry (except those of submitted POS Invoices) and resubmits cancelled bundles that have one; other states, including drafts, are left alone, yet the success message is always shown.",
+  "symbol:erpnext/stock/report/incorrect_serial_and_batch_bundle/incorrect_serial_and_batch_bundle.py#is_pending_pos_invoice_bundle": "Returns true when the bundle belongs to a submitted POS Invoice, so the fix does not cancel it for lacking a ledger entry.",
+  "symbol:erpnext/stock/report/incorrect_serial_and_batch_bundle/incorrect_serial_and_batch_bundle.py#set_bundle_docstatus": "Sets `docstatus` and the matching `is_cancelled` on a bundle, and `docstatus` on its child entries. It writes with `db_set`, so the normal submit and cancel logic does not run.",
+  "symbol:erpnext/stock/report/incorrect_serial_and_batch_bundle/test_incorrect_serial_and_batch_bundle.py#TestIncorrectSerialAndBatchBundle": "Test suite for report detection and for the fix action on draft bundles, using stock entries of batch and serialized items.",
+  "symbol:erpnext/stock/report/incorrect_serial_and_batch_bundle/test_incorrect_serial_and_batch_bundle.py#TestIncorrectSerialAndBatchBundle.run_report": "Helper that runs `execute` for `_Test Company`, with optional extra filters, and returns only the data rows.",
+  "symbol:erpnext/stock/report/incorrect_serial_and_batch_bundle/test_incorrect_serial_and_batch_bundle.py#TestIncorrectSerialAndBatchBundle.test_healthy_bundles_not_flagged": "Receives stock for a batch item and a serialized item and asserts that none of their bundles appear in the report.",
+  "symbol:erpnext/stock/report/incorrect_serial_and_batch_bundle/test_incorrect_serial_and_batch_bundle.py#TestIncorrectSerialAndBatchBundle.test_unlinked_bundle_is_flagged": "Deletes the Stock Ledger Entry of a bundle and asserts that the report lists that bundle with `is_cancelled` equal to 0.",
+  "symbol:erpnext/stock/report/incorrect_serial_and_batch_bundle/test_incorrect_serial_and_batch_bundle.py#TestIncorrectSerialAndBatchBundle.test_fix_leaves_draft_bundles_alone": "Forces an orphaned bundle back to draft, runs `fix_sabb_entries` on it and asserts that `docstatus` and `is_cancelled` stay 0.",
+  "symbol:erpnext/stock/report/incorrect_serial_and_batch_bundle/test_incorrect_serial_and_batch_bundle.py#TestIncorrectSerialAndBatchBundleForPOS": "Test suite built on `POSInvoiceTestMixin` that covers the POS Invoice exception in the report.",
+  "symbol:erpnext/stock/report/incorrect_serial_and_batch_bundle/test_incorrect_serial_and_batch_bundle.py#TestIncorrectSerialAndBatchBundleForPOS.setUp": "Runs the POS mixin setup and creates a POS Opening Entry for the test profile and user.",
+  "symbol:erpnext/stock/report/incorrect_serial_and_batch_bundle/test_incorrect_serial_and_batch_bundle.py#TestIncorrectSerialAndBatchBundleForPOS.test_bundle_of_unconsolidated_pos_invoice_is_not_flagged": "Submits a POS Invoice for a serialized item and asserts that its bundle is not reported, although it has no Stock Ledger Entry before consolidation."
+ },
+ "notes": {
+  "module:erpnext/stock/report/incorrect_serial_and_batch_bundle": "## Incorrect Serial and Batch Bundle\n\nDiagnostic and repair report for Serial and Batch Bundles (SABB).\n\n| Case | Detection | Fix |\n|---|---|---|\n| Submitted, not cancelled, no Stock Ledger Entry | `get_unlinked_serial_batch_bundles` | set to cancelled |\n| Cancelled, with an active Stock Ledger Entry | `get_linked_cancelled_sabb` | set back to submitted |\n\n**Flow:** the `.js` file collects the filters and checked rows, `execute` builds the list, and `fix_sabb_entries` repairs the selection.\n\n**Points to watch**\n- The fix writes with `db_set` on the bundle and its entries, bypassing document hooks.\n- Bundles of submitted POS Invoices are exempt, since they can have no ledger entry before consolidation.\n- Detection and fix differ slightly: the unlinked query ignores bundles referenced only by cancelled ledger entries, while the fix treats those as having no active entry."
+ },
+ "tags": {
+  "module:erpnext/stock/report/incorrect_serial_and_batch_bundle": [
+   "stock",
+   "report",
+   "serial-batch",
+   "data-repair"
+  ],
+  "file:erpnext/stock/report/incorrect_serial_and_batch_bundle/incorrect_serial_and_batch_bundle.py": [
+   "report",
+   "serial-batch",
+   "data-repair"
+  ],
+  "file:erpnext/stock/report/incorrect_serial_and_batch_bundle/incorrect_serial_and_batch_bundle.js": [
+   "report-ui",
+   "filters"
+  ],
+  "file:erpnext/stock/report/incorrect_serial_and_batch_bundle/test_incorrect_serial_and_batch_bundle.py": [
+   "tests",
+   "pos"
+  ],
+  "symbol:erpnext/stock/report/incorrect_serial_and_batch_bundle/incorrect_serial_and_batch_bundle.py#fix_sabb_entries": [
+   "whitelisted",
+   "data-repair"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Fix incorrect Serial and Batch Bundles",
+   "summary": "The user checks rows in the report and clicks \"Fix SABB Entry\"; the server rechecks each bundle and cancels or resubmits it.",
+   "steps": [
+    "symbol:erpnext/stock/report/incorrect_serial_and_batch_bundle/incorrect_serial_and_batch_bundle.py#fix_sabb_entries",
+    "symbol:erpnext/stock/report/incorrect_serial_and_batch_bundle/incorrect_serial_and_batch_bundle.py#is_pending_pos_invoice_bundle",
+    "symbol:erpnext/stock/report/incorrect_serial_and_batch_bundle/incorrect_serial_and_batch_bundle.py#set_bundle_docstatus"
+   ]
+  }
+ ]
+}

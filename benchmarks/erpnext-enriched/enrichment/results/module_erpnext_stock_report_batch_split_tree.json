@@ -1,0 +1,56 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/batch_split_tree": "The \"Batch Split Tree\" stock report, which shows the genealogy of split batches as an indented tree following `Batch.parent_batch`. The Python backend finds the root batches, loads their descendants with a recursive query, applies Item company restrictions and adds readable batch labels. The JS file defines the filters and tree display, and the tests cover duplicate batch labels, item filtering, permissions and broken split links.",
+  "file:erpnext/stock/report/batch_split_tree/__init__.py": "Package marker that makes the Batch Split Tree report folder importable as a Python module.",
+  "file:erpnext/stock/report/batch_split_tree/batch_split_tree.js": "Client-side configuration of the \"Batch Split Tree\" query report: optional Parent Batch and Item Code filters, an initial tree depth of 5 and export of hidden columns. It formats batch numbers with `erpnext.utils.format_serial_batch_number`.",
+  "file:erpnext/stock/report/batch_split_tree/batch_split_tree.py": "Server side of the report: `execute` builds the columns and tree rows, then passes them through `prepare_serial_batch_report`, which shows the batch label and keeps the Batch ID in a hidden column. It selects root batches, walks their split descendants with recursive CTEs and enforces Item company restrictions.",
+  "file:erpnext/stock/report/batch_split_tree/test_batch_split_tree.py": "Integration tests for the report. They check that batches with identical `batch_id` labels stay in separate trees and that the item filter finds the whole tree from any level, respecting company restrictions and broken split links.",
+  "symbol:erpnext/stock/report/batch_split_tree/batch_split_tree.py#get_data": "Builds the report rows by finding the root batches, loading the parent-to-children map once and flattening each tree depth-first from indent 0. Returns an empty list when there are no roots.",
+  "symbol:erpnext/stock/report/batch_split_tree/batch_split_tree.py#get_root_batches": "Returns the names of the batches that start each tree, limited to Items the user's allowed companies permit. With the `batch` filter it uses that batch, even if it is not a true root, and ignores `item_code`; otherwise it runs `get_split_roots_query`.",
+  "symbol:erpnext/stock/report/batch_split_tree/batch_split_tree.py#get_split_roots_query": "Builds a query for batches with no parent and at least one child that has a `reference_name`, ordered by `batch_id`. With `item_code`, a recursive CTE walks up from matching batches so a descendant's item selects its root; the walk stops at links without a reference or at restricted Items.",
+  "symbol:erpnext/stock/report/batch_split_tree/batch_split_tree.py#get_children_map": "Loads the roots and all their descendants in one recursive CTE, following only children that have a `reference_name`. Returns `{parent_batch: {name: row}}` after removing restricted Items, which also hides everything below a removed batch.",
+  "symbol:erpnext/stock/report/batch_split_tree/batch_split_tree.py#add_rows": "Recursively appends a batch and its children to `data` in depth-first order, setting `batch_no` and `indent` and sorting siblings by `creation`. It fetches details with `get_batch_row` only when none are passed in, which in practice means the roots.",
+  "symbol:erpnext/stock/report/batch_split_tree/batch_split_tree.py#get_batch_row": "Reads one Batch's display fields (item, quantity, UOM, reference, manufacturing date) as a dict. It is used for root rows.",
+  "symbol:erpnext/stock/report/batch_split_tree/batch_split_tree.py#get_columns": "Defines the report columns: batch, item, quantity, UOM, the creating document (a DocType plus Dynamic Link) and manufacturing date.",
+  "symbol:erpnext/stock/report/batch_split_tree/test_batch_split_tree.py#TestBatchSplitTree": "`ERPNextTestSuite` test case for the Batch Split Tree report. It creates batched items, stock receipts and child batches, then asserts on the output of `execute`.",
+  "symbol:erpnext/stock/report/batch_split_tree/test_batch_split_tree.py#TestBatchSplitTree.test_shared_labels_keep_separate_trees": "Creates two items whose root and child batches share the same labels. Checks that each tree contains only its own batches, with correct labels and indents, and that the batch ID column is hidden.",
+  "symbol:erpnext/stock/report/batch_split_tree/test_batch_split_tree.py#TestBatchSplitTree.test_item_filter_matches_descendants": "Checks that filtering by the item at any level of a three-level chain returns the whole tree. It also checks that restricting the middle item hides the tree from a company-fenced user, and that clearing the middle batch's `reference_name` breaks the path to the root."
+ },
+ "notes": {
+  "module:erpnext/stock/report/batch_split_tree": "## Batch Split Tree\n\n**Flow:** `execute` → `get_data` → `get_root_batches` → `get_children_map` → `add_rows` → `prepare_serial_batch_report`.\n\n- A parent-child link counts only when the child has a `reference_name`. The tests treat a cleared reference as a cancelled split.\n- Item company restrictions apply both to root selection and to descendants. A hidden batch also hides its subtree.\n- With the `batch` filter set, `item_code` is ignored.\n- Batch labels (`batch_id`) can repeat across items, so trees are keyed by Batch `name`."
+ },
+ "tags": {
+  "module:erpnext/stock/report/batch_split_tree": [
+   "stock",
+   "report",
+   "batch",
+   "traceability"
+  ],
+  "file:erpnext/stock/report/batch_split_tree/batch_split_tree.js": [
+   "report-ui",
+   "filters"
+  ],
+  "file:erpnext/stock/report/batch_split_tree/batch_split_tree.py": [
+   "report",
+   "recursive-cte",
+   "permissions"
+  ],
+  "file:erpnext/stock/report/batch_split_tree/test_batch_split_tree.py": [
+   "tests"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Batch Split Tree report generation",
+   "summary": "Selects the root batches, loads their split descendants and flattens them into indented report rows.",
+   "steps": [
+    "symbol:erpnext/stock/report/batch_split_tree/batch_split_tree.py#get_data",
+    "symbol:erpnext/stock/report/batch_split_tree/batch_split_tree.py#get_root_batches",
+    "symbol:erpnext/stock/report/batch_split_tree/batch_split_tree.py#get_split_roots_query",
+    "symbol:erpnext/stock/report/batch_split_tree/batch_split_tree.py#get_children_map",
+    "symbol:erpnext/stock/report/batch_split_tree/batch_split_tree.py#add_rows",
+    "symbol:erpnext/stock/report/batch_split_tree/batch_split_tree.py#get_batch_row"
+   ]
+  }
+ ]
+}

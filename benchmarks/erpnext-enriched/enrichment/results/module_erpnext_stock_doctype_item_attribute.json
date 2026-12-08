@@ -1,0 +1,63 @@
+{
+ "summaries": {
+  "module:erpnext/stock/doctype/item_attribute": "Defines the Item Attribute DocType, the master for variant dimensions such as size, colour or a numeric length, each holding either a list of values with abbreviations or a numeric range. It validates the definition and, on update, keeps existing variant Items consistent: it propagates value and abbreviation renames, rejects changes that would invalidate variants, and syncs the disabled flag. The variant rules and propagation helpers it uses live in `erpnext/controllers/item_variant.py`.",
+  "file:erpnext/stock/doctype/item_attribute/__init__.py": "Package marker that makes the Item Attribute DocType folder importable.",
+  "file:erpnext/stock/doctype/item_attribute/item_attribute.js": "Desk form script for Item Attribute. When `numeric_values` is checked it clears the `item_attribute_values` table, so the mandatory value and abbreviation fields of leftover rows don't block saving.",
+  "file:erpnext/stock/doctype/item_attribute/item_attribute.py": "Server-side controller for Item Attribute. It validates numeric ranges and unique values and abbreviations, and on update propagates changes to variant Items and rejects changes that would invalidate them.",
+  "file:erpnext/stock/doctype/item_attribute/test_item_attribute.py": "Integration tests for Item Attribute: increment validation, protection of values used by variants, the lock on `numeric_values`, and how abbreviation or value renames affect existing variants.",
+  "symbol:erpnext/stock/doctype/item_attribute/item_attribute.py#ItemAttributeIncrementError": "`ValidationError` subclass raised when a numeric attribute's `increment` is zero or negative.",
+  "symbol:erpnext/stock/doctype/item_attribute/item_attribute.py#ItemAttribute": "Document controller for an item variant attribute, either discrete (child table of value and abbreviation) or numeric (`from_range`, `to_range`, `increment`). Saving it can update and even rename existing variant Items.",
+  "symbol:erpnext/stock/doctype/item_attribute/item_attribute.py#ItemAttribute.validate": "Resets the cached `frappe.flags.attribute_values`, then checks for a disallowed numeric-mode change, validates the numeric settings and checks for duplicate values or abbreviations.",
+  "symbol:erpnext/stock/doctype/item_attribute/item_attribute.py#ItemAttribute.on_update": "Propagates renamed attribute values and abbreviations to variants (the latter may rename Items), then validates existing variants and syncs the disabled flag. The order matters: value renames are applied before variants are validated.",
+  "symbol:erpnext/stock/doctype/item_attribute/item_attribute.py#ItemAttribute.set_enabled_disabled_in_items": "When the document is new or `disabled` has changed, bulk-updates `disabled` on every Item Variant Attribute row referencing this attribute.",
+  "symbol:erpnext/stock/doctype/item_attribute/item_attribute.py#ItemAttribute.get_variants_using_attribute": "Returns the variant Items (those with `variant_of` set) that use this attribute, as dicts of `name` and `value`, optionally limited. Template Items are excluded.",
+  "symbol:erpnext/stock/doctype/item_attribute/item_attribute.py#ItemAttribute.validate_exising_items": "Throws if existing variants would become invalid: numeric attributes check every variant value against the range and increment, while discrete ones check only values removed in this save. Custom values that were never in the list therefore don't block edits. The method name keeps the 'exising' typo.",
+  "symbol:erpnext/stock/doctype/item_attribute/item_attribute.py#ItemAttribute.get_removed_attribute_values": "Returns the set of values present before this save but missing from the supplied current list; empty for new documents.",
+  "symbol:erpnext/stock/doctype/item_attribute/item_attribute.py#ItemAttribute.validate_numeric_change": "Blocks toggling `numeric_values` on an existing attribute that is already used by any variant.",
+  "symbol:erpnext/stock/doctype/item_attribute/item_attribute.py#ItemAttribute.validate_numeric": "For numeric attributes, clears the values table and requires from/to range with from < to and a positive increment. For non-numeric ones, resets `from_range`, `to_range` and `increment` to 0.",
+  "symbol:erpnext/stock/doctype/item_attribute/item_attribute.py#ItemAttribute.validate_duplication": "Throws if any attribute value or abbreviation appears more than once, compared case-insensitively.",
+  "symbol:erpnext/stock/doctype/item_attribute/test_item_attribute.py#TestItemAttribute": "Test suite for the Item Attribute controller and its effects on variant Items.",
+  "symbol:erpnext/stock/doctype/item_attribute/test_item_attribute.py#TestItemAttribute.setUp": "Runs the base setup and deletes any existing `_Test_Length` attribute so the numeric test starts clean.",
+  "symbol:erpnext/stock/doctype/item_attribute/test_item_attribute.py#TestItemAttribute.test_numeric_item_attribute": "Checks that a numeric attribute with increment 0 raises `ItemAttributeIncrementError` and saves once the increment is 0.5.",
+  "symbol:erpnext/stock/doctype/item_attribute/test_item_attribute.py#TestItemAttribute.test_validate_existing_items_finds_variants": "Creates a variant, clears all values of `Test Size` and expects `InvalidItemAttributeValueError`, proving the query-builder join finds the variant.",
+  "symbol:erpnext/stock/doctype/item_attribute/test_item_attribute.py#TestItemAttribute.make_colour_template": "Helper that creates the `_Test Abbr Colour` attribute (Red, Blue) if missing and returns a template Item using it.",
+  "symbol:erpnext/stock/doctype/item_attribute/test_item_attribute.py#TestItemAttribute.test_abbr_change_keeps_custom_variant_code": "Checks that changing abbreviations renames variants with auto-generated codes but leaves a manually chosen item code untouched.",
+  "symbol:erpnext/stock/doctype/item_attribute/test_item_attribute.py#TestItemAttribute.test_numeric_values_cannot_change_while_used_by_variants": "Checks that switching a used attribute to numeric mode raises a `ValidationError`.",
+  "symbol:erpnext/stock/doctype/item_attribute/test_item_attribute.py#TestItemAttribute.test_custom_variant_value_does_not_block_attribute_edits": "With value renaming allowed, checks that a variant holding a value outside the list (Teal) doesn't prevent adding a new value.",
+  "symbol:erpnext/stock/doctype/item_attribute/test_item_attribute.py#TestItemAttribute.test_used_value_cannot_be_removed_when_rename_allowed": "With value renaming allowed, checks that removing a value used by a variant still fails, while renaming that row (Red to Crimson) succeeds."
+ },
+ "notes": {
+  "module:erpnext/stock/doctype/item_attribute": "## Item Attribute\n\n**On validate**\n- `numeric_values` cannot be toggled once variants use the attribute.\n- Numeric attributes drop their value rows and need a valid range and a positive increment. Non-numeric ones zero the range fields.\n- Values and abbreviations must be unique, ignoring case.\n\n**On update** (helpers from `erpnext/controllers/item_variant.py`)\n1. Renamed values (matched by child row name) are written to variants' `Item Variant Attribute` rows.\n2. Renamed abbreviations can rename variant Items. Variants with custom item codes are skipped.\n3. Existing variants are validated. A failure aborts the save.\n4. The `disabled` flag is copied to `Item Variant Attribute` rows.\n\n`item_attribute.js` mirrors the server by clearing the values table when numeric mode is enabled."
+ },
+ "tags": {
+  "module:erpnext/stock/doctype/item_attribute": [
+   "stock",
+   "item-variants",
+   "doctype"
+  ],
+  "file:erpnext/stock/doctype/item_attribute/item_attribute.py": [
+   "controller",
+   "validation",
+   "item-variants"
+  ],
+  "file:erpnext/stock/doctype/item_attribute/item_attribute.js": [
+   "form-script",
+   "ui"
+  ],
+  "file:erpnext/stock/doctype/item_attribute/test_item_attribute.py": [
+   "test"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Save Item Attribute",
+   "summary": "Validates the attribute definition, then propagates changes to variant Items and checks they remain valid.",
+   "steps": [
+    "symbol:erpnext/stock/doctype/item_attribute/item_attribute.py#ItemAttribute.validate",
+    "symbol:erpnext/stock/doctype/item_attribute/item_attribute.py#ItemAttribute.on_update",
+    "symbol:erpnext/stock/doctype/item_attribute/item_attribute.py#ItemAttribute.validate_exising_items",
+    "symbol:erpnext/stock/doctype/item_attribute/item_attribute.py#ItemAttribute.set_enabled_disabled_in_items"
+   ]
+  }
+ ]
+}

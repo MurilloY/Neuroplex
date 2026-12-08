@@ -1,0 +1,54 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/payment_entry/services": "Service layer of the Payment Entry doctype, currently dedicated to building its General Ledger entries. `PaymentEntryGLComposer` extends the shared `BaseGLComposer` and produces the party, bank, deduction, tax, regional and round-off rows that `PaymentEntry.build_gl_map` returns for posting. It only assembles the rows; processing and posting them stays on the document, as does the separate advance GL posting.",
+  "file:erpnext/accounts/doctype/payment_entry/services/__init__.py": "Empty package marker that makes `services` importable under the Payment Entry doctype.",
+  "file:erpnext/accounts/doctype/payment_entry/services/gl_composer.py": "Defines `PaymentEntryGLComposer`, which turns a Payment Entry document into its list of GL entry dicts. It covers party allocations and unallocated amounts, bank or cash legs, deductions, taxes, regional additions and rounding, including multi-currency amounts.",
+  "symbol:erpnext/accounts/doctype/payment_entry/services/gl_composer.py#PaymentEntryGLComposer": "`BaseGLComposer` subclass that assembles the GL entries of a Payment Entry from `self.doc`. It uses the inherited `get_gl_dict` and still calls document helpers for exchange rates, base allocated amounts and the tax party account; advance GL builders remain on the document.",
+  "symbol:erpnext/accounts/doctype/payment_entry/services/gl_composer.py#PaymentEntryGLComposer.compose": "Entry point that prepares the party account fields and transaction currency on the document, then returns the party, bank, deduction, tax and regional GL rows. It adds a round-off entry when there is unallocated amount rounding, and fills in default transaction currency and rate on every row.",
+  "symbol:erpnext/accounts/doctype/payment_entry/services/gl_composer.py#PaymentEntryGLComposer.set_transaction_currency_and_rate_in_gl_map": "Sets `transaction_currency` and `transaction_exchange_rate` from the document on each GL row that lacks them. It uses `setdefault`, so rates already set by a row builder are kept.",
+  "symbol:erpnext/accounts/doctype/payment_entry/services/gl_composer.py#PaymentEntryGLComposer.add_party_gl_entries": "Appends one party account row per reference, plus one for any unallocated amount, and does nothing without a `party_account`. Against-voucher links depend on whether the reference is an advance doctype or advances are booked in a separate party account (then rows point to the Payment Entry itself). Negative invoice allocations in certain return cases flip debit/credit, and reference rows record `target_exchange_rate` as their transaction exchange rate.",
+  "symbol:erpnext/accounts/doctype/payment_entry/services/gl_composer.py#PaymentEntryGLComposer.add_bank_gl_entries": "Appends the bank or cash legs: a credit to `paid_from` for Pay and Internal Transfer, and a debit to `paid_to` for Receive and Internal Transfer. Only the `paid_from` row sets `post_net_value`.",
+  "symbol:erpnext/accounts/doctype/payment_entry/services/gl_composer.py#PaymentEntryGLComposer.add_tax_gl_entries": "Appends a row for each tax, with direction set by payment type and Add/Deduct, and a reverse row on the party tax account when the tax is not included in the paid amount. It throws if the tax account is not in company currency. Notably, `debit`/`credit` take `tax_amount` while the account-currency fields take `base_tax_amount`, which is recalculated for the reverse row if the party tax account is in a foreign currency.",
+  "symbol:erpnext/accounts/doctype/payment_entry/services/gl_composer.py#PaymentEntryGLComposer.add_deductions_gl_entries": "Appends a debit row for each deduction with a non-zero amount, using the deduction's account and cost center. It throws if the account is not in company currency."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/payment_entry/services": "## Payment Entry GL composition\n\n`PaymentEntry.build_gl_map()` → `PaymentEntryGLComposer(doc).compose()`; `make_gl_entries` then runs `process_gl_map` and posts the result.\n\n**Row order in `compose`:**\n1. Party rows (per reference, then unallocated)\n2. Bank/cash rows\n3. Deductions\n4. Taxes\n5. `add_regional_gl_entries` (no-op by default, defined in `payment_entry.py`)\n6. Round-off for unallocated amount rounding\n\n**Things to watch:**\n- `compose` mutates the document (party account fields, transaction currency and rate).\n- Tax and deduction accounts must be in company currency.\n- Advance postings (`make_advance_gl_entries` / `add_advance_gl_entries`) do not go through this composer.\n- The class docstring lists `get_gl_dict` as a document helper, but it is called as the inherited `BaseGLComposer.get_gl_dict`."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/payment_entry/services": [
+   "accounting",
+   "general-ledger",
+   "payments"
+  ],
+  "file:erpnext/accounts/doctype/payment_entry/services/__init__.py": [
+   "package-marker"
+  ],
+  "file:erpnext/accounts/doctype/payment_entry/services/gl_composer.py": [
+   "general-ledger",
+   "payments",
+   "multi-currency"
+  ],
+  "symbol:erpnext/accounts/doctype/payment_entry/services/gl_composer.py#PaymentEntryGLComposer": [
+   "general-ledger",
+   "composer"
+  ],
+  "symbol:erpnext/accounts/doctype/payment_entry/services/gl_composer.py#PaymentEntryGLComposer.add_tax_gl_entries": [
+   "tax",
+   "general-ledger"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Compose Payment Entry GL entries",
+   "summary": "Builds the GL map of a Payment Entry: party, bank, deduction and tax rows, then default transaction currency and rate.",
+   "steps": [
+    "symbol:erpnext/accounts/doctype/payment_entry/services/gl_composer.py#PaymentEntryGLComposer.compose",
+    "symbol:erpnext/accounts/doctype/payment_entry/services/gl_composer.py#PaymentEntryGLComposer.add_party_gl_entries",
+    "symbol:erpnext/accounts/doctype/payment_entry/services/gl_composer.py#PaymentEntryGLComposer.add_bank_gl_entries",
+    "symbol:erpnext/accounts/doctype/payment_entry/services/gl_composer.py#PaymentEntryGLComposer.add_deductions_gl_entries",
+    "symbol:erpnext/accounts/doctype/payment_entry/services/gl_composer.py#PaymentEntryGLComposer.add_tax_gl_entries",
+    "symbol:erpnext/accounts/doctype/payment_entry/services/gl_composer.py#PaymentEntryGLComposer.set_transaction_currency_and_rate_in_gl_map"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "summaries": {
+  "module:erpnext/stock/spec": "Developer-facing design notes for the stock module, with no executable code. `README.md` explains the Stock Ledger: the fields of a Stock Ledger Entry, how entries are created and valued, and where accounting impact comes from. `reposting.md` covers the follow-on case of backdated transactions, where later ledger and GL entries are recomputed through the `Repost Item Valuation` queue. Parts of these notes lag behind the current code, notably on batch valuation.",
+  "file:erpnext/stock/spec/README.md": "Implementation notes for the Stock Ledger: the meaning of each Stock Ledger Entry field, ordering by posting date/time then `creation`, and the path from `update_stock_ledger()` through `make_sl_entries` and `update_entries_after`, with GL impact from `get_gl_entries()`. Its claim that batches are not valued batch-wise is outdated, since the current code honors `Batch.use_batchwise_valuation`.",
+  "file:erpnext/stock/spec/reposting.md": "Explains why and how backdated stock transactions trigger reprocessing of Stock Ledger and GL Entries through queued `Repost Item Valuation` documents, run hourly by `repost_entries`. It also lists the RIV statuses and four reports for finding broken stock data."
+ },
+ "notes": {
+  "module:erpnext/stock/spec": "## Stock design notes\n\nDocumentation only. Read `README.md` first, then `reposting.md`.\n\n**Ledger write path**\n1. A stock transaction calls `update_stock_ledger()`, which may be inherited from a controller.\n2. `make_sl_entries` in `stock/stock_ledger.py` saves the entries.\n3. `update_entries_after` computes quantity, queue and valuation.\n4. GL impact is built by the controller's `get_gl_entries()`.\n\n**Backdated transactions**\n- Quantity changes propagate to future entries immediately.\n- Future valuation and queues are recomputed in the background through `Repost Item Valuation` (RIV).\n- Only submitted RIVs count. Statuses are `Queued`, `In Progress`, `Completed`, `Failed` and `Skipped`.\n\n**Where the notes differ from the code**\n- Batch-wise valuation now exists (`Batch.use_batchwise_valuation`), although `README.md` says batches use the item's global FIFO queue.\n- `repost_entries` is scheduled under `hourly_maintenance` in `hooks.py`. `Stock Reposting Settings.enable_parallel_reposting` changes how reposting runs, which `reposting.md` does not mention."
+ },
+ "tags": {
+  "module:erpnext/stock/spec": [
+   "documentation",
+   "stock",
+   "stock-ledger",
+   "valuation",
+   "reposting"
+  ],
+  "file:erpnext/stock/spec/README.md": [
+   "documentation",
+   "stock-ledger",
+   "valuation",
+   "accounting"
+  ],
+  "file:erpnext/stock/spec/reposting.md": [
+   "documentation",
+   "reposting",
+   "backdated-transactions",
+   "background-jobs"
+  ]
+ }
+}

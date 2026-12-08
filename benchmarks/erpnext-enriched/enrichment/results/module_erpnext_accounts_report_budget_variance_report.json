@@ -1,0 +1,87 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/budget_variance_report": "The Budget Variance Report script report compares submitted `Budget` amounts with actual `GL Entry` spend per accounting dimension (Cost Center, Project or a custom dimension) and account. It shows Budget, Actual and Variance by month, quarter, half-year or year across a range of fiscal years, with optional cumulative values and a Budget vs Actual bar chart. The JS file defines the filters and variance coloring, the Python file computes the data, and the tests cover the amounts, exclusions and permissions.",
+  "file:erpnext/accounts/report/budget_variance_report/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/accounts/report/budget_variance_report/budget_variance_report.js": "Client-side definition of the \"Budget Variance Report\": registers its filters and a formatter that colors negative variances red and positive ones green.",
+  "file:erpnext/accounts/report/budget_variance_report/budget_variance_report.py": "Server side of the report. It validates the dimension, keeps only dimensions the user may read, combines budget distributions with GL actuals by fiscal year and month, and returns columns, rows and chart data.",
+  "file:erpnext/accounts/report/budget_variance_report/test_budget_variance_report.py": "Integration tests for the report: budget, actual and variance amounts, dimension filtering, monthly totals, exclusion of Period Closing Voucher and other finance book entries, and user permission restrictions.",
+  "symbol:erpnext/accounts/report/budget_variance_report/budget_variance_report.js#get_filters": "Builds the filter list: company, fiscal year range, period, Budget Against, a multi-select dimension filter and cumulative toggle. Budget Against options come from a synchronous server call to `get_dimensions_for_user`, and changing it clears the dimension filter and refreshes the report.",
+  "symbol:erpnext/accounts/report/budget_variance_report/budget_variance_report.py#execute": "Report entry point returning `(columns, data, None, chart)`. It uses the selected dimensions (expanding cost centers to their descendants) or all of them, restricts them to those the user may read, and returns no rows if none remain.",
+  "symbol:erpnext/accounts/report/budget_variance_report/budget_variance_report.py#get_budget_records": "Fetches submitted `Budget` documents for the company, dimension type and dimension values whose fiscal year range overlaps the filtered range.",
+  "symbol:erpnext/accounts/report/budget_variance_report/budget_variance_report.py#build_budget_map": "Builds a `{dimension: {account: {fiscal_year: {month: {budget, actual}}}}}` map, splitting each `Budget Distribution` amount evenly over its months. Actuals (debit minus credit) are added only to months that have a distribution, and they are queried once per budget record.",
+  "symbol:erpnext/accounts/report/budget_variance_report/budget_variance_report.py#get_actual_transactions": "Returns the GL entries of budgeted accounts for one dimension value, grouped by account, skipping cancelled entries, Period Closing Vouchers and finance books other than blank or the company default. For Cost Center, entries of all descendant cost centers are included.",
+  "symbol:erpnext/accounts/report/budget_variance_report/budget_variance_report.py#get_budget_distributions": "Returns a budget's `Budget Distribution` child rows (start date, end date, amount, percent) ordered by start date.",
+  "symbol:erpnext/accounts/report/budget_variance_report/budget_variance_report.py#get_months_in_range": "Returns one date per month, stepping monthly from `start_date` while not past `end_date`.",
+  "symbol:erpnext/accounts/report/budget_variance_report/budget_variance_report.py#build_report_data": "Flattens the budget map into one row per dimension and account, with Budget, Actual and Variance (budget minus actual) for each period. Non-yearly periods also get total columns and can show running cumulative values, which carry across fiscal years.",
+  "symbol:erpnext/accounts/report/budget_variance_report/budget_variance_report.py#get_periods": "Lists the periods of every fiscal year in the range, with their dates and the label suffix used to build row field names.",
+  "symbol:erpnext/accounts/report/budget_variance_report/budget_variance_report.py#get_months_between": "Returns the month names between two dates using `formatdate(..., \"MMMM\")`; they are used as lookup keys into the budget map.",
+  "symbol:erpnext/accounts/report/budget_variance_report/budget_variance_report.py#get_columns": "Builds the dimension and account columns, Budget, Actual and Variance columns for each period and fiscal year, and total columns when the period is not Yearly. Fieldnames are scrubbed from translated labels and must match those built in `build_report_data`.",
+  "symbol:erpnext/accounts/report/budget_variance_report/budget_variance_report.py#get_fiscal_years": "Returns the fiscal year names between the two filter values, explicitly ordered ascending so that column order and cumulative values run oldest first.",
+  "symbol:erpnext/accounts/report/budget_variance_report/budget_variance_report.py#get_cost_center_with_children": "Expands each cost center to itself and all its descendants using the tree's `lft`/`rgt` bounds; unknown names are skipped and the result is unordered.",
+  "symbol:erpnext/accounts/report/budget_variance_report/budget_variance_report.py#get_budget_dimensions": "Returns all values of the chosen dimension doctype when no dimension filter is set. Only Cost Center (ordered by tree position) and Project are filtered by company.",
+  "symbol:erpnext/accounts/report/budget_variance_report/budget_variance_report.py#get_permitted_dimensions": "Keeps only the dimension values the user may read, as determined by `frappe.get_list`, preserving the original order.",
+  "symbol:erpnext/accounts/report/budget_variance_report/budget_variance_report.py#validate_budget_dimensions": "Throws \"Invalid Accounting Dimension\" if `budget_against` is not Cost Center, Project or a configured accounting dimension. This runs before the value is used as a doctype and field name.",
+  "symbol:erpnext/accounts/report/budget_variance_report/budget_variance_report.py#build_comparison_chart_data": "Sums the per-period budget and actual columns over all rows into a Budget vs Actual bar chart, excluding the `budget_against` column and totals. Returns `None` when there is no data or no matching columns.",
+  "symbol:erpnext/accounts/report/budget_variance_report/test_budget_variance_report.py#TestBudgetVarianceReport": "Test suite that runs the report for `_Test Company` by Cost Center and checks amounts, filtering, GL entry exclusions and permissions.",
+  "symbol:erpnext/accounts/report/budget_variance_report/test_budget_variance_report.py#TestBudgetVarianceReport.get_filters": "Returns default filters (current fiscal year, Yearly, Cost Center), overridable through keyword arguments.",
+  "symbol:erpnext/accounts/report/budget_variance_report/test_budget_variance_report.py#TestBudgetVarianceReport.report_row": "Finds the row for a dimension and account, failing the test if it is missing.",
+  "symbol:erpnext/accounts/report/budget_variance_report/test_budget_variance_report.py#TestBudgetVarianceReport.test_report_executes": "Smoke test that the query-builder report runs and returns columns, guarding MariaDB and Postgres compatibility.",
+  "symbol:erpnext/accounts/report/budget_variance_report/test_budget_variance_report.py#TestBudgetVarianceReport.test_budget_amount_shown_with_zero_actual": "Checks that a new budget with no spend shows the full amount as Budget and Variance, with zero Actual.",
+  "symbol:erpnext/accounts/report/budget_variance_report/test_budget_variance_report.py#TestBudgetVarianceReport.test_actual_expense_updates_actual_and_variance": "Checks that a submitted journal entry raises Actual and reduces Variance accordingly.",
+  "symbol:erpnext/accounts/report/budget_variance_report/test_budget_variance_report.py#TestBudgetVarianceReport.test_budget_against_filter_limits_dimensions": "Checks that the dimension filter limits rows to the selected cost center.",
+  "symbol:erpnext/accounts/report/budget_variance_report/test_budget_variance_report.py#TestBudgetVarianceReport.test_monthly_period_totals": "Checks that the total budget, actual and variance columns add up the monthly periods.",
+  "symbol:erpnext/accounts/report/budget_variance_report/test_budget_variance_report.py#TestBudgetVarianceReport.test_no_budget_returns_no_rows": "Checks that a cost center without a budget produces no rows.",
+  "symbol:erpnext/accounts/report/budget_variance_report/test_budget_variance_report.py#TestBudgetVarianceReport.test_period_closing_entries_are_not_actuals": "Checks that Period Closing Voucher GL entries do not change Actual. It simulates them by rewriting a journal entry's `voucher_type` directly in the database.",
+  "symbol:erpnext/accounts/report/budget_variance_report/test_budget_variance_report.py#TestBudgetVarianceReport.test_entries_of_other_finance_books_are_not_actuals": "Checks that an expense booked in a non-default finance book is not counted as Actual.",
+  "symbol:erpnext/accounts/report/budget_variance_report/test_budget_variance_report.py#TestBudgetVarianceReport.test_chart_covers_only_permitted_cost_centers": "Checks that a user restricted to one cost center sees only its rows and that the chart totals include only that cost center.",
+  "symbol:erpnext/accounts/report/budget_variance_report/test_budget_variance_report.py#make_user_restricted_to_cost_center": "Creates, if needed, an Accounts User test user and adds a Cost Center user permission for it.",
+  "symbol:erpnext/accounts/report/budget_variance_report/test_budget_variance_report.py#make_finance_book": "Creates, if needed, a test Finance Book and returns its name.",
+  "symbol:erpnext/accounts/report/budget_variance_report/test_budget_variance_report.py#make_past_budget": "Creates a submitted 10,000,000 Cost Center budget for `_Test Fiscal Year 2025`."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/budget_variance_report": "## Budget Variance Report\n\n**Pipeline** (`execute`):\n1. Validate `budget_against`.\n2. Build the columns.\n3. Resolve the dimensions and apply read permissions.\n4. `get_budget_records`\n5. `build_budget_map` (budget distributions plus GL actuals)\n6. `build_report_data`\n7. `build_comparison_chart_data`\n\n**Rules**\n- Variance is budget minus actual.\n- Actuals exclude cancelled entries, Period Closing Vouchers and non-default finance books.\n- A cost center budget includes the spend of its descendants.\n- Only accounts with a submitted budget appear.\n\n**Watch out**\n- `get_columns` and `build_report_data` build fieldnames separately from translated labels, so they must stay in sync.\n- The chart relies on the `budget_` and `actual_` fieldname prefixes, and the JS formatter on `variance` in the fieldname. Translated labels may affect both.\n- Month keys come from `strftime(\"%B\")` and SQL `MonthName`, while lookups use `formatdate(\"MMMM\")`. If `formatdate` localizes month names, non-English users could see zeros (inferred from the code, not tested).\n- With cumulative mode on, the chart plots the cumulative values."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/budget_variance_report": [
+   "report",
+   "budget",
+   "accounting",
+   "variance"
+  ],
+  "file:erpnext/accounts/report/budget_variance_report/budget_variance_report.js": [
+   "report",
+   "ui",
+   "filters"
+  ],
+  "file:erpnext/accounts/report/budget_variance_report/budget_variance_report.py": [
+   "report",
+   "budget",
+   "gl-entry"
+  ],
+  "file:erpnext/accounts/report/budget_variance_report/test_budget_variance_report.py": [
+   "test",
+   "budget"
+  ],
+  "symbol:erpnext/accounts/report/budget_variance_report/budget_variance_report.py#get_permitted_dimensions": [
+   "permissions"
+  ],
+  "symbol:erpnext/accounts/report/budget_variance_report/budget_variance_report.py#validate_budget_dimensions": [
+   "validation"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Generate Budget Variance Report",
+   "summary": "Resolves the permitted dimensions, aggregates budgets and GL actuals by month, then produces period rows and a comparison chart.",
+   "steps": [
+    "symbol:erpnext/accounts/report/budget_variance_report/budget_variance_report.py#execute",
+    "symbol:erpnext/accounts/report/budget_variance_report/budget_variance_report.py#get_permitted_dimensions",
+    "symbol:erpnext/accounts/report/budget_variance_report/budget_variance_report.py#get_budget_records",
+    "symbol:erpnext/accounts/report/budget_variance_report/budget_variance_report.py#build_budget_map",
+    "symbol:erpnext/accounts/report/budget_variance_report/budget_variance_report.py#get_actual_transactions",
+    "symbol:erpnext/accounts/report/budget_variance_report/budget_variance_report.py#build_report_data",
+    "symbol:erpnext/accounts/report/budget_variance_report/budget_variance_report.py#build_comparison_chart_data"
+   ]
+  }
+ ]
+}

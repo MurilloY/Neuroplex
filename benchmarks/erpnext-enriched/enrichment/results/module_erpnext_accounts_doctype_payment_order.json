@@ -1,0 +1,80 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/payment_order": "The Payment Order DocType groups submitted Payment Requests or Payment Entries to be paid from one company bank account. It validates the references, keeps their ordering status in step on submit and cancel, and for Payment Request orders creates supplier Journal Entries whose submission, cancellation or deletion flows back to the order rows and the Payment Requests.",
+  "file:erpnext/accounts/doctype/payment_order/__init__.py": "Package marker for the Payment Order DocType module.",
+  "file:erpnext/accounts/doctype/payment_order/payment_order.js": "Desk form script for Payment Order. It filters company bank accounts, blocks manual row adding, pulls rows from Payment Requests or Payment Entries, and on submitted Payment Request orders offers a supplier dialog that creates Journal Entries.",
+  "file:erpnext/accounts/doctype/payment_order/payment_order.py": "Server controller for Payment Order: reference and bank account validation, status updates on submit and cancel, and permission-checked search queries. It also creates Journal Entries and provides the hooks Journal Entry calls to update Payment Requests and row links.",
+  "file:erpnext/accounts/doctype/payment_order/payment_order_dashboard.py": "Form dashboard configuration that links a Payment Order to related Payment Entries and Journal Entries through the `payment_order` field.",
+  "file:erpnext/accounts/doctype/payment_order/test_payment_order.py": "Integration tests for Payment Order covering reference validation, status transitions, stale-data rereads on submit, duplicate Journal Entry protection, and full or partial payment through Journal Entries.",
+  "symbol:erpnext/accounts/doctype/payment_order/payment_order.py#PaymentOrder": "Document controller for a batch of payments from one company bank account, of type either `Payment Request` or `Payment Entry`. The type decides which row field identifies a reference (`payment_request` or `reference_name`) and how statuses change on submit and cancel.",
+  "symbol:erpnext/accounts/doctype/payment_order/payment_order.py#PaymentOrder.validate": "Runs the reference type, company bank account, reference state and duplicate-order checks, in that order.",
+  "symbol:erpnext/accounts/doctype/payment_order/payment_order.py#PaymentOrder.validate_reference_type": "Throws if any row does not match the order type, so Payment Request and Payment Entry rows cannot be mixed. `before_mapping` also calls it with the source doctype, rejecting a mismatched import against existing rows.",
+  "symbol:erpnext/accounts/doctype/payment_order/payment_order.py#PaymentOrder.validate_references": "Loads company, docstatus and status for all referenced documents in one query and validates each row against them. During submit it reads with `for_update`, locking those records against concurrent orders.",
+  "symbol:erpnext/accounts/doctype/payment_order/payment_order.py#PaymentOrder.validate_reference": "Rejects a row whose reference is missing or unsubmitted, belongs to another company (a blank company is accepted), or is already `Paid`. On submit it also rejects references already marked `Payment Ordered`.",
+  "symbol:erpnext/accounts/doctype/payment_order/payment_order.py#PaymentOrder.validate_references_not_in_other_orders": "Throws if any reference already appears in another submitted Payment Order of the same type. Filtering by type avoids false matches between Payment Request and Payment Entry orders.",
+  "symbol:erpnext/accounts/doctype/payment_order/payment_order.py#PaymentOrder.validate_company_bank_account": "Ensures the bank account exists, is enabled and is a company account of this company. As a side effect it fills `company_bank` and the GL `account` from it.",
+  "symbol:erpnext/accounts/doctype/payment_order/payment_order.py#PaymentOrder.update_payment_status": "On submit marks references as `Payment Ordered`. On cancel, Payment Requests get a recalculated status, while Payment Entries return to `Initiated` in `payment_order_status`.",
+  "symbol:erpnext/accounts/doctype/payment_order/payment_order.py#PaymentOrder.reset_payment_request_status": "Recomputes each Payment Request's status from its outstanding and total requested amounts and bulk-updates it, so a partially paid request returns to `Partially Paid` rather than `Initiated`.",
+  "symbol:erpnext/accounts/doctype/payment_order/payment_order.py#set_payment_requests_as_ordered": "Bulk-sets the status of the given Payment Requests to `Payment Ordered`; does nothing for an empty list.",
+  "symbol:erpnext/accounts/doctype/payment_order/payment_order.py#_readable_payment_order": "Returns the `parent` order name from the search filters after checking select or read permission on it, or None if it is missing. Needed because the child table has no permissions of its own.",
+  "symbol:erpnext/accounts/doctype/payment_order/payment_order.py#get_mop_query": "Whitelisted link-field search returning modes of payment used in a given Payment Order's rows, after authorising the parent order.",
+  "symbol:erpnext/accounts/doctype/payment_order/payment_order.py#get_supplier_query": "Whitelisted link-field search returning suppliers in a Payment Order that still have rows without a `payment_reference`, after authorising the parent order.",
+  "symbol:erpnext/accounts/doctype/payment_order/payment_order.py#make_payment_records": "POST-only endpoint that loads the Payment Order, checks permission and creates a Journal Entry for one supplier, optionally limited to one mode of payment.",
+  "symbol:erpnext/accounts/doctype/payment_order/payment_order.py#make_journal_entry": "Saves a draft Bank Entry (Cash Entry for a cash mode of payment) that debits the supplier's party account per unpaid row and credits the order's bank account. It ignores mandatory fields and stamps the Journal Entry name on the rows.",
+  "symbol:erpnext/accounts/doctype/payment_order/payment_order.py#get_unpaid_rows": "Selects the supplier's rows without a payment reference, then rechecks them in the database with a row lock to prevent duplicate Journal Entries. Throws if none remain.",
+  "symbol:erpnext/accounts/doctype/payment_order/payment_order.py#set_payment_reference": "Writes the Journal Entry name into `payment_reference` on the given Payment Order Reference rows with a direct query update.",
+  "symbol:erpnext/accounts/doctype/payment_order/payment_order.py#clear_payment_reference": "Unsets `payment_reference` on the order rows pointing to a Journal Entry so they can be paid again. Called by Journal Entry and during cancellation.",
+  "symbol:erpnext/accounts/doctype/payment_order/payment_order.py#update_payment_requests_from_journal_entry": "Journal Entry hook that applies or reverses paid amounts on the linked Payment Requests. On cancel it also restores `Payment Ordered` status for the allocated requests and frees the order rows.",
+  "symbol:erpnext/accounts/doctype/payment_order/payment_order.py#get_payment_request_allocations": "Splits the Journal Entry's debits per referenced voucher across the order rows it paid, in row order and capped at each row amount. Returns `payment_request` and `allocated_amount` pairs, which supports partial payments.",
+  "symbol:erpnext/accounts/doctype/payment_order/payment_order_dashboard.py#get_data": "Returns the dashboard definition listing Payment Entry and Journal Entry records linked by `payment_order`.",
+  "symbol:erpnext/accounts/doctype/payment_order/test_payment_order.py#TestPaymentOrder": "Test suite for Payment Order behaviour with both Payment Entry and Payment Request references, including helpers that build those fixtures.",
+  "symbol:erpnext/accounts/doctype/payment_order/test_payment_order.py#TestPaymentOrder.setUp": "Creates a uniquely named GL account and company Bank Account for `_Test Company` to avoid collisions between tests.",
+  "symbol:erpnext/accounts/doctype/payment_order/test_payment_order.py#TestPaymentOrder.test_payment_order_creation_against_payment_entry": "Checks that an order built from a submitted Payment Entry copies the reference, supplier and amount into its row.",
+  "symbol:erpnext/accounts/doctype/payment_order/test_payment_order.py#TestPaymentOrder.test_payment_order_from_payment_entry_uses_its_own_naming_series": "Checks that an order mapped from a Payment Entry is named with the `PMO-` series, not the source's series.",
+  "symbol:erpnext/accounts/doctype/payment_order/test_payment_order.py#TestPaymentOrder.test_payment_order_references_must_be_submitted_and_not_in_another_order": "Checks that a reference already in a submitted order, or a draft Payment Request, is rejected.",
+  "symbol:erpnext/accounts/doctype/payment_order/test_payment_order.py#TestPaymentOrder.test_payment_order_accepts_payment_request_without_company": "Checks that a Payment Request with no company can still be added to an order.",
+  "symbol:erpnext/accounts/doctype/payment_order/test_payment_order.py#TestPaymentOrder.test_payment_entry_order_ignores_payment_request_order_with_same_reference_name": "Checks that the duplicate-order check ignores orders of a different type that share a `reference_name`.",
+  "symbol:erpnext/accounts/doctype/payment_order/test_payment_order.py#TestPaymentOrder.test_payment_order_keeps_payment_request_status": "Checks that a partially paid request is ordered for its remaining amount, returns to `Partially Paid` on cancel, and is rejected once fully paid.",
+  "symbol:erpnext/accounts/doctype/payment_order/test_payment_order.py#TestPaymentOrder.test_journal_entry_from_payment_order_updates_payment_request": "Checks the Journal Entry lifecycle: no duplicate creation, submit marks the request `Paid`, cancel restores `Payment Ordered`, and cancel or draft deletion clears the row's payment reference.",
+  "symbol:erpnext/accounts/doctype/payment_order/test_payment_order.py#TestPaymentOrder.test_payment_order_submit_rereads_payment_request_status": "Checks that submit rejects a Payment Request marked ordered after the draft order was saved.",
+  "symbol:erpnext/accounts/doctype/payment_order/test_payment_order.py#TestPaymentOrder.test_payment_order_submit_rereads_payment_entry_order_status": "Checks that submit rejects a Payment Entry marked ordered after the draft order was saved.",
+  "symbol:erpnext/accounts/doctype/payment_order/test_payment_order.py#TestPaymentOrder.test_journal_entry_skips_rows_claimed_after_payment_order_was_loaded": "Checks that a stale in-memory order cannot create a second Journal Entry for rows already claimed.",
+  "symbol:erpnext/accounts/doctype/payment_order/test_payment_order.py#TestPaymentOrder.test_partial_journal_entry_from_payment_order_updates_payment_request": "Checks that a reduced Journal Entry leaves the request `Partially Paid` and that cancelling it restores the full outstanding amount.",
+  "symbol:erpnext/accounts/doctype/payment_order/test_payment_order.py#TestPaymentOrder.make_payment_request": "Helper that creates a Purchase Invoice, ensures a supplier bank account exists and returns a Payment Request for it, submitted by default.",
+  "symbol:erpnext/accounts/doctype/payment_order/test_payment_order.py#TestPaymentOrder.make_payment_entry": "Helper that creates and submits a Payment Entry against a new Purchase Invoice.",
+  "symbol:erpnext/accounts/doctype/payment_order/test_payment_order.py#create_payment_order_against_payment_entry": "Helper that maps a Payment Entry into a new Payment Order, saves and submits it."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/payment_order": "## Payment Order\n\n**Flow**\n1. The form (`payment_order.js`) imports rows through `make_payment_order` in `payment_entry` or `payment_request`.\n2. `PaymentOrder.validate` checks row types, the company bank account, reference state and duplicate orders.\n3. Submit marks references `Payment Ordered`; cancel restores them.\n4. For Payment Request orders, `make_payment_records` creates a draft Journal Entry per supplier.\n5. `journal_entry` calls `update_payment_requests_from_journal_entry` and `clear_payment_reference` to keep requests and rows in step.\n\n**Concurrency**: submit and Journal Entry creation reread rows with `for_update`.\n\n**State**: `payment_reference` on `Payment Order Reference` records which Journal Entry has claimed a row."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/payment_order": [
+   "accounts",
+   "payments",
+   "banking"
+  ],
+  "file:erpnext/accounts/doctype/payment_order/payment_order.py": [
+   "controller",
+   "validation"
+  ],
+  "file:erpnext/accounts/doctype/payment_order/payment_order.js": [
+   "ui",
+   "form"
+  ],
+  "file:erpnext/accounts/doctype/payment_order/test_payment_order.py": [
+   "tests"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Pay a Payment Order by Journal Entry",
+   "summary": "A user picks a supplier on a submitted Payment Request order, and a draft Journal Entry is created and linked to the unpaid rows.",
+   "steps": [
+    "symbol:erpnext/accounts/doctype/payment_order/payment_order.py#make_payment_records",
+    "symbol:erpnext/accounts/doctype/payment_order/payment_order.py#make_journal_entry",
+    "symbol:erpnext/accounts/doctype/payment_order/payment_order.py#get_unpaid_rows",
+    "symbol:erpnext/accounts/doctype/payment_order/payment_order.py#set_payment_reference"
+   ]
+  }
+ ]
+}

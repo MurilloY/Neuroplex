@@ -1,0 +1,41 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/monthly_distribution": "The Monthly Distribution DocType is a master that splits 100% across calendar months to model seasonality in budgets and targets. Its controller pre-fills and validates the monthly percentage rows (child table Monthly Distribution Percentage) and provides helpers that turn them into per-period percentages. The item-group-wise sales target variance report uses those helpers, and the form dashboard links to Sales Person, Territory and Sales Partner.",
+  "file:erpnext/accounts/doctype/monthly_distribution/README.md": "One-line description of the DocType: a budget distribution master for managing budget seasonality.",
+  "file:erpnext/accounts/doctype/monthly_distribution/__init__.py": "Package marker that makes the DocType folder importable as a Python module.",
+  "file:erpnext/accounts/doctype/monthly_distribution/monthly_distribution.js": "Desk form script that calls `get_months` to pre-fill the percentages table when a new document loads. It shows the `distribution_id` field only while the document is unsaved.",
+  "file:erpnext/accounts/doctype/monthly_distribution/monthly_distribution.py": "Server controller for Monthly Distribution: fills in even monthly rows and enforces a 100% total. It also exposes module-level helpers that sum allocations over reporting periods.",
+  "file:erpnext/accounts/doctype/monthly_distribution/monthly_distribution_dashboard.py": "Dashboard configuration that shows which Sales Persons, Territories and Sales Partners are connected to a distribution for target setting.",
+  "file:erpnext/accounts/doctype/monthly_distribution/test_monthly_distribution.py": "Tests for row pre-filling, the 100% validation, and the period percentage helpers.",
+  "symbol:erpnext/accounts/doctype/monthly_distribution/monthly_distribution.py#MonthlyDistribution": "Document class for a named distribution, with an optional fiscal year and a child table of month/percentage rows.",
+  "symbol:erpnext/accounts/doctype/monthly_distribution/monthly_distribution.py#MonthlyDistribution.get_months": "Whitelisted method that appends January to December rows to `percentages`, each allocated 100/12. It does not clear existing rows or save, so calling it twice duplicates the months.",
+  "symbol:erpnext/accounts/doctype/monthly_distribution/monthly_distribution.py#MonthlyDistribution.validate": "Throws unless the sum of `percentage_allocation`, rounded to 2 decimals, equals 100. It does not check that all months are present or unique.",
+  "symbol:erpnext/accounts/doctype/monthly_distribution/monthly_distribution.py#get_periodwise_distribution_data": "Loads a distribution and returns a dict mapping each period's `key` to its summed percentage, starting at the period's `from_date`. The window length comes from `periodicity` (Monthly, Quarterly, Half-Yearly or Yearly); any other value raises KeyError.",
+  "symbol:erpnext/accounts/doctype/monthly_distribution/monthly_distribution.py#get_percentage": "Sums the allocations of the months covered by a window of `period` months beginning at `start_date`. Matching is by English month name only (the year is ignored), and months without a row contribute 0.",
+  "symbol:erpnext/accounts/doctype/monthly_distribution/monthly_distribution_dashboard.py#get_data": "Returns the dashboard link definition: a \"Target Details\" group of Sales Person, Territory and Sales Partner, each linked through their `distribution_id` field rather than the default `monthly_distribution`.",
+  "symbol:erpnext/accounts/doctype/monthly_distribution/test_monthly_distribution.py#TestMonthlyDistribution": "ERPNextTestSuite test case, run as Administrator, covering the Monthly Distribution controller and its helpers, including rejection of totals other than 100%.",
+  "symbol:erpnext/accounts/doctype/monthly_distribution/test_monthly_distribution.py#TestMonthlyDistribution.make_distribution": "Test helper that builds an unsaved distribution with a random ID from (month, percentage) pairs.",
+  "symbol:erpnext/accounts/doctype/monthly_distribution/test_monthly_distribution.py#TestMonthlyDistribution.test_get_months_populates_twelve_even_rows": "Checks that `get_months` creates 12 ordered, evenly allocated rows that pass validation.",
+  "symbol:erpnext/accounts/doctype/monthly_distribution/test_monthly_distribution.py#TestMonthlyDistribution.test_get_percentage_sums_period_window": "Checks that `get_percentage` sums quarterly and single-month windows and returns 0 for months without a row.",
+  "symbol:erpnext/accounts/doctype/monthly_distribution/test_monthly_distribution.py#TestMonthlyDistribution.test_periodwise_distribution_maps_each_period": "Checks that `get_periodwise_distribution_data` returns the correct quarterly percentage under each period key."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/monthly_distribution": "## Monthly Distribution\n\nSeasonality master: how an annual amount is spread over the months.\n\n- **Form** (`monthly_distribution.js`): on a new document, calls `get_months` to pre-fill 12 even rows.\n- **Controller** (`monthly_distribution.py`): `validate` requires a total of 100% (2-decimal rounding). `get_periodwise_distribution_data` uses `get_percentage` to convert rows into per-period percentages.\n- **Dashboard**: links Sales Person, Territory and Sales Partner through `distribution_id`.\n- **Consumer of the helpers**: `item_group_wise_sales_target_variance.py` in the selling reports.\n\n**Caveats:** validation does not require all 12 months or prevent duplicates, and month matching ignores the year."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/monthly_distribution": [
+   "accounts",
+   "budget",
+   "sales-targets",
+   "seasonality",
+   "doctype"
+  ],
+  "file:erpnext/accounts/doctype/monthly_distribution/monthly_distribution.py": [
+   "controller",
+   "validation"
+  ],
+  "file:erpnext/accounts/doctype/monthly_distribution/test_monthly_distribution.py": [
+   "test"
+  ]
+ }
+}

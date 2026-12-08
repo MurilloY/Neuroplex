@@ -1,0 +1,40 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/bom_search": "The \"BOM Search\" script report, which finds the submitted BOMs and Product Bundles that contain all of up to five chosen items. `bom_search.js` declares the filters, `bom_search.py` queries the child tables under company and item restrictions and intersects the matches, and `test_bom_search.py` covers submission status and sub-assembly search.",
+  "file:erpnext/stock/report/bom_search/__init__.py": "Package marker that makes the `bom_search` report folder importable as a Python module.",
+  "file:erpnext/stock/report/bom_search/bom_search.js": "Client-side definition of the \"BOM Search\" query report. It declares five optional Item link filters (`item1` to `item5`) and a \"Search Sub Assemblies\" checkbox.",
+  "file:erpnext/stock/report/bom_search/bom_search.py": "Server-side logic of the BOM Search report. It lists the submitted BOMs and Product Bundles whose rows include every selected item, limited by company and master restrictions.",
+  "file:erpnext/stock/report/bom_search/test_bom_search.py": "Integration tests for the BOM Search report: only submitted documents are returned, a BOM is found by a direct component, and sub-assembly search reaches nested raw materials without duplicate rows.",
+  "symbol:erpnext/stock/report/bom_search/bom_search.py#execute": "Report entry point that groups item codes by parent from `Product Bundle Item` and `BOM Item`, plus `BOM Explosion Item` when `search_sub_assemblies` is set, and keeps parents containing every non-empty filter value. Returns the columns and `(parent, doctype)` tuples; `filters` must be an attribute-accessible dict despite the `None` default, and with no items chosen every allowed parent that has rows is listed.",
+  "symbol:erpnext/stock/report/bom_search/bom_search.py#get_parent_filters": "Builds a query filter restricting child rows to submitted parents (`docstatus == 1`). Product Bundles are further limited by the allowed-Item condition on `new_item_code`, and BOMs by the allowed-company condition on `company`.",
+  "symbol:erpnext/stock/report/bom_search/test_bom_search.py#TestBomSearch": "`ERPNextTestSuite` test case for the BOM Search report, calling `execute` directly against BOMs and Product Bundles it creates.",
+  "symbol:erpnext/stock/report/bom_search/test_bom_search.py#TestBomSearch.test_only_submitted_documents_are_returned": "Takes a BOM and a Product Bundle through draft, submitted and cancelled states, and checks that each appears only while submitted, with sub-assembly search both off and on.",
+  "symbol:erpnext/stock/report/bom_search/test_bom_search.py#TestBomSearch.run_report": "Test helper that builds a `frappe._dict` of filters, with `search_sub_assemblies` defaulting to 0, and returns only the data rows from `execute`.",
+  "symbol:erpnext/stock/report/bom_search/test_bom_search.py#TestBomSearch.test_bom_found_by_contained_item": "Submits a BOM containing `_Test Item` and asserts that searching for that item returns it.",
+  "symbol:erpnext/stock/report/bom_search/test_bom_search.py#TestBomSearch.test_search_sub_assemblies_finds_top_level_bom": "Checks that a top-level BOM is found by a raw material nested in its sub-assembly only when `search_sub_assemblies` is on. It also checks that the BOM appears exactly once even though it matches in both `BOM Item` and `BOM Explosion Item`."
+ },
+ "notes": {
+  "module:erpnext/stock/report/bom_search": "## BOM Search report\n\nAnswers: *which BOMs or Product Bundles contain these items?*\n\n**Flow**\n1. `bom_search.js` collects `item1`–`item5` and `search_sub_assemblies`.\n2. `execute` reads `Product Bundle Item` and `BOM Item` rows, plus `BOM Explosion Item` for sub-assembly search.\n3. `get_parent_filters` limits rows to submitted parents allowed by company or Item restrictions (`company_restriction`).\n4. Item codes are merged per `(parent, doctype)`, and a parent is kept only if it contains **all** selected items (AND logic).\n\n**Things to know**\n- Matching happens in Python after loading all allowed child rows; the selected items are not pushed into the query.\n- Every filter key other than `search_sub_assemblies` is treated as an item code, so any new non-item filter must be excluded in `execute`."
+ },
+ "tags": {
+  "module:erpnext/stock/report/bom_search": [
+   "report",
+   "bom",
+   "product-bundle",
+   "stock"
+  ],
+  "file:erpnext/stock/report/bom_search/bom_search.js": [
+   "report",
+   "filters",
+   "client"
+  ],
+  "file:erpnext/stock/report/bom_search/bom_search.py": [
+   "report",
+   "bom",
+   "permissions"
+  ],
+  "file:erpnext/stock/report/bom_search/test_bom_search.py": [
+   "test"
+  ]
+ }
+}

@@ -1,0 +1,67 @@
+{
+ "summaries": {
+  "module:erpnext/stock/doctype/packing_slip": "Implements the Packing Slip DocType, which records the items packed into a range of numbered packages against a draft Delivery Note. The server controller validates package numbers, row references and quantities, calculates weights, and keeps `packed_qty` up to date on Delivery Note Item and Packed Item rows. The client script restricts selection to draft Delivery Notes and fills the items from the chosen one, and the tests cover the packing lifecycle and validation rules.",
+  "file:erpnext/stock/doctype/packing_slip/README.md": "One-line description of the DocType: the items contained in a package or container against a Delivery Note.",
+  "file:erpnext/stock/doctype/packing_slip/__init__.py": "Package marker that makes the `packing_slip` DocType folder importable.",
+  "file:erpnext/stock/doctype/packing_slip/packing_slip.js": "Form script for Packing Slip: limits `delivery_note` to drafts and searches item codes through `item_details`. Changing the Delivery Note clears the items and remaps them with `make_packing_slip`; `misc_details` is shown only on amended documents.",
+  "file:erpnext/stock/doctype/packing_slip/packing_slip.py": "Server controller for Packing Slip, with validation, weight calculation, `packed_qty` updates on submit and cancel, and cancellation rules. It also exposes the whitelisted `item_details` search used by the form.",
+  "file:erpnext/stock/doctype/packing_slip/test_packing_slip.py": "Tests for Packing Slip: the full pack and cancel lifecycle with a Product Bundle, package-number and row validations, reference integrity, search permissions, weight conversion and cancellation rules.",
+  "symbol:erpnext/stock/doctype/packing_slip/packing_slip.py#PackingSlip": "Document controller extending `StatusUpdater`. Its `status_updater` rules add Packing Slip Item `qty` into `packed_qty` on Delivery Note Item (via `dn_detail`) and Packed Item (via `pi_detail`).",
+  "symbol:erpnext/stock/doctype/packing_slip/packing_slip.py#PackingSlip.validate": "Checks the Delivery Note, package numbers, item rows and whole-number UOM rules, then fills missing weights and computes the package totals.",
+  "symbol:erpnext/stock/doctype/packing_slip/packing_slip.py#PackingSlip.before_cancel": "Blocks cancellation once the linked Delivery Note is submitted. The check is skipped when the `cancelled_by_delivery_note` flag is set, so cancelling the Delivery Note can cancel its slips.",
+  "symbol:erpnext/stock/doctype/packing_slip/packing_slip.py#PackingSlip.validate_delivery_note": "Throws unless the linked Delivery Note is still a draft (`docstatus` 0).",
+  "symbol:erpnext/stock/doctype/packing_slip/packing_slip.py#PackingSlip.validate_case_nos": "Requires a positive `from_case_no`, defaults an empty `to_case_no` to it, rejects reversed ranges, and rejects overlap with submitted slips of the same Delivery Note, suggesting the next number. When `to_case_no` is defaulted, the overlap check is skipped for that run because of the `elif` chain.",
+  "symbol:erpnext/stock/doctype/packing_slip/packing_slip.py#PackingSlip.validate_items": "Requires each row to have a positive qty and a `dn_detail` or `pi_detail` reference that matches this Delivery Note and item, with enough unpacked qty left. It then checks the combined qty of rows sharing a reference.",
+  "symbol:erpnext/stock/doctype/packing_slip/packing_slip.py#PackingSlip.validate_total_qty_per_reference": "Accumulates qty per source reference and throws when rows together exceed its remaining unpacked qty, so splitting a quantity across rows cannot over-pack.",
+  "symbol:erpnext/stock/doctype/packing_slip/packing_slip.py#PackingSlip.get_reference_row": "Fetches `parent`, `item_code`, `qty` and `packed_qty` from the draft Delivery Note Item or Packed Item that a row points to.",
+  "symbol:erpnext/stock/doctype/packing_slip/packing_slip.py#PackingSlip.validate_reference_row": "Throws if the referenced row is missing, belongs to another Delivery Note or has a different item code.",
+  "symbol:erpnext/stock/doctype/packing_slip/packing_slip.py#PackingSlip.validate_remaining_qty": "Throws if the referenced row is already fully packed or the row qty exceeds what remains.",
+  "symbol:erpnext/stock/doctype/packing_slip/packing_slip.py#PackingSlip.set_missing_values": "Fills each item's `net_weight` (Item `weight_per_unit` times the conversion factor) and `weight_uom` when empty. It also has a fallback for `from_case_no`, which `validate` never reaches because `validate_case_nos` rejects an empty value first.",
+  "symbol:erpnext/stock/doctype/packing_slip/packing_slip.py#PackingSlip.get_conversion_factor": "Returns the Delivery Note Item's UOM `conversion_factor` for rows with `dn_detail`, otherwise 1.0.",
+  "symbol:erpnext/stock/doctype/packing_slip/packing_slip.py#PackingSlip.get_recommended_case_no": "Returns the highest `to_case_no` among submitted slips of the Delivery Note, plus one.",
+  "symbol:erpnext/stock/doctype/packing_slip/packing_slip.py#PackingSlip.calculate_net_total_pkg": "Sums `net_weight` times `qty` into `net_weight_pkg` (2 decimals), throwing if items use different weight UOMs. The first item's UOM sets both net and gross UOM, and an empty gross weight defaults to the net weight.",
+  "symbol:erpnext/stock/doctype/packing_slip/packing_slip.py#item_details": "Whitelisted link-field search returning Items that appear on the given Delivery Note. It requires read permission on that Delivery Note and applies Item permissions.",
+  "symbol:erpnext/stock/doctype/packing_slip/test_packing_slip.py#TestPackingSlip": "End-to-end integration test of packing a Delivery Note that contains a Product Bundle.",
+  "symbol:erpnext/stock/doctype/packing_slip/test_packing_slip.py#TestPackingSlip.test_packing_slip": "Verifies `packed_qty` across partial slips and their cancellation, rejects over-packing, and confirms a partially packed Delivery Note cannot be submitted.",
+  "symbol:erpnext/stock/doctype/packing_slip/test_packing_slip.py#create_items": "Creates three test items (one non-stock bundle parent and two stock items in Nos and Box) and returns their names.",
+  "symbol:erpnext/stock/doctype/packing_slip/test_packing_slip.py#TestPackingSlipValidation": "Tests package-number and item validations by calling the methods on unsaved documents, without a Delivery Note fixture.",
+  "symbol:erpnext/stock/doctype/packing_slip/test_packing_slip.py#TestPackingSlipValidation.make_slip": "Builds an unsaved Packing Slip with the given fields.",
+  "symbol:erpnext/stock/doctype/packing_slip/test_packing_slip.py#TestPackingSlipValidation.test_to_package_no_defaults_to_from": "Checks that an empty `to_case_no` takes the value of `from_case_no`.",
+  "symbol:erpnext/stock/doctype/packing_slip/test_packing_slip.py#TestPackingSlipValidation.test_item_qty_must_be_greater_than_zero": "Checks that a row with zero qty is rejected.",
+  "symbol:erpnext/stock/doctype/packing_slip/test_packing_slip.py#TestPackingSlipValidation.test_item_requires_a_source_reference": "Checks that a row without `dn_detail` or `pi_detail` is rejected.",
+  "symbol:erpnext/stock/doctype/packing_slip/test_packing_slip.py#TestPackingSlipReferences": "Integration tests using real Delivery Notes for reference integrity, search permissions, weights, Packed Item stability and cancellation.",
+  "symbol:erpnext/stock/doctype/packing_slip/test_packing_slip.py#TestPackingSlipReferences.make_draft_delivery_note": "Creates a new item, stocks it if it is a stock item, and returns a draft Delivery Note for it.",
+  "symbol:erpnext/stock/doctype/packing_slip/test_packing_slip.py#TestPackingSlipReferences.test_item_search_needs_delivery_note_access": "Checks that `item_details` raises `PermissionError` for an Item Manager and returns the Delivery Note's item for a Stock User.",
+  "symbol:erpnext/stock/doctype/packing_slip/test_packing_slip.py#TestPackingSlipReferences.test_row_must_belong_to_slip_delivery_note_and_item": "Checks that a reference from another Delivery Note, or a mismatched item code, is rejected.",
+  "symbol:erpnext/stock/doctype/packing_slip/test_packing_slip.py#TestPackingSlipReferences.test_rows_for_same_reference_are_checked_together": "Checks that duplicate rows whose combined qty exceeds the Delivery Note qty are rejected.",
+  "symbol:erpnext/stock/doctype/packing_slip/test_packing_slip.py#TestPackingSlipReferences.test_net_weight_uses_uom_conversion": "Checks that net weight applies the conversion factor: 2 Boxes of 12 units at 1 Kg give 24.",
+  "symbol:erpnext/stock/doctype/packing_slip/test_packing_slip.py#TestPackingSlipReferences.test_packed_item_names_survive_delivery_note_edit": "Checks that Packed Item row names stay the same when a packed draft Delivery Note is edited, so `pi_detail` links remain valid.",
+  "symbol:erpnext/stock/doctype/packing_slip/test_packing_slip.py#TestPackingSlipReferences.test_slip_cannot_be_cancelled_after_delivery_note_submit": "Checks that a slip cannot be cancelled directly after the Delivery Note is submitted, but is cancelled when the Delivery Note is."
+ },
+ "notes": {
+  "module:erpnext/stock/doctype/packing_slip": "## Packing Slip\n\n**Flow**\n1. `packing_slip.js` selects a draft Delivery Note and maps its rows with `delivery_note.mapper.make_packing_slip`.\n2. `PackingSlip.validate` checks the Delivery Note, package numbers and row references and quantities, then computes weights.\n3. Submit and cancel call `update_prevdoc_status`, which updates `packed_qty` on Delivery Note Item and Packed Item.\n\n**Rules and caveats**\n- Slips can only be saved while the Delivery Note is a draft.\n- After the Delivery Note is submitted, a slip is cancelled only through the Delivery Note's cancellation (`flags.cancelled_by_delivery_note`).\n- Package-number overlap is checked only against submitted slips, and is skipped when `to_case_no` was left empty."
+ },
+ "tags": {
+  "module:erpnext/stock/doctype/packing_slip": [
+   "stock",
+   "packing",
+   "delivery-note"
+  ],
+  "file:erpnext/stock/doctype/packing_slip/packing_slip.py": [
+   "controller",
+   "validation"
+  ],
+  "file:erpnext/stock/doctype/packing_slip/packing_slip.js": [
+   "client-script",
+   "form"
+  ],
+  "file:erpnext/stock/doctype/packing_slip/test_packing_slip.py": [
+   "tests"
+  ],
+  "symbol:erpnext/stock/doctype/packing_slip/packing_slip.py#item_details": [
+   "whitelisted",
+   "search",
+   "permissions"
+  ]
+ }
+}

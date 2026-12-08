@@ -1,0 +1,49 @@
+{
+ "summaries": {
+  "module:erpnext/stock/dashboard_chart_source/stock_value_by_item_group": "Dashboard chart source \"Stock Value by Item Group\" for the Stock module: it shows up to 10 item groups with the highest stock value (from `Bin`) in a company's warehouses. The JS file registers the source and its company filter, the Python file serves the data while enforcing the user's permissions, and the tests check those permission limits.",
+  "file:erpnext/stock/dashboard_chart_source/stock_value_by_item_group/__init__.py": "Package marker that makes the chart source folder importable as a Python module.",
+  "file:erpnext/stock/dashboard_chart_source/stock_value_by_item_group/stock_value_by_item_group.js": "Registers the \"Stock Value by Item Group\" source in `frappe.dashboards.chart_sources`, pointing to the whitelisted `get` method. It declares a required `company` Link filter that defaults to the user's default company.",
+  "file:erpnext/stock/dashboard_chart_source/stock_value_by_item_group/stock_value_by_item_group.py": "Server side of the chart: checks permissions, sums `Bin.stock_value` per item group over the company's permitted warehouses and items, and returns the labels and dataset for the dashboard.",
+  "file:erpnext/stock/dashboard_chart_source/stock_value_by_item_group/test_stock_value_by_item_group.py": "Permission tests for the chart: user permissions on Item and Company must limit the returned item groups, and malformed company values must return no labels.",
+  "symbol:erpnext/stock/dashboard_chart_source/stock_value_by_item_group/stock_value_by_item_group.py#get": "Whitelisted, `cache_source`-decorated endpoint that takes the company from `filters` (dict or JSON string), falling back to the default company, and refuses users without `select` permission on Company and Warehouse. It returns `labels` and a single \"Stock Value\" dataset; the other chart parameters are accepted but not used in its body.",
+  "symbol:erpnext/stock/dashboard_chart_source/stock_value_by_item_group/stock_value_by_item_group.py#get_stock_value_by_item_group": "Returns `(labels, values)` for the top 10 item groups by summed `Bin.stock_value`, restricted to non-group warehouses and items the user is permitted to see; returns empty lists if no warehouse matches. Groups with zero value are dropped after the limit, so fewer than 10 may appear, and an empty `company` removes the company filter.",
+  "symbol:erpnext/stock/dashboard_chart_source/stock_value_by_item_group/test_stock_value_by_item_group.py#TestStockValueByItemGroup": "Test suite for the permission fencing of the \"Stock Value by Item Group\" chart. Its `chart` helper calls `get` with a company filter and `no_cache=1`.",
+  "symbol:erpnext/stock/dashboard_chart_source/stock_value_by_item_group/test_stock_value_by_item_group.py#TestStockValueByItemGroup.make_grouped_stock": "Fixture helper that creates the Item Group if missing, creates a stock item in it, and receives one unit at the given rate into `_Test Warehouse - _TC`.",
+  "symbol:erpnext/stock/dashboard_chart_source/stock_value_by_item_group/test_stock_value_by_item_group.py#TestStockValueByItemGroup.test_item_fence_limits_the_item_groups": "Checks that a user restricted to one Item sees only that item's group in the chart, while an unrestricted Stock User sees both groups.",
+  "symbol:erpnext/stock/dashboard_chart_source/stock_value_by_item_group/test_stock_value_by_item_group.py#TestStockValueByItemGroup.test_company_fence_filters_and_malformed_company_yields_nothing": "Checks that a user restricted to another company gets no labels for `_Test Company`, and that malformed company names yield nothing for both restricted and unrestricted users."
+ },
+ "notes": {
+  "module:erpnext/stock/dashboard_chart_source/stock_value_by_item_group": "## Stock Value by Item Group\n\n**Flow:** the `.js` registration calls `get` → permission checks on `Company` and `Warehouse` → `get_stock_value_by_item_group` → `Bin` joined with `Item`, grouped by `item_group`.\n\n**Permission fencing**\n- Warehouses come from `frappe.get_list`, so the user's permissions apply.\n- Items are limited by a subquery built with `ignore_permissions=False`.\n- Refusals go through `erpnext._refuse`.\n\nThe folder also holds `stock_value_by_item_group.json`, which is not among this task's targets."
+ },
+ "tags": {
+  "module:erpnext/stock/dashboard_chart_source/stock_value_by_item_group": [
+   "stock",
+   "dashboard",
+   "chart",
+   "permissions"
+  ],
+  "file:erpnext/stock/dashboard_chart_source/stock_value_by_item_group/stock_value_by_item_group.js": [
+   "frontend",
+   "chart-source"
+  ],
+  "file:erpnext/stock/dashboard_chart_source/stock_value_by_item_group/stock_value_by_item_group.py": [
+   "backend",
+   "api",
+   "permissions"
+  ],
+  "file:erpnext/stock/dashboard_chart_source/stock_value_by_item_group/test_stock_value_by_item_group.py": [
+   "test",
+   "permissions"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Load Stock Value by Item Group chart",
+   "summary": "The dashboard calls the whitelisted endpoint, which checks permissions and aggregates stock value per item group.",
+   "steps": [
+    "symbol:erpnext/stock/dashboard_chart_source/stock_value_by_item_group/stock_value_by_item_group.py#get",
+    "symbol:erpnext/stock/dashboard_chart_source/stock_value_by_item_group/stock_value_by_item_group.py#get_stock_value_by_item_group"
+   ]
+  }
+ ]
+}

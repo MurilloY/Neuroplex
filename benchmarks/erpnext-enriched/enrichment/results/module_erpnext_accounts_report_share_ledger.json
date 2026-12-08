@@ -1,0 +1,44 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/share_ledger": "The Share Ledger script report: it lists the submitted Share Transfer documents involving one shareholder, up to a chosen date. The JS file declares the Date and Shareholder filters, the Python file builds the columns and rows, and a test suite covers date cut-off, transfer labels and missing filters.",
+  "file:erpnext/accounts/report/share_ledger/__init__.py": "Package marker that makes the Share Ledger report folder importable as a Python module.",
+  "file:erpnext/accounts/report/share_ledger/share_ledger.js": "Client-side definition of the \"Share Ledger\" query report filters: a required Date (defaults to today) and an optional Shareholder link.",
+  "file:erpnext/accounts/report/share_ledger/share_ledger.py": "Server side of the Share Ledger report. It requires a date, fetches the submitted Share Transfers where the selected shareholder is sender or receiver, and returns them as positional rows ordered by date.",
+  "file:erpnext/accounts/report/share_ledger/test_share_ledger.py": "Integration tests for the Share Ledger report that submit real Share Transfer documents in `_Test Company` and check the rows returned by `execute`. Column positions are named as constants because the report returns positional columns without fieldnames.",
+  "symbol:erpnext/accounts/report/share_ledger/share_ledger.py#execute": "Report entry point: throws if `date` is missing and returns `(columns, data)`, with no rows when no shareholder is selected. For \"Transfer\" entries it appends \"to <shareholder>\" or \"from <shareholder>\" to the type label; these suffixes are not translated.",
+  "symbol:erpnext/accounts/report/share_ledger/share_ledger.py#get_columns": "Returns the nine translated column definitions in the legacy \"Label:Fieldtype/Options:Width\" string format. The `filters` argument is unused.",
+  "symbol:erpnext/accounts/report/share_ledger/share_ledger.py#get_all_transfers": "Fetches all fields of submitted Share Transfers dated on or before `date` where the shareholder is `from_shareholder` or `to_shareholder`, ordered by date. It does not filter by company.",
+  "symbol:erpnext/accounts/report/share_ledger/test_share_ledger.py#TestShareLedger": "Test suite for the Share Ledger report, covering row contents, the as-on date cut-off, seller and buyer transfer labels, the missing-date error and the empty result without a shareholder.",
+  "symbol:erpnext/accounts/report/share_ledger/test_share_ledger.py#TestShareLedger.setUp": "Looks up the \"Iron Man\" shareholder and issues two lots to them: 100 shares on 2026-06-01 and 50 on 2026-06-10, keeping both Share Transfer names.",
+  "symbol:erpnext/accounts/report/share_ledger/test_share_ledger.py#TestShareLedger.test_ledger_lists_all_transfers_upto_date": "Checks that both issues appear in date order with the expected shareholder, type, quantity, rate, amount, company and document name.",
+  "symbol:erpnext/accounts/report/share_ledger/test_share_ledger.py#TestShareLedger.test_running_balance_of_shares": "Sums `no_of_shares` across the rows and expects 100 then 150. The report itself computes no balance and does not sign quantities by direction, so this works only because both rows are incoming issues.",
+  "symbol:erpnext/accounts/report/share_ledger/test_share_ledger.py#TestShareLedger.test_as_on_date_between_transfers_shows_only_first": "Checks that a report date between the two issues returns only the first one.",
+  "symbol:erpnext/accounts/report/share_ledger/test_share_ledger.py#TestShareLedger.test_transfer_type_label_when_shareholder_is_seller": "Transfers shares from the test shareholder to \"Thor\" and expects the label \"Transfer to <buyer>\".",
+  "symbol:erpnext/accounts/report/share_ledger/test_share_ledger.py#TestShareLedger.test_transfer_type_label_when_shareholder_is_buyer": "Issues shares to \"Hulk\", transfers some to the test shareholder and expects the label \"Transfer from <seller>\".",
+  "symbol:erpnext/accounts/report/share_ledger/test_share_ledger.py#TestShareLedger.transfer_row": "Test helper that returns the report row for a given Share Transfer name, failing the test if it is absent.",
+  "symbol:erpnext/accounts/report/share_ledger/test_share_ledger.py#TestShareLedger.issue_shares": "Test helper that creates and submits an \"Issue\" Share Transfer of Equity shares for a number range, defaulting to the test shareholder, and returns its name.",
+  "symbol:erpnext/accounts/report/share_ledger/test_share_ledger.py#TestShareLedger.make_transfer": "Test helper that creates and submits a \"Transfer\" Share Transfer between two shareholders and returns its name."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/share_ledger": "## Share Ledger report\n\n**Flow:** filters in `share_ledger.js` → `execute` → `get_columns` and `get_all_transfers` (reads `Share Transfer`).\n\n**Behaviour to know**\n- `date` is mandatory; without `shareholder` the report returns columns and no rows.\n- Only submitted documents (`docstatus = 1`) dated on or before `date` are listed.\n- There is no company filter. The tests pass `company`, but the report ignores it.\n- Quantities are shown as stored, not signed by direction, and no running balance is computed.\n- Columns use the legacy string format without fieldnames, so rows are positional. A column reorder must be mirrored in `execute` and in the test's `COL_*` constants."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/share_ledger": [
+   "report",
+   "accounts",
+   "shares"
+  ],
+  "file:erpnext/accounts/report/share_ledger/share_ledger.js": [
+   "report-filters",
+   "client"
+  ],
+  "file:erpnext/accounts/report/share_ledger/share_ledger.py": [
+   "report",
+   "shares"
+  ],
+  "file:erpnext/accounts/report/share_ledger/test_share_ledger.py": [
+   "test",
+   "shares"
+  ]
+ }
+}

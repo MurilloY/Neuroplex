@@ -1,0 +1,55 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/account_balance": "Implements the \"Account Balance\" script report, which lists each account matching the company, root type and account type filters with its balance as of a chosen date. The JavaScript file declares the filters, the Python file selects accounts and computes balances through `get_balance_on` in `erpnext.accounts.utils`, and the tests cover fiscal-year handling and permission restrictions.",
+  "file:erpnext/accounts/report/account_balance/__init__.py": "Package marker that makes the Account Balance report folder importable as a Python module.",
+  "file:erpnext/accounts/report/account_balance/account_balance.js": "Client-side definition of the \"Account Balance\" query report filters: company (defaults to the user's company), date (required, defaults to today), root type and account type.",
+  "file:erpnext/accounts/report/account_balance/account_balance.py": "Server side of the Account Balance report: builds the columns, selects the accounts the user may see and computes each balance on the report date. Profit and Loss accounts are counted only from the start of their company's fiscal year.",
+  "file:erpnext/accounts/report/account_balance/test_account_balance.py": "Integration tests for the Account Balance report, covering expected balances, fiscal-year start handling, user permission restrictions and the rewriting of GL Entry match conditions for PostgreSQL.",
+  "symbol:erpnext/accounts/report/account_balance/account_balance.py#execute": "Report entry point: wraps `filters` in a `frappe._dict` (accepting `None`) and returns the tuple `(columns, data)`.",
+  "symbol:erpnext/accounts/report/account_balance/account_balance.py#get_columns": "Returns the report columns: Account, a hidden Currency column and Balance, which is formatted using the row's currency. The `filters` argument is not used.",
+  "symbol:erpnext/accounts/report/account_balance/account_balance.py#get_conditions": "Turns the `account_type`, `company` and `root_type` filters into a filter dict for the Account query, leaving out empty values. `report_date` is not part of it.",
+  "symbol:erpnext/accounts/report/account_balance/account_balance.py#get_data": "Lists matching accounts with `frappe.get_list`, so Account permissions apply, and calls `get_balance_on` for each with GL Entry permissions enforced. For Profit and Loss accounts the balance starts at the fiscal year of the account's own company; if no fiscal year is found, there is no start date.",
+  "symbol:erpnext/accounts/report/account_balance/test_account_balance.py#TestAccountBalance": "Test suite for the Account Balance report, built on `ERPNextTestSuite`.",
+  "symbol:erpnext/accounts/report/account_balance/test_account_balance.py#TestAccountBalance.test_account_balance": "Creates a sales invoice for `_Test Company 2` and checks the full list of Income account rows, including balances rolled up into parent accounts and zero balances.",
+  "symbol:erpnext/accounts/report/account_balance/test_account_balance.py#TestAccountBalance.test_income_balance_starts_at_fiscal_year": "Checks that an income balance ignores an invoice posted the day before the fiscal year starts and includes one posted today.",
+  "symbol:erpnext/accounts/report/account_balance/test_account_balance.py#TestAccountBalance.test_year_start_resolved_per_company_without_company_filter": "Adds an April–March fiscal year for `_Test Company 2` only, then checks that a `_Test Company` balance is the same with and without the company filter. This guards against resolving the year start from the filter instead of each account's company.",
+  "symbol:erpnext/accounts/report/account_balance/test_account_balance.py#TestAccountBalance.test_account_restrictions_are_applied": "Checks user permissions on Account: one applicable only to GL Entry zeroes the restricted Sales balance, while a general one limits the report rows to the permitted account.",
+  "symbol:erpnext/accounts/report/account_balance/test_account_balance.py#TestAccountBalance.test_gl_entry_match_conditions_use_alias_on_postgres": "Mocks a PostgreSQL-style quoted match condition and checks that `get_gl_entry_match_conditions` replaces the `\"tabGL Entry\"` table name with the `gle` alias. It tests a helper in `erpnext.accounts.utils` rather than the report itself.",
+  "symbol:erpnext/accounts/report/account_balance/test_account_balance.py#make_sales_invoice": "Test helper that switches the session user to Administrator and creates a EUR sales invoice for `_Test Company 2` with that company's accounts, warehouse and cost center. Extra keyword arguments are passed to `create_sales_invoice`."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/account_balance": "## Account Balance report\n\n- `account_balance.js` declares the filters: `company`, `report_date`, `root_type`, `account_type`.\n- `account_balance.py` runs `execute` → `get_columns` and `get_data` → `get_conditions`, `get_year_start_date`, `get_balance_on`.\n- Profit and Loss balances start at the fiscal year of each account's company. Other accounts get no start date.\n- Permissions apply at two levels: `frappe.get_list` limits which accounts appear, and `apply_gl_entry_permissions=True` limits which GL entries are summed.\n- `get_balance_on` is called once per account, so cost grows with the number of matching accounts."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/account_balance": [
+   "accounting",
+   "report",
+   "balance"
+  ],
+  "file:erpnext/accounts/report/account_balance/account_balance.js": [
+   "report-filters",
+   "ui"
+  ],
+  "file:erpnext/accounts/report/account_balance/account_balance.py": [
+   "report",
+   "gl-entry",
+   "fiscal-year",
+   "permissions"
+  ],
+  "file:erpnext/accounts/report/account_balance/test_account_balance.py": [
+   "tests"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Account Balance report generation",
+   "summary": "Builds the columns, filters the accounts and computes each account's balance on the report date.",
+   "steps": [
+    "symbol:erpnext/accounts/report/account_balance/account_balance.py#execute",
+    "symbol:erpnext/accounts/report/account_balance/account_balance.py#get_columns",
+    "symbol:erpnext/accounts/report/account_balance/account_balance.py#get_data",
+    "symbol:erpnext/accounts/report/account_balance/account_balance.py#get_conditions"
+   ]
+  }
+ ]
+}

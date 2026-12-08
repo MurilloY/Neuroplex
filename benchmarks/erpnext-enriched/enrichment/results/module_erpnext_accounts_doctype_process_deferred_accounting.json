@@ -1,0 +1,67 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/process_deferred_accounting": "The `Process Deferred Accounting` DocType is a submittable run that recognizes deferred revenue (from Sales Invoices) or deferred expense (from Purchase Invoices) for a company over a date range. Submitting it delegates booking to `erpnext.accounts.deferred_revenue`, and cancelling it reverses the GL entries linked to the run. Runs are created manually or by the `process_deferred_accounting` background job when automatic processing is enabled in Accounts Settings.",
+  "file:erpnext/accounts/doctype/process_deferred_accounting/__init__.py": "Package marker for the `Process Deferred Accounting` DocType module; it defines no symbols.",
+  "file:erpnext/accounts/doctype/process_deferred_accounting/process_deferred_accounting.js": "Desk form script that filters the `account` picker by company and type (Liability for Income, Asset for Expense), checks the date order, and defaults the period to the month before `posting_date`. It also blocks saving from the form when automatic deferred processing is enabled.",
+  "file:erpnext/accounts/doctype/process_deferred_accounting/process_deferred_accounting.py": "Server controller of `Process Deferred Accounting`: validates dates and account ownership, books deferred income or expense on submit, and reverses the run's GL entries on cancel.",
+  "file:erpnext/accounts/doctype/process_deferred_accounting/test_process_deferred_accounting.py": "Integration tests for deferred accounting runs: ledger creation and reversal, late-submitted invoices, partial-month run ends on the Days and Months bases, and company/account filtering. It also holds the fixtures that build deferred invoices and runs.",
+  "symbol:erpnext/accounts/doctype/process_deferred_accounting/process_deferred_accounting.py#ProcessDeferredAccounting": "Document class for one deferred accounting run, defined by company, type (Income or Expense), date range, posting date and an optional deferred account. Its submit and cancel hooks create and reverse the ledger postings.",
+  "symbol:erpnext/accounts/doctype/process_deferred_accounting/process_deferred_accounting.py#ProcessDeferredAccounting.validate": "Rejects an `end_date` earlier than `start_date`, then checks that the optional account belongs to the run's company.",
+  "symbol:erpnext/accounts/doctype/process_deferred_accounting/process_deferred_accounting.py#ProcessDeferredAccounting.validate_account_company": "Throws an \"Invalid Account\" error if the selected `account` belongs to a company other than `company`. Does nothing when no account is set.",
+  "symbol:erpnext/accounts/doctype/process_deferred_accounting/process_deferred_accounting.py#ProcessDeferredAccounting.on_submit": "Builds company/account conditions and calls `convert_deferred_revenue_to_income` for Income, or `convert_deferred_expense_to_expense` for any other type, which posts the deferred entries for matching invoices.",
+  "symbol:erpnext/accounts/doctype/process_deferred_accounting/process_deferred_accounting.py#ProcessDeferredAccounting.on_cancel": "Fetches the GL Entries whose `against_voucher` is this run and reverses them with `make_gl_entries(cancel=1)`, ignoring the GL Entry link check. Only entries linked this way are picked up.",
+  "symbol:erpnext/accounts/doctype/process_deferred_accounting/test_process_deferred_accounting.py#TestProcessDeferredAccounting": "Test suite for deferred accounting runs, covering booking, cancellation, period boundaries and company isolation.",
+  "symbol:erpnext/accounts/doctype/process_deferred_accounting/test_process_deferred_accounting.py#TestProcessDeferredAccounting.test_invoice_submitted_after_its_service_month_is_processed": "Checks that an invoice submitted after the run for its service month is picked up by a later run, booked exactly once and dated on the last service day.",
+  "symbol:erpnext/accounts/doctype/process_deferred_accounting/test_process_deferred_accounting.py#TestProcessDeferredAccounting.test_creation_of_ledger_entry_on_submit": "With accounts frozen until 2023-05-31 and the Months basis, checks that submitting a run posts May's and June's amounts on 2023-06-30 and that cancelling it restores the original ledger. Settings are reset only at the end of a successful test.",
+  "symbol:erpnext/accounts/doctype/process_deferred_accounting/test_process_deferred_accounting.py#TestProcessDeferredAccounting.test_run_ending_inside_last_service_month": "On the Days basis, checks that a run ending 10 June books only up to that date and the next run books the remaining days to 15 June.",
+  "symbol:erpnext/accounts/doctype/process_deferred_accounting/test_process_deferred_accounting.py#TestProcessDeferredAccounting.test_run_ending_inside_last_service_month_on_months_basis": "On the Months basis, checks that 1-10 June is prorated as 10/30 of a monthly amount and that the later run books the rest.",
+  "symbol:erpnext/accounts/doctype/process_deferred_accounting/test_process_deferred_accounting.py#TestProcessDeferredAccounting.test_pda_submission_and_cancellation": "Smoke test that a run can be submitted and then cancelled without errors.",
+  "symbol:erpnext/accounts/doctype/process_deferred_accounting/test_process_deferred_accounting.py#TestProcessDeferredAccounting.test_account_of_another_company_is_rejected": "Checks, for both Income and Expense, that inserting a run with another company's account raises a `ValidationError`.",
+  "symbol:erpnext/accounts/doctype/process_deferred_accounting/test_process_deferred_accounting.py#TestProcessDeferredAccounting.test_revenue_account_filter_books_only_invoices_of_the_company": "Checks that revenue conditions combining company and account book a Sales Invoice only when the company matches. It calls the conversion function directly to bypass the document's account validation.",
+  "symbol:erpnext/accounts/doctype/process_deferred_accounting/test_process_deferred_accounting.py#TestProcessDeferredAccounting.test_expense_account_filter_books_only_invoices_of_the_company": "Expense counterpart of the company filter test: a Purchase Invoice is booked only when the conditions name its own company.",
+  "symbol:erpnext/accounts/doctype/process_deferred_accounting/test_process_deferred_accounting.py#make_invoice_processed_in_two_runs_of_june": "Fixture that submits a 7,600 Sales Invoice serving 1 April to 15 June 2026, then processes it up to 10 June and up to 30 June. Returns the deferred account and the invoice.",
+  "symbol:erpnext/accounts/doctype/process_deferred_accounting/test_process_deferred_accounting.py#create_deferred_account": "Creates a test deferred account, named after the process type, under the given parent account and company.",
+  "symbol:erpnext/accounts/doctype/process_deferred_accounting/test_process_deferred_accounting.py#make_process_deferred_accounting": "Returns an unsaved run for May-June 2023 with the given type, company and optional account.",
+  "symbol:erpnext/accounts/doctype/process_deferred_accounting/test_process_deferred_accounting.py#make_deferred_sales_invoice_for_test_company_1": "Creates and submits a USD 3,000 Sales Invoice in `_Test Company 1` with revenue deferred over May-July 2023.",
+  "symbol:erpnext/accounts/doctype/process_deferred_accounting/test_process_deferred_accounting.py#make_deferred_purchase_invoice_for_test_company_1": "Creates and submits a USD 3,000 non-stock Purchase Invoice in `_Test Company 1` with expense deferred over May-July 2023.",
+  "symbol:erpnext/accounts/doctype/process_deferred_accounting/test_process_deferred_accounting.py#get_deferred_gl_entries": "Returns the names of non-cancelled GL Entries of a voucher that were posted against a `Process Deferred Accounting` run.",
+  "symbol:erpnext/accounts/doctype/process_deferred_accounting/test_process_deferred_accounting.py#change_acc_settings": "Test helper that sets the deferred booking basis in Accounts Settings and the company's `accounts_frozen_till_date`. Calling it without arguments restores the Days basis and no freeze date."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/process_deferred_accounting": "## Process Deferred Accounting\n\n**Flow**\n1. A user, or the `process_deferred_accounting` job in `erpnext/accounts/deferred_revenue.py`, creates a run. The job creates one Income and one Expense run per company, only when `automatically_process_deferred_accounting_entry` is on.\n2. `validate` checks the date order and that the account belongs to the company.\n3. `on_submit` calls `build_conditions`, then the revenue or expense conversion function.\n4. `on_cancel` reverses the GL Entries whose `against_voucher` is the run.\n\n**Things to know**\n- A run selects invoice rows whose service overlaps its dates, and also earlier rows that have nothing booked yet (`is_not_booked`).\n- The booking logic lives in `deferred_revenue.py`; this controller is a thin entry point.\n- The block on manual runs while automatic processing is enabled is in the form script; the Python controller does not enforce it.\n- The form script sets a query on `document_type`, which is not among the controller's declared fields and looks like a leftover."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/process_deferred_accounting": [
+   "accounting",
+   "deferred-revenue",
+   "deferred-expense",
+   "general-ledger"
+  ],
+  "file:erpnext/accounts/doctype/process_deferred_accounting/process_deferred_accounting.py": [
+   "doctype",
+   "controller",
+   "gl-entry"
+  ],
+  "file:erpnext/accounts/doctype/process_deferred_accounting/process_deferred_accounting.js": [
+   "form-script",
+   "ui"
+  ],
+  "file:erpnext/accounts/doctype/process_deferred_accounting/test_process_deferred_accounting.py": [
+   "tests",
+   "deferred-accounting"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Submit a deferred accounting run",
+   "summary": "Validates the run, then books deferred income or expense for the matching invoices.",
+   "steps": [
+    "symbol:erpnext/accounts/doctype/process_deferred_accounting/process_deferred_accounting.py#ProcessDeferredAccounting.validate",
+    "symbol:erpnext/accounts/doctype/process_deferred_accounting/process_deferred_accounting.py#ProcessDeferredAccounting.on_submit",
+    "build_conditions",
+    "convert_deferred_revenue_to_income",
+    "book_deferred_income_or_expense"
+   ]
+  }
+ ]
+}

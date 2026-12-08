@@ -1,0 +1,78 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/billed_items_to_be_received": "Script report \"Billed Items To Be Received\": lists Purchase Invoice rows for stock items and fixed assets that were billed but not yet fully received as on a chosen date. It reconciles each invoiced qty against Purchase Receipts, receipt returns and debit notes, covering both invoice-then-receipt and receipt-then-invoice flows. The Python file builds the query, the JS file declares the filters, and the tests exercise the reconciliation cases.",
+  "file:erpnext/accounts/report/billed_items_to_be_received/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/accounts/report/billed_items_to_be_received/billed_items_to_be_received.js": "Client-side definition of the report's filters: required Company and As on Date (sent as `posting_date`, default today) and an optional Purchase Invoice.",
+  "file:erpnext/accounts/report/billed_items_to_be_received/billed_items_to_be_received.py": "Server side of the report. It composes query builder subqueries for receipts, returns and debit notes as on a date, and returns the invoice rows whose qty still exceeds received plus returned qty.",
+  "file:erpnext/accounts/report/billed_items_to_be_received/test_billed_items_to_be_received.py": "Integration tests for the report, covering exclusions, the as-on date cutoff, debit notes (including a different UOM), receipt returns, receipt rows billed by several invoices and the filters.",
+  "symbol:erpnext/accounts/report/billed_items_to_be_received/billed_items_to_be_received.py#execute": "Report entry point: takes `filters` and returns `(columns, data)` from `get_columns` and `get_data`.",
+  "symbol:erpnext/accounts/report/billed_items_to_be_received/billed_items_to_be_received.py#get_data": "Queries submitted, non-return, non-opening Purchase Invoices with `update_stock` 0 for the company, up to the as-on date, limited to stock items and fixed assets and optionally one invoice. Net received qty is direct receipts minus their returns, plus receipt-first allocation, minus stock sent back by debit notes; a row is kept only while invoiced qty exceeds that plus the debit-noted qty.",
+  "symbol:erpnext/accounts/report/billed_items_to_be_received/billed_items_to_be_received.py#get_received_as_on": "Builds a subquery (alias `received`) summing `received_qty` per `purchase_invoice_item` from submitted Purchase Receipts posted on or before the date.",
+  "symbol:erpnext/accounts/report/billed_items_to_be_received/billed_items_to_be_received.py#get_returned_as_on": "Builds a subquery (alias `returned`) of debit note quantities per original invoice row as on the date: total `qty`, `stock_qty` sent back (`update_stock` 1) and `billing_only_qty` (no stock movement). All are converted into the original row's UOM.",
+  "symbol:erpnext/accounts/report/billed_items_to_be_received/billed_items_to_be_received.py#get_receipt_first_received_as_on": "Builds a subquery giving received qty for invoice rows made from a receipt (`pr_detail`). The receipt row's net qty after returns is allocated to its invoices in posting order, each claiming its qty minus billing-only debit notes, so returns count once and a replacement bill can take the units of a cancelled one.",
+  "symbol:erpnext/accounts/report/billed_items_to_be_received/billed_items_to_be_received.py#get_billed_through": "Returns a window-function expression: the running total of billed qty per receipt row (`pr_detail`), ordered by posting date, invoice name and row index, including the current row.",
+  "symbol:erpnext/accounts/report/billed_items_to_be_received/billed_items_to_be_received.py#get_receipt_returns_as_on": "Builds a subquery of qty returned through return receipts as on the date, grouped by a field of the original receipt row. `linked_by` is `purchase_invoice_item` for invoice-first flows or `name` for receipt-first flows, and `alias` names the subquery.",
+  "symbol:erpnext/accounts/report/billed_items_to_be_received/billed_items_to_be_received.py#get_columns": "Returns the report's column definitions: invoice, supplier, posting date, item, UOM, invoiced, received and returned qty, rate and amount.",
+  "symbol:erpnext/accounts/report/billed_items_to_be_received/test_billed_items_to_be_received.py#TestBilledItemsToBeReceived": "`ERPNextTestSuite` test case for the report, with helpers to run it, receive against an invoice, bill a receipt and return goods to the supplier.",
+  "symbol:erpnext/accounts/report/billed_items_to_be_received/test_billed_items_to_be_received.py#TestBilledItemsToBeReceived.run_report": "Runs `execute` for `_Test Company` as on today, with optional filter overrides, and returns only the data rows.",
+  "symbol:erpnext/accounts/report/billed_items_to_be_received/test_billed_items_to_be_received.py#TestBilledItemsToBeReceived.test_billed_but_not_received_item_appears": "Checks that an unreceived invoice with `update_stock` 0 shows one row with the expected supplier, item, quantities, rate and amount.",
+  "symbol:erpnext/accounts/report/billed_items_to_be_received/test_billed_items_to_be_received.py#TestBilledItemsToBeReceived.test_stock_updating_invoice_is_excluded": "Checks that an invoice with `update_stock` 1 is not listed, since it already received the stock.",
+  "symbol:erpnext/accounts/report/billed_items_to_be_received/test_billed_items_to_be_received.py#TestBilledItemsToBeReceived.test_fully_received_invoice_drops_off": "Checks that an invoice is listed before receipt and disappears once fully received.",
+  "symbol:erpnext/accounts/report/billed_items_to_be_received/test_billed_items_to_be_received.py#TestBilledItemsToBeReceived.test_receipt_after_as_on_date_is_pending": "Checks that a receipt posted after the as-on date is ignored, leaving the back-dated invoice pending.",
+  "symbol:erpnext/accounts/report/billed_items_to_be_received/test_billed_items_to_be_received.py#TestBilledItemsToBeReceived.test_debit_note_settles_pending_qty": "Checks that a partial receipt plus a debit note for the remainder clears the invoice, and that the debit note itself is not listed.",
+  "symbol:erpnext/accounts/report/billed_items_to_be_received/test_billed_items_to_be_received.py#TestBilledItemsToBeReceived.test_debit_note_in_another_uom_is_counted_in_invoice_uom": "Checks that a debit note in the stock UOM is converted to the invoice UOM (0.1 returned), that the mapped receipt covers the remaining 0.9, and that submitting it clears the row.",
+  "symbol:erpnext/accounts/report/billed_items_to_be_received/test_billed_items_to_be_received.py#TestBilledItemsToBeReceived.test_service_rows_are_not_listed": "Checks that non-stock (service) item rows are excluded.",
+  "symbol:erpnext/accounts/report/billed_items_to_be_received/test_billed_items_to_be_received.py#TestBilledItemsToBeReceived.test_invoice_made_from_receipt_is_received": "Checks that an invoice created from a Purchase Receipt counts as received.",
+  "symbol:erpnext/accounts/report/billed_items_to_be_received/test_billed_items_to_be_received.py#TestBilledItemsToBeReceived.test_stock_returned_by_debit_note_is_pending_again": "Checks that a stock-updating debit note cancels the received stock while also counting as returned qty, so the row shows received 0 and returned 6 of 10.",
+  "symbol:erpnext/accounts/report/billed_items_to_be_received/test_billed_items_to_be_received.py#TestBilledItemsToBeReceived.test_receipt_return_reopens_invoice_made_from_receipt": "Checks that returning part of a receipt makes the invoice created from it pending again.",
+  "symbol:erpnext/accounts/report/billed_items_to_be_received/test_billed_items_to_be_received.py#TestBilledItemsToBeReceived.test_receipt_return_counted_once_across_invoices_of_one_receipt_row": "Checks that with two invoices on one receipt row, a return reduces only the later invoice's received qty.",
+  "symbol:erpnext/accounts/report/billed_items_to_be_received/test_billed_items_to_be_received.py#TestBilledItemsToBeReceived.test_rebilled_receipt_row_is_received_by_replacement_invoice": "Checks that after an invoice is reversed by a debit note, the replacement invoice gets the received units and neither is listed.",
+  "symbol:erpnext/accounts/report/billed_items_to_be_received/test_billed_items_to_be_received.py#TestBilledItemsToBeReceived.test_receipt_return_reopens_invoice_received_later": "Checks that a return against a receipt made from the invoice reopens the returned qty.",
+  "symbol:erpnext/accounts/report/billed_items_to_be_received/test_billed_items_to_be_received.py#TestBilledItemsToBeReceived.receive": "Helper that creates and submits a Purchase Receipt from an invoice on a given date, optionally with a partial qty, and returns its name.",
+  "symbol:erpnext/accounts/report/billed_items_to_be_received/test_billed_items_to_be_received.py#TestBilledItemsToBeReceived.bill_receipt": "Helper that creates and submits a Purchase Invoice from a receipt for a given qty and returns its name.",
+  "symbol:erpnext/accounts/report/billed_items_to_be_received/test_billed_items_to_be_received.py#TestBilledItemsToBeReceived.return_to_supplier": "Helper that creates and submits a return Purchase Receipt for the given qty of a receipt's first row.",
+  "symbol:erpnext/accounts/report/billed_items_to_be_received/test_billed_items_to_be_received.py#TestBilledItemsToBeReceived.test_posting_date_upper_bound_filter": "Checks that invoices posted after the as-on date are excluded.",
+  "symbol:erpnext/accounts/report/billed_items_to_be_received/test_billed_items_to_be_received.py#TestBilledItemsToBeReceived.test_purchase_invoice_filter_scopes_to_that_invoice": "Checks that the `purchase_invoice` filter restricts results to that invoice."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/billed_items_to_be_received": "## Billed Items To Be Received\n\nA row is pending while `invoiced qty > received_qty + returned_qty`, all as on the selected date.\n\n**`received_qty`** is built from:\n- plus receipts made from the invoice (`purchase_invoice_item`)\n- minus returns of those receipts\n- plus the allocation from receipts billed afterwards (`pr_detail`)\n- minus stock sent back by debit notes with `update_stock` 1\n\n**`returned_qty`** is all debit note qty against the row, in the invoice row's UOM.\n\n**Receipt-first allocation:** when several invoices bill one receipt row, its net qty is handed out in posting order (posting date, invoice name, row index) using a window function.\n\n**Excluded:** invoices with `update_stock` 1, returns, opening entries, and items that are neither stock items nor fixed assets."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/billed_items_to_be_received": [
+   "report",
+   "accounts",
+   "purchasing",
+   "reconciliation"
+  ],
+  "file:erpnext/accounts/report/billed_items_to_be_received/billed_items_to_be_received.py": [
+   "report",
+   "query-builder",
+   "purchase-invoice",
+   "purchase-receipt"
+  ],
+  "file:erpnext/accounts/report/billed_items_to_be_received/billed_items_to_be_received.js": [
+   "report",
+   "filters",
+   "ui"
+  ],
+  "file:erpnext/accounts/report/billed_items_to_be_received/test_billed_items_to_be_received.py": [
+   "tests"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Billed Items To Be Received report",
+   "summary": "Runs the report: builds the received and returned subqueries as on the date, filters pending invoice rows and returns them with the columns.",
+   "steps": [
+    "symbol:erpnext/accounts/report/billed_items_to_be_received/billed_items_to_be_received.py#execute",
+    "symbol:erpnext/accounts/report/billed_items_to_be_received/billed_items_to_be_received.py#get_data",
+    "symbol:erpnext/accounts/report/billed_items_to_be_received/billed_items_to_be_received.py#get_received_as_on",
+    "symbol:erpnext/accounts/report/billed_items_to_be_received/billed_items_to_be_received.py#get_returned_as_on",
+    "symbol:erpnext/accounts/report/billed_items_to_be_received/billed_items_to_be_received.py#get_receipt_returns_as_on",
+    "symbol:erpnext/accounts/report/billed_items_to_be_received/billed_items_to_be_received.py#get_receipt_first_received_as_on",
+    "symbol:erpnext/accounts/report/billed_items_to_be_received/billed_items_to_be_received.py#get_billed_through",
+    "symbol:erpnext/accounts/report/billed_items_to_be_received/billed_items_to_be_received.py#get_columns"
+   ]
+  }
+ ]
+}

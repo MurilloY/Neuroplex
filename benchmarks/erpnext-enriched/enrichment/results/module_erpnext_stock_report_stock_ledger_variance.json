@@ -1,0 +1,57 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/stock_ledger_variance": "The \"Stock Ledger Variance\" script report scans a company's item–warehouse combinations for Stock Ledger Entries whose stored quantity, value or valuation rate is inconsistent. It reuses the per-entry checks of `stock_ledger_invariant_check` and returns the first differing entry for each combination. From the UI, users can select rows and create reposting entries to repair them.",
+  "file:erpnext/stock/report/stock_ledger_variance/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/stock/report/stock_ledger_variance/stock_ledger_variance.js": "Client-side definition of the report: filters (company, item, warehouses, difference type, include disabled) and red highlighting of difference columns whose absolute value exceeds 0.001. It adds row checkboxes and a \"Create Reposting Entries\" button that, after confirmation, calls `create_reposting_entries` in the invariant check report.",
+  "file:erpnext/stock/report/stock_ledger_variance/stock_ledger_variance.py": "Server side of the report: it defines the columns, selects item–warehouse pairs from `Bin`, runs the stock ledger invariant check on each pair and keeps the first entry that shows the requested kind of difference.",
+  "file:erpnext/stock/report/stock_ledger_variance/test_stock_ledger_variance.py": "Integration tests for the report. They check that consistent Moving Average ledgers are not flagged, and that a corrupted balance quantity or an emptied FIFO queue is reported.",
+  "symbol:erpnext/stock/report/stock_ledger_variance/stock_ledger_variance.py#execute": "Report entry point: normalizes `filters`, builds the columns and data, and returns both after passing them through `prepare_serial_batch_report`.",
+  "symbol:erpnext/stock/report/stock_ledger_variance/stock_ledger_variance.py#get_columns": "Returns the static column definitions: entry identifiers, item, warehouse and valuation method, followed by the stored, expected and FIFO/LIFO queue figures and their differences, labelled with letters (A–K).",
+  "symbol:erpnext/stock/report/stock_ledger_variance/stock_ledger_variance.py#get_data": "Runs the invariant check for each item–warehouse pair and appends only the first row that `has_difference`, adding item, warehouse and valuation method to it. The item's valuation method takes precedence over the company's, and precisions come from System Settings.",
+  "symbol:erpnext/stock/report/stock_ledger_variance/stock_ledger_variance.py#get_item_warehouse_combinations": "Queries `Bin` joined with `Item` and `Warehouse` for stock items in non-group warehouses of the company, optionally filtered by item and warehouses, excluding disabled ones unless `include_disabled` is set. Despite the `-> dict` annotation, it returns a list of dicts with `item_code`, `warehouse` and `valuation_method`.",
+  "symbol:erpnext/stock/report/stock_ledger_variance/stock_ledger_variance.py#has_difference": "Decides whether an invariant-check row is inconsistent in quantity, value or valuation, limited to `difference_in` when given. For methods other than Moving Average, it also considers the FIFO/LIFO queue differences.",
+  "symbol:erpnext/stock/report/stock_ledger_variance/test_stock_ledger_variance.py#TestStockLedgerVariance": "`ERPNextTestSuite` test case covering both clean ledgers and deliberately corrupted Stock Ledger Entries in the variance report.",
+  "symbol:erpnext/stock/report/stock_ledger_variance/test_stock_ledger_variance.py#TestStockLedgerVariance.run_report": "Helper that runs `execute` for `_Test Company` with any extra filters and returns only the data rows.",
+  "symbol:erpnext/stock/report/stock_ledger_variance/test_stock_ledger_variance.py#TestStockLedgerVariance.test_healthy_stock_has_no_variance": "Checks that a receipt followed by an issue under Moving Average yields no rows for the item, both without a difference filter and with `difference_in=\"Qty\"`.",
+  "symbol:erpnext/stock/report/stock_ledger_variance/test_stock_ledger_variance.py#TestStockLedgerVariance.test_multiple_clean_movements_no_variance": "Checks that several receipts at different rates plus an issue under Moving Average produce no variance rows.",
+  "symbol:erpnext/stock/report/stock_ledger_variance/test_stock_ledger_variance.py#TestStockLedgerVariance.test_incorrect_balance_qty_is_flagged": "Overwrites an entry's `qty_after_transaction` with 7 instead of 10 and asserts that the report flags it with `difference_in_qty` of -3.",
+  "symbol:erpnext/stock/report/stock_ledger_variance/test_stock_ledger_variance.py#TestStockLedgerVariance.test_emptied_fifo_queue_is_reported_on_its_own_entry": "Empties the `stock_queue` of the first issue of a FIFO item and asserts that the report returns exactly that entry, not a neighbouring one."
+ },
+ "notes": {
+  "module:erpnext/stock/report/stock_ledger_variance": "## Stock Ledger Variance\n\nA company-wide detector built on top of `stock_ledger_invariant_check`, which examines one item and warehouse at a time.\n\n**Flow**\n1. `get_item_warehouse_combinations` lists the pairs from `Bin`.\n2. The invariant check's `get_data` computes the expected and difference fields for each pair's non-cancelled entries.\n3. `has_difference` filters by Qty, Value, Valuation or any of them.\n4. Only the **first** offending entry per pair is reported.\n\n**Repair:** the \"Create Reposting Entries\" button sends the selected rows to `create_reposting_entries` in the invariant check report.\n\n**Caveats**\n- Without an item or warehouse filter, the check runs once per pair, which can be expensive on large datasets.\n- The item filter in the UI hides serial-numbered items, but the server query does not exclude them."
+ },
+ "tags": {
+  "module:erpnext/stock/report/stock_ledger_variance": [
+   "stock",
+   "report",
+   "stock-ledger",
+   "data-integrity",
+   "valuation"
+  ],
+  "file:erpnext/stock/report/stock_ledger_variance/stock_ledger_variance.py": [
+   "report",
+   "backend",
+   "data-integrity"
+  ],
+  "file:erpnext/stock/report/stock_ledger_variance/stock_ledger_variance.js": [
+   "report",
+   "frontend",
+   "reposting"
+  ],
+  "file:erpnext/stock/report/stock_ledger_variance/test_stock_ledger_variance.py": [
+   "test"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Detect stock ledger variance",
+   "summary": "The report lists item–warehouse pairs, runs the invariant check on each and keeps the first entry with a difference.",
+   "steps": [
+    "symbol:erpnext/stock/report/stock_ledger_variance/stock_ledger_variance.py#execute",
+    "symbol:erpnext/stock/report/stock_ledger_variance/stock_ledger_variance.py#get_data",
+    "symbol:erpnext/stock/report/stock_ledger_variance/stock_ledger_variance.py#get_item_warehouse_combinations",
+    "symbol:erpnext/stock/report/stock_ledger_variance/stock_ledger_variance.py#has_difference"
+   ]
+  }
+ ]
+}

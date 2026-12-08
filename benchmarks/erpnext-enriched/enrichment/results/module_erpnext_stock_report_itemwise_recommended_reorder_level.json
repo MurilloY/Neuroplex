@@ -1,0 +1,62 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/itemwise_recommended_reorder_level": "The \"Itemwise Recommended Reorder Level\" report of the Stock module. For each enabled stock item, it derives average daily outgoing quantity from Stock Ledger Entry movements (consumption plus sales deliveries) in a date range, then recommends a reorder level of average × lead time days + safety stock. It only reports the figure and does not write it back to the Item.",
+  "file:erpnext/stock/report/itemwise_recommended_reorder_level/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/stock/report/itemwise_recommended_reorder_level/itemwise_recommended_reorder_level.js": "Client-side filter definitions for the report: From Date (defaults to the current fiscal year start), To Date (defaults to today), a mandatory Item Group and an optional Brand.",
+  "file:erpnext/stock/report/itemwise_recommended_reorder_level/itemwise_recommended_reorder_level.py": "Server side of the report. It loads eligible items, aggregates consumed and delivered quantities from the stock ledger under company and master restrictions, and computes the recommended reorder level per item.",
+  "file:erpnext/stock/report/itemwise_recommended_reorder_level/test_itemwise_recommended_reorder_level.py": "Integration tests for the report. They check the reorder formula, which ledger movements count as outgoing (including product bundles, purchase returns, stock reconciliations and subcontracting receipts) and date range validation.",
+  "symbol:erpnext/stock/report/itemwise_recommended_reorder_level/itemwise_recommended_reorder_level.py#execute": "Report entry point that validates the date range and returns (columns, rows). Each item's total outgoing is divided by the inclusive number of calendar days, and the reorder level is that average × lead_time_days + safety_stock. Items with no movement are still listed.",
+  "symbol:erpnext/stock/report/itemwise_recommended_reorder_level/itemwise_recommended_reorder_level.py#get_columns": "Returns the 12 translated column definitions in legacy \"Label:Type:Width\" string format. Their order must match the row lists built in execute.",
+  "symbol:erpnext/stock/report/itemwise_recommended_reorder_level/itemwise_recommended_reorder_level.py#get_item_info": "Fetches enabled stock items with their safety stock, lead time and descriptive fields. It filters by brand and item group, and applies the allowed-masters company restriction on Item.",
+  "symbol:erpnext/stock/report/itemwise_recommended_reorder_level/itemwise_recommended_reorder_level.py#get_consumed_items": "Returns {item_code: quantity} from non-cancelled outgoing ledger entries in the period. It excludes sales and purchase vouchers, Stock Reconciliations, transfer-type Stock Entries (including Send to Subcontractor) and Subcontracting Receipt returns.",
+  "symbol:erpnext/stock/report/itemwise_recommended_reorder_level/itemwise_recommended_reorder_level.py#get_delivered_items": "Returns {item_code: delivered quantity} from Delivery Note and Sales Invoice ledger entries. It negates the signed sum, so sales returns reduce the figure and it can be negative.",
+  "symbol:erpnext/stock/report/itemwise_recommended_reorder_level/itemwise_recommended_reorder_level.py#get_filtered_query": "Adds the posting date range and allowed-companies restriction to a ledger query. It throws if either From Date or To Date is missing.",
+  "symbol:erpnext/stock/report/itemwise_recommended_reorder_level/test_itemwise_recommended_reorder_level.py#TestItemwiseRecommendedReorderLevel": "ERPNextTestSuite test case for the report, exercising it through real stock transactions mostly in the \"Stores - _TC\" warehouse and a fixed June 2026 window.",
+  "symbol:erpnext/stock/report/itemwise_recommended_reorder_level/test_itemwise_recommended_reorder_level.py#TestItemwiseRecommendedReorderLevel.run_report": "Helper that runs execute for 2026-06-01 to 2026-06-10, with optional filter overrides, and returns only the data rows.",
+  "symbol:erpnext/stock/report/itemwise_recommended_reorder_level/test_itemwise_recommended_reorder_level.py#TestItemwiseRecommendedReorderLevel.find_row": "Helper that returns the report row whose first column matches item_code, or None.",
+  "symbol:erpnext/stock/report/itemwise_recommended_reorder_level/test_itemwise_recommended_reorder_level.py#TestItemwiseRecommendedReorderLevel.test_consumption_drives_recommendation": "Verifies that material issues of 20 and 30 over a 10-day window give the expected consumed, average daily outgoing and reorder level values.",
+  "symbol:erpnext/stock/report/itemwise_recommended_reorder_level/test_itemwise_recommended_reorder_level.py#TestItemwiseRecommendedReorderLevel.test_no_consumption_yields_zero_outgoing": "Verifies that an item with only incoming stock has zero outgoing and a reorder level equal to its safety stock.",
+  "symbol:erpnext/stock/report/itemwise_recommended_reorder_level/test_itemwise_recommended_reorder_level.py#TestItemwiseRecommendedReorderLevel.test_bundle_deliveries_count_for_their_components": "Verifies that delivering a Product Bundle counts as delivered quantity for its component items.",
+  "symbol:erpnext/stock/report/itemwise_recommended_reorder_level/test_itemwise_recommended_reorder_level.py#TestItemwiseRecommendedReorderLevel.test_purchase_returns_are_not_consumption": "Verifies that stock sent back through a Purchase Receipt return is not counted as consumed.",
+  "symbol:erpnext/stock/report/itemwise_recommended_reorder_level/test_itemwise_recommended_reorder_level.py#TestItemwiseRecommendedReorderLevel.test_stock_reconciliation_is_not_consumption": "Verifies that Stock Reconciliations add nothing to consumed or total outgoing, including batch items, whose reconciliation posts a negative ledger entry for the old quantity.",
+  "symbol:erpnext/stock/report/itemwise_recommended_reorder_level/test_itemwise_recommended_reorder_level.py#TestItemwiseRecommendedReorderLevel.consumed_today": "Helper that returns an item's consumed quantity for a today-only report window, or 0 if the item has no row.",
+  "symbol:erpnext/stock/report/itemwise_recommended_reorder_level/test_itemwise_recommended_reorder_level.py#TestItemwiseRecommendedReorderLevel.test_subcontracting_receipt_consumption_counts_but_its_return_does_not": "Submits a Subcontracting Receipt and then its return. It verifies that raw material consumption is counted once and that the return does not register the finished good as consumed.",
+  "symbol:erpnext/stock/report/itemwise_recommended_reorder_level/test_itemwise_recommended_reorder_level.py#TestItemwiseRecommendedReorderLevel.test_from_date_after_to_date_is_refused_with_the_right_message": "Verifies that a From Date later than the To Date raises a ValidationError with the message \"From Date must be before To Date\"."
+ },
+ "notes": {
+  "module:erpnext/stock/report/itemwise_recommended_reorder_level": "## Itemwise Recommended Reorder Level\n\n**Files**\n- `itemwise_recommended_reorder_level.py`: queries and calculation.\n- `itemwise_recommended_reorder_level.js`: report filters.\n- `itemwise_recommended_reorder_level.json`: report definition.\n- `test_itemwise_recommended_reorder_level.py`: behaviour tests.\n\n**Formula**\n\n`reorder_level = (consumed + delivered) / days_in_range × lead_time_days + safety_stock`\n\n**What counts as outgoing**\n- *Delivered*: net ledger quantity from Delivery Note and Sales Invoice, so returns are netted off.\n- *Consumed*: other negative ledger entries, excluding purchase vouchers, Stock Reconciliation, material transfers, Send to Subcontractor and Subcontracting Receipt returns.\n\n**Caveats**\n- Item Group is mandatory in the UI filters, but `execute` can be called without it, as most tests do.\n- The `Stock Entry` join in `get_consumed_items` matches on `voucher_no` only, without checking `voucher_type`."
+ },
+ "tags": {
+  "module:erpnext/stock/report/itemwise_recommended_reorder_level": [
+   "stock",
+   "report",
+   "reorder-level",
+   "inventory-planning"
+  ],
+  "file:erpnext/stock/report/itemwise_recommended_reorder_level/itemwise_recommended_reorder_level.py": [
+   "report",
+   "stock-ledger",
+   "query-builder"
+  ],
+  "file:erpnext/stock/report/itemwise_recommended_reorder_level/itemwise_recommended_reorder_level.js": [
+   "report-filters",
+   "ui"
+  ],
+  "file:erpnext/stock/report/itemwise_recommended_reorder_level/test_itemwise_recommended_reorder_level.py": [
+   "tests"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Recommend item reorder levels",
+   "summary": "The report validates the date range, loads eligible items, aggregates consumed and delivered quantities from the stock ledger and computes each item's reorder level.",
+   "steps": [
+    "symbol:erpnext/stock/report/itemwise_recommended_reorder_level/itemwise_recommended_reorder_level.py#execute",
+    "symbol:erpnext/stock/report/itemwise_recommended_reorder_level/itemwise_recommended_reorder_level.py#get_item_info",
+    "symbol:erpnext/stock/report/itemwise_recommended_reorder_level/itemwise_recommended_reorder_level.py#get_consumed_items",
+    "symbol:erpnext/stock/report/itemwise_recommended_reorder_level/itemwise_recommended_reorder_level.py#get_delivered_items",
+    "symbol:erpnext/stock/report/itemwise_recommended_reorder_level/itemwise_recommended_reorder_level.py#get_filtered_query"
+   ]
+  }
+ ]
+}

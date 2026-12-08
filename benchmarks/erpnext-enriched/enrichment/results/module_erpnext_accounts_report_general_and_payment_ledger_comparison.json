@@ -1,0 +1,75 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/general_and_payment_ledger_comparison": "A diagnostic script report (\"General and Payment Ledger Comparison\") that finds vouchers whose receivable or payable balances differ between `GL Entry` and `Payment Ledger Entry`. The Python file aggregates both ledgers, compares them and limits rows to parties the user may read; the JS file declares the filters, and the tests cover mismatch detection, reconciliation handling, permissions and query efficiency.",
+  "file:erpnext/accounts/report/general_and_payment_ledger_comparison/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/accounts/report/general_and_payment_ledger_comparison/general_and_payment_ledger_comparison.js": "Client-side definition of the report, registering its filters under `frappe.query_reports[\"General and Payment Ledger Comparison\"]`.",
+  "file:erpnext/accounts/report/general_and_payment_ledger_comparison/general_and_payment_ledger_comparison.py": "Server side of the report: groups GL and Payment Ledger balances per account, voucher, party and against-voucher, and returns only the keys whose amounts disagree. `KEY_LENGTH` (8) separates the grouping key from the two amount columns in each result tuple.",
+  "file:erpnext/accounts/report/general_and_payment_ledger_comparison/test_general_and_payment_ledger_comparison.py": "Integration tests for the comparison report, covering filters, party permissions, re-pointed and reconciled payments, and the single-query account currency lookup.",
+  "symbol:erpnext/accounts/report/general_and_payment_ledger_comparison/general_and_payment_ledger_comparison.js#get_filters": "Returns the report's filter definitions: company, start and end date (required, defaulting to the last month), multi-select receivable/payable accounts, party type, party and voucher number.",
+  "symbol:erpnext/accounts/report/general_and_payment_ledger_comparison/general_and_payment_ledger_comparison.py#General_Payment_Ledger_Comparison": "Utility report class that compares voucher-wise balances between the General Ledger and the Payment Ledger. `run` drives the pipeline and keeps intermediate state (accounts, balances, differences, rows, columns) on the instance.",
+  "symbol:erpnext/accounts/report/general_and_payment_ledger_comparison/general_and_payment_ledger_comparison.py#General_Payment_Ledger_Comparison.get_accounts": "Loads the company's Receivable and Payable accounts into `self.account_types`, each bucket holding its accounts and placeholders for GLE and PLE results.",
+  "symbol:erpnext/accounts/report/general_and_payment_ledger_comparison/general_and_payment_ledger_comparison.py#General_Payment_Ledger_Comparison.generate_filters": "When an account filter is given, replaces both account lists with the selected accounts. Any selected account whose type is not Receivable is treated as payable.",
+  "symbol:erpnext/accounts/report/general_and_payment_ledger_comparison/general_and_payment_ledger_comparison.py#General_Payment_Ledger_Comparison.get_gle": "Aggregates non-cancelled GL Entries per grouping key, signing the balance as debit minus credit for receivables and credit minus debit for payables. An empty against-voucher falls back to the voucher itself, matching how the Payment Ledger records unallocated amounts.",
+  "symbol:erpnext/accounts/report/general_and_payment_ledger_comparison/general_and_payment_ledger_comparison.py#General_Payment_Ledger_Comparison.get_ple": "Sums non-delinked Payment Ledger Entry amounts, in company and account currency, using the same grouping key and filters as `get_gle`.",
+  "symbol:erpnext/accounts/report/general_and_payment_ledger_comparison/general_and_payment_ledger_comparison.py#General_Payment_Ledger_Comparison.compare": "Merges receivable and payable results, folds reconciled allocations, and uses set differences to build `self.diff` of mismatching keys. A key found only in the Payment Ledger gets a GL balance of 0, while one found only in the GL has no `pl_balance` at all.",
+  "symbol:erpnext/accounts/report/general_and_payment_ledger_comparison/general_and_payment_ledger_comparison.py#General_Payment_Ledger_Comparison.fold_reconciled_allocations": "Moves Payment Ledger rows that have no matching GL key onto the voucher's unallocated (self-referencing) GL key, summing amounts. This avoids false mismatches because reconciliation re-points PLE rows to invoices while the GL entry stays unallocated.",
+  "symbol:erpnext/accounts/report/general_and_payment_ledger_comparison/general_and_payment_ledger_comparison.py#General_Payment_Ledger_Comparison.remove_restricted_parties": "Drops from `self.diff` every row whose (party type, party) the current user is not permitted to see, which also removes rows without a party.",
+  "symbol:erpnext/accounts/report/general_and_payment_ledger_comparison/general_and_payment_ledger_comparison.py#General_Payment_Ledger_Comparison.get_permitted_parties": "Returns the (party type, party) pairs in the differences that the user can read, checking doctype permission and then using `frappe.get_list` so user permissions apply.",
+  "symbol:erpnext/accounts/report/general_and_payment_ledger_comparison/general_and_payment_ledger_comparison.py#General_Payment_Ledger_Comparison.get_account_currencies": "Fetches the currency of every account in the differences with one query and returns an account-to-currency map, or an empty dict when there are no differences.",
+  "symbol:erpnext/accounts/report/general_and_payment_ledger_comparison/general_and_payment_ledger_comparison.py#General_Payment_Ledger_Comparison.generate_data": "Turns `self.diff` into report rows in `self.data`, adding each account's currency alongside the GL and Payment Ledger balances.",
+  "symbol:erpnext/accounts/report/general_and_payment_ledger_comparison/general_and_payment_ledger_comparison.py#General_Payment_Ledger_Comparison.get_columns": "Defines the report columns: the eight key fields followed by GL and Payment Ledger balances in company currency and in account currency.",
+  "symbol:erpnext/accounts/report/general_and_payment_ledger_comparison/general_and_payment_ledger_comparison.py#General_Payment_Ledger_Comparison.run": "Runs the whole pipeline (accounts, filters, both ledgers, comparison, permission filtering, rows, columns) and returns `(columns, data)`.",
+  "symbol:erpnext/accounts/report/general_and_payment_ledger_comparison/general_and_payment_ledger_comparison.py#execute": "Script report entry point: validates the period date range, then runs `General_Payment_Ledger_Comparison` and returns its columns and data.",
+  "symbol:erpnext/accounts/report/general_and_payment_ledger_comparison/test_general_and_payment_ledger_comparison.py#TestGeneralAndPaymentLedger": "Test suite for the report, combining `ERPNextTestSuite` with `AccountsTestMixin` and creating mismatches by editing Payment Ledger Entries directly.",
+  "symbol:erpnext/accounts/report/general_and_payment_ledger_comparison/test_general_and_payment_ledger_comparison.py#TestGeneralAndPaymentLedger.setUp": "Sets the `_Test Company` accounts, cost center and warehouse used by the tests, then calls `cleanup`.",
+  "symbol:erpnext/accounts/report/general_and_payment_ledger_comparison/test_general_and_payment_ledger_comparison.py#TestGeneralAndPaymentLedger.cleanup": "Deletes all GL Entries, Payment Ledger Entries and Sales Invoices of the test company so each test starts from an empty ledger.",
+  "symbol:erpnext/accounts/report/general_and_payment_ledger_comparison/test_general_and_payment_ledger_comparison.py#TestGeneralAndPaymentLedger.test_01_basic_report_functionality": "Alters one invoice's PLE amount and checks that exactly that mismatch is reported, and that the account, voucher number and date range filters include or exclude it.",
+  "symbol:erpnext/accounts/report/general_and_payment_ledger_comparison/test_general_and_payment_ledger_comparison.py#TestGeneralAndPaymentLedger.test_rows_limited_to_permitted_parties": "Creates mismatches for two customers and checks that a user restricted to one customer by User Permission sees only that customer's row.",
+  "symbol:erpnext/accounts/report/general_and_payment_ledger_comparison/test_general_and_payment_ledger_comparison.py#TestGeneralAndPaymentLedger.test_payment_applied_to_another_invoice_in_payment_ledger": "Re-points a payment's PLE row to a different invoice and checks that the report shows both the missing allocation and the inflated unallocated balance.",
+  "symbol:erpnext/accounts/report/general_and_payment_ledger_comparison/test_general_and_payment_ledger_comparison.py#TestGeneralAndPaymentLedger.test_payment_reconciled_to_invoice_is_not_reported": "Reconciles an unallocated payment to an invoice through Payment Reconciliation and checks that the report shows no false mismatch.",
+  "symbol:erpnext/accounts/report/general_and_payment_ledger_comparison/test_general_and_payment_ledger_comparison.py#TestGeneralAndPaymentLedger.test_account_currencies_fetched_in_one_query": "Spies on `frappe.db.sql` to check that `generate_data` looks up currencies for several accounts in a single query and returns the correct values."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/general_and_payment_ledger_comparison": "## General and Payment Ledger Comparison\n\nDiagnostic report for finding drift between `GL Entry` and `Payment Ledger Entry`. It only reads the ledgers and repairs nothing.\n\n**Pipeline** (`run`):\n1. Collect the company's receivable and payable accounts, narrowed by the account filter.\n2. Aggregate both ledgers by company, account, voucher, party and against-voucher.\n3. Fold reconciled PLE allocations back onto the unallocated GL row.\n4. Take set differences to find mismatches.\n5. Remove parties the user cannot read, then build rows and columns.\n\n**Watch out for**\n- Matching compares exact amounts, with no tolerance.\n- Rows without a party are never shown, because the permission filter drops them.\n- The date filters apply to each ledger's own `posting_date`."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/general_and_payment_ledger_comparison": [
+   "accounting",
+   "report",
+   "ledger",
+   "reconciliation"
+  ],
+  "file:erpnext/accounts/report/general_and_payment_ledger_comparison/general_and_payment_ledger_comparison.py": [
+   "report",
+   "general-ledger",
+   "payment-ledger",
+   "permissions"
+  ],
+  "file:erpnext/accounts/report/general_and_payment_ledger_comparison/general_and_payment_ledger_comparison.js": [
+   "report",
+   "filters",
+   "ui"
+  ],
+  "file:erpnext/accounts/report/general_and_payment_ledger_comparison/test_general_and_payment_ledger_comparison.py": [
+   "test"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Compare General and Payment Ledger",
+   "summary": "Aggregates both ledgers, finds mismatching voucher balances, applies party permissions and returns report rows.",
+   "steps": [
+    "symbol:erpnext/accounts/report/general_and_payment_ledger_comparison/general_and_payment_ledger_comparison.py#execute",
+    "symbol:erpnext/accounts/report/general_and_payment_ledger_comparison/general_and_payment_ledger_comparison.py#General_Payment_Ledger_Comparison.run",
+    "symbol:erpnext/accounts/report/general_and_payment_ledger_comparison/general_and_payment_ledger_comparison.py#General_Payment_Ledger_Comparison.get_accounts",
+    "symbol:erpnext/accounts/report/general_and_payment_ledger_comparison/general_and_payment_ledger_comparison.py#General_Payment_Ledger_Comparison.generate_filters",
+    "symbol:erpnext/accounts/report/general_and_payment_ledger_comparison/general_and_payment_ledger_comparison.py#General_Payment_Ledger_Comparison.get_gle",
+    "symbol:erpnext/accounts/report/general_and_payment_ledger_comparison/general_and_payment_ledger_comparison.py#General_Payment_Ledger_Comparison.get_ple",
+    "symbol:erpnext/accounts/report/general_and_payment_ledger_comparison/general_and_payment_ledger_comparison.py#General_Payment_Ledger_Comparison.compare",
+    "symbol:erpnext/accounts/report/general_and_payment_ledger_comparison/general_and_payment_ledger_comparison.py#General_Payment_Ledger_Comparison.remove_restricted_parties",
+    "symbol:erpnext/accounts/report/general_and_payment_ledger_comparison/general_and_payment_ledger_comparison.py#General_Payment_Ledger_Comparison.generate_data",
+    "symbol:erpnext/accounts/report/general_and_payment_ledger_comparison/general_and_payment_ledger_comparison.py#General_Payment_Ledger_Comparison.get_columns"
+   ]
+  }
+ ]
+}

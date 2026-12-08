@@ -1,0 +1,87 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/process_statement_of_accounts": "The Process Statement Of Accounts DocType builds per-customer statements (General Ledger or Accounts Receivable, optionally with ageing) as PDFs, to be downloaded or emailed. The Python controller reuses the accounting reports and Jinja templates, the client script adds the form actions, and a daily scheduler job sends the recurring statements.",
+  "file:erpnext/accounts/doctype/process_statement_of_accounts/__init__.py": "Package marker for the Process Statement Of Accounts DocType.",
+  "file:erpnext/accounts/doctype/process_statement_of_accounts/process_statement_of_accounts.js": "Form script that adds the Send Emails and Download buttons, restricts link queries by company and report, and fetches customers in bulk from a collection. It also fills a customer row's emails when a customer is picked, and resets dates and dependent fields as the form changes.",
+  "file:erpnext/accounts/doctype/process_statement_of_accounts/process_statement_of_accounts.py": "Server controller that validates the configuration, runs the GL or AR report for each customer, renders the HTML and PDF statements, and emails them. It also exposes whitelisted endpoints for customer lookup, download and sending, plus the daily auto-email job.",
+  "file:erpnext/accounts/doctype/process_statement_of_accounts/test_process_statement_of_accounts.py": "Integration tests for statement generation, ageing, auto-email scheduling, sender selection and document validation.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/process_statement_of_accounts.py#ProcessStatementOfAccounts": "Document class holding a statement run's settings: report type, customers, filters, email templates, print format and auto-email schedule. Its logic is mainly validation; generation and sending are module-level functions.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/process_statement_of_accounts.py#ProcessStatementOfAccounts.validate": "Checks company consistency, fills and validates the default subject, body and PDF name templates, requires customers, and checks that any print format is an enabled Jinja Report format for the chosen report. With auto-email on, it also sets the scheduled date from `start_date` (keeping the current schedule when only the report type changes) and derives the GL `from_date` from `filter_duration`.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/process_statement_of_accounts.py#ProcessStatementOfAccounts.validate_account": "Throws if the selected account does not belong to the document's company.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/process_statement_of_accounts.py#ProcessStatementOfAccounts.validate_company_for_table": "Given \"Cost Center\" or \"Project\", throws a list of the selected records that belong to another company.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/process_statement_of_accounts.py#get_report_pdf": "Renders the statements as one combined PDF (with optional page breaks) or, with `consolidated=False`, as a dict of customer to PDF bytes. Returns False when no customer has data.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/process_statement_of_accounts.py#get_statement_dict": "Runs the GL or AR report for each customer and returns a dict of customer to rendered HTML, or to raw `[rows, ageing]` when the `get_statement_dict` flag is set. Customers without transactions are skipped; for GL that means a result of exactly the three opening, total and closing rows.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/process_statement_of_accounts.py#set_ageing": "Runs the Accounts Receivable Summary report for one customer with 30/60/90/120 buckets and tags the first row with `ageing_based_on`. The report date is `to_date` for GL and `posting_date` for AR, and `age_as_on` also differs between the two.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/process_statement_of_accounts.py#get_common_filters": "Builds the report filters shared by GL and AR: company, finance book, account, cost centers and remarks.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/process_statement_of_accounts.py#get_gl_filters": "Builds the General Ledger filters for one customer, including date range, presentation currency, categorization, projects and tax ID.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/process_statement_of_accounts.py#get_ar_filters": "Builds the Accounts Receivable filters for one customer, including report date, payment terms, sales filters and fixed ageing ranges.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/process_statement_of_accounts.py#get_html": "Renders one customer's statement with letter head, ageing and terms, wrapped in the Frappe print view. The default report template can be overridden by the `process_soa_html` hook, and a selected Print Format takes precedence over both.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/process_statement_of_accounts.py#get_customers_based_on_territory_or_customer_group": "Returns customers in the chosen Territory or Customer Group, including its descendants in the tree. Only this lookup explicitly excludes disabled customers.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/process_statement_of_accounts.py#get_customers_based_on_sales_person": "Returns customers whose Sales Team includes the given Sales Person or any of their descendants.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/process_statement_of_accounts.py#get_recipients_and_cc": "Collects a customer's recipients from the comma-separated billing emails, adding primary emails only when `primary_mandatory` is set. CC addresses come from the `cc_to` users.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/process_statement_of_accounts.py#get_context": "Builds the Jinja context for the email and filename templates: a copy of the document without its customer table and with formatted from/to dates, plus the Customer document.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/process_statement_of_accounts.py#fetch_customers": "Whitelisted lookup of customers by Customer Group, Territory, Sales Partner or Sales Person, returning names with primary and billing emails. Customers lacking a primary email are dropped when `primary_mandatory` is set.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/process_statement_of_accounts.py#get_customer_emails": "Whitelisted, permission-checked lookup of the billing email from the newest billing contact. By default it returns `[primary, billing]` and throws if billing is missing; with `billing_and_primary=False` it returns only the billing string, or an empty string.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/process_statement_of_accounts.py#download_statements": "Whitelisted endpoint that returns the consolidated PDF as a file download after a read permission check. It sets no file response when there is no data.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/process_statement_of_accounts.py#send_emails": "POST endpoint that enqueues one email with a PDF attachment per customer with data and recipients, returning False if there is no data at all. On scheduler runs with auto-email on, it adds a comment and advances the report dates past today; with no data, the schedule is not advanced.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/process_statement_of_accounts.py#send_auto_email": "Daily scheduled job (also a POST endpoint) that calls `send_emails` for every auto-email document whose report date and start date are due.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/test_process_statement_of_accounts.py#TestProcessStatementOfAccounts": "Integration tests for GL and AR statement data, ageing, auto-email scheduling and email sender selection.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/test_process_statement_of_accounts.py#TestProcessStatementOfAccounts.setUp": "Disables selling price validation and the default letter head, then creates sales invoices for two customers.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/test_process_statement_of_accounts.py#TestProcessStatementOfAccounts.test_process_soa_for_gl": "Checks that GL statements are separated by customer and contain the expected invoice row and balance.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/test_process_statement_of_accounts.py#TestProcessStatementOfAccounts.test_process_soa_for_gl_normalizes_account_labels": "Checks that the account labels of the GL opening, total and closing rows remain strings after quote stripping.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/test_process_statement_of_accounts.py#TestProcessStatementOfAccounts.test_process_soa_for_gl_with_no_transactions": "Checks that a GL period with no entries yields an empty statement dict.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/test_process_statement_of_accounts.py#TestProcessStatementOfAccounts.test_process_soa_for_ar": "Checks the AR statement's customer filtering, outstanding invoice and ageing buckets.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/test_process_statement_of_accounts.py#TestProcessStatementOfAccounts.test_ageing_uses_the_statement_report_date": "Checks that ageing is computed as of `to_date` for GL and `posting_date` for AR, using frozen time.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/test_process_statement_of_accounts.py#TestProcessStatementOfAccounts.test_auto_email_for_process_soa_ar": "Checks that a scheduler send generates a PDF and moves the weekly AR `posting_date` forward seven days.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/test_process_statement_of_accounts.py#TestProcessStatementOfAccounts.test_auto_email_respects_start_date": "Checks that nothing is sent before `start_date`, and that one send on that date advances the monthly schedule.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/test_process_statement_of_accounts.py#TestProcessStatementOfAccounts.test_auto_email_recovers_missed_runs_and_preserves_schedule": "Checks across all frequencies that overdue schedules send once and jump to the next future date, and that later edits or report type changes do not reset it.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/test_process_statement_of_accounts.py#TestProcessStatementOfAccounts.test_auto_email_updates_filter_duration_without_resetting_schedule": "Checks that changing `filter_duration` recalculates `from_date` while keeping the scheduled `to_date`.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/test_process_statement_of_accounts.py#TestProcessStatementOfAccounts.test_emails_are_sent_from_the_session_users_email": "Checks that without a configured sender, emails go out from the logged-in user's address.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/test_process_statement_of_accounts.py#TestProcessStatementOfAccounts.test_statements_sent_as_administrator_go_out_from_the_outgoing_account": "Checks that Administrator sends pass no sender, so the default outgoing email account is used.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/test_process_statement_of_accounts.py#create_process_soa": "Test helper that deletes any document with the same name and saves a new one with defaults (GL, weekly, dated today, ageing included).",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/test_process_statement_of_accounts.py#TestProcessStatementOfAccountsValidation": "Tests `validate()` defaults and constraints directly on unsaved documents, without the email or PDF flow.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/test_process_statement_of_accounts.py#TestProcessStatementOfAccountsValidation.make_soa": "Helper that builds an unsaved statement document, with optional customer row and field overrides.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/test_process_statement_of_accounts.py#TestProcessStatementOfAccountsValidation.test_general_ledger_body_uses_a_date_range": "Checks that the default GL body mentions the from/to range and that subject and PDF name are filled.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/test_process_statement_of_accounts.py#TestProcessStatementOfAccountsValidation.test_receivable_body_uses_the_posting_date": "Checks that the default AR body refers to the posting date.",
+  "symbol:erpnext/accounts/doctype/process_statement_of_accounts/test_process_statement_of_accounts.py#TestProcessStatementOfAccountsValidation.test_account_must_belong_to_company": "Checks that an account from another company is rejected."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/process_statement_of_accounts": "## Process Statement Of Accounts\n\n**Pipeline:** `get_report_pdf` → `get_statement_dict` (GL or AR report, optional `set_ageing`) → `get_html` → PDF → download or `send_emails`.\n\n**Scheduling:** `send_auto_email` is registered under `daily_maintenance` in `erpnext/hooks.py`. The next run date is stored in `to_date` for General Ledger and in `posting_date` for Accounts Receivable. Missed runs are collapsed into one send.\n\n**Customization:** the `process_soa_html` hook or a Jinja Report Print Format can replace the two bundled HTML templates.\n\n**Watch out:**\n- If no customer has data, the schedule is not advanced, so the document stays due.\n- Customers without recipients are skipped silently."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/process_statement_of_accounts": [
+   "accounting",
+   "statements",
+   "email",
+   "pdf",
+   "scheduler"
+  ],
+  "file:erpnext/accounts/doctype/process_statement_of_accounts/process_statement_of_accounts.py": [
+   "controller",
+   "api",
+   "reports",
+   "email"
+  ],
+  "file:erpnext/accounts/doctype/process_statement_of_accounts/process_statement_of_accounts.js": [
+   "form",
+   "ui"
+  ],
+  "file:erpnext/accounts/doctype/process_statement_of_accounts/test_process_statement_of_accounts.py": [
+   "tests"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Scheduled statement emails",
+   "summary": "The daily job finds due documents, generates a PDF per customer, emails it and advances the schedule.",
+   "steps": [
+    "symbol:erpnext/accounts/doctype/process_statement_of_accounts/process_statement_of_accounts.py#send_auto_email",
+    "symbol:erpnext/accounts/doctype/process_statement_of_accounts/process_statement_of_accounts.py#send_emails",
+    "symbol:erpnext/accounts/doctype/process_statement_of_accounts/process_statement_of_accounts.py#get_report_pdf",
+    "symbol:erpnext/accounts/doctype/process_statement_of_accounts/process_statement_of_accounts.py#get_statement_dict",
+    "symbol:erpnext/accounts/doctype/process_statement_of_accounts/process_statement_of_accounts.py#get_html",
+    "symbol:erpnext/accounts/doctype/process_statement_of_accounts/process_statement_of_accounts.py#get_recipients_and_cc"
+   ]
+  }
+ ]
+}

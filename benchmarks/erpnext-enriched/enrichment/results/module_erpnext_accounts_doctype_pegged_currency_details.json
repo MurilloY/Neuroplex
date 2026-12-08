@@ -1,0 +1,32 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/pegged_currency_details": "Defines the `Pegged Currency Details` child DocType, one row per currency pegged to another at a fixed ratio. The rows are held in the `pegged_currency_item` table of `Pegged Currencies`. `get_pegged_currencies` in `erpnext/setup/utils.py` reads them so `get_exchange_rate` can derive a rate when no usable `Currency Exchange` record exists.",
+  "file:erpnext/accounts/doctype/pegged_currency_details/__init__.py": "Package marker that makes the `pegged_currency_details` DocType folder importable. It has no symbols.",
+  "file:erpnext/accounts/doctype/pegged_currency_details/pegged_currency_details.py": "Controller for the `Pegged Currency Details` child DocType. It holds only the `PeggedCurrencyDetails` class with auto-generated type hints and no custom logic; the schema is in the sibling JSON file.",
+  "symbol:erpnext/accounts/doctype/pegged_currency_details/pegged_currency_details.py#PeggedCurrencyDetails": "`Document` subclass for a peg row with `source_currency`, `pegged_against` and `pegged_exchange_rate`, with no validation or hooks of its own. `pegged_exchange_rate` is a `Data` (text) field, not a number, and consumers convert it with `flt`."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/pegged_currency_details": "## Pegged Currency Details\n\nChild table (`istable`) of `Pegged Currencies`, field `pegged_currency_item`.\n\n| Field | Type | Meaning |\n|---|---|---|\n| `source_currency` | Link → Currency | The pegged currency |\n| `pegged_against` | Link → Currency | The base currency |\n| `pegged_exchange_rate` | Data | Units of source per 1 base in the seeded data (e.g. 3.6725 AED per USD) |\n\n**Data flow**\n- `update_pegged_currencies` (`erpnext/setup/install.py`) adds default USD pegs for AED, BHD, JOD, OMR, QAR and SAR, skipping currencies that are missing or already listed.\n- `get_pegged_currencies` (`erpnext/setup/utils.py`) turns the rows into a map keyed by `source_currency`.\n- `get_pegged_rate` uses that map from `get_exchange_rate` when `Accounts Settings.allow_pegged_currencies_exchange_rates` is on. Stored `Currency Exchange` records take priority, and a disabled `Currency Exchange Settings` returns 0 before pegs are checked.\n\n**Caveats**\n- The module has no validation, so blank or non-numeric rates are accepted. A zero ratio can cause a division by zero in `get_pegged_rate`.\n- Possible bug, from reading the code and not tested: for a direct pair, `get_pegged_rate` returns `ratio` for source → base and `1 / ratio` for base → source. With the seeded data's meaning, these look inverted. The pegged-to-pegged branches use the expected direction."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/pegged_currency_details": [
+   "accounts",
+   "currency",
+   "exchange-rate",
+   "child-table"
+  ],
+  "file:erpnext/accounts/doctype/pegged_currency_details/__init__.py": [
+   "package-marker"
+  ],
+  "file:erpnext/accounts/doctype/pegged_currency_details/pegged_currency_details.py": [
+   "doctype",
+   "controller",
+   "currency"
+  ],
+  "symbol:erpnext/accounts/doctype/pegged_currency_details/pegged_currency_details.py#PeggedCurrencyDetails": [
+   "doctype",
+   "child-table",
+   "currency-peg"
+  ]
+ }
+}

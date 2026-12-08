@@ -1,0 +1,29 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/requested_items_to_be_transferred": "Defines the Stock module's \"Requested Items To Be Transferred\" Query Report, which lists lines of submitted, non-stopped Material Transfer and Material Issue requests that still have quantity left to transfer. The report is declarative: its SQL, columns and allowed roles live in `requested_items_to_be_transferred.json`. A regression test runs that SQL directly to check that quantities are expressed in the stock UOM.",
+  "file:erpnext/stock/report/requested_items_to_be_transferred/__init__.py": "Package marker that makes the report folder importable as a Python package, for example so its test module can be discovered.",
+  "file:erpnext/stock/report/requested_items_to_be_transferred/test_requested_items_to_be_transferred.py": "Integration test for the \"Requested Items To Be Transferred\" report. It loads the SQL from the sibling report JSON and checks that requested and pending quantities are in the item's stock UOM, not the transaction UOM.",
+  "symbol:erpnext/stock/report/requested_items_to_be_transferred/test_requested_items_to_be_transferred.py#TestRequestedItemsToBeTransferred": "`ERPNextTestSuite` test case for the report's raw SQL query, with a helper to run it and one test for UOM handling of pending quantity.",
+  "symbol:erpnext/stock/report/requested_items_to_be_transferred/test_requested_items_to_be_transferred.py#TestRequestedItemsToBeTransferred.run_query": "Reads the `query` field from `requested_items_to_be_transferred.json`, runs it with `frappe.db.sql`, and returns only the rows for the given Material Request name. It bypasses the Frappe report runner, so role permissions and report-level processing are not exercised.",
+  "symbol:erpnext/stock/report/requested_items_to_be_transferred/test_requested_items_to_be_transferred.py#TestRequestedItemsToBeTransferred.test_pending_qty_is_in_the_stock_uom": "Requests 2 Box (12 Nos each) as a Material Transfer, sets `ordered_qty` to 3 directly in the database, and asserts the report shows Qty 24, UOM Nos and Qty to Transfer 21."
+ },
+ "notes": {
+  "module:erpnext/stock/report/requested_items_to_be_transferred": "## Requested Items To Be Transferred\n\nA standard **Query Report** (`ref_doctype`: Stock Entry) with no Python or JS controller. All logic is in the `query` field of `requested_items_to_be_transferred.json`.\n\n**Rows included**\n- Material Request type is `Material Transfer` or `Material Issue`\n- Submitted (`docstatus = 1`) and status is not `Stopped`\n- `ordered_qty < stock_qty`\n\n**Quantities** are in the stock UOM. `Qty to Transfer = stock_qty - ordered_qty`, and `ordered_qty` is shown as \"Transferred Qty\". Rows are ordered by transaction date, oldest first.\n\n**Roles:** Stock User, Stock Manager, Manufacturing User, Manufacturing Manager.\n\n**Test:** `test_requested_items_to_be_transferred.py` executes the JSON query directly and reads columns by position, so reordering columns in the query requires updating the test."
+ },
+ "tags": {
+  "module:erpnext/stock/report/requested_items_to_be_transferred": [
+   "stock",
+   "report",
+   "material-request",
+   "query-report"
+  ],
+  "file:erpnext/stock/report/requested_items_to_be_transferred/__init__.py": [
+   "package-marker"
+  ],
+  "file:erpnext/stock/report/requested_items_to_be_transferred/test_requested_items_to_be_transferred.py": [
+   "test",
+   "report",
+   "uom"
+  ]
+ }
+}

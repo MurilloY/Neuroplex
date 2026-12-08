@@ -1,0 +1,32 @@
+{
+ "summaries": {
+  "module:erpnext/stock/doctype/stock_entry_detail": "Defines the Stock Entry Detail child DocType, one item row of a Stock Entry with its source and target warehouses, quantities, UOM, rates, accounts and serial/batch data. Its controller holds the row-level validation and derivation logic that the parent Stock Entry controller calls while looping over its items.",
+  "file:erpnext/stock/doctype/stock_entry_detail/README.md": "One-line description of the DocType: an item moved as part of a Stock Entry.",
+  "file:erpnext/stock/doctype/stock_entry_detail/__init__.py": "Package marker that makes the DocType folder importable as a Python module.",
+  "file:erpnext/stock/doctype/stock_entry_detail/stock_entry_detail.py": "Controller for the Stock Entry Detail child table. It validates batches, item data and the difference account, computes stock-UOM and on-hand quantities, and relinks serial and batch bundles to an Asset Repair.",
+  "symbol:erpnext/stock/doctype/stock_entry_detail/stock_entry_detail.py#StockEntryDetail": "Document class for one Stock Entry item row, with auto-generated field type hints and per-row methods invoked by the parent Stock Entry. It defines no lifecycle hooks of its own.",
+  "symbol:erpnext/stock/doctype/stock_entry_detail/stock_entry_detail.py#StockEntryDetail.validate_batch": "Throws if the row's batch is disabled, or if the parent's posting date is after the batch's expiry date. Does nothing when `batch_no` is empty; the parent calls it only for certain purposes.",
+  "symbol:erpnext/stock/doctype/stock_entry_detail/stock_entry_detail.py#StockEntryDetail.validate_and_update_item_details": "Rejects negative quantities and non-stock items, then copies data from `item_details` into the row: `stock_uom` and `item_name` are always overwritten, other fields only when empty. `conversion_factor` is also reset when the row UOM is the stock UOM, and a missing `transfer_qty` is computed.",
+  "symbol:erpnext/stock/doctype/stock_entry_detail/stock_entry_detail.py#StockEntryDetail.validate_expense_account": "Requires a Difference Account that is not of type Stock and, for opening entries, not a Profit and Loss account (raises `OpeningEntryAccountError`). A Cost of Goods Sold account on purposes other than Material Issue, Subcontracting Delivery or Subcontracting Return only shows a warning.",
+  "symbol:erpnext/stock/doctype/stock_entry_detail/stock_entry_detail.py#StockEntryDetail.set_transfer_qty": "Sets `transfer_qty`, the quantity in stock UOM, to `qty * conversion_factor`, overwriting any existing value. Throws if the conversion factor is missing or the result is zero.",
+  "symbol:erpnext/stock/doctype/stock_entry_detail/stock_entry_detail.py#StockEntryDetail.set_actual_qty": "Sets `actual_qty` from the previous Stock Ledger Entry as of the given posting date and time, or 0 if there is none. It reads the source warehouse, falling back to the target warehouse for rows without a source.",
+  "symbol:erpnext/stock/doctype/stock_entry_detail/stock_entry_detail.py#StockEntryDetail.delink_asset_repair_sabb": "If an Asset Repair consumed item uses the same Serial and Batch Bundle as this row, repoints the bundle's voucher fields to that Asset Repair with a direct `db_set`. The parent calls it during Stock Entry cancellation."
+ },
+ "notes": {
+  "module:erpnext/stock/doctype/stock_entry_detail": "## Stock Entry Detail\n\nChild table of **Stock Entry**: each row is one item being moved, consumed or produced.\n\n- `stock_entry_detail.py` holds row-level rules. `StockEntry` loops over `items` and calls them, so they run only when the parent invokes them.\n- `validate_batch` and `validate_expense_account` read `self.parent_doc` for the posting date and company.\n- `transfer_qty` (stock UOM) is derived from `qty * conversion_factor`. Parent validations that compare it must run after `set_transfer_qty`.\n- Dependencies: `get_previous_sle` (stock ledger), `SerialBatchIdentity` (batch labels in messages) and `OpeningEntryAccountError` (from Stock Reconciliation).\n- `README.md` describes the DocType and `__init__.py` only marks the package."
+ },
+ "tags": {
+  "module:erpnext/stock/doctype/stock_entry_detail": [
+   "stock",
+   "child-table",
+   "stock-entry",
+   "validation"
+  ],
+  "file:erpnext/stock/doctype/stock_entry_detail/stock_entry_detail.py": [
+   "controller",
+   "validation",
+   "batch",
+   "uom"
+  ]
+ }
+}

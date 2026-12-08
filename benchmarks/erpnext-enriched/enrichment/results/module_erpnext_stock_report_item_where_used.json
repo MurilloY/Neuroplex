@@ -1,0 +1,60 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/item_where_used": "The \"Item Where Used\" script report of the Stock module. For a chosen Item, it lists the BOMs, Product Bundles, Subcontracting BOMs, variants and alternatives that use or reference it, split into \"Where Used\" and \"References\" sections. The Python file builds permission-aware rows and columns, the JS file declares the filters, and the tests check BOM listing and access restrictions. The Product Bundle tests also exercise this report.",
+  "file:erpnext/stock/report/item_where_used/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/stock/report/item_where_used/item_where_used.js": "Client-side definition of the \"Item Where Used\" report filters: a required `item`, an optional `company`, and an optional `section` (\"Where Used\" or \"References\").",
+  "file:erpnext/stock/report/item_where_used/item_where_used.py": "Server logic of the report. It collects an Item's usages and references from BOM, Product Bundle, Subcontracting BOM, Item and Item Alternative, filters them by the user's permissions, and hides optional columns that have no values.",
+  "file:erpnext/stock/report/item_where_used/test_item_where_used.py": "Tests that a BOM component appears in the report, and that BOM read permission, BOM user permissions and Item restrictions are enforced.",
+  "symbol:erpnext/stock/report/item_where_used/item_where_used.py#execute": "Report entry point that returns `(columns, data)`. When an `item` filter is given, it first requires read permission on that Item (raising if denied); without it, the data is empty.",
+  "symbol:erpnext/stock/report/item_where_used/item_where_used.py#get_columns": "Defines the report columns, including a Dynamic Link to the referencing document, then drops optional columns that are empty in the given data.",
+  "symbol:erpnext/stock/report/item_where_used/item_where_used.py#get_data": "Gathers rows for the requested section, or both when none is selected. It then removes every row whose `related_item` the user is not permitted to list, which also drops rows with no related item.",
+  "symbol:erpnext/stock/report/item_where_used/item_where_used.py#get_where_used_data": "Builds the \"Where Used\" section from BOM components, Product Bundle components, BOM secondary items and Subcontracting BOMs. The `company` filter applies only to the BOM-based rows.",
+  "symbol:erpnext/stock/report/item_where_used/item_where_used.py#get_reference_data": "Builds the \"References\" section from BOMs that produce the item, Product Bundles it is the parent of, its variants and its item alternatives. The `company` filter applies only to BOM output rows.",
+  "symbol:erpnext/stock/report/item_where_used/item_where_used.py#get_bom_component_rows": "Finds submitted BOM Item lines that consume the item and returns one row per line, with quantities and the sub-BOM (`bom_no`) as details. The child rows are read with `get_all`, but only those whose parent BOM passes the permission and company filters in `get_bom_map` are kept.",
+  "symbol:erpnext/stock/report/item_where_used/item_where_used.py#get_bom_secondary_item_rows": "Lists submitted BOMs where the item is a BOM Secondary Item, with the secondary item type as details. Rows are limited to parent BOMs the user may see, optionally for one company.",
+  "symbol:erpnext/stock/report/item_where_used/item_where_used.py#get_bom_output_rows": "Lists permitted, submitted BOMs whose output (`BOM.item`) is the item, default BOMs first, optionally filtered by company.",
+  "symbol:erpnext/stock/report/item_where_used/item_where_used.py#get_product_bundle_component_rows": "Lists submitted Product Bundles that contain the item as a component, with the bundle's parent item as `related_item`. Stock quantity and UOM are copied directly from the line's `qty` and `uom`.",
+  "symbol:erpnext/stock/report/item_where_used/item_where_used.py#get_product_bundle_parent_rows": "Lists permitted, submitted Product Bundles whose parent item (`new_item_code`) is the item, with their active and disabled flags.",
+  "symbol:erpnext/stock/report/item_where_used/item_where_used.py#get_subcontracting_bom_rows": "Returns Subcontracting BOMs where the item is the service item or the finished good. Both kinds go in \"Where Used\"; for finished-good matches, `related_item` is the searched item itself.",
+  "symbol:erpnext/stock/report/item_where_used/item_where_used.py#get_variant_rows": "Lists permitted Items that are variants of the item (`variant_of`), including their disabled flag.",
+  "symbol:erpnext/stock/report/item_where_used/item_where_used.py#get_item_alternative_rows": "Lists Item Alternative records in both directions: alternatives of the item, and items for which it is an alternative.",
+  "symbol:erpnext/stock/report/item_where_used/item_where_used.py#get_bom_map": "Returns a name-to-record map of the submitted BOMs the user may read among the given names, optionally restricted to a company. It acts as the permission gate for BOM child rows.",
+  "symbol:erpnext/stock/report/item_where_used/item_where_used.py#get_product_bundle_map": "Returns a name-to-record map of the permitted, submitted Product Bundles among the given names, used to gate and enrich component rows.",
+  "symbol:erpnext/stock/report/item_where_used/item_where_used.py#hide_empty_optional_columns": "Removes the optional columns (stock qty, stock UOM, company, default, details) that no row fills. With no data at all, every column is kept.",
+  "symbol:erpnext/stock/report/item_where_used/item_where_used.py#field_has_value": "Tells whether a row has a meaningful value for a column. Check fields must be truthy; other fields only need to be neither `None` nor an empty string, so zero counts.",
+  "symbol:erpnext/stock/report/item_where_used/item_where_used.py#get_unique_names": "Deduplicates a list of names in their original order, skipping empty values.",
+  "symbol:erpnext/stock/report/item_where_used/item_where_used.py#get_permitted_list": "Runs an unpaginated `frappe.get_list`, which applies user permissions, but returns an empty list instead of raising when the user lacks read access to the doctype.",
+  "symbol:erpnext/stock/report/item_where_used/test_item_where_used.py#TestItemWhereUsed": "Test suite for the report's correctness and permission behaviour, run against \"_Test Company\".",
+  "symbol:erpnext/stock/report/item_where_used/test_item_where_used.py#TestItemWhereUsed.make_bom": "Helper that inserts and submits a one-component BOM for the given finished and raw material items.",
+  "symbol:erpnext/stock/report/item_where_used/test_item_where_used.py#TestItemWhereUsed.test_item_used_in_bom_listed": "Checks that a raw material's report includes the consuming BOM as a \"BOM Component\" row with the expected finished good and quantity.",
+  "symbol:erpnext/stock/report/item_where_used/test_item_where_used.py#TestItemWhereUsed.test_bom_rows_need_bom_read_permission": "Checks that a user with only the Item Manager role sees no BOM rows in either section.",
+  "symbol:erpnext/stock/report/item_where_used/test_item_where_used.py#TestItemWhereUsed.test_bom_rows_respect_user_permissions": "Checks that a user restricted to one BOM sees that BOM and not another one for the same item.",
+  "symbol:erpnext/stock/report/item_where_used/test_item_where_used.py#TestItemWhereUsed.test_restricted_item_is_refused": "Checks that running the report for an Item outside the user's permissions raises `frappe.PermissionError`."
+ },
+ "notes": {
+  "module:erpnext/stock/report/item_where_used": "## Item Where Used\n\n**Flow:** `execute` → `get_data` → section collectors → related-item permission filter → `get_columns`.\n\n| Section | Sources |\n|---|---|\n| Where Used | BOM components, Product Bundle components, BOM secondary items, Subcontracting BOM (service item or finished good) |\n| References | BOM output, Product Bundle parent, item variants, item alternatives |\n\n**Permissions**\n- The searched Item must be readable, otherwise the report raises.\n- Parent documents are read through `get_permitted_list`, so a doctype the user cannot read contributes no rows.\n- Child table rows are read with `get_all` and then gated by their permitted parent.\n- Rows whose `related_item` is not permitted are dropped.\n\n**Caveats**\n- The `company` filter affects only BOM-based rows.\n- Rows carry `matched_field`, but it is not a displayed column."
+ },
+ "tags": {
+  "module:erpnext/stock/report/item_where_used": [
+   "stock",
+   "report",
+   "bom",
+   "permissions"
+  ],
+  "file:erpnext/stock/report/item_where_used/item_where_used.py": [
+   "report",
+   "bom",
+   "product-bundle",
+   "permissions"
+  ],
+  "file:erpnext/stock/report/item_where_used/item_where_used.js": [
+   "report",
+   "filters",
+   "ui"
+  ],
+  "file:erpnext/stock/report/item_where_used/test_item_where_used.py": [
+   "test",
+   "permissions"
+  ]
+ }
+}

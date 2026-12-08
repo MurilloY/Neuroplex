@@ -1,0 +1,103 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/stock_valuation_comparison": "The Stock Valuation Comparison query report checks each Stock Ledger Entry's quantity, value change, valuation rate and balance value against an independent replay of the ledger (`erpnext.stock.expected_valuation`). From the report, users can fix differences by queuing Repost Item Valuation documents or by creating a draft Adjustment Entry (a Stock Reconciliation). Its tests also cover the replay engine's FIFO, LIFO and moving average pools and its handling of batches, serial nos, returns and reconciliations.",
+  "file:erpnext/stock/report/stock_valuation_comparison/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/stock/report/stock_valuation_comparison/stock_valuation_comparison.js": "Client side of the report: defines the filters, adds row checkboxes, highlights non-zero differences in red and adds the \"Fix Differences\" buttons. It runs the repost (preview, confirm, queue) and Adjustment Entry (dialog, create, open) workflows.",
+  "file:erpnext/stock/report/stock_valuation_comparison/stock_valuation_comparison.py": "Server side of the report: selects item-warehouses, compares ledger values with the expected valuation replay and builds the columns and rows. It also exposes whitelisted methods to preview and queue reposts and to draft an Adjustment Entry for selected differences.",
+  "file:erpnext/stock/report/stock_valuation_comparison/test_stock_valuation_comparison.py": "Tests for the expected valuation pools and for the report end to end, covering valuation methods, batches, serial nos, purchase returns, reconciliations, tolerance, tampered entries and query-count scaling. The repost and adjustment endpoints are not tested in this file.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/stock_valuation_comparison.js#get_differences_to_fix": "Returns the Stock Ledger Entry names of the checked rows that have a difference, or of all shown rows when none is checked. It shows a message if there is nothing to fix.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/stock_valuation_comparison.js#get_item_warehouse_list": "Builds an HTML list of \"item in warehouse\" lines with escaped names, optionally followed by per-row detail from a callback. The detail text is inserted without escaping.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/stock_valuation_comparison.js#repost_differences": "Fetches a repost preview for the selected differences, lists item-warehouses left out because a repost is pending and warns when past fiscal years are affected. On confirmation it calls `make_repost_entries`.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/stock_valuation_comparison.js#show_repost_result": "Shows which reposts were queued (with form links) and which were not and why, using an orange indicator on any failure. It then refreshes the report.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/stock_valuation_comparison.js#make_adjustment_entry": "Opens a dialog for the adjustment date, time and difference account, warning that earlier reports keep the old values. It then calls the server to draft an Adjustment Entry for the selected differences.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/stock_valuation_comparison.js#show_adjustment_result": "Lists the item-warehouses that could not be adjusted and need a repost. If a draft was created, it routes to that Stock Reconciliation form.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/stock_valuation_comparison.py#COMPARED_VALUES": "Tuple of (actual field, expected field, difference field) for the four values compared on every entry: balance qty, stock value change, valuation rate and balance stock value.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/stock_valuation_comparison.py#execute": "Report entry point: validates the date range, requires a company and checks the user's permission on it, then returns columns and data.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/stock_valuation_comparison.py#get_data": "Resolves the tolerance, loads item-warehouses, their latest adjustments and pending reposts, then replays each ledger with `iterate_expected_valuations`. Each returned row is tagged with any pending repost.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/stock_valuation_comparison.py#get_rows_to_show": "Compares one item-warehouse's entries from From Date onward according to the Show mode, stopping early at the first difference in the default mode. Differences before the latest Adjustment Entry are marked `adjusted_by` and ignored unless requested; in All Entries mode their difference columns are zeroed.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/stock_valuation_comparison.py#make_comparison_row": "Builds a report row with the entry's actual values, the expected values and their basis, then computes the differences.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/stock_valuation_comparison.py#set_differences": "Sets actual minus expected for each compared value and flags `has_difference`. Differences below the tolerance or float noise are zeroed, and valuation rate is ignored when the expected balance qty is zero.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/stock_valuation_comparison.py#get_item_warehouses": "Queries Bin for stock items in the company's warehouses, filtered by item, item group subtree, warehouse subtree and the user's permitted items and warehouses.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/stock_valuation_comparison.py#get_columns": "Returns the report columns, pairing each actual value (A, C, E, G) with its expected value (B, D, F, H) and their difference, plus basis, adjustment, pending repost and ledger entry columns.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/stock_valuation_comparison.py#get_pending_reposts": "Maps each item-warehouse to its earliest submitted Repost Item Valuation that is Queued or In Progress. Only reposts based on \"Item and Warehouse\" are considered.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/stock_valuation_comparison.py#get_differences_to_fix": "Parses the selected entry names, checks company permission and returns the earliest non-cancelled entry per item-warehouse, limited to the user's permitted items and warehouses. It throws if nothing was selected.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/stock_valuation_comparison.py#get_repost_preview": "Whitelisted method describing the repost each item-warehouse would get from its first difference, including fiscal year, whether it is in a past one and any pending repost. It requires create permission on Repost Item Valuation.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/stock_valuation_comparison.py#make_repost_entries": "Whitelisted POST method that inserts and submits a Repost Item Valuation per item-warehouse without a pending one. A savepoint per repost lets a `ValidationError` be reported without stopping the others; it returns `created` and `not_created`.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/stock_valuation_comparison.py#make_adjustment_entry": "Whitelisted POST method that drafts an Adjustment Entry (Stock Reconciliation) through `erpnext.stock.valuation_adjustment` for differences dated before the adjustment time. It returns the draft's name, or None if it has no items, and the reasons other item-warehouses were left out.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/test_stock_valuation_comparison.py#TestValuationPools": "Unit tests for the replay engine's `QueuePool` (FIFO/LIFO) and `MovingAveragePool`, without posting any documents.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/test_stock_valuation_comparison.py#TestValuationPools.test_fifo_issues_oldest_layer_first": "Checks that a FIFO queue consumes the oldest layer first and keeps the remainder of the newer one.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/test_stock_valuation_comparison.py#TestValuationPools.test_lifo_issues_newest_layer_first": "Checks that a LIFO queue consumes the newest layer first.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/test_stock_valuation_comparison.py#TestValuationPools.test_fifo_return_takes_layer_of_its_receipt_rate": "Checks that an issue with `preferred_rate` takes from the FIFO layer at that rate, not the oldest one.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/test_stock_valuation_comparison.py#TestValuationPools.test_lifo_return_takes_newest_layer_of_its_receipt_rate": "Checks that, with several LIFO layers at the preferred rate, the newest of them is consumed.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/test_stock_valuation_comparison.py#TestValuationPools.test_queue_goes_negative_and_receipt_makes_up_the_shortfall": "Checks that over-issuing leaves a negative layer that the next receipt offsets at its own rate.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/test_stock_valuation_comparison.py#TestValuationPools.test_moving_average": "Checks that receipts average the rate and issues leave it unchanged.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/test_stock_valuation_comparison.py#TestValuationPools.test_moving_average_receipt_after_shortfall_resets_rate": "Checks that a receipt following a negative balance resets the moving average to the incoming rate.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/test_stock_valuation_comparison.py#TestStockValuationComparison": "Integration tests that post real stock documents, with negative stock disabled, and check the report and expected valuation against the ledger.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/test_stock_valuation_comparison.py#TestStockValuationComparison.test_fifo_ledger_matches_expected": "Checks that a FIFO ledger shows no differences and the issue is valued from the oldest layers.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/test_stock_valuation_comparison.py#TestStockValuationComparison.test_moving_average_ledger_matches_expected": "Checks that a Moving Average ledger shows no differences and the issue goes out at the average rate.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/test_stock_valuation_comparison.py#TestStockValuationComparison.test_batch_wise_valued_batches_go_out_at_their_own_rate": "Checks that a batch-wise valued batch is issued at its own rate with the batch average basis.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/test_stock_valuation_comparison.py#TestStockValuationComparison.test_batches_without_batch_wise_valuation_go_through_the_fifo_queue": "Checks that without batch-wise valuation, issuing the newer batch is still valued from the oldest FIFO layer.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/test_stock_valuation_comparison.py#TestStockValuationComparison.test_serial_nos_go_out_at_their_receipt_rate": "Checks that a serial no is issued at the rate it was received at, with the serial rate basis.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/test_stock_valuation_comparison.py#TestStockValuationComparison.test_serial_nos_without_serial_no_wise_valuation_go_out_at_the_pool_rate": "Checks that with serial-no-wise valuation off, a serial no goes out at the item's moving average.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/test_stock_valuation_comparison.py#TestStockValuationComparison.test_serial_no_reconciliation_without_serial_no_wise_valuation": "Checks the expected balance after a serialized reconciliation without serial-no-wise valuation, and that tampering with its inward entry is still detected.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/test_stock_valuation_comparison.py#TestStockValuationComparison.test_standard_cost_serial_no_reconciliation_without_serial_no_wise_valuation": "Checks that a Standard Cost serialized reconciliation, posted as separate outward and inward bundle legs, produces no differences.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/test_stock_valuation_comparison.py#TestStockValuationComparison.test_moving_average_with_fractional_rates_has_no_rounding_differences": "Checks that fractional rates under Moving Average produce no differences even at zero tolerance.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/test_stock_valuation_comparison.py#TestStockValuationComparison.test_small_fifo_lifo_balance_expects_the_queue_rate": "Checks that very small FIFO and LIFO balances, with float precision 6 and currency precision 2, show no differences.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/test_stock_valuation_comparison.py#TestStockValuationComparison.test_zero_tolerance_shows_every_difference": "Checks that a 0.005 discrepancy is hidden at the default tolerance and shown at zero tolerance.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/test_stock_valuation_comparison.py#TestStockValuationComparison.test_fifo_purchase_return_goes_out_at_the_returned_receipt_rate": "Checks that a FIFO purchase return is valued at the returned receipt's rate with the purchase return basis.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/test_stock_valuation_comparison.py#TestStockValuationComparison.test_lifo_purchase_return_goes_out_at_the_returned_receipt_rate": "Checks that a LIFO purchase return is valued at the returned receipt's rate rather than the newest layer.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/test_stock_valuation_comparison.py#TestStockValuationComparison.test_stock_reconciliation_sets_qty_and_rate": "Checks that a reconciliation resets the expected quantity and rate used by later issues.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/test_stock_valuation_comparison.py#TestStockValuationComparison.test_stock_reconciliation_rate_below_currency_precision": "Checks that a reconciliation rate smaller than currency precision still gives the correct stock value without differences.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/test_stock_valuation_comparison.py#TestStockValuationComparison.test_queries_do_not_grow_with_item_warehouses": "Wraps `frappe.db.sql` to check that `iterate_expected_valuations` runs the same number of queries for two item-warehouses as for six.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/test_stock_valuation_comparison.py#TestStockValuationComparison.test_tampered_entry_is_reported": "Alters an entry's stock value change in the database and checks that the report flags it with the right difference, while All Entries lists both entries.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/test_stock_valuation_comparison.py#make_batch_without_batch_wise_valuation": "Test helper that inserts a Batch with a random id, turns off `use_batchwise_valuation` and returns its name.",
+  "symbol:erpnext/stock/report/stock_valuation_comparison/test_stock_valuation_comparison.py#get_serial_nos_of_entry": "Test helper that returns, in row order, the serial nos in the bundle of a Stock Entry's first item."
+ },
+ "notes": {
+  "module:erpnext/stock/report/stock_valuation_comparison": "## Stock Valuation Comparison\n\n**Flow**\n1. `execute` selects item-warehouses from Bin.\n2. `erpnext.stock.expected_valuation` replays each ledger.\n3. `get_rows_to_show` compares actual with expected values.\n4. The JS offers two fixes: **Repost** (`get_repost_preview`, then `make_repost_entries`) or **Adjustment Entry** (`make_adjustment_entry`, which uses `erpnext.stock.valuation_adjustment`).\n\n**Things to know**\n- Each item-warehouse is fixed from its earliest selected difference.\n- The replay always starts at the first ledger entry. From Date only limits which rows are compared.\n- Differences before the latest Adjustment Entry stay in the ledger and are hidden unless requested.\n- The JS tolerance filter defaults to `0.01`. The server derives a default from `currency_precision` only when the filter is empty.\n- Permission helpers are reused from the `stock_ledger_entries_of_cancelled_vouchers` report."
+ },
+ "tags": {
+  "module:erpnext/stock/report/stock_valuation_comparison": [
+   "stock",
+   "valuation",
+   "report",
+   "reconciliation"
+  ],
+  "file:erpnext/stock/report/stock_valuation_comparison/stock_valuation_comparison.py": [
+   "report",
+   "valuation",
+   "api"
+  ],
+  "file:erpnext/stock/report/stock_valuation_comparison/stock_valuation_comparison.js": [
+   "report",
+   "ui"
+  ],
+  "file:erpnext/stock/report/stock_valuation_comparison/test_stock_valuation_comparison.py": [
+   "tests",
+   "valuation"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Repost valuation differences",
+   "summary": "The user selects differences, reviews a preview and queues one Repost Item Valuation per item-warehouse.",
+   "steps": [
+    "symbol:erpnext/stock/report/stock_valuation_comparison/stock_valuation_comparison.js#repost_differences",
+    "symbol:erpnext/stock/report/stock_valuation_comparison/stock_valuation_comparison.js#get_differences_to_fix",
+    "symbol:erpnext/stock/report/stock_valuation_comparison/stock_valuation_comparison.py#get_repost_preview",
+    "symbol:erpnext/stock/report/stock_valuation_comparison/stock_valuation_comparison.py#make_repost_entries",
+    "symbol:erpnext/stock/report/stock_valuation_comparison/stock_valuation_comparison.js#show_repost_result"
+   ]
+  },
+  {
+   "name": "Settle differences with an Adjustment Entry",
+   "summary": "The user picks a date for selected differences and gets a draft Stock Reconciliation that settles them without reposting.",
+   "steps": [
+    "symbol:erpnext/stock/report/stock_valuation_comparison/stock_valuation_comparison.js#make_adjustment_entry",
+    "symbol:erpnext/stock/report/stock_valuation_comparison/stock_valuation_comparison.py#make_adjustment_entry",
+    "symbol:erpnext/stock/report/stock_valuation_comparison/stock_valuation_comparison.py#get_differences_to_fix",
+    "symbol:erpnext/stock/report/stock_valuation_comparison/stock_valuation_comparison.js#show_adjustment_result"
+   ]
+  }
+ ]
+}

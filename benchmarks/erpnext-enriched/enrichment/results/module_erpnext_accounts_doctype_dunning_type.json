@@ -1,0 +1,68 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/dunning_type": "Defines the Dunning Type DocType, the per-company template for payment reminders: dunning fee, interest rate, optional income account and cost center, and letter texts per language. It validates this configuration on save, including the safety of the Jinja letter templates, and keeps at most one default type per company. The Dunning document later uses these settings to render its letter.",
+  "file:erpnext/accounts/doctype/dunning_type/__init__.py": "Package marker that makes the `dunning_type` DocType folder importable as a Python module.",
+  "file:erpnext/accounts/doctype/dunning_type/dunning_type.js": "Desk form script for Dunning Type. It limits the `income_account` picker to non-group Income accounts of the selected company, and the `cost_center` picker to non-group cost centers of that company.",
+  "file:erpnext/accounts/doctype/dunning_type/dunning_type.py": "Server-side controller of Dunning Type. It builds the document name from the type and company abbreviation, validates letter texts, income account and cost center, and enforces a single default per company.",
+  "file:erpnext/accounts/doctype/dunning_type/test_dunning_type.py": "Integration tests for Dunning Type validation and default handling. They also check that letter templates are sandboxed, both when saved and when rendered through a Dunning.",
+  "symbol:erpnext/accounts/doctype/dunning_type/dunning_type.py#DunningType": "Document controller for a company's dunning configuration (fee, interest rate, accounting defaults and multilingual letter texts). Its `autoname` produces names of the form `<dunning_type> - <company abbr>`.",
+  "symbol:erpnext/accounts/doctype/dunning_type/dunning_type.py#DunningType.validate": "Save hook that checks the letter texts, income account and cost center, then applies the default flag. The last step writes to other Dunning Type records.",
+  "symbol:erpnext/accounts/doctype/dunning_type/dunning_type.py#DunningType.validate_dunning_letter_text": "Runs the three letter-text checks in order: unique languages, a single default language, and valid, safe templates.",
+  "symbol:erpnext/accounts/doctype/dunning_type/dunning_type.py#DunningType.validate_income_account": "If an income account is set, requires it to belong to the company, be enabled, have root type Income and not be a group. All failures are collected and raised together as one `ValidationError` list.",
+  "symbol:erpnext/accounts/doctype/dunning_type/dunning_type.py#DunningType.validate_cost_center": "If a cost center is set, requires it to belong to the company, be enabled and not be a group. All failures are reported together in one `ValidationError`.",
+  "symbol:erpnext/accounts/doctype/dunning_type/dunning_type.py#DunningType.validate_languages": "Throws if two rows of `dunning_letter_text` use the same language.",
+  "symbol:erpnext/accounts/doctype/dunning_type/dunning_type.py#DunningType.validate_is_default_language": "Throws if more than one letter text row is marked as the default language, naming the conflicting languages. Having no default is allowed.",
+  "symbol:erpnext/accounts/doctype/dunning_type/dunning_type.py#DunningType.validate_dunning_letter_text_templates": "Checks every non-empty `body_text` and `closing_text` with `validate_template(restrict_globals=True)` and `validate_letter_globals`. This rejects syntax errors and globals the letter sandbox does not provide, such as `frappe.db`.",
+  "symbol:erpnext/accounts/doctype/dunning_type/dunning_type.py#DunningType.set_default_dunning_type": "When `is_default` is checked, clears the flag on the other default Dunning Type of the same company with a direct `frappe.db.set_value`, bypassing their document hooks.",
+  "symbol:erpnext/accounts/doctype/dunning_type/test_dunning_type.py#make_dunning_type": "Test factory that returns an unsaved Dunning Type with company-appropriate income account, cost center and a default English letter text, all overridable via kwargs. Passing `income_account=False` or `cost_center=False` assigns that falsy value, leaving the field effectively unset.",
+  "symbol:erpnext/accounts/doctype/dunning_type/test_dunning_type.py#make_letter_dunning": "Test helper that inserts a Dunning Type with one default English letter text and returns an unsaved Dunning linked to it, used to exercise letter rendering.",
+  "symbol:erpnext/accounts/doctype/dunning_type/test_dunning_type.py#TestDunningType": "`ERPNextTestSuite` covering account and cost center rules, language rules, template validation and sandboxed rendering, and default-type uniqueness per company.",
+  "symbol:erpnext/accounts/doctype/dunning_type/test_dunning_type.py#TestDunningType.test_income_account_must_not_be_disabled": "Creates a disabled income account and asserts that using it in a Dunning Type raises an \"is disabled\" error.",
+  "symbol:erpnext/accounts/doctype/dunning_type/test_dunning_type.py#TestDunningType.test_income_account_is_optional": "Asserts that a Dunning Type can be inserted without an income account.",
+  "symbol:erpnext/accounts/doctype/dunning_type/test_dunning_type.py#TestDunningType.test_valid_income_account_passes": "Asserts that an enabled, non-group income account of the same company is accepted.",
+  "symbol:erpnext/accounts/doctype/dunning_type/test_dunning_type.py#TestDunningType.test_cost_center_must_not_be_disabled": "Creates a disabled cost center and asserts that using it raises an \"is disabled\" error.",
+  "symbol:erpnext/accounts/doctype/dunning_type/test_dunning_type.py#TestDunningType.test_cost_center_is_optional": "Asserts that a Dunning Type can be inserted without a cost center.",
+  "symbol:erpnext/accounts/doctype/dunning_type/test_dunning_type.py#TestDunningType.test_valid_cost_center_passes": "Asserts that an enabled leaf cost center of the same company is accepted.",
+  "symbol:erpnext/accounts/doctype/dunning_type/test_dunning_type.py#TestDunningType.test_duplicate_languages_not_allowed": "Asserts that two letter text rows in the same language are rejected.",
+  "symbol:erpnext/accounts/doctype/dunning_type/test_dunning_type.py#TestDunningType.test_unique_languages_allowed": "Asserts that letter texts in different languages are saved.",
+  "symbol:erpnext/accounts/doctype/dunning_type/test_dunning_type.py#TestDunningType.test_only_one_default_language_allowed": "Asserts that marking two letter text rows as the default language is rejected.",
+  "symbol:erpnext/accounts/doctype/dunning_type/test_dunning_type.py#TestDunningType.test_single_default_language_allowed": "Asserts that exactly one default-language row is accepted and keeps its flag.",
+  "symbol:erpnext/accounts/doctype/dunning_type/test_dunning_type.py#TestDunningType.test_invalid_jinja_template_in_body_text_raises": "Asserts that a Jinja syntax error in `body_text` blocks the insert.",
+  "symbol:erpnext/accounts/doctype/dunning_type/test_dunning_type.py#TestDunningType.test_invalid_jinja_template_in_closing_text_raises": "Asserts that a Jinja syntax error in `closing_text` blocks the insert.",
+  "symbol:erpnext/accounts/doctype/dunning_type/test_dunning_type.py#TestDunningType.test_valid_jinja_template_passes": "Asserts that templates referencing Dunning fields in body and closing text are accepted.",
+  "symbol:erpnext/accounts/doctype/dunning_type/test_dunning_type.py#TestDunningType.test_letter_text_refuses_globals_the_sandbox_lacks": "Asserts that saving a template that calls `frappe.db.sql` is rejected.",
+  "symbol:erpnext/accounts/doctype/dunning_type/test_dunning_type.py#TestDunningType.test_letter_text_renders_fields_and_formatting_helpers": "Renders a letter through `Dunning.get_dunning_letter_text` and checks that document fields, `frappe.utils.cint` and `frappe.bold` work in the sandbox.",
+  "symbol:erpnext/accounts/doctype/dunning_type/test_dunning_type.py#TestDunningType.test_stored_letter_text_cannot_query_database": "Writes a database-querying template directly to the stored row, bypassing validation, and asserts that rendering still refuses it. This covers templates saved before `frappe.db` was removed from the sandbox.",
+  "symbol:erpnext/accounts/doctype/dunning_type/test_dunning_type.py#TestDunningType.test_letter_render_errors_are_escaped_validation_errors": "Asserts that failing templates surface as `ValidationError` and that the message does not contain injected raw HTML.",
+  "symbol:erpnext/accounts/doctype/dunning_type/test_dunning_type.py#TestDunningType.test_set_default_dunning_type_unsets_previous_default": "Asserts that inserting a second default type for a company clears the first one's `is_default`.",
+  "symbol:erpnext/accounts/doctype/dunning_type/test_dunning_type.py#TestDunningType.test_set_default_dunning_type_scoped_per_company": "Asserts that default Dunning Types of different companies do not affect each other."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/dunning_type": "## Dunning Type\n\nPer-company configuration for payment reminders.\n\n- **`dunning_type.py`**: naming, validation and the one-default-per-company rule.\n- **`dunning_type.js`**: filters the account and cost center pickers. The server validation enforces these rules independently.\n- **`test_dunning_type.py`**: covers validation, template sandboxing and default handling.\n\n### Letter templates\nTemplates are user-authored Jinja, so they are guarded twice using helpers from `dunning_letter_text`:\n1. On save: `validate_template(..., restrict_globals=True)` and `validate_letter_globals`.\n2. On render: `Dunning.get_dunning_letter_text` calls `render_letter_text`, which also covers templates already stored in the database."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/dunning_type": [
+   "accounts",
+   "dunning",
+   "doctype",
+   "jinja"
+  ],
+  "file:erpnext/accounts/doctype/dunning_type/dunning_type.py": [
+   "controller",
+   "validation"
+  ],
+  "file:erpnext/accounts/doctype/dunning_type/dunning_type.js": [
+   "form-script",
+   "ui"
+  ],
+  "file:erpnext/accounts/doctype/dunning_type/test_dunning_type.py": [
+   "tests",
+   "security"
+  ],
+  "symbol:erpnext/accounts/doctype/dunning_type/dunning_type.py#DunningType.validate_dunning_letter_text_templates": [
+   "jinja",
+   "sandbox",
+   "security"
+  ]
+ }
+}

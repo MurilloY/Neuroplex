@@ -1,0 +1,79 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/chart_of_accounts_importer": "Implements the Chart of Accounts Importer DocType, which replaces a company's chart of accounts with one uploaded as a CSV or Excel file. The form script handles template download, tree preview and the import action. The Python controller validates the file and company, deletes the existing accounts and dependent configuration, creates the new tree through the `chart_of_accounts` module and resets the company defaults.",
+  "file:erpnext/accounts/doctype/chart_of_accounts_importer/__init__.py": "Package marker that makes the Chart of Accounts Importer DocType folder importable as a Python module.",
+  "file:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.js": "Form script for the importer. It disables normal saving, validates the selected company, offers template download in a dialog, previews the uploaded file as a tree and provides the Import and Reset actions.",
+  "file:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.py": "Server side of the importer: parses CSV/XLSX/XLS files in an 8-column format, validates them and builds the account hierarchy. It also serves the templates and preview, and destructively replaces a company's chart of accounts.",
+  "file:erpnext/accounts/doctype/chart_of_accounts_importer/test_chart_of_accounts_importer.py": "Tests for column validation, tree building, required root types and the removal of existing chart data by a restricted Accounts Manager.",
+  "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.js#create_import_button": "Sets the page's primary action to Import, which calls `import_coa` with the attached file and company while freezing the UI. On success it shows an \"Import Successful\" indicator and swaps the button for Reset.",
+  "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.js#generate_tree_preview": "Renders a read-only `frappe.ui.Tree` of the uploaded file in `chart_tree`, loading nodes through `get_coa`. It adds search and expand/collapse-all controls only if the installed Frappe version provides the required Tree helpers.",
+  "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.py#ChartofAccountsImporter": "Document controller with `company` and `import_file` fields. Its `validate` hook runs the full file parsing and validation through `get_coa` when a file is attached.",
+  "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.py#validate_columns": "Throws if the data is empty or if any row does not have exactly 8 columns. It checks only the width, not the header names.",
+  "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.py#validate_company": "Whitelisted check that the company can receive an import. It rejects child companies without \"Allow Account Creation Against Child Company\", companies with GL Entries, and users who cannot access all of the company's accounts.",
+  "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.py#import_coa": "Whitelisted import entry point, restricted to Accounts Manager with write access to the company. It validates the file and company, deletes the existing chart data, creates the new accounts with root-company validation disabled and resets the default accounts.",
+  "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.py#get_file": "Resolves a file URL to its File document and extension. It raises `PermissionError` if no accessible file is found and rejects anything other than csv, xlsx or xls.",
+  "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.py#generate_data_from_csv": "Reads the CSV file from disk and passes its rows to `generate_data_from_rows`, returning data rows as lists or dicts. It does not build the nested tree, despite what its docstring says.",
+  "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.py#generate_data_from_excel": "Reads XLSX or XLS content from the File document and normalizes its rows through `generate_data_from_rows`.",
+  "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.py#generate_data_from_rows": "Drops blank rows, checks column widths and strips the header, returning lists or dicts keyed by scrubbed header names. In list mode, a row without a parent gets itself as parent name and number, which marks it as a root.",
+  "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.py#get_coa": "Whitelisted tree-view data source that parses and validates the file, then returns the children of the requested node. With `for_validate` set, it returns only a flag to show the import button.",
+  "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.py#build_forest": "Converts flat rows into the nested account dictionary used by `create_charts`, keying accounts as \"number - name\" when numbered. It throws on missing names, duplicates, unknown parents and circular references.",
+  "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.py#build_response_as_excel": "Converts the CSV writer's content to XLSX through a temporary file in the working directory, which it then removes, and sets it as a binary download response.",
+  "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.py#download_template": "Whitelisted endpoint that returns the blank or sample import template as a CSV or Excel download.",
+  "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.py#get_template": "Builds a CSV writer with the 8 headers. A blank template gets placeholder rows for the root types, mandatory group accounts and mandatory account types; otherwise the sample data is added.",
+  "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.py#get_sample_template": "Appends the rows of `coa_sample_template.csv` to the writer, adding the company's default currency as the last column. It splits lines on plain commas, so quoted values containing commas are not supported.",
+  "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.py#validate_accounts": "Validates the file's content: every row needs an account name, the Parent Account column must exist, root accounts must be valid and all mandatory account types must be present. Returns `[True, row_count]`.",
+  "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.py#validate_root": "Checks that each parentless account has a valid Root Type and that all five root types are represented.",
+  "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.py#validate_missing_roots": "Throws if any of Asset, Liability, Expense, Income or Equity is absent from the root accounts.",
+  "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.py#get_report_type": "Maps a root type to \"Balance Sheet\" (Asset, Liability, Equity) or \"Profit and Loss\" (anything else).",
+  "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.py#get_mandatory_account_types": "Returns the account types an imported chart must contain, each paired with the root type used in the blank template.",
+  "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.py#unset_existing_data": "Destructively clears the company's account links, tax templates, party, mode of payment and tax withholding account rows, then deletes all its accounts from children upward. Tax templates are deleted ignoring permissions, so callers must authorize the replacement first.",
+  "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.py#validate_user_perms": "Compares the total number of company accounts with the number visible to the user and throws if they differ, preventing a partial deletion caused by user permissions.",
+  "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.py#set_default_accounts": "After import, sets the company's default receivable, payable and provisional accounts and saves it. It then reruns default account setup, country fixtures and default tax template creation.",
+  "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/test_chart_of_accounts_importer.py#TestChartofAccountsImporter": "Test suite for the importer's validation helpers and for replacing a chart without leaving broken links.",
+  "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/test_chart_of_accounts_importer.py#TestChartofAccountsImporter.test_validate_columns_requires_eight_columns": "Verifies that a three-column row is rejected and a standard eight-column row is accepted.",
+  "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/test_chart_of_accounts_importer.py#TestChartofAccountsImporter.test_build_forest_nests_child_under_parent": "Verifies that `build_forest` nests a child account under its parent.",
+  "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/test_chart_of_accounts_importer.py#TestChartofAccountsImporter.test_build_forest_rejects_duplicate_account_name": "Verifies that duplicate account names are rejected, and that distinct account numbers make the same names valid and correctly nested.",
+  "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/test_chart_of_accounts_importer.py#TestChartofAccountsImporter.test_validate_missing_roots_requires_all_root_types": "Verifies that a missing root type raises an error and that all five together pass.",
+  "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/test_chart_of_accounts_importer.py#TestChartofAccountsImporter.test_unset_existing_data_as_accounts_manager": "Verifies that an Accounts Manager without permission to delete purchase tax templates can still clear a company's chart, removing the accounts, tax templates and their child rows."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/chart_of_accounts_importer": "## Chart of Accounts Importer\n\n**Flow**\n1. The user selects a company (`validate_company`).\n2. The user downloads a template (`download_template`) and attaches the filled file.\n3. The form previews the tree (`get_coa`).\n4. `import_coa` validates, runs `unset_existing_data`, then `create_charts` and `set_default_accounts`.\n\n**File format** (8 columns): Account Name, Parent Account, Account Number, Parent Account Number, Is Group, Account Type, Root Type, Account Currency.\n\n**Cautions**\n- The import is destructive: it deletes the company's accounts, sales and purchase tax templates, and related account mappings.\n- It is blocked once the company has GL Entries.\n- All five root types and the types from `get_mandatory_account_types` are required."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/chart_of_accounts_importer": [
+   "accounting",
+   "chart-of-accounts",
+   "import"
+  ],
+  "file:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.py": [
+   "import",
+   "validation",
+   "csv",
+   "excel"
+  ],
+  "file:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.js": [
+   "form",
+   "tree-preview"
+  ],
+  "file:erpnext/accounts/doctype/chart_of_accounts_importer/test_chart_of_accounts_importer.py": [
+   "tests",
+   "permissions"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Import Chart of Accounts",
+   "summary": "Validate the uploaded file and company, remove the existing chart, create the new accounts and reset the company defaults.",
+   "steps": [
+    "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.js#create_import_button",
+    "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.py#import_coa",
+    "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.py#get_file",
+    "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.py#validate_accounts",
+    "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.py#build_forest",
+    "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.py#validate_company",
+    "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.py#unset_existing_data",
+    "symbol:erpnext/accounts/doctype/chart_of_accounts_importer/chart_of_accounts_importer.py#set_default_accounts"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,62 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/batch_item_expiry_status": "The \"Batch Item Expiry Status\" script report of the Stock module. It lists enabled batches with positive stock whose expiry date falls within a chosen range, with quantity and days left until expiry. The quantity respects the user's Warehouse permissions, and the item list respects company-based master restrictions.",
+  "file:erpnext/stock/report/batch_item_expiry_status/__init__.py": "Empty package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/stock/report/batch_item_expiry_status/batch_item_expiry_status.js": "Client-side definition of the report: the required From Date and To Date filters and an optional Item filter limited to batch-tracked items. The defaults run from the current fiscal year's start to 30 days ahead; it also uses the shared serial/batch number formatter and exports hidden columns.",
+  "file:erpnext/stock/report/batch_item_expiry_status/batch_item_expiry_status.py": "Server side of the report: validates the filters, queries Batch records by expiry date and builds the rows. For users with applicable Warehouse restrictions, it recomputes batch quantities from the stock ledger.",
+  "file:erpnext/stock/report/batch_item_expiry_status/test_batch_item_expiry_status.py": "Integration tests for the report. They cover the row contents, filtering by expiry date rather than creation date, and how Warehouse user permissions affect the quantity.",
+  "symbol:erpnext/stock/report/batch_item_expiry_status/batch_item_expiry_status.py#execute": "Report entry point: validates the date range and required filters, then builds columns and data. It passes both through `prepare_serial_batch_report`, which returns dict rows, shows the batch's physical number and keeps the Batch ID in a hidden column.",
+  "symbol:erpnext/stock/report/batch_item_expiry_status/batch_item_expiry_status.py#validate_filters": "Throws a user-facing error when no filters are given or when `from_date` or `to_date` is missing.",
+  "symbol:erpnext/stock/report/batch_item_expiry_status/batch_item_expiry_status.py#get_columns": "Returns the column definitions in Frappe's string format: Item, Item Name, Batch, Stock UOM, Quantity, Expires On and Expiry (In Days).",
+  "symbol:erpnext/stock/report/batch_item_expiry_status/batch_item_expiry_status.py#get_data": "Turns the batches from `get_batch_details` into list rows in column order. Days to expiry are counted from today, so they are negative for batches already expired.",
+  "symbol:erpnext/stock/report/batch_item_expiry_status/batch_item_expiry_status.py#get_batch_details": "Queries enabled Batch records with `batch_qty > 0` expiring between the two dates, optionally for one item and limited by allowed-Item company restrictions, ordered by expiry date and creation. It then applies warehouse-permitted quantities and drops batches left with no positive quantity.",
+  "symbol:erpnext/stock/report/batch_item_expiry_status/batch_item_expiry_status.py#set_permitted_batch_qty": "When the user has Warehouse user permissions that apply to Stock Ledger Entry, overwrites each batch's `batch_qty` in place with the quantity held in those warehouses. Otherwise the stored Batch quantity is kept.",
+  "symbol:erpnext/stock/report/batch_item_expiry_status/batch_item_expiry_status.py#get_batch_qty_in_warehouses": "Sums non-cancelled stock ledger quantities per batch in the given warehouses. It combines Serial and Batch Bundle entries with ledger rows that carry `batch_no` directly and have no bundle, returning a `defaultdict` keyed by batch.",
+  "symbol:erpnext/stock/report/batch_item_expiry_status/test_batch_item_expiry_status.py#TestBatchItemExpiryStatus": "Test suite for the Batch Item Expiry Status report, with helpers to run it, stock one batch in two warehouses and run it as a warehouse-restricted user.",
+  "symbol:erpnext/stock/report/batch_item_expiry_status/test_batch_item_expiry_status.py#TestBatchItemExpiryStatus.run_report": "Helper that runs `execute` with default 2026 date filters, overridable by keyword, and returns only the data rows. The `company` filter it passes is not read by the report code.",
+  "symbol:erpnext/stock/report/batch_item_expiry_status/test_batch_item_expiry_status.py#TestBatchItemExpiryStatus.test_batch_listed_with_balance": "Receives stock for an item that auto-creates batches with a shelf life, then checks the row's item, batch ID, batch number, quantity, expiry date and days to expiry.",
+  "symbol:erpnext/stock/report/batch_item_expiry_status/test_batch_item_expiry_status.py#TestBatchItemExpiryStatus.test_batches_are_filtered_by_expiry_date": "Checks that only the batch expiring inside the range is listed, even though its creation date is backdated 400 days. This confirms the filter uses expiry date, not creation date.",
+  "symbol:erpnext/stock/report/batch_item_expiry_status/test_batch_item_expiry_status.py#TestBatchItemExpiryStatus.make_batch_in_two_warehouses": "Fixture that creates a batch expiring in 10 days and receives 7 units into Stores and 3 into Finished Goods. Returns the item and batch names.",
+  "symbol:erpnext/stock/report/batch_item_expiry_status/test_batch_item_expiry_status.py#TestBatchItemExpiryStatus.run_report_as_restricted_user": "Creates a Stock Manager user if needed, grants a Warehouse permission for Finished Goods (optionally only `applicable_for` one doctype) and runs the report as that user. It restores Administrator afterwards.",
+  "symbol:erpnext/stock/report/batch_item_expiry_status/test_batch_item_expiry_status.py#TestBatchItemExpiryStatus.test_quantity_counts_only_permitted_warehouses": "Checks that a user restricted to Finished Goods sees only the 3 units held there.",
+  "symbol:erpnext/stock/report/batch_item_expiry_status/test_batch_item_expiry_status.py#TestBatchItemExpiryStatus.test_permission_for_another_doctype_does_not_limit_the_quantity": "Checks that a Warehouse permission applicable only to Purchase Order leaves the report showing the full 10 units."
+ },
+ "notes": {
+  "module:erpnext/stock/report/batch_item_expiry_status": "## Batch Item Expiry Status\n\n**Flow:** the filters in `batch_item_expiry_status.js` go to `execute`, then `get_batch_details`, `set_permitted_batch_qty` and `prepare_serial_batch_report`.\n\n**Behavior to keep in mind**\n- The range applies to `Batch.expiry_date`, so batches without an expiry date never appear.\n- The query first requires the stored `Batch.batch_qty > 0`, then filters again after any warehouse-based recalculation.\n- Warehouse restrictions count only if they apply to `Stock Ledger Entry`.\n- The recalculation reads both Serial and Batch Bundles and ledger rows with a direct `batch_no`.\n- Item visibility follows `get_allowed_masters_condition` (company restriction).\n- There is no company or warehouse filter in the UI."
+ },
+ "tags": {
+  "module:erpnext/stock/report/batch_item_expiry_status": [
+   "stock",
+   "report",
+   "batch",
+   "expiry",
+   "permissions"
+  ],
+  "file:erpnext/stock/report/batch_item_expiry_status/batch_item_expiry_status.py": [
+   "report",
+   "batch",
+   "permissions"
+  ],
+  "file:erpnext/stock/report/batch_item_expiry_status/batch_item_expiry_status.js": [
+   "report-filters",
+   "ui"
+  ],
+  "file:erpnext/stock/report/batch_item_expiry_status/test_batch_item_expiry_status.py": [
+   "tests"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Batch Item Expiry Status report",
+   "summary": "Validates the filters, fetches batches expiring in the range, adjusts quantities to the user's permitted warehouses and returns the labelled rows.",
+   "steps": [
+    "symbol:erpnext/stock/report/batch_item_expiry_status/batch_item_expiry_status.py#execute",
+    "symbol:erpnext/stock/report/batch_item_expiry_status/batch_item_expiry_status.py#validate_filters",
+    "symbol:erpnext/stock/report/batch_item_expiry_status/batch_item_expiry_status.py#get_data",
+    "symbol:erpnext/stock/report/batch_item_expiry_status/batch_item_expiry_status.py#get_batch_details",
+    "symbol:erpnext/stock/report/batch_item_expiry_status/batch_item_expiry_status.py#set_permitted_batch_qty",
+    "symbol:erpnext/stock/report/batch_item_expiry_status/batch_item_expiry_status.py#get_batch_qty_in_warehouses"
+   ]
+  }
+ ]
+}

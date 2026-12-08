@@ -1,0 +1,56 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/reserved_stock": "The \"Reserved Stock\" script report of the Stock module. It lists submitted Stock Reservation Entry records for a company and date range, with reserved, delivered, transferred and consumed quantities, source and target vouchers, and the current free stock of each item and warehouse. The Python file queries and shapes the data, the JS file defines the filters and cell colouring, and the tests cover role access, user permissions and quantity columns.",
+  "file:erpnext/stock/report/reserved_stock/__init__.py": "Empty package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/stock/report/reserved_stock/reserved_stock.js": "Client-side definition of the \"Reserved Stock\" query report: company and date filters (required, defaulting to the last month) plus optional item, warehouse, voucher, status and project filters. Its formatter colours the `status` and `delivered_qty` cells to show reservation and delivery progress.",
+  "file:erpnext/stock/report/reserved_stock/reserved_stock.py": "Server side of the \"Reserved Stock\" report. It validates the filters, queries submitted Stock Reservation Entry records with user permissions applied, fills in the available quantity from Bin, and defines the columns.",
+  "file:erpnext/stock/report/reserved_stock/test_reserved_stock.py": "Integration tests for the \"Reserved Stock\" report: role-based access, warehouse User Permission filtering, row count, current free stock, and the transferred and consumed quantity columns.",
+  "symbol:erpnext/stock/report/reserved_stock/reserved_stock.py#execute": "Report entry point called by Frappe. It validates `filters` and returns `(columns, data)`.",
+  "symbol:erpnext/stock/report/reserved_stock/reserved_stock.py#validate_filters": "Throws if no filters are given or if `company`, `from_date` or `to_date` is missing, then checks the date range with `validate_date_range`.",
+  "symbol:erpnext/stock/report/reserved_stock/reserved_stock.py#get_data": "Queries submitted Stock Reservation Entry records by company, creation date and the optional filters, with `ignore_permissions=False` so user permissions apply. It returns rows as lists rather than dicts, so their field order must match `get_columns`, and `set_available_qty` fills the `available_qty` placeholder.",
+  "symbol:erpnext/stock/report/reserved_stock/reserved_stock.py#set_available_qty": "Modifies the rows in place, setting available quantity to Bin `actual_qty - reserved_stock` for each item and warehouse (0 if there is no Bin). The value is the current free stock, not a snapshot from the reservation date, and relies on hardcoded row positions (`AVAILABLE_QTY_INDEX = 9`).",
+  "symbol:erpnext/stock/report/reserved_stock/reserved_stock.py#get_columns": "Returns the report's column definitions (date, warehouse, item, quantities, vouchers, reservation entry, status, project, company). Their order must match the fields selected in `get_data`.",
+  "symbol:erpnext/stock/report/reserved_stock/test_reserved_stock.py#TestReservedStock": "Test suite for the \"Reserved Stock\" report, built on `ERPNextTestSuite`. Its data tests call `get_data` directly and assert on positional row values.",
+  "symbol:erpnext/stock/report/reserved_stock/test_reserved_stock.py#TestReservedStock.setUp": "Sets the default stock quantity (100) and test warehouse used by the tests.",
+  "symbol:erpnext/stock/report/reserved_stock/test_reserved_stock.py#TestReservedStock.test_report_access_for_operational_roles": "Reloads the report definition and checks that a Stock User can open it while an Accounts User gets a `PermissionError`.",
+  "symbol:erpnext/stock/report/reserved_stock/test_reserved_stock.py#TestReservedStock.test_report_applies_user_permissions": "Reserves stock in two warehouses and checks that a user restricted to one warehouse by User Permission sees only that warehouse's reservation.",
+  "symbol:erpnext/stock/report/reserved_stock/test_reserved_stock.py#TestReservedStock.test_reserved_stock_report": "Creates test items, receives stock, reserves it through Sales Orders and checks that the report returns one row per item.",
+  "symbol:erpnext/stock/report/reserved_stock/test_reserved_stock.py#TestReservedStock.test_available_qty_is_the_current_free_stock": "Receives 30, reserves 10 and issues 15, then checks that the available quantity shows 5, the current free stock.",
+  "symbol:erpnext/stock/report/reserved_stock/test_reserved_stock.py#TestReservedStock.test_transferred_and_consumed_qty_are_shown": "Writes `transferred_qty` and `consumed_qty` directly on a reservation entry and checks that the report shows both values."
+ },
+ "notes": {
+  "module:erpnext/stock/report/reserved_stock": "## Reserved Stock report\n\n**Flow:** filters (`reserved_stock.js`) → `execute` → `validate_filters` → `get_columns` + `get_data` → `set_available_qty`.\n\n**Access:** `reserved_stock.json` grants System Manager and the Stock, Sales and Purchase Manager/User roles. The query also applies user permissions.\n\n**Watch out**\n- Rows are lists. `set_available_qty` and the tests use fixed positions (1 = warehouse, 2 = item, 7 = transferred, 8 = consumed, 9 = available), so changing the field order in `get_data` requires updating `get_columns`, `AVAILABLE_QTY_INDEX` and these indexes.\n- \"Available Qty to Reserve\" is the current Bin free stock, repeated on every row with the same item and warehouse.\n- The `voucher_type` filter defaults to \"Sales Order\" in the UI, so Work Order and Production Plan reservations are hidden until it is changed or cleared."
+ },
+ "tags": {
+  "module:erpnext/stock/report/reserved_stock": [
+   "stock",
+   "report",
+   "stock-reservation"
+  ],
+  "file:erpnext/stock/report/reserved_stock/reserved_stock.js": [
+   "ui",
+   "filters"
+  ],
+  "file:erpnext/stock/report/reserved_stock/reserved_stock.py": [
+   "script-report",
+   "query",
+   "permissions"
+  ],
+  "file:erpnext/stock/report/reserved_stock/test_reserved_stock.py": [
+   "test"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Run Reserved Stock report",
+   "summary": "Validates the filters, builds the columns, queries reservation entries and fills in the current free stock.",
+   "steps": [
+    "symbol:erpnext/stock/report/reserved_stock/reserved_stock.py#execute",
+    "symbol:erpnext/stock/report/reserved_stock/reserved_stock.py#validate_filters",
+    "symbol:erpnext/stock/report/reserved_stock/reserved_stock.py#get_columns",
+    "symbol:erpnext/stock/report/reserved_stock/reserved_stock.py#get_data",
+    "symbol:erpnext/stock/report/reserved_stock/reserved_stock.py#set_available_qty"
+   ]
+  }
+ ]
+}

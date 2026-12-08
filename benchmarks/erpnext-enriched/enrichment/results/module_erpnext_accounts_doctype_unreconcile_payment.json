@@ -1,0 +1,86 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/unreconcile_payment": "Implements the submittable `Unreconcile Payment` DocType, which undoes selected allocations of a Payment Entry or Journal Entry against invoices and orders without cancelling the payment voucher. It reads current allocations from the payment ledgers, unlinks the chosen ones, cancels related exchange gain/loss journals and recalculates outstanding amounts. Its whitelisted functions back the unreconcile button and dialog on accounting and order forms.",
+  "file:erpnext/accounts/doctype/unreconcile_payment/__init__.py": "Package marker for the `Unreconcile Payment` DocType module.",
+  "file:erpnext/accounts/doctype/unreconcile_payment/test_unreconcile_payment.py": "Integration tests for unreconciliation: single and multiple payments, multi-currency exchange gain/loss, order advances from Payment Entry and Journal Entry, and advances later applied to invoices. It also checks permission enforcement on the whitelisted functions and the document itself.",
+  "file:erpnext/accounts/doctype/unreconcile_payment/unreconcile_payment.js": "Form script that limits `voucher_type` to Payment Entry or Journal Entry and `voucher_no` to submitted vouchers of the chosen company. The `get_allocations` button clears the `allocations` table and refills it from the server method `get_allocations_from_payment`.",
+  "file:erpnext/accounts/doctype/unreconcile_payment/unreconcile_payment.py": "Server controller for `Unreconcile Payment`: validates voucher type and permissions, rebuilds allocation details from the ledger and unlinks them on submit. It also exposes whitelisted functions to count references, list linked payments and create documents from a UI selection.",
+  "symbol:erpnext/accounts/doctype/unreconcile_payment/test_unreconcile_payment.py#TestUnreconcilePayment": "Test suite for `Unreconcile Payment`, built on `ERPNextTestSuite` and `AccountsTestMixin`. It asserts the effects on outstanding amounts, payment references, unallocated amounts, `advance_paid` and permission refusals.",
+  "symbol:erpnext/accounts/doctype/unreconcile_payment/test_unreconcile_payment.py#TestUnreconcilePayment.setUp": "Sets the shared fixture names: company, customer, supplier, item, receivable accounts (including a USD one), cost center and cash account.",
+  "symbol:erpnext/accounts/doctype/unreconcile_payment/test_unreconcile_payment.py#TestUnreconcilePayment.create_sales_invoice": "Helper that creates a Sales Invoice at rate 100 for the test customer, submitted unless `do_not_submit` is set.",
+  "symbol:erpnext/accounts/doctype/unreconcile_payment/test_unreconcile_payment.py#TestUnreconcilePayment.create_payment_entry": "Helper that saves, without submitting, a 200 Receive Payment Entry from the test customer into cash, so each test can add references first.",
+  "symbol:erpnext/accounts/doctype/unreconcile_payment/test_unreconcile_payment.py#TestUnreconcilePayment.create_sales_order": "Helper that creates a Sales Order at rate 100 for the test customer, dated today.",
+  "symbol:erpnext/accounts/doctype/unreconcile_payment/test_unreconcile_payment.py#TestUnreconcilePayment.test_01_unreconcile_invoice": "One payment covers two invoices; unreconciling one restores its outstanding amount, drops that reference and leaves 100 unallocated.",
+  "symbol:erpnext/accounts/doctype/unreconcile_payment/test_unreconcile_payment.py#TestUnreconcilePayment.test_02_unreconcile_one_payment_among_multi_payments": "Two payments are split across two invoices; removing one payment from one invoice leaves the other allocations untouched.",
+  "symbol:erpnext/accounts/doctype/unreconcile_payment/test_unreconcile_payment.py#TestUnreconcilePayment.test_03_unreconciliation_on_multi_currency_invoice": "Unreconciles a USD invoice paid at a different exchange rate and checks that no submitted journal rows still reference it, meaning the exchange gain/loss journal was cancelled.",
+  "symbol:erpnext/accounts/doctype/unreconcile_payment/test_unreconcile_payment.py#TestUnreconcilePayment.test_04_unreconciliation_on_multi_currency_invoice": "With two USD payments split across two USD invoices, unreconciling one payment keeps the other payment's exchange gain/loss journal row.",
+  "symbol:erpnext/accounts/doctype/unreconcile_payment/test_unreconcile_payment.py#TestUnreconcilePayment.test_05_unreconcile_order": "Unreconciling a Sales Order advance resets `advance_paid` and frees the payment amount; cancelling the payment afterwards keeps `advance_paid` at zero.",
+  "symbol:erpnext/accounts/doctype/unreconcile_payment/test_unreconcile_payment.py#TestUnreconcilePayment.test_06_unreconcile_advance_from_payment_entry": "A payment advances two Sales Orders; only the second is unreconciled, and the first keeps its `advance_paid`.",
+  "symbol:erpnext/accounts/doctype/unreconcile_payment/test_unreconcile_payment.py#TestUnreconcilePayment.test_07_adv_from_so_to_invoice": "With advances booked in a separate party account, an order advance is reconciled to its invoice and then unreconciled, which brings the order's `advance_paid` to zero.",
+  "symbol:erpnext/accounts/doctype/unreconcile_payment/test_unreconcile_payment.py#TestUnreconcilePayment.test_08_adv_from_so_to_invoice_without_advance_account": "Same advance-to-invoice flow without a separate advance account; it also checks that no active Advance Payment Ledger Entry remains for the order.",
+  "symbol:erpnext/accounts/doctype/unreconcile_payment/test_unreconcile_payment.py#TestUnreconcilePayment.test_unreconcile_advance_from_journal_entry": "Unreconciles a Purchase Order advance made through a Journal Entry and checks that `advance_paid` returns to zero.",
+  "symbol:erpnext/accounts/doctype/unreconcile_payment/test_unreconcile_payment.py#TestUnreconcilePayment.test_reference_count_needs_voucher_read": "Checks that `doc_has_references` rejects an empty name and refuses a user restricted to another company.",
+  "symbol:erpnext/accounts/doctype/unreconcile_payment/test_unreconcile_payment.py#TestUnreconcilePayment.test_unreconcile_selection_fences_the_voucher": "Checks that `create_unreconcile_doc_for_selection` refuses callers without access to the voucher and works for a user inside the company.",
+  "symbol:erpnext/accounts/doctype/unreconcile_payment/test_unreconcile_payment.py#TestUnreconcilePayment.test_unreconcile_document_fences_the_vouchers": "Checks that building the document directly is also permission-checked, that unallocated references are rejected, and that forged `account` and party values are overwritten from the ledger on submit.",
+  "symbol:erpnext/accounts/doctype/unreconcile_payment/unreconcile_payment.py#UnreconcilePayment": "Submittable document naming one payment voucher (Payment Entry or Journal Entry) and the allocations to undo. Submitting it unlinks those references and updates the affected ledgers and outstanding amounts.",
+  "symbol:erpnext/accounts/doctype/unreconcile_payment/unreconcile_payment.py#UnreconcilePayment.validate": "Rejects voucher types other than Payment Entry and Journal Entry, then runs the voucher permission checks.",
+  "symbol:erpnext/accounts/doctype/unreconcile_payment/unreconcile_payment.py#UnreconcilePayment.validate_voucher_permissions": "Requires write permission on the payment voucher but only User Permission access on each referenced document, since orders can be unreconciled without write on them. Skipped when `ignore_permissions` is set.",
+  "symbol:erpnext/accounts/doctype/unreconcile_payment/unreconcile_payment.py#UnreconcilePayment.set_allocations_from_ledger": "Runs from `before_submit`: throws if a row is not actually allocated against the voucher, and overwrites account, party, amount and currency with ledger values so client-supplied data is not trusted.",
+  "symbol:erpnext/accounts/doctype/unreconcile_payment/unreconcile_payment.py#UnreconcilePayment.get_allocations_from_payment": "Whitelisted document method returning the voucher's current allocations through `get_linked_payments_for_doc`.",
+  "symbol:erpnext/accounts/doctype/unreconcile_payment/unreconcile_payment.py#UnreconcilePayment.add_references": "Appends every current allocation of the voucher to the `allocations` table; callers then remove the ones to keep.",
+  "symbol:erpnext/accounts/doctype/unreconcile_payment/unreconcile_payment.py#UnreconcilePayment.on_submit": "First handles any legacy return exchange journal, then for each allocation unlinks the payment, cancels exchange gain/loss journals, updates outstanding amount and payment schedule, and marks the row `unlinked`.",
+  "symbol:erpnext/accounts/doctype/unreconcile_payment/unreconcile_payment.py#UnreconcilePayment.cancel_legacy_return_exchange_journal": "For a system-generated Credit or Debit Note Journal Entry reconciling a return invoice, finds and cancels the older-style exchange journal that does not reference that journal. Throws if its creation time or amount does not match.",
+  "symbol:erpnext/accounts/doctype/unreconcile_payment/unreconcile_payment.py#UnreconcilePayment.get_legacy_return_exchange_journals": "Returns two-row exchange journals matching the return invoice, party and invoice pair. Returns an empty list as soon as it meets one that references the reconciliation journal, as that is not the legacy format.",
+  "symbol:erpnext/accounts/doctype/unreconcile_payment/unreconcile_payment.py#UnreconcilePayment.validate_legacy_return_exchange_journal": "Throws \"Ambiguous Exchange Journal\" unless there is exactly one candidate exchange journal and one reconciliation journal for the invoice pair, because old journals do not identify the individual reconciliation.",
+  "symbol:erpnext/accounts/doctype/unreconcile_payment/unreconcile_payment.py#doc_has_references": "Whitelisted count of active ledger references for a document, after a read permission check. Invoices count negative Payment Ledger Entries against them; other vouchers count their outgoing payment and advance ledger entries.",
+  "symbol:erpnext/accounts/doctype/unreconcile_payment/unreconcile_payment.py#get_linked_payments_for_doc": "Whitelisted, permission-checked query of allocations: payments applied to an invoice, or the documents a payment voucher is applied to, including advances. Returns an empty list if company, doctype or docname is missing.",
+  "symbol:erpnext/accounts/doctype/unreconcile_payment/unreconcile_payment.py#get_linked_advances": "Sums active submitted Advance Payment Ledger Entries of a voucher per order. Unlike the payment ledger rows, results have no account or party and use `currency` rather than `account_currency`.",
+  "symbol:erpnext/accounts/doctype/unreconcile_payment/unreconcile_payment.py#create_unreconcile_doc_for_selection": "POST-only endpoint that first checks voucher type and write permission for every selected row, then creates and submits one `Unreconcile Payment` per row, keeping only the selected reference."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/unreconcile_payment": "## Unreconcile Payment\n\nBreaks the link between a payment voucher (Payment Entry or Journal Entry) and selected invoices or orders, without cancelling the voucher.\n\n**Entry points**\n- The DocType form (`unreconcile_payment.js`).\n- The shared dialog in `erpnext/public/js/utils/unreconcile.js`, which calls `doc_has_references`, `get_linked_payments_for_doc` and `create_unreconcile_doc_for_selection`.\n\n**Submit sequence**\n1. `validate`: voucher type and permissions.\n2. `before_submit`: allocation details are re-read from the ledger.\n3. `on_submit`: legacy return exchange journal cleanup, then unlink, cancel exchange gain/loss, update outstanding and mark each row `unlinked`.\n\n**Data sources**: `Payment Ledger Entry` and `Advance Payment Ledger Entry`. Child rows are `Unreconcile Payment Entries`. The core unlink logic lives in `erpnext/accounts/utils.py`."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/unreconcile_payment": [
+   "accounts",
+   "reconciliation",
+   "payments"
+  ],
+  "file:erpnext/accounts/doctype/unreconcile_payment/unreconcile_payment.py": [
+   "controller",
+   "api",
+   "permissions"
+  ],
+  "file:erpnext/accounts/doctype/unreconcile_payment/unreconcile_payment.js": [
+   "form-script",
+   "ui"
+  ],
+  "file:erpnext/accounts/doctype/unreconcile_payment/test_unreconcile_payment.py": [
+   "tests"
+  ]
+ },
+ "concepts": [
+  {
+   "name": "Payment Unreconciliation",
+   "summary": "Undoing allocations between payment vouchers and invoices or orders, including the ledger, exchange journal and outstanding amount updates.",
+   "members": [
+    "module:erpnext/accounts/doctype/unreconcile_payment",
+    "symbol:erpnext/accounts/doctype/unreconcile_payment/unreconcile_payment.py#UnreconcilePayment"
+   ]
+  }
+ ],
+ "flows": [
+  {
+   "name": "Unreconcile selected payments",
+   "summary": "The UI selection is permission-checked, turned into one document per row and submitted, which unlinks the allocations.",
+   "steps": [
+    "symbol:erpnext/accounts/doctype/unreconcile_payment/unreconcile_payment.py#create_unreconcile_doc_for_selection",
+    "symbol:erpnext/accounts/doctype/unreconcile_payment/unreconcile_payment.py#UnreconcilePayment.add_references",
+    "symbol:erpnext/accounts/doctype/unreconcile_payment/unreconcile_payment.py#get_linked_payments_for_doc",
+    "symbol:erpnext/accounts/doctype/unreconcile_payment/unreconcile_payment.py#UnreconcilePayment.validate",
+    "symbol:erpnext/accounts/doctype/unreconcile_payment/unreconcile_payment.py#UnreconcilePayment.set_allocations_from_ledger",
+    "symbol:erpnext/accounts/doctype/unreconcile_payment/unreconcile_payment.py#UnreconcilePayment.on_submit"
+   ]
+  }
+ ]
+}

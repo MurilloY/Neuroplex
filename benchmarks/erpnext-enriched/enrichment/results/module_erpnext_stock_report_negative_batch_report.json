@@ -1,0 +1,57 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/negative_batch_report": "The Negative Batch Report, a stock report that finds batches whose running quantity in a warehouse dropped below zero. It replays the Stock Ledger report for each warehouse and batch pair and lists the first offending transaction of each. It is meant to surface corrupt historical data, since ERPNext normally blocks negative batch balances at submission.",
+  "file:erpnext/stock/report/negative_batch_report/__init__.py": "Empty package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/stock/report/negative_batch_report/negative_batch_report.js": "Client-side definition of the report, with Company, Item Code (batch-tracked items only) and Warehouse (enabled leaf warehouses of the selected company) filters. It formats serial and batch numbers with `erpnext.utils.format_serial_batch_number` and includes hidden columns in exports.",
+  "file:erpnext/stock/report/negative_batch_report/negative_batch_report.py": "Server side of the report: defines the columns, selects warehouses and batches from the filters, and scans the Stock Ledger report output for negative running balances.",
+  "file:erpnext/stock/report/negative_batch_report/test_negative_batch_report.py": "Integration tests checking that a healthy batch is not reported and that a batch forced negative in the database is flagged exactly once.",
+  "symbol:erpnext/stock/report/negative_batch_report/negative_batch_report.py#execute": "Report entry point that builds the columns and data, then passes them through `prepare_serial_batch_report` to add readable batch number labels and a hidden batch ID column. Although `filters` is typed as optional, passing `None` would fail in the data helpers.",
+  "symbol:erpnext/stock/report/negative_batch_report/negative_batch_report.py#get_columns": "Returns the column definitions: posting datetime, batch, item, warehouse, previous quantity, transaction quantity, quantity after transaction, and source document type and number.",
+  "symbol:erpnext/stock/report/negative_batch_report/negative_batch_report.py#get_data": "Runs the Stock Ledger report over the last 12 years for every warehouse and batch combination, and records only the first row per pair where `qty_after_transaction` is negative at the system float precision, with the preceding balance. Cost grows with warehouses × batches, and transactions older than 12 years are ignored.",
+  "symbol:erpnext/stock/report/negative_batch_report/negative_batch_report.py#get_warehouses": "Returns the name and company of enabled, non-group warehouses, narrowed by the company and warehouse filters and by the user's allowed-companies restriction.",
+  "symbol:erpnext/stock/report/negative_batch_report/negative_batch_report.py#get_batches": "Returns all Batch names, restricted to one item when `item_code` is given. It does not filter by company or warehouse.",
+  "symbol:erpnext/stock/report/negative_batch_report/test_negative_batch_report.py#TestNegativeBatchReport": "Test suite for the report, using `_Test Company` and the `Stores - _TC` warehouse. Its `run_report` helper executes the report for one item and returns the data rows.",
+  "symbol:erpnext/stock/report/negative_batch_report/test_negative_batch_report.py#TestNegativeBatchReport.make_batch_item": "Creates a stock item with batch tracking and automatic batch creation (series `NBR-.#####`) and returns its name.",
+  "symbol:erpnext/stock/report/negative_batch_report/test_negative_batch_report.py#TestNegativeBatchReport.receive_batch": "Receives a quantity of the item into the test warehouse on a given date through a stock entry, and returns the batch number created for it.",
+  "symbol:erpnext/stock/report/negative_batch_report/test_negative_batch_report.py#TestNegativeBatchReport.test_healthy_batch_not_negative": "Receives 10 units and issues 4 from the same batch, then asserts that the batch does not appear in the report.",
+  "symbol:erpnext/stock/report/negative_batch_report/test_negative_batch_report.py#TestNegativeBatchReport.test_negative_batch_is_flagged": "Overwrites the Serial and Batch Entry and Stock Ledger Entry quantities to -3, bypassing submission validation, and asserts that the batch is reported once with the right balance and warehouse."
+ },
+ "notes": {
+  "module:erpnext/stock/report/negative_batch_report": "## Negative Batch Report\n\n**Flow:** `execute` → `get_data` (`get_batches`, `get_warehouses`, then the Stock Ledger `execute` per pair) → `prepare_serial_batch_report`.\n\n- Only the **first** negative transaction per (warehouse, batch) is listed, even if the balance later recovers or goes negative again.\n- Performance scales with warehouses × batches, one Stock Ledger run each. The Item Code and Warehouse filters narrow it.\n- The date window is fixed at the last 12 years up to today; there are no date filters.\n- Rows carry `item_code` and `item_name`, but only `item_code` has a column.\n- The `.js` file supplies the filters and the batch number formatter."
+ },
+ "tags": {
+  "module:erpnext/stock/report/negative_batch_report": [
+   "stock",
+   "report",
+   "batch",
+   "data-integrity"
+  ],
+  "file:erpnext/stock/report/negative_batch_report/negative_batch_report.js": [
+   "report",
+   "filters",
+   "client"
+  ],
+  "file:erpnext/stock/report/negative_batch_report/negative_batch_report.py": [
+   "report",
+   "batch",
+   "stock-ledger"
+  ],
+  "file:erpnext/stock/report/negative_batch_report/test_negative_batch_report.py": [
+   "test",
+   "batch"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Negative Batch Report generation",
+   "summary": "Selects batches and warehouses from the filters and scans their stock ledgers for the first negative balance.",
+   "steps": [
+    "symbol:erpnext/stock/report/negative_batch_report/negative_batch_report.py#execute",
+    "symbol:erpnext/stock/report/negative_batch_report/negative_batch_report.py#get_columns",
+    "symbol:erpnext/stock/report/negative_batch_report/negative_batch_report.py#get_data",
+    "symbol:erpnext/stock/report/negative_batch_report/negative_batch_report.py#get_batches",
+    "symbol:erpnext/stock/report/negative_batch_report/negative_batch_report.py#get_warehouses"
+   ]
+  }
+ ]
+}

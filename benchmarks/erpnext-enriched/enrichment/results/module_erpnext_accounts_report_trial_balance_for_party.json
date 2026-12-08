@@ -1,0 +1,70 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/trial_balance_for_party": "The Trial Balance for Party script report shows opening, period and closing debit/credit balances for each party of a chosen party type in one company, with a totals row, based on GL Entry. The JS file defines the filters, the Python file queries and assembles the data under company, party and GL Entry permissions, and the test file covers the balance and permission behaviour. It reuses validation from Trial Balance and account expansion from General Ledger.",
+  "file:erpnext/accounts/report/trial_balance_for_party/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/accounts/report/trial_balance_for_party/test_trial_balance_for_party.py": "Integration tests for the report. They cover opening, period and closing amounts for customers and suppliers, zero-balance exclusion, totals, user permission restrictions and finance book filtering.",
+  "file:erpnext/accounts/report/trial_balance_for_party/trial_balance_for_party.js": "Client-side definition of the report filters: company, fiscal year and dates, party type and party, accounts, finance book and zero-value options. Changing the fiscal year resets the date range, and both \"Include Default FB Entries\" and \"Exclude Zero Balance Parties\" are on by default.",
+  "file:erpnext/accounts/report/trial_balance_for_party/trial_balance_for_party.py": "Server side of the report. It validates company access and filters, lists the permitted parties, aggregates their GL Entry balances into opening, period and closing columns and appends a totals row.",
+  "symbol:erpnext/accounts/report/trial_balance_for_party/test_trial_balance_for_party.py#TestTrialBalanceForParty": "ERPNextTestSuite test case for the report. It posts invoices, payments and journal entries in `_Test Company` and asserts on the rows returned by `execute`.",
+  "symbol:erpnext/accounts/report/trial_balance_for_party/test_trial_balance_for_party.py#TestTrialBalanceForParty.run_report": "Test helper that runs `execute` with default filters (`_Test Company`, Customer, calendar year 2026), merged with any overrides, and returns only the data rows.",
+  "symbol:erpnext/accounts/report/trial_balance_for_party/test_trial_balance_for_party.py#TestTrialBalanceForParty.test_sales_invoice_shown_as_period_debit": "Checks that a sales invoice inside the period appears as the customer's period debit and closing debit, with no opening balance.",
+  "symbol:erpnext/accounts/report/trial_balance_for_party/test_trial_balance_for_party.py#TestTrialBalanceForParty.test_receipt_nets_invoice_in_closing": "Checks that a partial receipt appears as period credit and is netted against the invoice, leaving only the difference as closing debit.",
+  "symbol:erpnext/accounts/report/trial_balance_for_party/test_trial_balance_for_party.py#TestTrialBalanceForParty.test_prior_period_invoice_shown_as_opening": "Checks that an invoice dated before `from_date` counts toward the opening balance and not the period debit.",
+  "symbol:erpnext/accounts/report/trial_balance_for_party/test_trial_balance_for_party.py#TestTrialBalanceForParty.test_exclude_zero_balance_parties": "Checks that a fully settled customer is listed when `exclude_zero_balance_parties` is not set and hidden when it is.",
+  "symbol:erpnext/accounts/report/trial_balance_for_party/test_trial_balance_for_party.py#TestTrialBalanceForParty.test_purchase_invoice_shown_as_supplier_credit": "Checks that a purchase invoice appears as period and closing credit for the supplier.",
+  "symbol:erpnext/accounts/report/trial_balance_for_party/test_trial_balance_for_party.py#TestTrialBalanceForParty.test_totals_row_sums_party_rows": "Checks that the last row of the report equals the sum of the party rows in all six amount columns.",
+  "symbol:erpnext/accounts/report/trial_balance_for_party/test_trial_balance_for_party.py#TestTrialBalanceForParty.test_totals_cover_only_permitted_parties": "Checks that a user restricted to one Customer sees only that customer, and that the totals exclude the others. It creates a test user and a User Permission.",
+  "symbol:erpnext/accounts/report/trial_balance_for_party/test_trial_balance_for_party.py#TestTrialBalanceForParty.test_company_without_permission_is_refused": "Checks that a user permitted only for another company gets `frappe.PermissionError` when running the report.",
+  "symbol:erpnext/accounts/report/trial_balance_for_party/test_trial_balance_for_party.py#TestTrialBalanceForParty.test_balances_follow_gl_entry_permissions": "Checks that a User Permission on one receivable account limits the balances to GL entries for that account, even when the same customer has entries in another.",
+  "symbol:erpnext/accounts/report/trial_balance_for_party/test_trial_balance_for_party.py#TestTrialBalanceForParty.test_alternative_finance_book_entries_excluded": "Checks that entries in a non-selected finance book are left out of opening, period and closing amounts, and included when that book is selected.",
+  "symbol:erpnext/accounts/report/trial_balance_for_party/test_trial_balance_for_party.py#TestTrialBalanceForParty.make_finance_book_credit": "Test helper that submits a Journal Entry in `Test Finance Book 1` crediting the customer's Debtors account on a given date.",
+  "symbol:erpnext/accounts/report/trial_balance_for_party/trial_balance_for_party.py#execute": "Report entry point: it checks the user's permission on the company, validates the filters, decides whether to show party names and returns `(columns, data)`.",
+  "symbol:erpnext/accounts/report/trial_balance_for_party/trial_balance_for_party.py#get_data": "Builds one row per permitted party (respecting user permissions and company restrictions) with opening, period and netted closing amounts in company currency, then appends a totals row covering only the rows shown. `exclude_zero_balance_parties` drops any party with zero closing balance, even if it had movement or `show_zero_values` is set.",
+  "symbol:erpnext/accounts/report/trial_balance_for_party/trial_balance_for_party.py#get_opening_balances": "Sums GL Entry debit and credit per party for entries before `from_date`, plus `is_opening` entries up to `to_date`, and nets each pair to one side. It applies account, finance book and GL Entry permission conditions.",
+  "symbol:erpnext/accounts/report/trial_balance_for_party/trial_balance_for_party.py#get_balances_within_period": "Returns gross debit and credit per party for non-opening, non-cancelled GL entries between `from_date` and `to_date`, with the same account, finance book and permission conditions as the opening query. Unlike opening balances, these are not netted.",
+  "symbol:erpnext/accounts/report/trial_balance_for_party/trial_balance_for_party.py#get_finance_book_condition": "Builds the GL Entry condition that keeps the selected, blank and optionally company default finance books, or returns None when no Finance Book exists. It throws if default-book entries are requested while a different book is selected.",
+  "symbol:erpnext/accounts/report/trial_balance_for_party/trial_balance_for_party.py#toggle_debit_credit": "Nets a debit/credit pair so that only the larger side keeps the difference and the other becomes zero.",
+  "symbol:erpnext/accounts/report/trial_balance_for_party/trial_balance_for_party.py#get_columns": "Defines the report columns: party link, the six currency amounts and a hidden currency field, with an optional party name column in second position.",
+  "symbol:erpnext/accounts/report/trial_balance_for_party/trial_balance_for_party.py#is_party_name_visible": "Decides whether to show a party name column. For Customer and Supplier it is shown only when records are named by Naming Series; for every other party type it is always shown."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/trial_balance_for_party": "## Trial Balance for Party\n\n**Flow:** `execute` → `validate_company_permission` and `validate_filters` (from Trial Balance) → `is_party_name_visible` → `get_columns` → `get_data` → `get_opening_balances` and `get_balances_within_period`.\n\n**Balance rules**\n- Opening: entries before `from_date`, plus `is_opening = Yes` entries up to `to_date`, netted to one side.\n- Period: gross debit and credit of non-opening entries in the date range.\n- Closing: opening plus period, netted by `toggle_debit_credit`.\n\n**Permissions**\n- Parties come from `frappe.get_list`, with the company restriction condition from `get_allowed_masters_condition`.\n- Both GL Entry queries add `build_match_conditions(\"GL Entry\")`, so user permissions (for example on Account) limit the amounts.\n\n**Watch out**\n- The totals row is always appended last, and its `party` value is the quoted string `'Totals'`.\n- The UI enables `exclude_zero_balance_parties` by default."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/trial_balance_for_party": [
+   "accounting",
+   "report",
+   "trial-balance",
+   "party",
+   "gl-entry"
+  ],
+  "file:erpnext/accounts/report/trial_balance_for_party/trial_balance_for_party.py": [
+   "report",
+   "gl-entry",
+   "permissions"
+  ],
+  "file:erpnext/accounts/report/trial_balance_for_party/trial_balance_for_party.js": [
+   "report",
+   "filters",
+   "ui"
+  ],
+  "file:erpnext/accounts/report/trial_balance_for_party/test_trial_balance_for_party.py": [
+   "tests"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Run Trial Balance for Party",
+   "summary": "Validate access and filters, build the columns, then aggregate GL Entry balances per permitted party.",
+   "steps": [
+    "symbol:erpnext/accounts/report/trial_balance_for_party/trial_balance_for_party.py#execute",
+    "symbol:erpnext/accounts/report/trial_balance_for_party/trial_balance_for_party.py#is_party_name_visible",
+    "symbol:erpnext/accounts/report/trial_balance_for_party/trial_balance_for_party.py#get_columns",
+    "symbol:erpnext/accounts/report/trial_balance_for_party/trial_balance_for_party.py#get_data",
+    "symbol:erpnext/accounts/report/trial_balance_for_party/trial_balance_for_party.py#get_opening_balances",
+    "symbol:erpnext/accounts/report/trial_balance_for_party/trial_balance_for_party.py#get_balances_within_period",
+    "symbol:erpnext/accounts/report/trial_balance_for_party/trial_balance_for_party.py#toggle_debit_credit"
+   ]
+  }
+ ]
+}

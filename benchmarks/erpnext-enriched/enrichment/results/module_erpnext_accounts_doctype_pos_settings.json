@@ -1,0 +1,70 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/pos_settings": "Defines the `POS Settings` single DocType, the site-wide Point of Sale configuration: which document a POS sale creates (`Sales Invoice` or `POS Invoice`), extra invoice fields for the POS screen, the Item fields used for item search, and whether change amounts post GL entries. The server controller guards invoice type switches and validates both child tables, while the form script fills their dropdown options. Other parts of the project, such as the POS page, POS closing, the sales invoice POS and GL services and v16 patches, read these values.",
+  "file:erpnext/accounts/doctype/pos_settings/__init__.py": "Package marker that makes the `pos_settings` DocType folder importable as a Python module.",
+  "file:erpnext/accounts/doctype/pos_settings/pos_settings.js": "Form script for `POS Settings`: fills the invoice field and item search dropdowns, copies field metadata or the fieldname into child rows on selection, and warns about rows that are not valid for the chosen invoice type.",
+  "file:erpnext/accounts/doctype/pos_settings/pos_settings.py": "Server controller for `POS Settings`. It validates invoice type changes, POS invoice fields and item search fields, and exposes the whitelisted list of searchable Item field options.",
+  "file:erpnext/accounts/doctype/pos_settings/test_pos_settings.py": "Tests for `POS Settings`: role permissions, child table validation, invoice type switching, the search field migration patch, and enforcement of mandatory POS fields on invoice submit.",
+  "symbol:erpnext/accounts/doctype/pos_settings/pos_settings.py#SEARCH_FIELD_TYPES": "Text-like and link fieldtypes that an Item field must have to be usable for POS item search.",
+  "symbol:erpnext/accounts/doctype/pos_settings/pos_settings.py#DO_NOT_INCLUDE_FIELDS": "Item fieldnames excluded from POS search even though their type qualifies, because searching by them is not meaningful. It includes `item_code` and `item_name`.",
+  "symbol:erpnext/accounts/doctype/pos_settings/pos_settings.py#POSSettings": "Document controller for the `POS Settings` single DocType, holding `invoice_type`, `invoice_fields`, `pos_search_fields` and `post_change_gl_entries`. Its logic is all save-time validation.",
+  "symbol:erpnext/accounts/doctype/pos_settings/pos_settings.py#POSSettings.validate": "Save hook that checks the invoice type only when it differs from the previously saved value, then always checks both child tables for duplicates and invalid rows.",
+  "symbol:erpnext/accounts/doctype/pos_settings/pos_settings.py#POSSettings.validate_invoice_type": "Blocks changing the invoice type while any submitted POS Opening Entry is open. When switching to `Sales Invoice`, it also requires all POS Invoices to be consolidated.",
+  "symbol:erpnext/accounts/doctype/pos_settings/pos_settings.py#POSSettings.validate_unconsolidated_pos_invoices": "Throws if submitted POS Invoices have no `consolidated_invoice`, naming up to 10 of them in the error.",
+  "symbol:erpnext/accounts/doctype/pos_settings/pos_settings.py#POSSettings.validate_duplicate_invoice_fields": "Throws if the same fieldname appears more than once in `invoice_fields`.",
+  "symbol:erpnext/accounts/doctype/pos_settings/pos_settings.py#POSSettings.validate_invoice_fields": "Rejects rows that are not value fields (or Buttons) of the selected invoice DocType, and overwrites each row's `label`, `fieldtype` and `options` from the DocType meta. It does nothing if no invoice type is set.",
+  "symbol:erpnext/accounts/doctype/pos_settings/pos_settings.py#POSSettings.validate_duplicate_pos_search_fields": "Throws if the same Item fieldname is listed more than once in `pos_search_fields`.",
+  "symbol:erpnext/accounts/doctype/pos_settings/pos_settings.py#POSSettings.validate_pos_search_fields": "Requires each search row's `fieldname` to be a searchable Item field and its `field` value to equal the generated `Label (fieldname)` option.",
+  "symbol:erpnext/accounts/doctype/pos_settings/pos_settings.py#get_searchable_item_fields": "Returns the Item docfields whose type is in `SEARCH_FIELD_TYPES` and whose fieldname is not in `DO_NOT_INCLUDE_FIELDS`.",
+  "symbol:erpnext/accounts/doctype/pos_settings/pos_settings.py#get_pos_search_field_options": "Whitelisted endpoint returning `{option, fieldname}` pairs for the searchable Item fields, used by the form dropdown. It requires permission on `POS Settings`.",
+  "symbol:erpnext/accounts/doctype/pos_settings/test_pos_settings.py#TestPOSSettings": "Integration test suite for `POS Settings` validation, permissions, the search field patch and mandatory POS field enforcement.",
+  "symbol:erpnext/accounts/doctype/pos_settings/test_pos_settings.py#TestPOSSettings.setUp": "Loads the `POS Settings` single with both child tables emptied in memory.",
+  "symbol:erpnext/accounts/doctype/pos_settings/test_pos_settings.py#TestPOSSettings.test_pos_settings_write_access_is_limited_to_managers": "Saves as fenced users to check that Sales and Accounts Users can read but not write, Accounts and System Managers can write, and Guest cannot read.",
+  "symbol:erpnext/accounts/doctype/pos_settings/test_pos_settings.py#TestPOSSettings.test_required_invoice_field_cannot_be_empty": "For both invoice types, checks that required POS fields block submit when empty, including blank rich-text HTML. An image-only rich-text value and zero numeric or check values are accepted.",
+  "symbol:erpnext/accounts/doctype/pos_settings/test_pos_settings.py#TestPOSSettings.assertInvalid": "Helper asserting that saving the settings raises `ValidationError` containing the given message.",
+  "symbol:erpnext/accounts/doctype/pos_settings/test_pos_settings.py#TestPOSSettings.test_invoice_field_is_validated_against_invoice_type": "Checks that a POS Invoice-only field (`consolidated_invoice`) is rejected after switching to `Sales Invoice`.",
+  "symbol:erpnext/accounts/doctype/pos_settings/test_pos_settings.py#TestPOSSettings.test_field_common_to_both_invoice_types_is_allowed": "Checks that `po_no` saves under both invoice types.",
+  "symbol:erpnext/accounts/doctype/pos_settings/test_pos_settings.py#TestPOSSettings.test_invoice_field_properties_are_set_from_the_invoice": "Checks that tampered `label` and `fieldtype` values are replaced by the invoice DocType's metadata on save.",
+  "symbol:erpnext/accounts/doctype/pos_settings/test_pos_settings.py#TestPOSSettings.test_searchable_item_field_is_allowed": "Checks that a valid search field (`description`) can be saved.",
+  "symbol:erpnext/accounts/doctype/pos_settings/test_pos_settings.py#TestPOSSettings.test_excluded_search_field_is_not_allowed": "Checks that an explicitly excluded field (`item_name`) is rejected.",
+  "symbol:erpnext/accounts/doctype/pos_settings/test_pos_settings.py#TestPOSSettings.test_search_field_of_unsearchable_type_is_not_allowed": "Checks that a Check field (`is_stock_item`) is rejected as a search field.",
+  "symbol:erpnext/accounts/doctype/pos_settings/test_pos_settings.py#TestPOSSettings.test_unknown_search_field_is_not_allowed": "Checks that a fieldname that does not exist on Item is rejected.",
+  "symbol:erpnext/accounts/doctype/pos_settings/test_pos_settings.py#TestPOSSettings.test_search_field_without_a_fieldname_is_not_allowed": "Checks that a search row with a `field` option but no `fieldname` is rejected.",
+  "symbol:erpnext/accounts/doctype/pos_settings/test_pos_settings.py#TestPOSSettings.test_bare_label_is_not_accepted_as_a_search_field": "Checks that the legacy label-only value is rejected because the option must include the fieldname.",
+  "symbol:erpnext/accounts/doctype/pos_settings/test_pos_settings.py#TestPOSSettings.test_duplicate_search_fields_are_not_allowed": "Checks that adding the same search field twice fails.",
+  "symbol:erpnext/accounts/doctype/pos_settings/test_pos_settings.py#TestPOSSettings.test_patch_appends_the_fieldname_to_a_legacy_search_field": "Forces a row back to the label-only format and checks that the `append_fieldname_to_pos_search_fields` patch restores `Label (fieldname)`.",
+  "symbol:erpnext/accounts/doctype/pos_settings/test_pos_settings.py#TestPOSSettings.test_patch_leaves_an_already_migrated_search_field_alone": "Checks that the patch does not append the fieldname again to an already migrated row.",
+  "symbol:erpnext/accounts/doctype/pos_settings/test_pos_settings.py#TestPOSSettings.test_invoice_fields_are_skipped_when_no_invoice_type_is_selected": "Checks that invoice field validation is skipped when `invoice_type` is empty.",
+  "symbol:erpnext/accounts/doctype/pos_settings/test_pos_settings.py#TestPOSSettings.test_invoice_type_cannot_switch_to_sales_invoice_with_unconsolidated_pos_invoices": "Checks that switching to `Sales Invoice` fails, naming the invoice, when a submitted POS Invoice is unconsolidated even though its opening entry is marked closed.",
+  "symbol:erpnext/accounts/doctype/pos_settings/test_pos_settings.py#TestPOSSettings.test_only_managers_can_change_pos_settings": "Uses `frappe.has_permission` to check that all four tested roles can read and only Accounts Manager and System Manager can write.",
+  "symbol:erpnext/accounts/doctype/pos_settings/test_pos_settings.py#TestPOSSettings.test_mandatory_pos_field_is_required_on_submit": "Checks that a POS Invoice cannot be submitted until a field marked required in `POS Settings` is filled.",
+  "symbol:erpnext/accounts/doctype/pos_settings/test_pos_settings.py#TestPOSSettings.test_mandatory_pos_field_is_required_on_pos_sales_invoice": "Checks that the required POS field is also enforced on a Sales Invoice created from POS.",
+  "symbol:erpnext/accounts/doctype/pos_settings/test_pos_settings.py#TestPOSSettings.test_mandatory_pos_field_check_does_not_load_pos_settings_document": "Checks that `POSService.validate_mandatory_pos_fields` works without loading the cached `POS Settings` document.",
+  "symbol:erpnext/accounts/doctype/pos_settings/test_pos_settings.py#make_user_with_role": "Test helper that returns the email of a user with the given role, inserting the user if it does not exist."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/pos_settings": "## POS Settings\n\nSingle DocType for global Point of Sale configuration.\n\n**Server (`pos_settings.py`)**\n- Changing `invoice_type` is blocked while a POS Opening Entry is open. Switching to `Sales Invoice` is also blocked while POS Invoices are unconsolidated.\n- `invoice_fields` (child `POS Field`) must exist on the selected invoice DocType. `label`, `fieldtype` and `options` are resynced from its meta on save.\n- `pos_search_fields` (child `POS Search Fields`) must be searchable Item fields, stored as `Label (fieldname)` because two fields can share a label.\n\n**Client (`pos_settings.js`)**\n- Builds both dropdowns and fills the child row values. `is_valid_invoice_field` mirrors the Python function of the same name, so keep the two in step.\n\n**Elsewhere**\n- Required `invoice_fields` are enforced by `POSService.validate_mandatory_pos_fields` in `sales_invoice/services/pos.py`, not by this controller.\n- The patch `append_fieldname_to_pos_search_fields` migrates label-only search rows."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/pos_settings": [
+   "pos",
+   "settings",
+   "accounts",
+   "doctype"
+  ],
+  "file:erpnext/accounts/doctype/pos_settings/pos_settings.py": [
+   "pos",
+   "validation",
+   "settings"
+  ],
+  "file:erpnext/accounts/doctype/pos_settings/pos_settings.js": [
+   "pos",
+   "form-script"
+  ],
+  "file:erpnext/accounts/doctype/pos_settings/test_pos_settings.py": [
+   "tests",
+   "pos",
+   "permissions"
+  ]
+ }
+}

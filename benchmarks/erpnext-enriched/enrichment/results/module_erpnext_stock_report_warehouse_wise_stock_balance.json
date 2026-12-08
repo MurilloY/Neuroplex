@@ -1,0 +1,61 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/warehouse_wise_stock_balance": "Script report \"Warehouse Wise Stock Balance\" that shows the stock value of each warehouse of a company as a tree, with group warehouses including the totals of their descendants. The Python file aggregates Stock Ledger Entry values and builds the hierarchy, the JS file declares the filters and tree view, and the tests cover roll-up, disabled warehouses and company user permissions.",
+  "file:erpnext/stock/report/warehouse_wise_stock_balance/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/stock/report/warehouse_wise_stock_balance/test_warehouse_wise_stock_balance.py": "Integration tests for the report. They create warehouses and stock entries, then check balances, parent roll-up, indentation, disabled warehouse visibility and Company user permission restrictions.",
+  "file:erpnext/stock/report/warehouse_wise_stock_balance/warehouse_wise_stock_balance.js": "Client-side report configuration: a required Company filter, a \"Show Disabled Warehouses\" checkbox, and a tree view on `parent_warehouse` with initial depth 3. It sets `name_field` to `warehouse`, although the Python rows and columns identify the warehouse as `name`.",
+  "file:erpnext/stock/report/warehouse_wise_stock_balance/warehouse_wise_stock_balance.py": "Server side of the report. It sums `stock_value_difference` per warehouse from the Stock Ledger Entry, loads the company's warehouses in tree order, computes indentation, rolls balances up to parents and defines the columns.",
+  "symbol:erpnext/stock/report/warehouse_wise_stock_balance/test_warehouse_wise_stock_balance.py#TestWarehouseWiseStockBalance": "ERPNextTestSuite test case for the report, run against `_Test Company`. Its helpers `run_report` and `row` execute the report with optional extra filters and pick the row of a given warehouse.",
+  "symbol:erpnext/stock/report/warehouse_wise_stock_balance/test_warehouse_wise_stock_balance.py#TestWarehouseWiseStockBalance.test_balance_and_parent_accumulation": "Receives 10 units at rate 100 into a child warehouse and checks that both the child and its parent group show a balance of 1000.",
+  "symbol:erpnext/stock/report/warehouse_wise_stock_balance/test_warehouse_wise_stock_balance.py#TestWarehouseWiseStockBalance.test_nested_warehouses_roll_up_and_indent": "Checks that, in a three-level hierarchy, the leaf's stock value rolls up to every ancestor and that each level is indented one step deeper than its parent.",
+  "symbol:erpnext/stock/report/warehouse_wise_stock_balance/test_warehouse_wise_stock_balance.py#TestWarehouseWiseStockBalance.test_disabled_warehouses_with_stock_stay_in_the_totals": "Disables a group warehouse whose child holds stock and checks that the root total and the child's indent are the same with and without `show_disabled_warehouses`.",
+  "symbol:erpnext/stock/report/warehouse_wise_stock_balance/test_warehouse_wise_stock_balance.py#TestWarehouseWiseStockBalance.test_empty_disabled_warehouse_shows_only_when_asked": "Checks that a disabled warehouse with no stock is hidden by default and listed when `show_disabled_warehouses` is set.",
+  "symbol:erpnext/stock/report/warehouse_wise_stock_balance/test_warehouse_wise_stock_balance.py#TestWarehouseWiseStockBalance.test_company_user_permission_limits_warehouses": "Checks that a Stock User permitted only for another company gets an empty report for `_Test Company`, while a user permitted for it sees the balance. It creates two users and their User Permissions.",
+  "symbol:erpnext/stock/report/warehouse_wise_stock_balance/warehouse_wise_stock_balance.py#StockBalanceFilter": "TypedDict describing the report filters: `company`, `warehouse` and `show_disabled_warehouses`. The `warehouse` key is declared but neither the report code nor the JS filters use it.",
+  "symbol:erpnext/stock/report/warehouse_wise_stock_balance/warehouse_wise_stock_balance.py#execute": "Report entry point that returns the columns from `get_columns` and the warehouse tree rows from `get_data` for the given filters.",
+  "symbol:erpnext/stock/report/warehouse_wise_stock_balance/warehouse_wise_stock_balance.py#get_warehouse_wise_balance": "Returns a dict mapping each warehouse to the sum of `stock_value_difference` over non-cancelled Stock Ledger Entries, optionally limited to a company. The balance is therefore a stock value, not a quantity, and it has no date filter.",
+  "symbol:erpnext/stock/report/warehouse_wise_stock_balance/warehouse_wise_stock_balance.py#get_warehouses": "Loads the company's warehouses ordered by `lft`, including disabled ones. Because it uses `frappe.get_all`, it explicitly adds the allowed-companies condition from `get_allowed_companies_condition` to enforce company restrictions.",
+  "symbol:erpnext/stock/report/warehouse_wise_stock_balance/warehouse_wise_stock_balance.py#get_data": "Attaches balances to the warehouses, sets indentation and rolls totals up to parents. Unless `show_disabled_warehouses` is set, it then drops disabled warehouses whose rolled-up balance is zero; filtering last keeps their values in ancestor totals.",
+  "symbol:erpnext/stock/report/warehouse_wise_stock_balance/warehouse_wise_stock_balance.py#update_indent": "Sets each warehouse's `indent` to its parent's indent plus one (0 for roots), mutating the rows in place. It relies on the `lft` ordering so parents are processed before children.",
+  "symbol:erpnext/stock/report/warehouse_wise_stock_balance/warehouse_wise_stock_balance.py#set_balance_in_parent": "Adds each warehouse's `stock_balance` to its parent's, mutating the rows in place. Iterating in reverse `lft` order ensures a child is complete before it is added to its parent.",
+  "symbol:erpnext/stock/report/warehouse_wise_stock_balance/warehouse_wise_stock_balance.py#get_columns": "Defines the Warehouse link and Stock Balance (Float) columns, adding a \"Warehouse Disabled?\" check column when disabled warehouses are shown."
+ },
+ "notes": {
+  "module:erpnext/stock/report/warehouse_wise_stock_balance": "## Warehouse Wise Stock Balance\n\nTree report of **stock value** per warehouse for one company.\n\n**Data flow** (`warehouse_wise_stock_balance.py`):\n1. `get_warehouse_wise_balance` sums `stock_value_difference` from non-cancelled Stock Ledger Entries, grouped by warehouse.\n2. `get_warehouses` loads the company's warehouses in `lft` order, applying company restrictions.\n3. `update_indent` walks forward to set tree depth.\n4. `set_balance_in_parent` walks backward to roll values up.\n5. `get_data` hides disabled warehouses with a zero balance, unless `show_disabled_warehouses` is set.\n\n**Things to watch**\n- Steps 3 and 4 depend on the `lft` ordering.\n- Disabled warehouses must be filtered only after the roll-up, or totals and indentation change.\n- The JS config uses `name_field: \"warehouse\"`, while the rows use `name`."
+ },
+ "tags": {
+  "module:erpnext/stock/report/warehouse_wise_stock_balance": [
+   "stock",
+   "report",
+   "warehouse",
+   "tree"
+  ],
+  "file:erpnext/stock/report/warehouse_wise_stock_balance/warehouse_wise_stock_balance.py": [
+   "report",
+   "stock-ledger",
+   "permissions"
+  ],
+  "file:erpnext/stock/report/warehouse_wise_stock_balance/warehouse_wise_stock_balance.js": [
+   "report-filters",
+   "tree-view"
+  ],
+  "file:erpnext/stock/report/warehouse_wise_stock_balance/test_warehouse_wise_stock_balance.py": [
+   "test"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Warehouse Wise Stock Balance report",
+   "summary": "Builds the warehouse tree with stock values rolled up from child warehouses to their parents.",
+   "steps": [
+    "symbol:erpnext/stock/report/warehouse_wise_stock_balance/warehouse_wise_stock_balance.py#execute",
+    "symbol:erpnext/stock/report/warehouse_wise_stock_balance/warehouse_wise_stock_balance.py#get_columns",
+    "symbol:erpnext/stock/report/warehouse_wise_stock_balance/warehouse_wise_stock_balance.py#get_data",
+    "symbol:erpnext/stock/report/warehouse_wise_stock_balance/warehouse_wise_stock_balance.py#get_warehouse_wise_balance",
+    "symbol:erpnext/stock/report/warehouse_wise_stock_balance/warehouse_wise_stock_balance.py#get_warehouses",
+    "symbol:erpnext/stock/report/warehouse_wise_stock_balance/warehouse_wise_stock_balance.py#update_indent",
+    "symbol:erpnext/stock/report/warehouse_wise_stock_balance/warehouse_wise_stock_balance.py#set_balance_in_parent"
+   ]
+  }
+ ]
+}

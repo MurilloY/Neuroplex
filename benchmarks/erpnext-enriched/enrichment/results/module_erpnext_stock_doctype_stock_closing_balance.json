@@ -1,0 +1,39 @@
+{
+ "summaries": {
+  "module:erpnext/stock/doctype/stock_closing_balance": "Defines the `Stock Closing Balance` DocType, a stored snapshot of quantity, value, valuation rate and FIFO queue per item and warehouse (with batch and inventory dimension fields) for a Stock Closing Entry. The controller has no logic: the rows are built by the `stock_closing_entry` module, and the Stock Balance report queries them. The module's tests cover closing values, FIFO queue construction and carry-forward, and a v16 data patch.",
+  "file:erpnext/stock/doctype/stock_closing_balance/__init__.py": "Package marker for the `Stock Closing Balance` DocType directory.",
+  "file:erpnext/stock/doctype/stock_closing_balance/stock_closing_balance.js": "Client-side form script placeholder for `Stock Closing Balance`. All of its code is commented out, so it adds no form behavior.",
+  "file:erpnext/stock/doctype/stock_closing_balance/stock_closing_balance.py": "Server-side controller for the `Stock Closing Balance` DocType. It contains only the `StockClosingBalance` class with auto-generated field type hints and no custom logic.",
+  "file:erpnext/stock/doctype/stock_closing_balance/test_stock_closing_balance.py": "Integration and mocked tests for the closing balance rows produced by Stock Closing Entry. They check stored stock value and valuation rate, FIFO lot consumption and carry-forward, and the patch that clears old FIFO queues.",
+  "symbol:erpnext/stock/doctype/stock_closing_balance/stock_closing_balance.py#StockClosingBalance": "`Document` subclass for one closing balance snapshot row, including `actual_qty`, `stock_value`, `valuation_rate` and a `fifo_queue` stored as long text. It defines no hooks or methods.",
+  "symbol:erpnext/stock/doctype/stock_closing_balance/test_stock_closing_balance.py#TestStockClosingBalance": "Test suite for Stock Closing Balance contents, using `_Test Company` and `_Test Warehouse - _TC`. It mixes real stock transactions with patched ledger rows to isolate the FIFO queue logic.",
+  "symbol:erpnext/stock/doctype/stock_closing_balance/test_stock_closing_balance.py#TestStockClosingBalance.make_closing": "Helper that submits a one-day Stock Closing Entry for `to_date` with `enqueue` patched out, then runs `prepare_closing_stock_balance` synchronously. Returns the entry name.",
+  "symbol:erpnext/stock/doctype/stock_closing_balance/test_stock_closing_balance.py#TestStockClosingBalance.get_closing_row": "Helper that fetches quantity, stock value, valuation rate and FIFO queue of an item's non-batch row for a given closing entry.",
+  "symbol:erpnext/stock/doctype/stock_closing_balance/test_stock_closing_balance.py#TestStockClosingBalance.test_closing_stores_stock_value_and_valuation_rate": "Receives a FIFO item at two rates, closes the stock, and asserts the row stores value 2080 and the averaged valuation rate. It also checks that a later Stock Balance report shows the same rate.",
+  "symbol:erpnext/stock/doctype/stock_closing_balance/test_stock_closing_balance.py#TestStockClosingBalance.get_closing_fifo_queue": "Helper that runs `StockClosing.get_stock_closing_entries` over supplied ledger rows, patching out inventory dimensions, the previous closing lookup, the ledger query and cached item details. Returns the resulting FIFO queue.",
+  "symbol:erpnext/stock/doctype/stock_closing_balance/test_stock_closing_balance.py#TestStockClosingBalance.test_fifo_queue_consumes_lots_in_order": "Asserts that an outgoing quantity consumes the oldest lots first, removing a fully used lot and partially reducing the next.",
+  "symbol:erpnext/stock/doctype/stock_closing_balance/test_stock_closing_balance.py#TestStockClosingBalance.get_carried_forward_fifo_queue": "Helper that builds a previous closing balance row (quantity 20, with the given queue) followed by a receipt and an issue, and returns the resulting FIFO queue.",
+  "symbol:erpnext/stock/doctype/stock_closing_balance/test_stock_closing_balance.py#TestStockClosingBalance.test_previous_fifo_queue_not_matching_closing_qty_is_reset": "Asserts that a missing previous queue, or one whose total differs from the closing quantity, is replaced by a single lot dated at the previous closing row before later movements apply.",
+  "symbol:erpnext/stock/doctype/stock_closing_balance/test_stock_closing_balance.py#TestStockClosingBalance.test_patch_resets_fifo_queue_built_by_old_loop": "Inserts a row with an inconsistent queue directly with `db_insert`, runs the `reset_fifo_queue_in_stock_closing_balance` patch, and asserts `fifo_queue` is cleared. The patch itself nulls every non-null queue, not only inconsistent ones."
+ },
+ "notes": {
+  "module:erpnext/stock/doctype/stock_closing_balance": "## Stock Closing Balance\n\nSnapshot table for period-end stock; the DocType itself is passive.\n\n- **Written by** `stock_closing_entry`, which serializes `fifo_queue` to JSON.\n- **Read by** later closings (to carry balances forward) and the Stock Balance report.\n- **Carry-forward rule:** a previous `fifo_queue` is reused only if its quantities add up to the closing quantity; otherwise it is rebuilt.\n- **Patch:** `patches/v16_0/reset_fifo_queue_in_stock_closing_balance` clears all stored queues."
+ },
+ "tags": {
+  "module:erpnext/stock/doctype/stock_closing_balance": [
+   "stock",
+   "doctype",
+   "closing-balance",
+   "fifo"
+  ],
+  "file:erpnext/stock/doctype/stock_closing_balance/stock_closing_balance.py": [
+   "doctype",
+   "controller"
+  ],
+  "file:erpnext/stock/doctype/stock_closing_balance/test_stock_closing_balance.py": [
+   "test",
+   "fifo",
+   "valuation"
+  ]
+ }
+}

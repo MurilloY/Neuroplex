@@ -1,0 +1,49 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/incorrect_stock_value_report": "The 'Incorrect Stock Value Report', a diagnostic for companies using perpetual inventory. It lists Stock Ledger Entries whose stored `stock_value` differs from the running sum of `stock_value_difference` for the same item and warehouse, scoped to a chosen stock account. The JS file defines the filters, the Python file computes the rows, and the tests deliberately corrupt ledger entries to check detection.",
+  "file:erpnext/stock/report/incorrect_stock_value_report/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/stock/report/incorrect_stock_value_report/incorrect_stock_value_report.js": "Client-side definition of the report filters: Company (required), Account (required, limited to Stock-type accounts of that company) and From Date (defaults to the start of the current month).",
+  "file:erpnext/stock/report/incorrect_stock_value_report/incorrect_stock_value_report.py": "Server-side logic of the report. It validates the filters, picks a start date and the warehouses of the chosen account, then replays Stock Ledger Entries to flag those whose `stock_value` does not match the expected running value.",
+  "file:erpnext/stock/report/incorrect_stock_value_report/test_incorrect_stock_value_report.py": "Integration tests for the report on a perpetual inventory test company. They cover the mandatory account, clean transactions, corrupted ledger values, same-day running totals and scoping by warehouse account.",
+  "symbol:erpnext/stock/report/incorrect_stock_value_report/incorrect_stock_value_report.py#execute": "Report entry point returning `(columns, data)`. It throws if perpetual inventory is disabled for the company, and raises `frappe.MandatoryError` if no account filter is given.",
+  "symbol:erpnext/stock/report/incorrect_stock_value_report/incorrect_stock_value_report.py#get_unsync_date": "Fallback start date when `from_date` is empty: walks day by day from the earliest Stock Ledger Entry to today and returns the first date where account and stock balances differ by more than 0.1, or None. The earliest-date query is not filtered by company, and the daily balance checks can be slow on long histories.",
+  "symbol:erpnext/stock/report/incorrect_stock_value_report/incorrect_stock_value_report.py#get_data": "Replays entries from the start date, keeping an expected value per (item, warehouse) built from `stock_value_difference`, and returns those whose `stock_value` is off by more than 0.1, adding `expected_stock_value` and an absolute `difference_value`. Returns nothing if there is no start date or the account has no warehouses; `to_date` is ignored.",
+  "symbol:erpnext/stock/report/incorrect_stock_value_report/incorrect_stock_value_report.py#get_account_warehouses": "Returns the non-group warehouses mapped to the given stock account. Returns None, meaning no warehouse filter, when the company has at most one leaf Stock account, which differs from an empty list (no matching warehouses).",
+  "symbol:erpnext/stock/report/incorrect_stock_value_report/incorrect_stock_value_report.py#get_entries_from": "Fetches the company's non-cancelled Stock Ledger Entries from `from_date` onward, ordered by posting datetime and creation, optionally restricted to a list of warehouses.",
+  "symbol:erpnext/stock/report/incorrect_stock_value_report/incorrect_stock_value_report.py#get_stock_values_before": "Returns the opening value per (item_code, warehouse) by summing `stock_value_difference` of non-cancelled entries dated before `from_date`, limited to the items and warehouses present in `entries`.",
+  "symbol:erpnext/stock/report/incorrect_stock_value_report/incorrect_stock_value_report.py#get_columns": "Defines the report columns: ledger entry, posting date and time, voucher, item, warehouse, expected stock value, stored stock value and difference.",
+  "symbol:erpnext/stock/report/incorrect_stock_value_report/test_incorrect_stock_value_report.py#TestIncorrectStockValueReport": "Test suite for the report, run against '_Test Company with perpetual inventory'. It checks that clean transactions are not flagged and that tampered Stock Ledger Entries are.",
+  "symbol:erpnext/stock/report/incorrect_stock_value_report/test_incorrect_stock_value_report.py#TestIncorrectStockValueReport.run_report": "Helper that runs `execute` with default company and date filters, overridden by keyword arguments, and returns the data rows.",
+  "symbol:erpnext/stock/report/incorrect_stock_value_report/test_incorrect_stock_value_report.py#TestIncorrectStockValueReport.test_balanced_account_has_no_discrepancy": "Receives and then issues stock normally and asserts that no row is reported for that warehouse or item.",
+  "symbol:erpnext/stock/report/incorrect_stock_value_report/test_incorrect_stock_value_report.py#TestIncorrectStockValueReport.make_stock": "Helper that creates a warehouse and a new FIFO item, receives 10 units at rate 100 on the given date, and returns `(warehouse, account, item)`.",
+  "symbol:erpnext/stock/report/incorrect_stock_value_report/test_incorrect_stock_value_report.py#TestIncorrectStockValueReport.issue": "Helper that issues a quantity from a warehouse and returns the name of the resulting Stock Ledger Entry.",
+  "symbol:erpnext/stock/report/incorrect_stock_value_report/test_incorrect_stock_value_report.py#TestIncorrectStockValueReport.test_differences_dated_today_are_checked": "Corrupts the `stock_value_difference` of an entry posted today and asserts that the report flags it.",
+  "symbol:erpnext/stock/report/incorrect_stock_value_report/test_incorrect_stock_value_report.py#TestIncorrectStockValueReport.test_later_entries_of_the_same_day_follow_the_running_value": "Posts several issues on one day across two items and asserts that only the corrupted entry is flagged, showing that running values are tracked per item and warehouse.",
+  "symbol:erpnext/stock/report/incorrect_stock_value_report/test_incorrect_stock_value_report.py#TestIncorrectStockValueReport.test_wrong_stock_value_is_found_when_the_ledger_matches_the_accounts": "Corrupts only `stock_value`, leaving the differences intact, and asserts that the entry is reported with a difference of 500.",
+  "symbol:erpnext/stock/report/incorrect_stock_value_report/test_incorrect_stock_value_report.py#TestIncorrectStockValueReport.test_rows_of_warehouses_under_another_account_are_left_out": "Asserts that a corrupted entry in a warehouse under a different stock account appears only when the report is run for that account."
+ },
+ "notes": {
+  "module:erpnext/stock/report/incorrect_stock_value_report": "## Incorrect Stock Value Report\n\n**Flow:** `execute` validates perpetual inventory and the account, then `get_data`:\n1. Takes `from_date`, or finds the first out-of-sync day with `get_unsync_date`.\n2. Resolves the warehouses with `get_account_warehouses`.\n3. Loads the entries (`get_entries_from`) and opening values (`get_stock_values_before`).\n4. Flags entries whose `stock_value` differs from the running expected value by more than 0.1.\n\n**Caveats**\n- The row check is internal to the Stock Ledger. GL balances are used only to find a start date when `from_date` is empty.\n- `None` from `get_account_warehouses` means no filtering; `[]` means no results.\n- The UI has no To Date filter, and the code ignores `to_date`."
+ },
+ "tags": {
+  "module:erpnext/stock/report/incorrect_stock_value_report": [
+   "stock",
+   "report",
+   "perpetual-inventory",
+   "diagnostics"
+  ],
+  "file:erpnext/stock/report/incorrect_stock_value_report/incorrect_stock_value_report.py": [
+   "report",
+   "stock-ledger",
+   "valuation"
+  ],
+  "file:erpnext/stock/report/incorrect_stock_value_report/incorrect_stock_value_report.js": [
+   "report",
+   "filters",
+   "ui"
+  ],
+  "file:erpnext/stock/report/incorrect_stock_value_report/test_incorrect_stock_value_report.py": [
+   "tests"
+  ]
+ }
+}

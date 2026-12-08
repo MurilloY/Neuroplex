@@ -1,0 +1,55 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/bank_guarantee": "Implements the submittable Bank Guarantee DocType, which records guarantees received against Sales Orders or provided against Purchase Orders. The server controller requires a customer or supplier on save and the guarantee number, beneficiary and bank on submit. The client script fills bank, party, amount and end date fields, and the tests cover these rules. The controller posts no accounting entries.",
+  "file:erpnext/accounts/doctype/bank_guarantee/__init__.py": "Package marker that makes the `bank_guarantee` DocType folder importable as a Python module.",
+  "file:erpnext/accounts/doctype/bank_guarantee/bank_guarantee.js": "Desk form script for Bank Guarantee: sets up field fetches and link filters, derives `reference_doctype` from `bg_type`, and computes `end_date` from `start_date` and `validity`. Choosing a reference order calls `get_voucher_details` to fill the party, project and amount.",
+  "file:erpnext/accounts/doctype/bank_guarantee/bank_guarantee.py": "Server controller for Bank Guarantee. It holds the save and submit validations and the whitelisted `get_voucher_details` lookup used by the form, with permission and Company restriction checks.",
+  "file:erpnext/accounts/doctype/bank_guarantee/test_bank_guarantee.py": "Tests for the Bank Guarantee party and submit validations and the Sales Order lookup. One test deliberately locks in the missing check that `end_date` is not before `start_date`.",
+  "symbol:erpnext/accounts/doctype/bank_guarantee/bank_guarantee.py#BankGuarantee": "Document class for the Bank Guarantee DocType. `validate` requires a `customer` or `supplier` and `on_submit` requires the bank details; neither checks the date range or that the party matches `bg_type`.",
+  "symbol:erpnext/accounts/doctype/bank_guarantee/bank_guarantee.py#BankGuarantee.on_submit": "Blocks submission with a validation error unless `bank_guarantee_number`, `name_of_beneficiary` and `bank` are all filled. It has no other side effects.",
+  "symbol:erpnext/accounts/doctype/bank_guarantee/bank_guarantee.py#get_voucher_details": "Whitelisted lookup returning `grand_total` plus `customer` and `project` from a Sales Order (`Receiving`), or plus `supplier` from a Purchase Order (any other type). It checks permission on Bank Guarantee rather than on the order, and raises `PermissionError` if the order's company is outside the user's Company restrictions.",
+  "symbol:erpnext/accounts/doctype/bank_guarantee/test_bank_guarantee.py#TestBankGuarantee": "Test suite, based on `ERPNextTestSuite`, for Bank Guarantee save and submit rules and `get_voucher_details`.",
+  "symbol:erpnext/accounts/doctype/bank_guarantee/test_bank_guarantee.py#TestBankGuarantee.setUp": "Switches to the Administrator user and creates the `_Test BG Bank` Bank record if it does not exist.",
+  "symbol:erpnext/accounts/doctype/bank_guarantee/test_bank_guarantee.py#TestBankGuarantee.make_bg": "Builds an unsaved Bank Guarantee with valid defaults. Keyword arguments override or clear fields so each test can trigger a specific guard.",
+  "symbol:erpnext/accounts/doctype/bank_guarantee/test_bank_guarantee.py#TestBankGuarantee.test_submit_requires_guarantee_number": "Checks that a saved guarantee with an empty `bank_guarantee_number` cannot be submitted.",
+  "symbol:erpnext/accounts/doctype/bank_guarantee/test_bank_guarantee.py#TestBankGuarantee.test_submit_requires_beneficiary_name": "Checks that a saved guarantee with an empty `name_of_beneficiary` cannot be submitted.",
+  "symbol:erpnext/accounts/doctype/bank_guarantee/test_bank_guarantee.py#TestBankGuarantee.test_submit_requires_bank": "Checks that a saved guarantee with no `bank` cannot be submitted.",
+  "symbol:erpnext/accounts/doctype/bank_guarantee/test_bank_guarantee.py#TestBankGuarantee.test_valid_guarantee_submits": "Happy path: a fully filled guarantee is inserted and submitted, ending with `docstatus` 1.",
+  "symbol:erpnext/accounts/doctype/bank_guarantee/test_bank_guarantee.py#TestBankGuarantee.test_get_voucher_details_for_receiving": "Creates a Sales Order and checks that `get_voucher_details(\"Receiving\", ...)` returns its customer and grand total.",
+  "symbol:erpnext/accounts/doctype/bank_guarantee/test_bank_guarantee.py#TestBankGuarantee.test_end_date_before_start_date_is_not_validated": "Documents a suspected bug by asserting that a guarantee ending before it starts still saves. Adding date validation will make this test fail, so it must then be updated."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/bank_guarantee": "## Bank Guarantee\n\n**Flow**\n1. `bg_type` sets `reference_doctype`: `Receiving` gives Sales Order, `Providing` gives Purchase Order.\n2. Choosing `reference_docname` calls `get_voucher_details`, which fills the party, project and `amount`.\n3. `start_date` and `validity` give `end_date = start_date + validity - 1` (client side only).\n4. `validate` requires a party; `on_submit` requires the guarantee number, beneficiary and bank.\n\n**Caveats**\n- The server does not check that `end_date >= start_date` (a test locks this in).\n- The `bank_account` query filters on `frm.doc.company`, but no `company` field appears in the DocType JSON or the controller's generated types. It may be a custom field or a latent issue; this was not verified in the running app.\n- `get_voucher_details` intentionally checks Bank Guarantee permission instead of order permission, then applies Company restrictions."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/bank_guarantee": [
+   "accounts",
+   "bank-guarantee",
+   "doctype"
+  ],
+  "file:erpnext/accounts/doctype/bank_guarantee/bank_guarantee.js": [
+   "client-script",
+   "form"
+  ],
+  "file:erpnext/accounts/doctype/bank_guarantee/bank_guarantee.py": [
+   "controller",
+   "validation"
+  ],
+  "file:erpnext/accounts/doctype/bank_guarantee/test_bank_guarantee.py": [
+   "test"
+  ],
+  "symbol:erpnext/accounts/doctype/bank_guarantee/bank_guarantee.py#get_voucher_details": [
+   "whitelisted-api",
+   "permissions"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Fill Bank Guarantee from reference order",
+   "summary": "Selecting a Sales Order or Purchase Order on the form calls the server, which checks permissions and returns the party, project and total used to fill the guarantee.",
+   "steps": [
+    "symbol:erpnext/accounts/doctype/bank_guarantee/bank_guarantee.py#get_voucher_details"
+   ]
+  }
+ ]
+}

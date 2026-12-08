@@ -1,0 +1,47 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/payment_terms_template": "Defines the Payment Terms Template DocType, a reusable set of installment terms that splits an invoice total into portions with their own due-date and discount rules. The server controller requires the portions to total 100% and rejects duplicate rows, the client script makes `payment_term` mandatory when payment allocation by terms is enabled, and the dashboard links the template to transactions, parties and party groups. Its tests also cover the payment schedule helpers that turn a template or term into schedule rows, including their permission checks.",
+  "file:erpnext/accounts/doctype/payment_terms_template/__init__.py": "Package marker that makes the `payment_terms_template` DocType folder importable as a Python module.",
+  "file:erpnext/accounts/doctype/payment_terms_template/payment_terms_template.js": "Desk form script for Payment Terms Template. On refresh, and when `allocate_payment_based_on_payment_terms` changes, it toggles whether `payment_term` is required in the `terms` grid, mirroring the server-side rule.",
+  "file:erpnext/accounts/doctype/payment_terms_template/payment_terms_template.py": "Server controller for the Payment Terms Template DocType. It validates the `terms` child table on save: invoice portions must total 100%, rows must not be duplicated, and `payment_term` is mandatory when allocation by payment terms is enabled.",
+  "file:erpnext/accounts/doctype/payment_terms_template/payment_terms_template_dashboard.py": "Dashboard configuration for Payment Terms Template, listing the sales, purchase, party and party group records that reference a template.",
+  "file:erpnext/accounts/doctype/payment_terms_template/test_payment_terms_template.py": "Integration tests for template validation, due and discount date calculation for payment terms, and the permission checks on the whitelisted `get_payment_terms` and `get_payment_term_details` in the payment schedule service.",
+  "symbol:erpnext/accounts/doctype/payment_terms_template/payment_terms_template.py#PaymentTermsTemplate": "Document class for Payment Terms Template, holding `template_name`, the `allocate_payment_based_on_payment_terms` flag and a `terms` table of Payment Terms Template Detail rows. Its `validate` hook checks the total invoice portion and then the individual rows.",
+  "symbol:erpnext/accounts/doctype/payment_terms_template/payment_terms_template.py#PaymentTermsTemplate.validate_invoice_portion": "Sums `invoice_portion` across all term rows and raises a validation error unless the total, rounded to 2 decimals, equals 100.",
+  "symbol:erpnext/accounts/doctype/payment_terms_template/payment_terms_template.py#PaymentTermsTemplate.validate_terms": "Requires `payment_term` on every row when allocation by payment terms is enabled, and raises an error on duplicate rows. A duplicate is the same `payment_term`, `credit_days`, `credit_months` and `due_date_based_on`; portion and discount fields are ignored.",
+  "symbol:erpnext/accounts/doctype/payment_terms_template/payment_terms_template_dashboard.py#get_data": "Returns the dashboard link map, grouped into Sales, Purchase, Party and Group. Transactions link through `payment_terms_template`, while Customer, Supplier and their groups use the non-standard field `payment_terms`.",
+  "symbol:erpnext/accounts/doctype/payment_terms_template/test_payment_terms_template.py#TestPaymentTermsTemplate": "Test suite covering Payment Terms Template validation, payment term date calculation and permission fencing of the payment schedule APIs.",
+  "symbol:erpnext/accounts/doctype/payment_terms_template/test_payment_terms_template.py#TestPaymentTermsTemplate.test_create_template": "Checks that a template totalling only 50% fails to insert, and that it inserts after a second 50% row is added.",
+  "symbol:erpnext/accounts/doctype/payment_terms_template/test_payment_terms_template.py#TestPaymentTermsTemplate.test_credit_days": "Checks that a term with negative `credit_days` is rejected with a validation error. The controller in this module has no explicit check for this.",
+  "symbol:erpnext/accounts/doctype/payment_terms_template/test_payment_terms_template.py#TestPaymentTermsTemplate.test_no_discount_date_without_discount": "Checks that `get_payment_term_details` leaves `discount_date` empty when the discount is zero, with the due date equal to the posting date for zero credit days.",
+  "symbol:erpnext/accounts/doctype/payment_terms_template/test_payment_terms_template.py#TestPaymentTermsTemplate.test_discount_date_generated_with_discount": "Checks that a term with a 5% discount gets a due date 30 days and a discount date 10 days after the posting date.",
+  "symbol:erpnext/accounts/doctype/payment_terms_template/test_payment_terms_template.py#TestPaymentTermsTemplate.test_duplicate_terms": "Checks that a template with two identical term rows fails to insert, even though their portions total 100%.",
+  "symbol:erpnext/accounts/doctype/payment_terms_template/test_payment_terms_template.py#TestPaymentTermsTemplate.test_get_payment_terms_fences_the_template": "Checks that `get_payment_terms` refuses a user whose user permissions exclude the requested template, and that a permitted user gets a schedule whose amounts add up to the grand total.",
+  "symbol:erpnext/accounts/doctype/payment_terms_template/test_payment_terms_template.py#TestPaymentTermsTemplate.test_get_payment_term_details_fences_the_term": "Checks that `get_payment_term_details`, called with a term name, refuses a user not permitted for that Payment Term and returns the details to a permitted one."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/payment_terms_template": "## Payment Terms Template\n\nReusable installment plan applied to sales and purchase documents and set as a default on parties and party groups.\n\n- **Data**: `terms` rows are Payment Terms Template Detail records.\n- **Validation** (`payment_terms_template.py`): portions total 100%, no duplicate rows, and `payment_term` is required when `allocate_payment_based_on_payment_terms` is on.\n- **UI** (`payment_terms_template.js`): marks `payment_term` as required under the same condition.\n- **Schedule generation** lives outside this module, in `erpnext/accounts/services/payment_schedule.py`. Its whitelisted `get_payment_terms` checks `read` permission on the template, and `get_payment_term_details` checks `select` permission on a Payment Term passed by name."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/payment_terms_template": [
+   "accounts",
+   "payment-terms",
+   "doctype"
+  ],
+  "file:erpnext/accounts/doctype/payment_terms_template/payment_terms_template.py": [
+   "doctype",
+   "validation"
+  ],
+  "file:erpnext/accounts/doctype/payment_terms_template/payment_terms_template.js": [
+   "form-script",
+   "ui"
+  ],
+  "file:erpnext/accounts/doctype/payment_terms_template/payment_terms_template_dashboard.py": [
+   "dashboard"
+  ],
+  "file:erpnext/accounts/doctype/payment_terms_template/test_payment_terms_template.py": [
+   "tests",
+   "permissions"
+  ]
+ }
+}

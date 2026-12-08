@@ -1,0 +1,51 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/delivery_note_trends": "The \"Delivery Note Trends\" report, which shows delivered quantity and amount across periods of a fiscal year, broken down by a chosen dimension such as item, customer or territory, with optional grouping. The columns and data come from the shared engine in `erpnext/controllers/trends`; this module only binds it to Delivery Note, builds a top-10 bar chart, reuses the sales trends filters on the client and tests the behaviour.",
+  "file:erpnext/stock/report/delivery_note_trends/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/stock/report/delivery_note_trends/delivery_note_trends.js": "Client-side registration of the \"Delivery Note Trends\" query report. It defines no filters of its own and copies the shared `erpnext.sales_trends_filters` configuration.",
+  "file:erpnext/stock/report/delivery_note_trends/delivery_note_trends.py": "Server side of the report: delegates columns and data to `erpnext.controllers.trends` for the Delivery Note doctype and adds a bar chart of the largest delivered amounts.",
+  "file:erpnext/stock/report/delivery_note_trends/test_delivery_note_trends.py": "Integration tests that create stock and Delivery Notes, then check period buckets, the based-on and group-by variants, and the item filter. Most amount checks compare before and after values, so existing test data does not affect them.",
+  "symbol:erpnext/stock/report/delivery_note_trends/delivery_note_trends.py#execute": "Report entry point: builds the column and condition spec with `get_columns(filters, \"Delivery Note\")`, fetches rows with `get_data`, and returns columns, data, no message and the chart.",
+  "symbol:erpnext/stock/report/delivery_note_trends/delivery_note_trends.py#get_chart_data": "Builds a currency bar chart of \"Total Delivered Amount\" from the last column of up to 10 highest rows; with `group_by`, only rows with a non-empty first column are used. It returns an empty list when there is no data, and it drops the Total row only after the top-10 cut, so that row can take one of the 10 slots.",
+  "symbol:erpnext/stock/report/delivery_note_trends/test_delivery_note_trends.py#TestDeliveryNoteTrends": "Test suite for the report, built on `ERPNextTestSuite`, with helpers that look up cells by column label so assertions hold across period, based-on and group-by combinations.",
+  "symbol:erpnext/stock/report/delivery_note_trends/test_delivery_note_trends.py#TestDeliveryNoteTrends.run_report_full": "Runs `execute` with default filters (`_Test Company`, fiscal year 2026, Yearly, based on Item, no grouping), overridden by keyword arguments, and returns only the columns and data.",
+  "symbol:erpnext/stock/report/delivery_note_trends/test_delivery_note_trends.py#TestDeliveryNoteTrends.find_row": "Returns the first data row whose cells match every label/value pair in `match`, or `None` if there is none.",
+  "symbol:erpnext/stock/report/delivery_note_trends/test_delivery_note_trends.py#TestDeliveryNoteTrends.value": "Reads a row's cell by column label, returning 0 for a missing row or an empty cell so before/after differences can be computed.",
+  "symbol:erpnext/stock/report/delivery_note_trends/test_delivery_note_trends.py#TestDeliveryNoteTrends.values": "Runs the report, finds the matching row and returns a dict of the requested column labels to their values.",
+  "symbol:erpnext/stock/report/delivery_note_trends/test_delivery_note_trends.py#TestDeliveryNoteTrends.total_amount": "Returns `Total(Amt)` from the report's own quoted 'Total' row, used to verify that filters also narrow the totals.",
+  "symbol:erpnext/stock/report/delivery_note_trends/test_delivery_note_trends.py#TestDeliveryNoteTrends.deliver": "Test fixture that first receives stock (qty + 10) into `Stores - _TC` with a stock entry, then creates a Delivery Note for the given item, customer, quantity, rate and date.",
+  "symbol:erpnext/stock/report/delivery_note_trends/test_delivery_note_trends.py#TestDeliveryNoteTrends.test_delivery_qty_in_trend": "Checks that delivering 5 units at 200 adds 5 quantity and 1000 amount to both the yearly bucket and the Total columns.",
+  "symbol:erpnext/stock/report/delivery_note_trends/test_delivery_note_trends.py#TestDeliveryNoteTrends.test_monthly_period_buckets": "Checks that a June delivery shows up in the Monthly report's June columns and rolls up into the totals.",
+  "symbol:erpnext/stock/report/delivery_note_trends/test_delivery_note_trends.py#TestDeliveryNoteTrends.test_quarterly_period_buckets": "Checks that a 1 June delivery is counted in the Apr-Jun quarter and in the total quantity.",
+  "symbol:erpnext/stock/report/delivery_note_trends/test_delivery_note_trends.py#TestDeliveryNoteTrends.test_based_on_customer": "Checks that with `based_on=Customer` the customer's total quantity and amount grow by the delivery.",
+  "symbol:erpnext/stock/report/delivery_note_trends/test_delivery_note_trends.py#TestDeliveryNoteTrends.test_based_on_territory": "Checks that with `based_on=Territory` the delivery is aggregated under the customer's territory.",
+  "symbol:erpnext/stock/report/delivery_note_trends/test_delivery_note_trends.py#TestDeliveryNoteTrends.test_group_by_item_under_customer": "Checks that `based_on=Customer` with `group_by=Item` yields an item breakdown row whose totals include the delivery.",
+  "symbol:erpnext/stock/report/delivery_note_trends/test_delivery_note_trends.py#TestDeliveryNoteTrends.test_item_filter_restricts_rows": "Checks that filtering by a list with one item code excludes other items' rows.",
+  "symbol:erpnext/stock/report/delivery_note_trends/test_delivery_note_trends.py#TestDeliveryNoteTrends.test_item_filter_narrows_total": "Checks that the report's Total row counts only the filtered item, not the excluded item's 300.",
+  "symbol:erpnext/stock/report/delivery_note_trends/test_delivery_note_trends.py#TestDeliveryNoteTrends.test_item_filter_accepts_multiple_items": "Checks that filtering by two item codes includes both in the total (1300).",
+  "symbol:erpnext/stock/report/delivery_note_trends/test_delivery_note_trends.py#TestDeliveryNoteTrends.test_item_filter_applies_under_group_by": "Checks that the item filter also reaches the separate per-row queries run for `group_by`.",
+  "symbol:erpnext/stock/report/delivery_note_trends/test_delivery_note_trends.py#TestDeliveryNoteTrends.test_item_filter_accepts_bare_string": "Checks that `item_code` passed as a single string, as a direct API call might, filters the same way as a list."
+ },
+ "notes": {
+  "module:erpnext/stock/report/delivery_note_trends": "## Delivery Note Trends\n\n- `delivery_note_trends.py`: `execute` calls `get_columns` and `get_data` from `erpnext/controllers/trends.py`, then `get_chart_data`.\n- `delivery_note_trends.js`: reuses `erpnext.sales_trends_filters`.\n- `test_delivery_note_trends.py`: covers Yearly, Monthly and Quarterly periods, based-on and group-by variants, and the `item_code` filter (list or string).\n\nQuery behaviour, such as including only submitted documents and filtering by item, lives in the shared trends controller, so changes there affect this report."
+ },
+ "tags": {
+  "module:erpnext/stock/report/delivery_note_trends": [
+   "report",
+   "stock",
+   "delivery-note",
+   "trends"
+  ],
+  "file:erpnext/stock/report/delivery_note_trends/delivery_note_trends.py": [
+   "report",
+   "chart"
+  ],
+  "file:erpnext/stock/report/delivery_note_trends/delivery_note_trends.js": [
+   "report",
+   "filters"
+  ],
+  "file:erpnext/stock/report/delivery_note_trends/test_delivery_note_trends.py": [
+   "test"
+  ]
+ }
+}

@@ -1,0 +1,74 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/cogs_by_item_group": "The \"COGS By Item Group\" script report in Stock. It totals the cost of goods sold booked to the company's default expense account within a date range and rolls it up the Item Group tree. It starts from General Ledger entries for that account, takes `stock_value_difference` from the matching Stock Ledger Entries, and keeps only rows actually booked to the account. The JS file defines the filters, the Python file computes the report, and the tests cover the main accounting cases.",
+  "file:erpnext/stock/report/cogs_by_item_group/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/stock/report/cogs_by_item_group/cogs_by_item_group.js": "Client-side definition of the \"COGS By Item Group\" query report. It declares the mandatory Company, From Date (default: start of year) and To Date (default: today) filters.",
+  "file:erpnext/stock/report/cogs_by_item_group/cogs_by_item_group.py": "Server side of the report. It reads GL entries for the company's default expense account, matches them to stock ledger movements, filters out rows booked to other accounts, and aggregates the values over the Item Group nested set into indented rows.",
+  "file:erpnext/stock/report/cogs_by_item_group/test_cogs_by_item_group.py": "Integration tests for the report on a perpetual-inventory test company. They cover a stock-updating Sales Invoice, an invoice with rows booked to different expense accounts, and a Stock Reconciliation booked to COGS.",
+  "symbol:erpnext/stock/report/cogs_by_item_group/cogs_by_item_group.py#ITEM_ROW_DOCTYPES": "Maps each voucher type to the child doctype(s) whose rows carry their own `expense_account`, so each stock ledger row can be checked against the COGS account. Subcontracting Receipt has two: received items and supplied items.",
+  "symbol:erpnext/stock/report/cogs_by_item_group/cogs_by_item_group.py#execute": "Report entry point that returns `(columns, data)`. It first mutates `filters` by adding the company's `default_expense_account` as `account`, then requires a date range.",
+  "symbol:erpnext/stock/report/cogs_by_item_group/cogs_by_item_group.py#get_columns": "Returns the two report columns: Item Group and COGS Debit (Currency).",
+  "symbol:erpnext/stock/report/cogs_by_item_group/cogs_by_item_group.py#get_data": "Builds the report rows from filtered GL entries, stock value differences and the leveled Item Group tree. It skips groups with a zero aggregate, and adds an indented extra row for a group's own value when that value is positive but smaller than the aggregate.",
+  "symbol:erpnext/stock/report/cogs_by_item_group/cogs_by_item_group.py#get_filtered_entries": "Fetches GL entries with the General Ledger report's `get_gl_entries` and drops those posted before `from_date`.",
+  "symbol:erpnext/stock/report/cogs_by_item_group/cogs_by_item_group.py#get_stock_value_difference_list": "Loads non-cancelled Stock Ledger Entries for the GL vouchers, keeps only those booked to the COGS account, and attaches each item's `item_group`. The account check is needed because one voucher can book different rows to different accounts.",
+  "symbol:erpnext/stock/report/cogs_by_item_group/cogs_by_item_group.py#is_booked_to_account": "Decides whether a stock ledger row counts as COGS: Stock Reconciliations are checked at document level and known voucher types at item-row level. Any other voucher type is accepted without a check.",
+  "symbol:erpnext/stock/report/cogs_by_item_group/cogs_by_item_group.py#get_rows_booked_to_account": "Returns the names of voucher child rows whose `expense_account` equals the given account, running one query per child doctype listed in `ITEM_ROW_DOCTYPES`.",
+  "symbol:erpnext/stock/report/cogs_by_item_group/cogs_by_item_group.py#get_reconciliations_booked_to_account": "Returns the names of referenced Stock Reconciliations whose document-level `expense_account` is the given account. It returns an empty set without querying when none are referenced.",
+  "symbol:erpnext/stock/report/cogs_by_item_group/cogs_by_item_group.py#get_leveled_dict": "Turns the Item Group nested set (`lft`, `rgt`) into an ordered, depth-first dict with each group's depth, name and `is_group` flag. `self_value` and `agg_value` start at zero.",
+  "symbol:erpnext/stock/report/cogs_by_item_group/cogs_by_item_group.py#assign_self_values": "Adds the negated `stock_value_difference` of each stock row to its Item Group's `self_value`, so outgoing stock counts as positive COGS.",
+  "symbol:erpnext/stock/report/cogs_by_item_group/cogs_by_item_group.py#assign_agg_values": "Computes `agg_value` by walking the tree in reverse with a stack of partial sums, giving the root the grand total. The stack entries are never popped or merged, so a group with several sibling subgroups that each have children can get an incomplete aggregate.",
+  "symbol:erpnext/stock/report/cogs_by_item_group/cogs_by_item_group.py#get_row": "Builds one report row with `item_group`, `cogs_debit` and `indent`, bolding the name when the bold flag (the group's `is_group`) is set.",
+  "symbol:erpnext/stock/report/cogs_by_item_group/cogs_by_item_group.py#assign_item_groups_to_svd_list": "Sets `item_group` in place on each stock ledger row from its `item_code`.",
+  "symbol:erpnext/stock/report/cogs_by_item_group/cogs_by_item_group.py#get_item_groups_map": "Returns an `item_code` to `item_group` mapping for the items present in the stock rows, using a single Item query.",
+  "symbol:erpnext/stock/report/cogs_by_item_group/test_cogs_by_item_group.py#TestCogsByItemGroup": "Test suite for the report. Each test uses uniquely named Item Groups so that COGS from other tests or earlier runs does not inflate the totals.",
+  "symbol:erpnext/stock/report/cogs_by_item_group/test_cogs_by_item_group.py#TestCogsByItemGroup.run_report": "Helper that runs the report for the test company over 2026, with optional filter overrides, and returns only the data rows.",
+  "symbol:erpnext/stock/report/cogs_by_item_group/test_cogs_by_item_group.py#TestCogsByItemGroup.test_cogs_for_item_group": "Receives 10 units at 100, sells 4 through a stock-updating Sales Invoice, and asserts the item group shows 400 COGS.",
+  "symbol:erpnext/stock/report/cogs_by_item_group/test_cogs_by_item_group.py#TestCogsByItemGroup.test_rows_booked_to_another_account_are_not_cogs": "Submits one invoice with a row booked to COGS and another to Stock Adjustment, and asserts that only the COGS row's item group appears (200).",
+  "symbol:erpnext/stock/report/cogs_by_item_group/test_cogs_by_item_group.py#TestCogsByItemGroup.test_reconciliation_booked_to_cogs_is_counted": "Reduces stock from 10 to 7 with a Stock Reconciliation booked to COGS and asserts the report counts 300.",
+  "symbol:erpnext/stock/report/cogs_by_item_group/test_cogs_by_item_group.py#make_item_group": "Test helper that creates a leaf Item Group under \"All Item Groups\" if it does not exist and returns its name."
+ },
+ "notes": {
+  "module:erpnext/stock/report/cogs_by_item_group": "## COGS By Item Group\n\n**Pipeline** (`cogs_by_item_group.py`):\n1. `execute` adds the company's `default_expense_account` to the filters.\n2. `get_filtered_entries` reads GL entries for that account and drops those before `from_date`.\n3. `get_stock_value_difference_list` loads the vouchers' Stock Ledger Entries and keeps rows booked to the account.\n4. `get_leveled_dict`, `assign_self_values` and `assign_agg_values` roll the values up the Item Group tree.\n5. `get_data` emits indented rows.\n\n**Caveats**\n- Only the company's default expense account counts as COGS.\n- Voucher types that are neither Stock Reconciliation nor listed in `ITEM_ROW_DOCTYPES` are included without an account check.\n- From reading the code, `assign_agg_values` can understate an intermediate group that has several subgroups with children. The tests use only leaf groups directly under the root, so they do not exercise this."
+ },
+ "tags": {
+  "module:erpnext/stock/report/cogs_by_item_group": [
+   "report",
+   "stock",
+   "cogs",
+   "item-group"
+  ],
+  "file:erpnext/stock/report/cogs_by_item_group/cogs_by_item_group.py": [
+   "report",
+   "cogs",
+   "accounting"
+  ],
+  "file:erpnext/stock/report/cogs_by_item_group/cogs_by_item_group.js": [
+   "report",
+   "filters",
+   "ui"
+  ],
+  "file:erpnext/stock/report/cogs_by_item_group/test_cogs_by_item_group.py": [
+   "test"
+  ],
+  "symbol:erpnext/stock/report/cogs_by_item_group/cogs_by_item_group.py#assign_agg_values": [
+   "tree-aggregation",
+   "possible-bug"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Generate COGS By Item Group report",
+   "summary": "From the report filters to indented COGS rows per Item Group.",
+   "steps": [
+    "symbol:erpnext/stock/report/cogs_by_item_group/cogs_by_item_group.py#execute",
+    "symbol:erpnext/stock/report/cogs_by_item_group/cogs_by_item_group.py#get_data",
+    "symbol:erpnext/stock/report/cogs_by_item_group/cogs_by_item_group.py#get_filtered_entries",
+    "symbol:erpnext/stock/report/cogs_by_item_group/cogs_by_item_group.py#get_stock_value_difference_list",
+    "symbol:erpnext/stock/report/cogs_by_item_group/cogs_by_item_group.py#get_leveled_dict",
+    "symbol:erpnext/stock/report/cogs_by_item_group/cogs_by_item_group.py#assign_self_values",
+    "symbol:erpnext/stock/report/cogs_by_item_group/cogs_by_item_group.py#assign_agg_values",
+    "symbol:erpnext/stock/report/cogs_by_item_group/cogs_by_item_group.py#get_row"
+   ]
+  }
+ ]
+}

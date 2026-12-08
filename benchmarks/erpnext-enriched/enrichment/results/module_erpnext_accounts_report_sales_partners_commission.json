@@ -1,0 +1,57 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/sales_partners_commission": "The \"Sales Partners Commission\" script report of Accounts: it totals invoiced amount, commission-eligible amount, commission and average commission rate per Sales Partner for a company and optional date range. It aggregates submitted Sales Invoices and POS Invoices, counting only those the user is permitted to read.",
+  "file:erpnext/accounts/report/sales_partners_commission/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/accounts/report/sales_partners_commission/sales_partners_commission.js": "Client-side definition of the report's filters: a mandatory Company (defaulting to the user's company) and optional From Date and To Date.",
+  "file:erpnext/accounts/report/sales_partners_commission/sales_partners_commission.py": "Server side of the report: validates filters, sums commission figures per sales partner across Sales Invoice and POS Invoice with permission-aware queries, and defines the columns.",
+  "file:erpnext/accounts/report/sales_partners_commission/test_sales_partners_commission.py": "Integration tests for the report, covering credit-note reversal, company and date filtering, and restriction by Customer user permissions.",
+  "symbol:erpnext/accounts/report/sales_partners_commission/sales_partners_commission.py#execute": "Report entry point: validates the date range, normalizes the filters into a `frappe._dict` and returns the columns and data rows.",
+  "symbol:erpnext/accounts/report/sales_partners_commission/sales_partners_commission.py#get_data": "Merges the per-partner totals of Sales Invoice and POS Invoice into one row per partner, in the company's default currency. A doctype the user cannot read is silently skipped, so totals may be partial.",
+  "symbol:erpnext/accounts/report/sales_partners_commission/sales_partners_commission.py#get_partner_totals": "Sums `base_net_total`, `amount_eligible_for_commission` and `total_commission` grouped by sales partner for one invoice doctype. It uses `frappe.get_list`, so the user's permissions limit which invoices are counted.",
+  "symbol:erpnext/accounts/report/sales_partners_commission/sales_partners_commission.py#get_invoice_filters": "Builds the query filters: submitted invoices of the company with non-zero commission, restricted by `posting_date` when one or both dates are given. Because the test is non-zero rather than positive, credit notes with negative commission are included.",
+  "symbol:erpnext/accounts/report/sales_partners_commission/sales_partners_commission.py#get_row": "Builds a report row from a partner's summed amounts and currency. The average commission rate is total commission over eligible amount as a percentage, or None when the eligible amount is zero.",
+  "symbol:erpnext/accounts/report/sales_partners_commission/sales_partners_commission.py#get_columns": "Returns the column definitions: Sales Partner, invoiced amount excluding tax, amount eligible for commission, total commission and average commission rate.",
+  "symbol:erpnext/accounts/report/sales_partners_commission/test_sales_partners_commission.py#TestSalesPartnersCommission": "Test suite for the report, based on `ERPNextTestSuite`. It checks totals for a freshly created Sales Partner using Sales Invoices; POS Invoices are not exercised.",
+  "symbol:erpnext/accounts/report/sales_partners_commission/test_sales_partners_commission.py#TestSalesPartnersCommission.setUp": "Inserts a uniquely named Sales Partner with a 10% commission rate so each test's totals are isolated.",
+  "symbol:erpnext/accounts/report/sales_partners_commission/test_sales_partners_commission.py#TestSalesPartnersCommission.make_invoice": "Creates and submits a Sales Invoice for the given customer and rate, assigned to the test partner at 10% commission.",
+  "symbol:erpnext/accounts/report/sales_partners_commission/test_sales_partners_commission.py#TestSalesPartnersCommission.test_credit_note_reverses_commission": "Verifies that a submitted sales return cancels out the original invoice's amount and commission in the partner totals.",
+  "symbol:erpnext/accounts/report/sales_partners_commission/test_sales_partners_commission.py#TestSalesPartnersCommission.test_company_and_date_filters": "Verifies that the date range excludes an older invoice, that omitting dates includes it, and that another company's report does not list the partner.",
+  "symbol:erpnext/accounts/report/sales_partners_commission/test_sales_partners_commission.py#TestSalesPartnersCommission.test_user_sees_commission_on_permitted_customers_only": "Verifies that an Accounts User with a User Permission for one Customer sees commission only from that customer's invoices."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/sales_partners_commission": "## Sales Partners Commission report\n\n- `sales_partners_commission.js` declares the filters (company, from/to date).\n- `sales_partners_commission.py`: `execute` → `get_data` → `get_partner_totals` (once per Sales Invoice and POS Invoice, using `get_invoice_filters`) → `get_row`.\n- `sales_partners_commission.json` holds the Report record.\n\n**Behaviour to keep in mind**\n- Queries go through `frappe.get_list`, so user permissions apply to the totals.\n- Doctypes without read permission are skipped without warning.\n- Invoiced Amount is `base_net_total` of invoices with non-zero commission only, not all of a partner's sales.\n- Credit notes net against invoices."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/sales_partners_commission": [
+   "report",
+   "accounts",
+   "commission",
+   "sales-partner"
+  ],
+  "file:erpnext/accounts/report/sales_partners_commission/sales_partners_commission.py": [
+   "report",
+   "permissions",
+   "aggregation"
+  ],
+  "file:erpnext/accounts/report/sales_partners_commission/sales_partners_commission.js": [
+   "report-filters",
+   "ui"
+  ],
+  "file:erpnext/accounts/report/sales_partners_commission/test_sales_partners_commission.py": [
+   "tests"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Sales Partners Commission report",
+   "summary": "Validates filters, aggregates permitted invoices per sales partner and builds the report rows.",
+   "steps": [
+    "symbol:erpnext/accounts/report/sales_partners_commission/sales_partners_commission.py#execute",
+    "symbol:erpnext/accounts/report/sales_partners_commission/sales_partners_commission.py#get_data",
+    "symbol:erpnext/accounts/report/sales_partners_commission/sales_partners_commission.py#get_partner_totals",
+    "symbol:erpnext/accounts/report/sales_partners_commission/sales_partners_commission.py#get_invoice_filters",
+    "symbol:erpnext/accounts/report/sales_partners_commission/sales_partners_commission.py#get_row"
+   ]
+  }
+ ]
+}

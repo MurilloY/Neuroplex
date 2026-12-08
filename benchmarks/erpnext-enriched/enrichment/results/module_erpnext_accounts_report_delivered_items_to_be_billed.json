@@ -1,0 +1,51 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/delivered_items_to_be_billed": "The \"Delivered Items To Be Billed\" report lists submitted Delivery Note item rows that still had an amount pending invoicing as on a chosen date. The module only defines the filters, columns and query arguments, and leaves the billing and return calculations to the shared `erpnext/accounts/report/non_billed_report`. Its tests cover the as-on-date behaviour around invoices, credit notes and Sales Order level billing.",
+  "file:erpnext/accounts/report/delivered_items_to_be_billed/__init__.py": "Package marker that makes the report folder importable as a Python module. It declares no symbols.",
+  "file:erpnext/accounts/report/delivered_items_to_be_billed/delivered_items_to_be_billed.js": "Client-side definition of the report's filters: Company (required, defaults to the user's company), As on Date (`posting_date`, required, defaults to today) and an optional Delivery Note.",
+  "file:erpnext/accounts/report/delivered_items_to_be_billed/delivered_items_to_be_billed.py": "Server side of the report. It defines the columns and the Delivery Note specific arguments, then gets the rows from `get_ordered_to_be_billed_data`.",
+  "file:erpnext/accounts/report/delivered_items_to_be_billed/test_delivered_items_to_be_billed.py": "Integration tests for the report, creating real stock entries, Sales Orders, Delivery Notes, Sales Invoices and credit notes. They focus on whether billing and credit notes posted before or after the as-on date are counted correctly.",
+  "symbol:erpnext/accounts/report/delivered_items_to_be_billed/delivered_items_to_be_billed.py#execute": "Report entry point that returns `(columns, data)`, with data from `get_ordered_to_be_billed_data` using the Delivery Note arguments. Although `filters` defaults to None, the shared query calls `filters.get`, so filters are effectively required.",
+  "symbol:erpnext/accounts/report/delivered_items_to_be_billed/delivered_items_to_be_billed.py#get_column": "Returns the translated column definitions: Delivery Note, date, customer, item details, project, and the Amount, Billed, Returned and Pending amounts in the company's default currency.",
+  "symbol:erpnext/accounts/report/delivered_items_to_be_billed/delivered_items_to_be_billed.py#get_args": "Returns the settings that adapt the shared non-billed query to Delivery Notes: party `customer`, date field `posting_date`, ordering by name descending, and `delivery_note` as the optional filter that selects a single document.",
+  "symbol:erpnext/accounts/report/delivered_items_to_be_billed/test_delivered_items_to_be_billed.py#TestDeliveredItemsToBeBilled": "Test suite for the report, built on `ERPNextTestSuite`. It covers unbilled and fully billed notes, the date filter, billing at a lower rate, credit notes and order-level billing posted after the as-on date.",
+  "symbol:erpnext/accounts/report/delivered_items_to_be_billed/test_delivered_items_to_be_billed.py#TestDeliveredItemsToBeBilled.run_report": "Helper that runs `execute` for `_Test Company` as on 2026-06-30, with optional filter overrides, and returns only the data rows.",
+  "symbol:erpnext/accounts/report/delivered_items_to_be_billed/test_delivered_items_to_be_billed.py#TestDeliveredItemsToBeBilled.stock_up_item": "Helper that receives 20 units of `_Test Item` into `Stores - _TC` on 2026-05-25 so that later deliveries have stock.",
+  "symbol:erpnext/accounts/report/delivered_items_to_be_billed/test_delivered_items_to_be_billed.py#TestDeliveredItemsToBeBilled.test_unbilled_delivery_note_appears": "Checks that an unbilled Delivery Note appears as one row, with nothing billed or returned and the full amount pending.",
+  "symbol:erpnext/accounts/report/delivered_items_to_be_billed/test_delivered_items_to_be_billed.py#TestDeliveredItemsToBeBilled.test_fully_billed_delivery_note_drops_out": "Checks that a Delivery Note leaves the report once a Sales Invoice made from it bills it in full.",
+  "symbol:erpnext/accounts/report/delivered_items_to_be_billed/test_delivered_items_to_be_billed.py#TestDeliveredItemsToBeBilled.test_date_filter_excludes_later_delivery_notes": "Checks that a Delivery Note posted after the as-on date is not listed.",
+  "symbol:erpnext/accounts/report/delivered_items_to_be_billed/test_delivered_items_to_be_billed.py#TestDeliveredItemsToBeBilled.test_delivery_note_billed_in_full_at_a_lower_rate_drops_out": "Checks that invoicing the full quantity at a lower rate removes the row from the invoice date onwards. A later partial credit note that updates billing brings it back, with 280 pending.",
+  "symbol:erpnext/accounts/report/delivered_items_to_be_billed/test_delivered_items_to_be_billed.py#TestDeliveredItemsToBeBilled.test_later_credit_note_not_updating_billing_is_ignored": "Checks that a later credit note with `update_billed_amount_in_delivery_note` off does not change the billed (400) and pending (600) amounts as on an earlier date.",
+  "symbol:erpnext/accounts/report/delivered_items_to_be_billed/test_delivered_items_to_be_billed.py#TestDeliveredItemsToBeBilled.test_order_billing_after_the_as_on_date_is_not_deducted": "With two deliveries against one Sales Order and two order-based invoices, checks that only billing posted up to the as-on date is applied to the delivery rows.",
+  "symbol:erpnext/accounts/report/delivered_items_to_be_billed/test_delivered_items_to_be_billed.py#TestDeliveredItemsToBeBilled.test_order_billing_beyond_deliveries_after_the_as_on_date_is_not_deducted": "Checks that a later order invoice exceeding the delivered quantity does not distort earlier as-on results: the delivery is pending before its first invoice and gone after it.",
+  "symbol:erpnext/accounts/report/delivered_items_to_be_billed/test_delivered_items_to_be_billed.py#TestDeliveredItemsToBeBilled.test_credit_note_after_the_as_on_date_is_not_deducted_from_a_later_delivery": "With one delivery made from an order invoice and another made from the order, checks that a later credit note on that invoice leaves the second delivery unbilled with 500 pending as on the earlier date.",
+  "symbol:erpnext/accounts/report/delivered_items_to_be_billed/test_delivered_items_to_be_billed.py#make_delivery_from_order": "Test helper that maps a Sales Order to a Delivery Note with the given quantity (first item only) and posting date, submits it and returns it.",
+  "symbol:erpnext/accounts/report/delivered_items_to_be_billed/test_delivered_items_to_be_billed.py#make_invoice_from_order": "Test helper that maps a Sales Order to a Sales Invoice with the given quantity (first item only) and posting date, inserts and submits it, and returns it."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/delivered_items_to_be_billed": "## Delivered Items To Be Billed\n\n**How the files fit together**\n- `.js` collects `company`, `posting_date` (As on Date) and an optional `delivery_note`.\n- `.py` `execute` pairs `get_column()` with `get_args()` and calls `get_ordered_to_be_billed_data` in `erpnext/accounts/report/non_billed_report.py`.\n- The test file exercises the as-on-date behaviour end to end.\n\n**Rules applied by the shared query**\n- Only submitted, non-Closed notes dated on or before the as-on date are considered, and only stock or fixed asset items with a positive amount.\n- Invoices posted after the date are taken back out of the stored `billed_amt`, including billing made at Sales Order level. As a result, a note that is now Completed can still appear for an earlier date.\n- Returns posted up to the date reduce the pending amount.\n- A row whose quantity, net of returns, was fully invoiced by the date is dropped even if it was billed at a lower rate.\n- Credit notes affect billing only when `update_billed_amount_in_delivery_note` is set.\n\nThe shared query also has a Purchase Receipt configuration, so changes there should be checked against both document types."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/delivered_items_to_be_billed": [
+   "report",
+   "billing",
+   "delivery-note",
+   "accounts"
+  ],
+  "file:erpnext/accounts/report/delivered_items_to_be_billed/delivered_items_to_be_billed.js": [
+   "report",
+   "filters",
+   "ui"
+  ],
+  "file:erpnext/accounts/report/delivered_items_to_be_billed/delivered_items_to_be_billed.py": [
+   "report",
+   "billing",
+   "delivery-note"
+  ],
+  "file:erpnext/accounts/report/delivered_items_to_be_billed/test_delivered_items_to_be_billed.py": [
+   "test",
+   "billing",
+   "as-on-date"
+  ]
+ }
+}

@@ -1,0 +1,243 @@
+{
+  "id": "rel-stock-reservation",
+  "mode": "guided",
+  "run": 1,
+  "model": "claude-opus-5-5",
+  "wallMs": 47316,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask,mcp__neuroplex__source,mcp__neuroplex__explain\",\"max_results\":3}"
+    },
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"question\":\"How is stock reserved against a Sales Order (Stock Reservation Entry), and how is reservation consumed on Delivery Note / Pick List delivery?\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def (create_stock_reservation_entries_for_so_items|update_stock_reservation_entries|update_delivered_qty|update_reserved_qty|update_status|get_sre_reserved_qty_details_for_voucher|validate_reserved_stock|has_reserved_stock|get_available_qty_to_reserve|make_stock_reservation_entries)|rese"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def (create_stock_reservation_entries_for_so_items|update_stock_reservation_entries|update_delivered_qty|update_reserved_qty|update_reserved_stock_in_bin|validate_reserved_stock|validate_reserved_serial_no_consumption|validate_reserved_batch_nos)|\\\\.update_stock_reservation_entries\\\\(|cr"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\controllers\\\\selling_controller.py\",\"offset\":1155,\"limit\":110}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\selling\\\\doctype\\\\sales_order\\\\sales_order.py\",\"offset\":598,\"limit\":20}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\selling\\\\doctype\\\\sales_order\\\\services\\\\reservation.py\",\"offset\":1,\"limit\":130}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\stock\\\\doctype\\\\stock_reservation_entry\\\\stock_reservation_entry.py\",\"offset\":1887,\"limit\":90}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def (on_submit|on_cancel|validate|on_update_after_submit|update_status|update_reserved_stock_in_bin|update_reserved_qty_in_voucher)\\\\b\",\"path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\stock\\\\doctype\\\\stock_reservation_entry\\\\stock_reservation_entry.py\",\"output_mode"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\stock\\\\stock_ledger.py\",\"offset\":3555,\"limit\":40}"
+    }
+  ],
+  "duration_api_ms": 40107,
+  "stop_reason": "end_turn",
+  "session_id": "1a19081d-f1a7-48eb-bc34-b4ea7b5b0d8a",
+  "total_cost_usd": 0.36155020000000004,
+  "usage": {
+    "input_tokens": 16,
+    "cache_creation_input_tokens": 26695,
+    "cache_read_input_tokens": 284131,
+    "output_tokens": 4555,
+    "output_tokens_details": {
+      "thinking_tokens": 276
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 26695,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 2548,
+        "cache_read_input_tokens": 51547,
+        "cache_creation_input_tokens": 4493,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 4493
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 16,
+      "outputTokens": 4555,
+      "cacheReadInputTokens": 284131,
+      "cacheCreationInputTokens": 26695,
+      "webSearchRequests": 0,
+      "costUSD": 0.36155020000000004,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 276,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 26695,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 11,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Stock is reserved by creating submitted **Stock Reservation Entry** (SRE) documents that point at a Sales Order line. The reservation is used up when a Delivery Note (or a Sales Invoice that updates stock) is submitted: it raises the entry's `delivered_qty`, which lowers the stock held as reserved in the warehouse's **Bin** (the per-item, per-warehouse stock summary).\n\n## 1. Creating the reservation\n\n**What starts it:**\n- **Submitting the Sales Order.** `SalesOrder.on_submit` (`erpnext/selling/doctype/sales_order/sales_order.py:608`) calls `SalesOrderStockReservation(self).create_stock_reservation_entries()` when `reserve_stock` is set and the order is not subcontracted.\n- **The \"Reserve\" button on a submitted order.** It calls `SalesOrder.create_stock_reservation_entries` (`sales_order.py:783`) with chosen items, warehouses and quantities.\n- **A Pick List.** `PickList.create_stock_reservation_entries` (`erpnext/stock/doctype/pick_list/pick_list.py:704`) groups its locations by Sales Order. It reserves `picked_qty - stock_reserved_qty` per line and records the Pick List as `from_voucher_type`. For a product bundle, each component reserves against its Packed Item row.\n- **A Purchase Receipt.** `erpnext/stock/doctype/purchase_receipt/services/reservation.py:57` reserves incoming stock for the order when the setting `auto_reserve_stock_for_sales_order_on_purchase` is on.\n- Two settings feed this: `auto_reserve_stock` ticks `reserve_stock` on new orders (`enable_auto_reserve_stock`), and `validate_reserved_stock` clears the flag when reservation is disabled or the item is not a stock item.\n\n**What does the work:**\n- `SalesOrderStockReservation.create_stock_reservation_entries` (`erpnext/selling/doctype/sales_order/services/reservation.py:78`) separates packed (bundle) items, which it reserves through `_reserve_packed_items`, from normal lines. Normal lines go to `create_stock_reservation_entries_for_so_items` (`erpnext/stock/doctype/stock_reservation_entry/stock_reservation_entry.py:1887`), which:\n  - refuses group warehouses and checks the reservation settings, including `allow_partial_reservation`;\n  - skips lines without `reserve_stock` and non-stock items (it also clears their `reserve_stock` flag);\n  - raises an error if a line has undelivered picked quantity, because that stock must be reserved from the Pick List instead;\n  - works out the unreserved quantity from the SRE totals already held for the order (`get_sre_reserved_qty_details_for_voucher`);\n  - creates one SRE per line and submits it, with `voucher_type=\"Sales Order\"`, `voucher_detail_no=<SO Item>`, the warehouse, `reserved_qty`, and serial/batch entries where they apply.\n\n**What gets written when an SRE is submitted** (`StockReservationEntry.on_submit`, line 127):\n- `update_reserved_qty_in_voucher` sets `stock_reserved_qty` on the Sales Order Item.\n- `update_reserved_qty_in_pick_list` updates the Pick List line, if the reservation came from one.\n- `update_status` sets the entry's status.\n- `update_reserved_stock_in_bin` makes the Bin recalculate its `reserved_stock`.\n\n**Effect on other transactions:** `validate_reserved_stock` (`erpnext/stock/stock_ledger.py:3555`) raises an error when a transaction would leave the warehouse balance below the reserved stock. Stock Entry and Stock Reconciliation have their own checks, and `StockEntry.validate_reserved_stock_not_moved_on` is one of them.\n\n## 2. Consuming the reservation on delivery\n\n**What starts it:** `DeliveryNote.on_submit` and `on_cancel` call `self.update_stock_reservation_entries()` (`erpnext/stock/doctype/delivery_note/delivery_note.py:574` and `:593`). `SalesInvoice` makes the same call (`sales_invoice.py:484` and `:584`), going by the surrounding code only when the invoice updates stock.\n\n**What does the work:** `SellingController.update_stock_reservation_entries` (`erpnext/controllers/selling_controller.py:1157`):\n- Returns do nothing.\n- Bundle components are matched to the order's packed rows (`get_order_packed_item_pairs`).\n- **On submit**, for each delivered line it finds that line's open SREs: submitted, same Sales Order and SO Item (`against_sales_order` or `sales_order`, plus `so_detail`), same warehouse, and `delivered_qty < reserved_qty`. Serial/batch-based entries come first, then the oldest. It then uses up the line's `stock_qty` across them:\n  - **Serial-based entries:** each delivered serial number sets its `sb_entries` row's `delivered_qty = 1`.\n  - **Batch-based entries:** the delivered batch quantity is spread over the matching `sb_entries` rows.\n  - **Quantity-based entries:** the entry takes `min(reserved_qty - delivered_qty, qty_to_deliver)`.\n  - Then it adds to `sre_doc.delivered_qty` and calls `db_update()`, `update_status()` (moving the entry to Partially Delivered or Delivered), `update_reserved_stock_in_bin()`, and `update_reserved_qty_in_voucher()`.\n- **On cancel**, it groups lines by (order, SO Item, warehouse), takes other deliveries of those lines into account (`get_other_deliveries_of_order_rows`), and reverses the delivered quantity on the SREs.\n\nOnce an SRE is Partially Delivered or Delivered, it can no longer be edited (`can_be_updated`, line 672).\n\n## 3. Releasing a reservation without delivering\nThe module-level function `cancel_stock_reservation_entries` (`stock_reservation_entry.py:2163`) releases reservations. It is called from:\n- the Sales Order's unreserve or cancel path (`SalesOrderStockReservation.cancel_stock_reservation_entries`);\n- `PickList.cancel_stock_reservation_entries` and `cancel_open_stock_reservation_entries`, which release entries created from that Pick List;\n- the update-items logic (`erpnext/accounts/services/child_item_update.py:315`), which cancels the order's reservations and then creates them again.\n\nCancelling an SRE (`on_cancel`, line 144) rolls back the order's `stock_reserved_qty`, the Pick List figures and the Bin's `reserved_stock`. Before that, `before_cancel` blocks the cancel if the order has already transferred or consumed the stock.\n\nI didn't read the second half of `create_stock_reservation_entries_for_so_items`, which actually builds and submits each entry; that step is described from its docstring and the surrounding code.",
+  "ttft_ms": 1556,
+  "type": "result",
+  "duration_ms": 43958,
+  "uuid": "3569f5b8-507c-4e15-ada5-cba88d7589ba",
+  "ttft_stream_ms": 1011,
+  "time_to_request_ms": 118,
+  "time_to_request_phases_ms": {
+    "other": 6,
+    "system_prompt": 36,
+    "resume_other": 0,
+    "process_user_input": 3,
+    "input_attachments": 13,
+    "input_hooks": 2,
+    "conversation_append": 0,
+    "tool_pool_refresh": 3,
+    "init_message": 18,
+    "init_frame_send": 4,
+    "engine_pickup": 1,
+    "loop_entry": 2,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 2,
+    "request_announcements": 6,
+    "query_setup": 0,
+    "model_gates": 1,
+    "tool_schema_build": 7,
+    "message_normalization": 2,
+    "client_creation": 3,
+    "request_build": 7
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 22,
+  "time_to_request_cpu_ms": 188,
+  "time_to_request_major_faults": 4406,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 5,
+    "cpu_ms": 31,
+    "major_faults": 382,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 4,
+    "ambient_wait_ms": 5,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 5,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 2,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 1011,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-opus-5-5": {
+      "inputTokens": 16,
+      "outputTokens": 4555,
+      "cacheReadInputTokens": 284131,
+      "cacheCreationInputTokens": 26695,
+      "webSearchRequests": 0,
+      "costUSD": 0.36155020000000004,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 276,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 26695,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

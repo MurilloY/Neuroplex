@@ -1,0 +1,104 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/bank_statement_import": "The Bank Statement Import DocType loads bank statements (CSV, Excel, Google Sheets or MT940 text) into Bank Transaction records. It extends Frappe's `DataImport` and reuses its `Importer`, adding per-bank column mapping, bank account injection and MT940-to-CSV conversion. The form and list scripts drive preview, background import, progress and logs, and the tests cover the MT940 helpers and a CSV import.",
+  "file:erpnext/accounts/doctype/bank_statement_import/__init__.py": "Package marker that makes the `bank_statement_import` DocType folder importable as a Python module.",
+  "file:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.js": "Desk form controller for Bank Statement Import: converts uploaded `.txt` MT940 files to CSV, shows the preview, column remapping and warnings, and starts the import. It also follows realtime progress, renders status and logs, and offers exports of errored rows and the import log.",
+  "file:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py": "Server side of Bank Statement Import: the `BankStatementImport` document, MT940 preprocessing and CSV conversion, and the background job that runs Frappe's `Importer` for Bank Transaction. It also exposes whitelisted endpoints for preview, start, status, logs and downloads.",
+  "file:erpnext/accounts/doctype/bank_statement_import/bank_statement_import_list.js": "List view settings that show an import status indicator, marking imports as \"In Progress\" from realtime events and refreshing the list when one finishes. \"Pending\" is displayed as \"Not Started\".",
+  "file:erpnext/accounts/doctype/bank_statement_import/test_bank_statement_import.py": "Tests for MT940 statement number preprocessing, format detection and per-transaction reference extraction, plus an integration test that imports a CSV into Bank Transaction records.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py#BankStatementImport": "Document class for a bank statement import, extending Frappe's `DataImport` with a company, bank account, bank and MT940 option. It overrides validation and import start for Bank Transaction loading.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py#BankStatementImport.validate": "When there is no import source, or the file or sheet URL changed, rebuilds `template_options` from the Bank's `bank_transaction_mapping` and clears warnings. It then validates the importer and Google Sheets URL, but skips both when there is no file or the file is a `.txt` (MT940 not yet converted).",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py#BankStatementImport.start_import": "Requires a \"Bank Account\" column in the preview and an active scheduler, then enqueues the module-level `start_import` job unless one is already queued. It runs immediately in tests or developer mode and returns the job id, or `None` if already enqueued.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py#preprocess_mt940_content": "Truncates `:28C:` statement numbers longer than 5 digits to their last 5, keeping the sequence suffix and trailing whitespace, so the `mt940` parser does not fail on non-compliant bank files. Only tags at the start of a line are changed.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py#get_transaction_reference": "Picks a per-transaction reference from parsed MT940 data: `customer_reference`, rejoined with `extra_details` only when it is exactly 16 characters long. If it is empty or `NONREF`, falls back to `bank_reference` and then to the statement-level `transaction_reference`.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py#convert_mt940_to_csv": "Whitelisted POST endpoint that checks write permission and the MT940 option, parses the uploaded file and writes a CSV of date, deposit/withdrawal, description, reference, bank account and currency. It saves the CSV as a private File attached to the document and returns its URL.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py#get_preview_from_template": "Whitelisted endpoint that checks read permission and returns the document's inherited import preview for a file or Google Sheets URL.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py#form_start_import": "Whitelisted POST endpoint behind the form's Start Import and Retry button; checks write permission and calls `BankStatementImport.start_import`.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py#download_errored_template": "Whitelisted endpoint that checks read permission and exports the rows that failed to import, using the inherited `export_errored_rows`.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py#download_import_log": "Whitelisted endpoint that checks read permission and delegates to the inherited `download_import_log`.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py#is_mt940_format": "Heuristic MT940 check: returns true only if the content contains all of the `:20:`, `:25:`, `:28C:` and `:61:` tags.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py#parse_data_from_template": "Returns the raw file rows with completely empty rows removed.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py#start_import": "Background job that saves the column mapping to the Bank, reads the file or sheet, fills the bank account column (rewriting the uploaded file in place) and runs Frappe's `Importer`. On failure it rolls back, sets status to Error and logs; it then publishes `data_import_refresh`.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py#update_mapping_db": "Replaces the Bank's `bank_transaction_mapping` rows with the `column_to_field_map` from `template_options` and saves the Bank, so later imports reuse the mapping.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py#add_bank_account": "Mutates the row data in place so every row carries the selected bank account, overwriting an existing \"Bank Account\" column or appending one.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py#write_files": "Overwrites the attached file on disk with the processed rows, as CSV or through `write_xlsx` for `xlsx`/`xls` extensions. Other extensions are left untouched.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py#write_xlsx": "Variant of Frappe's XLSX writer that saves rows to a given file path, converting HTML in strings and stripping characters that are illegal in Excel.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py#get_import_status": "Whitelisted endpoint returning the document status with success, failed and total record counts aggregated from Data Import Log.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py#get_import_logs": "Whitelisted endpoint returning up to 5000 Data Import Log entries for an import, ordered by `log_index`. It checks permission on the DocType, not on the specific document.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py#upload_bank_statement": "Whitelisted endpoint used by the Bank Reconciliation Tool's upload button; requires create permission and returns a new, unsaved Bank Statement Import prefilled with company and bank account.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/test_bank_statement_import.py#TestBankStatementImport": "Test suite for the MT940 helper functions and the CSV import job, built on `ERPNextTestSuite`.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/test_bank_statement_import.py#TestBankStatementImport.test_preprocess_mt940_content_with_normal_statement_number": "Checks that statement numbers of 5 or fewer digits are left unchanged.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/test_bank_statement_import.py#TestBankStatementImport.test_preprocess_mt940_content_without_sequence_number": "Checks that a long statement number without a `/n` suffix is truncated to its last 5 digits.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/test_bank_statement_import.py#TestBankStatementImport.test_preprocess_mt940_content_multiple_occurrences": "Checks that every long `:28C:` line in the same content is truncated.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/test_bank_statement_import.py#TestBankStatementImport.test_preprocess_mt940_content_edge_cases": "Checks that empty content and content without a `:28C:` tag pass through unchanged.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/test_bank_statement_import.py#TestBankStatementImport.test_preprocess_mt940_content_with_full_mt940_document": "Checks that only the statement number changes within a complete MT940 document.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/test_bank_statement_import.py#TestBankStatementImport.test_is_mt940_format_detection": "Checks `is_mt940_format` against valid, CSV, partially tagged and empty content.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/test_bank_statement_import.py#TestBankStatementImport.test_preprocess_mt940_content_boundary_conditions": "Checks the truncation boundary at 5 and 6 digits and with a very long statement number.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/test_bank_statement_import.py#TestBankStatementImport.test_preprocess_mt940_content_real_world_case": "Regression test with a sanitized production statement: the `:28C:` number is truncated while the `:20:` reference and transaction lines stay intact.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/test_bank_statement_import.py#TestBankStatementImport.test_get_transaction_reference_uses_customer_reference": "Checks that the `:61:` customer reference wins over the statement-level `:20:` reference.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/test_bank_statement_import.py#TestBankStatementImport.test_get_transaction_reference_rejoins_overflow": "Checks that a 16-character customer reference is rejoined with its overflow in `extra_details`.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/test_bank_statement_import.py#TestBankStatementImport.test_get_transaction_reference_falls_back_to_bank_reference_on_nonref": "Checks that `NONREF` falls back to `bank_reference`.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/test_bank_statement_import.py#TestBankStatementImport.test_get_transaction_reference_falls_back_to_bank_reference_on_nonref_with_extra_details": "Checks that `NONREF` still falls back to `bank_reference` when `extra_details` is populated.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/test_bank_statement_import.py#TestBankStatementImport.test_get_transaction_reference_does_not_append_extra_details_below_16_chars": "Checks that `extra_details` is not appended to customer references shorter than 16 characters.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/test_bank_statement_import.py#TestBankStatementImport.test_get_transaction_reference_keeps_noref_literal": "Checks that the literal `NOREF` is kept when there is no bank reference, rather than using the statement-level reference.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/test_bank_statement_import.py#TestBankStatementImport.test_mt940_parse_per_transaction_reference_mapping": "Parses a multi-transaction statement with `mt940` and checks that each transaction gets its own reference, never the `:20:` one.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/test_bank_statement_import.py#TestBankStatementImport.test_preprocess_mt940_content_whitespace_variants": "Checks that trailing spaces and CRLF endings are preserved, and that an indented `:28C:` line is not modified.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/test_bank_statement_import.py#TestBankStatementImport.test_csv_import_creates_bank_transactions": "Integration test that runs `start_import` on a two-row CSV and expects status Success and two Bank Transactions. It guards against the shared `Importer` writing a `payload_count` column this DocType does not have.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import/test_bank_statement_import.py#delete_imported_statement": "Test cleanup that deletes the imported transactions, logs, import document and file, then commits, because the importer's per-row commits survive the test rollback."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/bank_statement_import": "## Bank Statement Import\n\n**Flow**\n1. The form (or the Bank Reconciliation Tool, through `upload_bank_statement`) creates the document with company and bank account.\n2. A `.txt` upload is converted by `convert_mt940_to_csv`, which uses `preprocess_mt940_content` and `get_transaction_reference`.\n3. `validate` loads the Bank's column mapping; the form shows the preview and allows remapping.\n4. `form_start_import` enqueues `start_import`, which saves the mapping to the Bank, sets the bank account on each row and runs Frappe's `Importer`.\n5. Realtime events update the form and list; results come from Data Import Log.\n\n**Watch out**\n- The import rewrites the uploaded file in place.\n- The Bank's saved mapping is replaced on every import.\n- The field name `import_mt940_fromat` is misspelled and used as is in Python and JS.\n- The form's `start_import` handler disables save only if the response is `true`, but the server returns a job id or `None`.\n- The \"Report Error\" button filters Error Log by `method = document name`, while the job logs with the title \"Bank Statement Import failed\", so the button likely never appears."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/bank_statement_import": [
+   "accounting",
+   "banking",
+   "data-import",
+   "mt940"
+  ],
+  "file:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py": [
+   "doctype",
+   "background-job",
+   "mt940",
+   "api"
+  ],
+  "file:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.js": [
+   "form",
+   "ui",
+   "realtime"
+  ],
+  "file:erpnext/accounts/doctype/bank_statement_import/bank_statement_import_list.js": [
+   "list-view",
+   "ui"
+  ],
+  "file:erpnext/accounts/doctype/bank_statement_import/test_bank_statement_import.py": [
+   "tests",
+   "mt940"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Import bank statement",
+   "summary": "Starting an import from the form enqueues a job that saves the column mapping, sets the bank account on the rows and creates Bank Transactions.",
+   "steps": [
+    "symbol:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py#form_start_import",
+    "symbol:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py#BankStatementImport.start_import",
+    "symbol:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py#start_import",
+    "symbol:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py#update_mapping_db",
+    "symbol:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py#parse_data_from_template",
+    "symbol:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py#add_bank_account",
+    "symbol:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py#write_files"
+   ]
+  },
+  {
+   "name": "Convert MT940 to CSV",
+   "summary": "An uploaded MT940 text file is detected, preprocessed, parsed and saved as a CSV attachment.",
+   "steps": [
+    "symbol:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py#convert_mt940_to_csv",
+    "symbol:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py#is_mt940_format",
+    "symbol:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py#preprocess_mt940_content",
+    "symbol:erpnext/accounts/doctype/bank_statement_import/bank_statement_import.py#get_transaction_reference"
+   ]
+  }
+ ]
+}

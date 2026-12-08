@@ -1,0 +1,53 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/custom": "ERPNext's customization of Frappe's core `Address` DocType. It adds rules for company-owned addresses, keeps the Customer primary address text in sync, and provides whitelisted endpoints for address lookup and for fetching a company's shipping address. The class is plugged in through `extend_doctype_class` in `erpnext/hooks.py`, and the tests cover mainly the permission rules and the lookup query.",
+  "file:erpnext/accounts/custom/address.py": "Extends Frappe's `Address` with `ERPNextAddress`, which protects company address links and updates the Customer primary address display. It also defines the whitelisted `address_query` link search and `get_shipping_address` endpoint used by client scripts.",
+  "file:erpnext/accounts/custom/test_address.py": "Integration tests for the company address permission rules in `ERPNextAddress` and for the filtering, pagination and permission behaviour of `address_query`.",
+  "symbol:erpnext/accounts/custom/address.py#ERPNextAddress": "Extension of Frappe's `Address` class, registered via `extend_doctype_class` in hooks. It treats any address linked to a Company as the company's own address, guards who may change those links, and propagates address changes to Customers.",
+  "symbol:erpnext/accounts/custom/address.py#ERPNextAddress.validate": "Runs `validate_reference` and then `update_company_address`, and calls the parent `validate` if one exists.",
+  "symbol:erpnext/accounts/custom/address.py#ERPNextAddress.link_address": "Skips Frappe's owner-based automatic linking for company addresses; other addresses use the parent behaviour.",
+  "symbol:erpnext/accounts/custom/address.py#ERPNextAddress.update_company_address": "If the address has any Company link, sets `is_your_company_address = 1`. A user without permlevel write access to that flag gets a `PermissionError` if the set of linked companies differs from the stored one; `Administrator` and `ignore_permissions` bypass this check.",
+  "symbol:erpnext/accounts/custom/address.py#ERPNextAddress.validate_reference": "Throws \"Company Not Linked\" when an address is flagged as a company address but has no Company row in its `links` table.",
+  "symbol:erpnext/accounts/custom/address.py#ERPNextAddress.on_update": "After saving, renders the address and writes it to `primary_address` on every Customer whose `customer_primary_address` is this record. It writes directly to the database without changing the Customer's modified timestamp.",
+  "symbol:erpnext/accounts/custom/address.py#address_query": "Whitelisted link-field search over enabled Addresses that applies the caller's permissions, text search, pagination and optional Dynamic Link filters. The `is_your_company_address` filter is applied separately and accepts only 0 or 1, so users who cannot read that protected field can still filter by it.",
+  "symbol:erpnext/accounts/custom/address.py#get_shipping_address": "Whitelisted endpoint returning `(name, rendered display)` of a company's address, or `None` if none matches; it requires Company `select` permission and respects the user's company restrictions. Without `address` it picks one marked as shipping address; if a given `address` is not linked to the company, that filter is silently dropped and any company address may be returned.",
+  "symbol:erpnext/accounts/custom/test_address.py#TestERPNextAddress": "Test suite for company address permissions and address lookup, run with Sales User, Accounts Manager and other role combinations.",
+  "symbol:erpnext/accounts/custom/test_address.py#TestERPNextAddress.setUp": "Creates the address custom fields and company address permission rows inside the test transaction, clears the Address cache, and registers a cleanup that restores the `Administrator` user.",
+  "symbol:erpnext/accounts/custom/test_address.py#TestERPNextAddress.make_address": "Helper that inserts a billing Address with default data, optionally linked to `_Test Company`, with field overrides through keyword arguments.",
+  "symbol:erpnext/accounts/custom/test_address.py#TestERPNextAddress.test_sales_user_cannot_mark_company_address": "Checks that a Sales User's attempt to set the company flag is discarded (stays 0) and that adding a Company link raises `PermissionError`.",
+  "symbol:erpnext/accounts/custom/test_address.py#TestERPNextAddress.test_accounts_manager_can_mark_company_address": "Checks that an Accounts Manager can create a Company-linked address and that it is automatically flagged as a company address.",
+  "symbol:erpnext/accounts/custom/test_address.py#TestERPNextAddress.test_sales_user_can_edit_existing_company_address": "Checks that a Sales User can edit other fields of an existing company address without losing the company flag.",
+  "symbol:erpnext/accounts/custom/test_address.py#TestERPNextAddress.test_sales_user_cannot_change_company_links_of_company_address": "Checks that a Sales User cannot add or replace Company links on a company address, but can still add a Customer link.",
+  "symbol:erpnext/accounts/custom/test_address.py#TestERPNextAddress.test_sales_user_cannot_remove_company_link_of_company_address": "Checks that removing one of several Company links raises `PermissionError` and that removing all links raises `ValidationError`.",
+  "symbol:erpnext/accounts/custom/test_address.py#TestERPNextAddress.test_address_lookup_preserves_filters_and_permissions": "Checks that `address_query` honours company, link and field filters, excludes disabled addresses, paginates, does not mutate the input filters, respects User Permissions and rejects Guest.",
+  "symbol:erpnext/accounts/custom/test_address.py#make_user": "Test helper that creates a User with one role if the email does not exist yet and returns the email; an existing user's roles are not changed."
+ },
+ "notes": {
+  "module:erpnext/accounts/custom": "## Address customization\n\n- **Hook:** `extend_doctype_class` in `erpnext/hooks.py` applies `ERPNextAddress` to `Address`.\n- **Company addresses:** a Company link forces `is_your_company_address = 1`. Users without write access to that field cannot add, replace or remove Company links.\n- **Customer sync:** saving an address refreshes `Customer.primary_address`.\n- **Endpoints:**\n  - `address_query` is the permission-aware link search used by the Shipment and Driver forms.\n  - `get_shipping_address` is called from `public/js/utils/party.js`.\n- **Caveat:** `get_shipping_address` ignores an `address` argument that is not linked to the company, and can then return a different company address.\n- **Tests:** `test_address.py` uses setup helpers from `erpnext/setup/install.py` to create the custom fields and permissions."
+ },
+ "tags": {
+  "module:erpnext/accounts/custom": [
+   "address",
+   "permissions",
+   "customization"
+  ],
+  "file:erpnext/accounts/custom/address.py": [
+   "address",
+   "doctype-extension",
+   "api"
+  ],
+  "file:erpnext/accounts/custom/test_address.py": [
+   "tests",
+   "address",
+   "permissions"
+  ],
+  "symbol:erpnext/accounts/custom/address.py#address_query": [
+   "whitelisted",
+   "search"
+  ],
+  "symbol:erpnext/accounts/custom/address.py#get_shipping_address": [
+   "whitelisted",
+   "shipping"
+  ]
+ }
+}

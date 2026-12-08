@@ -1,0 +1,76 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/asset_depreciations_and_balances": "The \"Asset Depreciations and Balances\" script report. For a company and date range it rolls forward fixed asset cost, accumulated depreciation and net asset value, grouped by Asset Category or by individual Asset. The JS file declares the filters, the Python file builds the figures from Asset records and GL Entries, and the tests cover disposals, finance books, value adjustments and permissions.",
+  "file:erpnext/accounts/report/asset_depreciations_and_balances/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/accounts/report/asset_depreciations_and_balances/asset_depreciations_and_balances.js": "Client-side definition of the report filters: company, from/to date (defaulting to the current fiscal year), group by, finance book, and an asset category or asset filter shown according to the grouping.",
+  "file:erpnext/accounts/report/asset_depreciations_and_balances/asset_depreciations_and_balances.py": "Server side of the report. It computes opening value, purchases, disposals, value adjustments, depreciation movements and net asset value from Asset and GL Entry data, per category or per asset, and defines the columns.",
+  "file:erpnext/accounts/report/asset_depreciations_and_balances/test_asset_depreciations_and_balances.py": "Integration tests for the report, covering database portability, disposal handling, finance book selection, value adjustments, depreciation reversal and user permissions. Includes helpers to fetch a single report row and to build an asset with two finance books.",
+  "symbol:erpnext/accounts/report/asset_depreciations_and_balances/asset_depreciations_and_balances.py#DISPOSAL_VALUE_FIELDS": "Maps the disposal statuses Sold, Scrapped and Capitalized to their report value fields. It is used to attribute value adjustments of disposed assets to the matching disposal column.",
+  "symbol:erpnext/accounts/report/asset_depreciations_and_balances/asset_depreciations_and_balances.py#execute": "Report entry point: validates the date range, sets filters.day_before_from_date (mutating the filters) for column labels, and returns the columns and data.",
+  "symbol:erpnext/accounts/report/asset_depreciations_and_balances/asset_depreciations_and_balances.py#get_data": "Dispatches to the category or asset builder according to the group_by filter. It returns None for any other or missing value.",
+  "symbol:erpnext/accounts/report/asset_depreciations_and_balances/asset_depreciations_and_balances.py#get_group_by_asset_category_data": "Builds one row per asset category by merging cost totals, depreciation totals and value adjustments. It then derives closing cost, closing accumulated depreciation and opening and closing net asset value.",
+  "symbol:erpnext/accounts/report/asset_depreciations_and_balances/asset_depreciations_and_balances.py#get_asset_categories_for_grouped_by_category": "Queries cost figures per category (opening, new purchases, sold, scrapped, capitalized) for submitted company assets bought by to_date, excluding those capitalized before from_date. Honors the asset category and finance book filters; unlike the per-asset query, it does not apply user permissions on Asset.",
+  "symbol:erpnext/accounts/report/asset_depreciations_and_balances/asset_depreciations_and_balances.py#get_assets_for_grouped_by_category": "Computes depreciation figures per category: opening accumulated, charged, reversed and eliminated on disposal. It combines GL Entries on the depreciation expense account (category account, else company default) with each asset's opening_accumulated_depreciation.",
+  "symbol:erpnext/accounts/report/asset_depreciations_and_balances/asset_depreciations_and_balances.py#get_finance_book_condition": "Returns a GL Entry criterion that matches rows with no finance book plus the selected book, or the company's default finance book when none is selected.",
+  "symbol:erpnext/accounts/report/asset_depreciations_and_balances/asset_depreciations_and_balances.py#get_asset_value_adjustment_map_by_category": "Sums value adjustments from non-opening GL Entries on each category's fixed asset account and returns them keyed by asset category.",
+  "symbol:erpnext/accounts/report/asset_depreciations_and_balances/asset_depreciations_and_balances.py#get_group_by_asset_data": "Builds one row per asset by merging cost details, depreciation figures and value adjustments, then derives closing cost, accumulated depreciation and net asset values.",
+  "symbol:erpnext/accounts/report/asset_depreciations_and_balances/asset_depreciations_and_balances.py#get_asset_details_for_grouped_by_category": "Despite its name, this serves the group-by-Asset view: it returns name and cost movements per asset, restricted to assets the current user is permitted to see. It excludes assets capitalized before from_date and honors the asset and finance book filters.",
+  "symbol:erpnext/accounts/report/asset_depreciations_and_balances/asset_depreciations_and_balances.py#get_assets_for_grouped_by_asset": "Per-asset counterpart of the category depreciation query: combines depreciation GL Entries with opening accumulated depreciation to give opening, charged, reversed and disposal-eliminated amounts for each asset.",
+  "symbol:erpnext/accounts/report/asset_depreciations_and_balances/asset_depreciations_and_balances.py#get_asset_value_adjustment_map": "Sums value adjustments from non-opening fixed asset account GL Entries and returns them keyed by asset name.",
+  "symbol:erpnext/accounts/report/asset_depreciations_and_balances/asset_depreciations_and_balances.py#get_value_adjustment_columns": "Builds the SQL sum columns for adjustments before from_date, up to to_date, and per disposal status for assets disposed in the period. Sales Invoice, Asset Capitalization and the scrap journal entry are excluded so disposal postings are not counted as adjustments.",
+  "symbol:erpnext/accounts/report/asset_depreciations_and_balances/asset_depreciations_and_balances.py#apply_value_adjustments": "Mutates a report row: adds earlier adjustments to the opening value, sets adjustment_during_period, and adds adjustments of disposed assets to their sold, scrapped or capitalized value.",
+  "symbol:erpnext/accounts/report/asset_depreciations_and_balances/asset_depreciations_and_balances.py#get_columns": "Returns the column definitions: category or asset identifiers followed by cost, depreciation and net value columns, with date-stamped labels.",
+  "symbol:erpnext/accounts/report/asset_depreciations_and_balances/test_asset_depreciations_and_balances.py#TestAssetDepreciationsAndBalancesReport": "ERPNextTestSuite test case holding the report's regression tests.",
+  "symbol:erpnext/accounts/report/asset_depreciations_and_balances/test_asset_depreciations_and_balances.py#TestAssetDepreciationsAndBalancesReport.test_report_runs_on_both_engines": "Smoke test that both groupings execute. It guards against a past Postgres failure caused by coalescing the disposal_date column with an integer.",
+  "symbol:erpnext/accounts/report/asset_depreciations_and_balances/test_asset_depreciations_and_balances.py#TestAssetDepreciationsAndBalancesReport.test_asset_scrapped_on_to_date_is_subtracted_once": "Checks that an asset scrapped on to_date is deducted exactly once, leaving zero closing value and net value.",
+  "symbol:erpnext/accounts/report/asset_depreciations_and_balances/test_asset_depreciations_and_balances.py#TestAssetDepreciationsAndBalancesReport.test_depreciation_without_finance_book_filter_shows_only_the_default_book": "Checks that without a finance book filter only the company's default book depreciation is counted, and that selecting a book shows that book's amount.",
+  "symbol:erpnext/accounts/report/asset_depreciations_and_balances/test_asset_depreciations_and_balances.py#TestAssetDepreciationsAndBalancesReport.test_group_by_asset_shows_only_permitted_assets": "Checks that a user with an Asset user permission sees only the permitted asset when grouping by Asset.",
+  "symbol:erpnext/accounts/report/asset_depreciations_and_balances/test_asset_depreciations_and_balances.py#TestAssetDepreciationsAndBalancesReport.test_value_adjustment_of_another_finance_book_is_excluded": "Checks that a value adjustment posted to one finance book does not change the closing value reported for another.",
+  "symbol:erpnext/accounts/report/asset_depreciations_and_balances/test_asset_depreciations_and_balances.py#TestAssetDepreciationsAndBalancesReport.test_depreciation_reversed_before_from_date_is_netted_in_opening": "Checks that depreciation reversed by restoring a scrapped asset before the period is netted into the opening balance, not shown as a reversal in the period.",
+  "symbol:erpnext/accounts/report/asset_depreciations_and_balances/test_asset_depreciations_and_balances.py#TestAssetDepreciationsAndBalancesReport.test_cost_columns_add_up_with_a_value_adjustment": "Checks that the cost columns, including the period adjustment, sum to the closing value. It relies on those columns being at positions 2 to 7.",
+  "symbol:erpnext/accounts/report/asset_depreciations_and_balances/test_asset_depreciations_and_balances.py#TestAssetDepreciationsAndBalancesReport.test_value_adjustment_of_asset_disposed_in_the_period_is_shown": "Checks that an adjusted asset scrapped in the period still shows its adjustment and is deducted at the adjusted value, in both groupings.",
+  "symbol:erpnext/accounts/report/asset_depreciations_and_balances/test_asset_depreciations_and_balances.py#get_category_row": "Test helper that runs the report grouped by category for the Computers category of _Test Company and returns the first row.",
+  "symbol:erpnext/accounts/report/asset_depreciations_and_balances/test_asset_depreciations_and_balances.py#get_asset_row": "Test helper that runs the report grouped by Asset for one asset, with optional extra filters, and returns its row.",
+  "symbol:erpnext/accounts/report/asset_depreciations_and_balances/test_asset_depreciations_and_balances.py#create_asset_with_two_finance_books": "Test fixture that submits an asset with two straight-line finance books (4 and 2 depreciations) and posts depreciation up to 2021-01-01."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/asset_depreciations_and_balances": "## Asset Depreciations and Balances\n\n**Flow:** `execute` → `get_data` → category or asset builder. Each builder merges three queries: cost movements (`Asset`), depreciation (`GL Entry` plus `opening_accumulated_depreciation`) and value adjustments (`GL Entry` on the fixed asset account).\n\n**Formulas**\n- Closing cost = opening + purchases − sold − scrapped − capitalized + adjustments\n- Closing accumulated depreciation = opening + charged − eliminated on disposal − reversed\n- Net value = cost − accumulated depreciation\n\n**Things to watch**\n- The category and asset query functions are near duplicates, so changes usually need to be made in both.\n- `get_asset_details_for_grouped_by_category` actually serves the group-by-Asset view.\n- Only the group-by-Asset view filters by Asset user permissions.\n- GL rows are limited to those with no finance book plus the selected or company default book."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/asset_depreciations_and_balances": [
+   "report",
+   "assets",
+   "depreciation",
+   "accounting"
+  ],
+  "file:erpnext/accounts/report/asset_depreciations_and_balances/asset_depreciations_and_balances.py": [
+   "report",
+   "query-builder",
+   "depreciation",
+   "gl-entry"
+  ],
+  "file:erpnext/accounts/report/asset_depreciations_and_balances/asset_depreciations_and_balances.js": [
+   "report",
+   "filters",
+   "ui"
+  ],
+  "file:erpnext/accounts/report/asset_depreciations_and_balances/test_asset_depreciations_and_balances.py": [
+   "tests"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Asset Depreciations and Balances by category",
+   "summary": "Runs the report grouped by Asset Category, merging cost, depreciation and value adjustment figures.",
+   "steps": [
+    "symbol:erpnext/accounts/report/asset_depreciations_and_balances/asset_depreciations_and_balances.py#execute",
+    "symbol:erpnext/accounts/report/asset_depreciations_and_balances/asset_depreciations_and_balances.py#get_data",
+    "symbol:erpnext/accounts/report/asset_depreciations_and_balances/asset_depreciations_and_balances.py#get_group_by_asset_category_data",
+    "symbol:erpnext/accounts/report/asset_depreciations_and_balances/asset_depreciations_and_balances.py#get_asset_categories_for_grouped_by_category",
+    "symbol:erpnext/accounts/report/asset_depreciations_and_balances/asset_depreciations_and_balances.py#get_assets_for_grouped_by_category",
+    "symbol:erpnext/accounts/report/asset_depreciations_and_balances/asset_depreciations_and_balances.py#get_asset_value_adjustment_map_by_category",
+    "symbol:erpnext/accounts/report/asset_depreciations_and_balances/asset_depreciations_and_balances.py#apply_value_adjustments"
+   ]
+  }
+ ]
+}

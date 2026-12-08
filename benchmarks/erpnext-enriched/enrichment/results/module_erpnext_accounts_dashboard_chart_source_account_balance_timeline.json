@@ -1,0 +1,50 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/dashboard_chart_source/account_balance_timeline": "Dashboard Chart Source \"Account Balance Timeline\" in the Accounts module, which plots an account's balance over time from GL Entry records. The JavaScript file registers the source and its company and account filters in the Desk UI, and the Python file provides the whitelisted method that returns the chart labels and values.",
+  "file:erpnext/accounts/dashboard_chart_source/account_balance_timeline/__init__.py": "Package marker that makes the chart source folder importable, so its `get` method can be called by dotted path.",
+  "file:erpnext/accounts/dashboard_chart_source/account_balance_timeline/account_balance_timeline.js": "Registers \"Account Balance Timeline\" in `frappe.dashboards.chart_sources`, pointing to the server `get` method. It defines the required company and account filters, defaulting to the user's company and its default bank account, and limits the account picker to non-group Bank accounts.",
+  "file:erpnext/accounts/dashboard_chart_source/account_balance_timeline/account_balance_timeline.py": "Server side of the Account Balance Timeline chart. It validates filters and permission, builds the period-ending dates, reads GL entries for the account and its descendants, and aggregates them into a balance per period.",
+  "symbol:erpnext/accounts/dashboard_chart_source/account_balance_timeline/account_balance_timeline.py#get": "Whitelisted, cached entry point that takes a saved chart name or a chart dict plus optional filters and dates, and returns `labels` and a single dataset named after the account. It throws if company or account is missing and checks read permission on the Account; the timespan and time interval come from the chart, not from the matching arguments.",
+  "symbol:erpnext/accounts/dashboard_chart_source/account_balance_timeline/account_balance_timeline.py#build_result": "Buckets date-ordered GL entries into the period dates as debit minus credit, flipping the sign for root types other than Asset and Expense. Balance sheet accounts (Asset, Liability, Equity) are then accumulated into running totals; entries dated before the first period fall into the first bucket.",
+  "symbol:erpnext/accounts/dashboard_chart_source/account_balance_timeline/account_balance_timeline.py#get_gl_entries": "Returns posting date, debit and credit of GL entries for the account and all its descendants, ordered by date and excluding Period Closing Vouchers. It has no lower date bound, uses a strict `<` on the end date (so entries on that day are left out), and does not check permissions itself.",
+  "symbol:erpnext/accounts/dashboard_chart_source/account_balance_timeline/account_balance_timeline.py#get_dates_from_timegrain": "Returns the list of period-ending dates from `from_date` until `to_date` is reached, stepping by the timegrain (Daily, Weekly, Monthly, Quarterly or Yearly). The last date may fall after `to_date`."
+ },
+ "notes": {
+  "module:erpnext/accounts/dashboard_chart_source/account_balance_timeline": "## Account Balance Timeline\n\nCustom source for Frappe Dashboard Charts. The folder also holds `account_balance_timeline.json`, the source's definition record.\n\n**Flow**\n1. The `.js` file supplies the filters (company, account) and the method path.\n2. `get` validates the filters and checks permission on the Account.\n3. `get_dates_from_timegrain` builds the period-ending dates.\n4. `get_gl_entries` loads entries for the account and its descendants.\n5. `build_result` turns them into balances.\n\n**Things to watch**\n- Permission is enforced only in `get`; the helpers read without permission checks.\n- `get` derives `from_date` from the timespan only for Monthly and Quarterly intervals. Other intervals pass it on as given, unless the chart uses \"Select Date Range\".\n- The GL query uses `posting_date < period end`, which leaves out the final day of the last period.\n- The UI limits the picker to leaf Bank accounts, but the server accepts any account, including groups."
+ },
+ "tags": {
+  "module:erpnext/accounts/dashboard_chart_source/account_balance_timeline": [
+   "accounts",
+   "dashboard",
+   "chart",
+   "gl-entry"
+  ],
+  "file:erpnext/accounts/dashboard_chart_source/account_balance_timeline/account_balance_timeline.js": [
+   "frontend",
+   "filters",
+   "dashboard"
+  ],
+  "file:erpnext/accounts/dashboard_chart_source/account_balance_timeline/account_balance_timeline.py": [
+   "backend",
+   "api",
+   "balance"
+  ],
+  "symbol:erpnext/accounts/dashboard_chart_source/account_balance_timeline/account_balance_timeline.py#get": [
+   "whitelisted",
+   "cached",
+   "permissions"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Render account balance timeline chart",
+   "summary": "The dashboard calls `get`, which builds the period dates, loads GL entries and compiles them into balances.",
+   "steps": [
+    "symbol:erpnext/accounts/dashboard_chart_source/account_balance_timeline/account_balance_timeline.py#get",
+    "symbol:erpnext/accounts/dashboard_chart_source/account_balance_timeline/account_balance_timeline.py#get_dates_from_timegrain",
+    "symbol:erpnext/accounts/dashboard_chart_source/account_balance_timeline/account_balance_timeline.py#get_gl_entries",
+    "symbol:erpnext/accounts/dashboard_chart_source/account_balance_timeline/account_balance_timeline.py#build_result"
+   ]
+  }
+ ]
+}

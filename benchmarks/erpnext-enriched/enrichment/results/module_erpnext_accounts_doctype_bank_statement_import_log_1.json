@@ -1,0 +1,80 @@
+{
+ "summaries": {
+  "file:erpnext/accounts/doctype/bank_statement_import_log/__init__.py": "Empty package marker for the Bank Statement Import Log doctype.",
+  "file:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.js": "Desk form script that only shows an intro banner on refresh, sending users to the Bank Statement Importer at `/banking/statement-importer`. The import workflow is not run from this form.",
+  "file:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py": "Server side of bank statement import. It parses CSV/XLSX/XLS and PDF statements, detects headers, columns, date and amount formats, exposes whitelisted endpoints for previewing and correcting that detection, and creates submitted Bank Transactions.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#BankStatementImportLog": "Document for one uploaded statement and a bank account. It holds the detected layout, column mapping or per-table PDF data and summary totals, and imports the transactions; its status moves from \"Not Started\" to \"Completed\".",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#BankStatementImportLog.validate": "Requires write, create and submit permission on Bank Transaction. Rejects bank accounts that are disabled or are not company accounts.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#BankStatementImportLog.before_insert": "Parses the attached file once at creation: PDFs go through table extraction and the PDF summary, other files through tabular detection.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#BankStatementImportLog.after_insert": "For PDFs, attaches the rendered page images. This waits until after insert because the final docname does not exist during `before_insert`.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#BankStatementImportLog.set_file_properties": "Runs the full detection on tabular data: header row, then column mapping, then the derived properties.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#BankStatementImportLog.recompute_properties": "Recalculates everything that depends on the header and mapping: transaction row range and count, date and amount formats, dates, closing balance and totals. It is used at initial detection and after user overrides.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#BankStatementImportLog.set_total_debits_and_credits": "Builds the final transactions from the rows and stores the sums and counts of positive withdrawals (debits) and deposits (credits).",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#BankStatementImportLog.get_statement_password": "Returns the decrypted `statement_password` of the linked Bank Account, used to open protected PDFs, or None if there is none.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#BankStatementImportLog.get_data": "Reads the attached CSV, XLSX or XLS file into a list of rows and throws for other extensions. PDFs use the separate multi-table pipeline.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#BankStatementImportLog.set_header_row_index": "Stores in `detected_header_index` the row that `detect_header_row` finds most header-like; the score is discarded, so row 0 is used when nothing matches.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#BankStatementImportLog.set_column_mapping": "Derives the column mapping from the detected header row and writes it to the `column_mapping` child table.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#BankStatementImportLog.set_column_mapping_from_columns": "Replaces the `column_mapping` child table from column dicts, filling placeholder header text and variable names for headerless or user-supplied columns.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#BankStatementImportLog.apply_column_mapping": "Applies a user-overridden mapping and recomputes derived properties from the re-read file. It does not save; the caller does.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#BankStatementImportLog.apply_header_index": "Sets the header row, or -1 for none when out of range, and recomputes properties. The existing mapping is replaced only if the chosen row yields at least one mapped field. It does not save.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#BankStatementImportLog.get_transaction_rows": "Turns the child-table mapping into a field-to-column-index dict and returns `extract_transaction_rows` output: rows, start index and end index.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#BankStatementImportLog.set_closing_balance": "Sets `start_date`, `end_date` and `closing_balance` from the rows, taking the balance of the last row encountered with the latest date, so the result depends on row order within that day. String dates are parsed with the single detected format.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#BankStatementImportLog.get_final_transactions": "Normalizes transaction rows using the detected date and amount formats, via `compute_final_transactions`.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#BankStatementImportLog.get_pdf_tables": "Returns the per-table PDF data from the `pdf_tables` JSON field as a list, empty if unset.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#BankStatementImportLog.prepare_pdf_tables": "Extracts the PDF's tables separately, renders the pages that contain them, auto-maps columns (by header, or by content when the header score is below 2) and sets each table's default `included` flag. Page images are held in `flags` for `after_insert`.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#BankStatementImportLog.attach_pdf_page_images": "Saves the pending page PNGs as File documents and writes their URLs into `pdf_tables` with `db_set`, without updating the modified timestamp.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#BankStatementImportLog.save_page_image": "Inserts one page PNG as a private File attached to this log, ignoring permissions, and returns its URL.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#BankStatementImportLog.get_pdf_final_transactions": "Concatenates the transactions of all included PDF tables, each parsed with its own detected formats.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#BankStatementImportLog.set_pdf_summary": "Computes document-level counts, totals, date range and closing balance from the included PDF tables. The document's date and amount formats come from the first table that yields transactions.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#BankStatementImportLog.apply_pdf_tables": "Stores the edited PDF tables, recomputes the summary and saves the document.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#BankStatementImportLog.insert_transactions": "Whitelisted POST method that inserts and submits a Bank Transaction per parsed row, publishing realtime progress. It then records the statement closing balance, runs bank transaction rule evaluation and marks the log Completed; it does nothing if already Completed.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#HEADER_KEYWORDS": "Banking keywords matched as substrings of cells to score how header-like a row is.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#STANDARD_VARIABLES": "Maps each standard column type to the header names that identify it. Names are matched as substrings and dictionary order sets priority.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#FIELD_MAP": "Maps column mapping targets, such as \"Debit/Credit\" or \"Party IBAN\", to the keys used in transaction row dicts.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#detect_header_row": "Returns the index and keyword score of the most header-like row. The first row wins ties, and (0, 0) is returned when nothing matches.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#detect_column_mapping": "Maps header cells to standard variables, assigning each variable at most once and leaving the rest as \"Do not import\". Empty or non-string header cells get no column entry.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#guess_column_mapping_by_content": "Guesses a mapping for headerless tables from cell contents: the first mostly-date column is Date, the longest text column is Description, and a lone numeric column is Amount. Multiple numeric columns are left unmapped.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#extract_transaction_rows": "Keeps the rows after the header that have a recognizable date and a non-zero amount, withdrawal or deposit. Returns the mapped row dicts with the first and last matching row indexes.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#compute_final_transactions": "Normalizes dates to YYYY-MM-DD and splits each row into withdrawal and deposit according to the amount format. In CR/DR amount columns, an unmarked row is a deposit only if the statement marks nothing but \"Dr\", and a negative unmarked amount reverses the direction.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#build_table_transactions": "Runs row extraction, format detection and normalization on one PDF table dict, returning (transactions, date_format, amount_format).",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#should_include_table": "Chooses a PDF table's default inclusion: it needs transactions and a Description column, which keeps summary boxes from importing as phantom transactions.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#_clean_cell": "Normalizes a pdfplumber cell: None becomes an empty string, newlines become spaces and the text is stripped.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#extract_pdf_tables": "Extracts each PDF table with page, index, bounding box, page size and rows, falling back to text-based detection. It throws for a missing pdfplumber, a wrong password or no detected tables (there is no OCR).",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#extract_table_in_bbox": "Re-extracts one table's rows from a user-chosen region of a page, clamping the box to the page bounds.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#render_pdf_pages": "Rasterizes the requested pages to PNG and returns, per page, the bytes and the pixels-per-point scale.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#get_float_amount": "Parses an amount cell into a float, stripping commas, CR/DR and currency text. Returns None for unparseable values and also for numeric zero or empty input.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#get_amount_cr_dr_marker": "Returns \"cr\" or \"dr\" when an amount cell has its own direction marker at either end. It rejects remainders without digits or with more than three letters, so description text is not read as a marker.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#get_file_properties": "Votes across rows for the most common date format and the amount format. A single CR/DR marker overrides a positive/negative majority.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#get_statement_details": "Whitelisted GET endpoint returning the preview payload: document, display date format, parsed transactions, existing transactions in the same date range, and raw rows or PDF tables.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#update_pdf_tables": "Whitelisted POST endpoint that saves the user's PDF table edits and returns refreshed details. It requires write permission and refuses completed imports.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#reextract_pdf_table": "Whitelisted endpoint that re-extracts one PDF table from an adjusted bounding box and saves it. The mapping is kept if the column count is unchanged, and the `included` flag is not recalculated.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#set_pdf_table_header": "Whitelisted endpoint that sets or clears a PDF table's header row and saves. Despite the docstring, clearing the header (-1) keeps the existing mapping instead of guessing from content.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#update_column_mapping": "Whitelisted endpoint that applies a user column mapping to a tabular statement, saves and returns refreshed details. It has no explicit `check_permission` call and relies on the checks made by `save`.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#set_header_index": "Whitelisted endpoint that sets or clears a tabular statement's header row, saves and returns refreshed details. It has no explicit `check_permission` call and relies on the checks made by `save`.",
+  "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#check_for_conflicts": "Returns submitted Bank Transactions of the account within the statement's date range, so the user can spot possible duplicates. It only lists them and does not block the import."
+ },
+ "tags": {
+  "file:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py": [
+   "bank-reconciliation",
+   "statement-import",
+   "parsing",
+   "pdf",
+   "api"
+  ],
+  "file:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.js": [
+   "form-script",
+   "ui"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Bank statement import",
+   "summary": "An uploaded statement is parsed when the log is created, previewed with conflict detection, and then imported as submitted Bank Transactions.",
+   "steps": [
+    "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#BankStatementImportLog.before_insert",
+    "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#get_statement_details",
+    "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#BankStatementImportLog.insert_transactions"
+   ]
+  }
+ ]
+}

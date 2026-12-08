@@ -1,0 +1,96 @@
+{
+ "summaries": {
+  "file:erpnext/accounts/doctype/period_closing_voucher/README.md": "One-line description of the DocType: an entry that closes all Profit and Loss accounts at the end of a financial period.",
+  "file:erpnext/accounts/doctype/period_closing_voucher/__init__.py": "Package marker that makes the `period_closing_voucher` DocType folder importable.",
+  "file:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.js": "Desk form script: restricts the closing account to non-group, unfrozen Liability/Equity accounts of the company, fills the period dates when the fiscal year changes, and adds a General Ledger button. Before submit, it asks the user to confirm a stock value difference that is within tolerance and stores it in `stock_value_difference`.",
+  "file:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py": "Server controller for Period Closing Voucher. It validates the period, closing account and stock valuation, moves P&L balances into the closing account through GL entries, and writes Account Closing Balance rows. It processes either with the legacy in-controller path or with a MapReduce background job, and handles cancellation and failure recording.",
+  "file:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher_list.js": "List view settings that show submitted vouchers by `gle_processing_status` (processing, closed or failed). For draft and cancelled documents it labels with the numeric `docstatus`, while its color map is keyed by status names, so no color is matched.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher": "Submittable document, extending `AccountsController`, that closes a company's accounting period within a fiscal year. Submitting posts P&L reversal GL entries against `closing_account_head` and snapshots Account Closing Balances, tracking progress in `gle_processing_status`.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.validate": "Runs the draft checks: period dates, previous periods closed, no later voucher, closing account type and currency, and accounting freeze date.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.validate_start_and_end_date": "Requires the start date to be the day after the last submitted closing in the same fiscal year (or the fiscal year start), and the end date to be on or after it and within the fiscal year. Also sets `fy_start_date` and `fy_end_date` on the instance.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.check_if_previous_period_closed": "Throws if the latest earlier voucher has not reached `Completed`, or if non-opening GL entries exist in a gap before this period that was never closed. This check also spans fiscal years.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.get_last_closing": "Returns the name, end date and processing status of the company's latest submitted voucher ending before this period starts.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.get_first_unclosed_date": "Returns the earliest posting date of an active, non-opening, non-closing GL entry between the last closed date (if any) and this period's start, or nothing when the gap is empty.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.block_if_future_closing_voucher_exists": "Prevents creating or cancelling a voucher when a submitted one for the company ends later, so closings stay in chronological order.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.get_future_closing_voucher": "Returns the name of a submitted voucher of the same company whose end date is after this one, if any.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.check_closing_account": "Ensures the closing account is an enabled, non-group Liability or Equity account of the company and passes the frozen-account check.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.check_closing_account_currency": "Requires the closing account currency to equal the company's default currency.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.before_submit": "When perpetual inventory is on and stock ledger entries exist, requires the stock accounts to reconcile with stock value and a completed, up-to-date Stock Closing Entry.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.has_stock_transactions": "Returns True only if the company uses perpetual inventory and has active Stock Ledger Entries up to the period end date.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.validate_stock_accounts_balance": "Blocks submission when the Stock account GL balance differs from stock value, unless the difference is within tolerance and was explicitly accepted. Resets `stock_value_difference` to 0 when there is no mismatch.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.is_stock_value_difference_accepted": "Accepts a mismatch only if it is within the 1% tolerance and `stock_value_difference` (set by the form's confirmation) equals it exactly at GL precision.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.get_stock_value_mismatch": "Returns the Stock account balance, the stock value as of the period end, and their rounded difference.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.get_stock_value_difference": "Whitelisted method the form calls before submit. Returns balances, difference, tolerance and a `within_tolerance` flag (False when there is no difference), or an empty dict without stock transactions.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.get_stock_accounts_balance": "Sums debit minus credit of active GL entries on the company's leaf accounts of type Stock up to the period end date.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.validate_stock_closing_entry": "Requires a submitted, company-wide (unscoped) Stock Closing Entry ending on the period end date that is `Completed`, not outdated and still fresh.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.validate_stock_closing_entry_is_fresh": "Rejects the Stock Closing Entry if any Stock Ledger Entry up to the period end, cancelled ones included, was modified after it.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.throw_outdated_stock_closing_entry": "Raises the 'Stock Closing Entry Outdated' error with a link to the entry that must be regenerated.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.on_submit": "Marks processing as `In Progress`, then either runs the legacy `make_gl_entries` (per the Accounts Settings flag `use_legacy_controller_for_pcv`) or starts a MapReduce job over date-range tasks.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.on_cancel": "Blocks cancellation if a later voucher exists or the date is frozen, cancels the MapReduce job and linked Process Period Closing Vouchers in non-legacy mode, then reverses the GL entries.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.cancel_process_pcv_docs": "Cancels every submitted Process Period Closing Voucher whose `parent_pcv` is this document.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.on_trash": "After the parent cleanup, removes the MapReduce job in non-legacy mode and force-deletes linked submitted or cancelled Process Period Closing Vouchers, ignoring permissions.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.make_gl_entries": "Legacy dispatcher that posts closing entries inline, or enqueues them when the whole GL Entry table (not just this company or period) is estimated above 100,000 rows.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.post_closing_entries": "Legacy path that posts the P&L and closing account GL entries without merging, writes Account Closing Balances and marks the voucher `Completed`.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.reverse_closing_entries": "Posts reverse GL entries for the voucher, deletes its Account Closing Balance rows and sets the processing status to `Completed`.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.get_pcv_gl_entries": "Builds, per dimension combination, entries that zero each P&L account with a balance plus one offsetting closing account entry. Stores both lists on the instance for later closing balance generation.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.get_gle_for_pl_account": "Creates the GL entry dict that reverses a P&L account's net balance, in both account and company currency, dated at period end.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.get_gle_for_closing_account": "Creates the offsetting GL entry on the closing account for one dimension group, using the company currency amount for account currency too.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.get_account_balances_based_on_dimensions": "Aggregates the period's GL entries of one report type by dimension tuple and account, streaming them with an unbuffered cursor. For Balance Sheet on the first closing voucher it also adds opening entries.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.get_gl_entries_for_current_period": "Queries active, non-closing GL entries for accounts of a report type, either non-opening entries within the period or all opening entries regardless of date. Can return an iterator.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.set_account_balance_dict": "Accumulates one GL row into the nested dimension/account balance dict and into that dimension group's `balances` totals.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.get_account_closing_balances": "Combines P&L, balance sheet and closing account rows for Account Closing Balance. It relies on `get_pcv_gl_entries` having run first.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.get_closing_entries_for_pl_accounts": "Returns copies of the P&L reversal entries plus debit/credit-swapped versions (the original period activity), flagged as not being period closing entries.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.get_closing_entries_for_balance_sheet_accounts": "Builds closing balance rows for balance sheet accounts with a non-zero company currency balance in each dimension group.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.get_closing_entry": "Builds one Account Closing Balance dict with gross debit and credit amounts and dimension values.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.get_closing_entries_for_closing_account": "Copies the closing account GL entries and tags them with this voucher for Account Closing Balance.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.is_first_period_closing_voucher": "Returns True if the company has no submitted voucher or this one has the earliest end date; otherwise it implicitly returns None.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.cancel_gl_entries": "Reverses entries inline, or enqueues `process_cancellation` on the long queue after commit when the voucher has more than 5,000 active GL entries.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.get_gle_count_against_current_pcv": "Counts the non-cancelled GL entries posted by this voucher.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.get_period_range_for_tasks": "Splits a date range into consecutive chunks (each spanning `step_size` days beyond its start) and returns task dicts carrying the voucher, report type and balance type.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.generate_tasks_for_normal_balance": "Sizes date chunks from an EXPLAIN row estimate (doubled, about 2M rows per job; the estimate is not filtered by company) and creates Balance Sheet and P&L tasks for the period.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.generate_tasks_for_opening_balance": "Only for the first closing voucher, creates Balance Sheet opening-entry tasks across the min-to-max posting dates of the whole GL Entry table. The chunk size is derived from the voucher period's length rather than that range.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#process_gl_and_closing_entries": "Background task for the legacy path that runs `post_closing_entries` with failure recording.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#process_cancellation": "Background job that runs `reverse_closing_entries` for a voucher with failure recording.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#run_and_record_failure": "Runs a callable inside a savepoint. On any exception it rolls back, logs the error and marks the voucher `Failed` with the message, without re-raising.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#delete_closing_entries": "Hard-deletes all Account Closing Balance rows belonging to a voucher.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#get_period_start_end_date": "Whitelisted, permission-checked helper for the form that returns the next allowed period start date and the fiscal year end date.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#get_previous_closed_period_in_current_year": "Returns the latest end date among the company's submitted vouchers in the given fiscal year.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#process_date_range": "MapReduce map step: sums GL amounts grouped by account and accounting dimensions for one date chunk, report type and balance type (opening or normal).",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#aggregate_partial_result": "MapReduce reduce step that appends each chunk's rows to a flat list; balances are not summed here.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#get_dimensions": "Returns the default dimensions (`cost_center`, `finance_book`, `project`) plus configured accounting dimensions.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#summarize_and_post_ledger": "MapReduce final callback that runs `post_summarized_ledger` for the referenced voucher with failure recording.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#post_summarized_ledger": "Turns the aggregated MapReduce rows into P&L closing GL entries and Account Closing Balances, using helpers from Process Period Closing Voucher, then marks the voucher `Completed`.",
+  "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#has_balance": "Returns True if the net balance is non-zero in either company currency or account currency."
+ },
+ "tags": {
+  "file:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py": [
+   "accounting",
+   "period-closing",
+   "gl-entry",
+   "background-jobs"
+  ],
+  "file:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.js": [
+   "form",
+   "ui",
+   "stock-tolerance"
+  ],
+  "file:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher_list.js": [
+   "list-view",
+   "ui"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Period closing via MapReduce",
+   "summary": "Submitting a Period Closing Voucher with the non-legacy controller: stock checks, chunked GL aggregation, then posting of closing GL entries and Account Closing Balances.",
+   "steps": [
+    "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.before_submit",
+    "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.on_submit",
+    "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#process_date_range",
+    "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#aggregate_partial_result",
+    "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#summarize_and_post_ledger",
+    "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#post_summarized_ledger"
+   ]
+  }
+ ]
+}

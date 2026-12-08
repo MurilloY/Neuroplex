@@ -1,0 +1,244 @@
+{
+  "id": "change-stock-entry-purpose",
+  "mode": "enriched",
+  "run": 3,
+  "model": "claude-opus-5-5",
+  "wallMs": 35359,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask,mcp__neuroplex__source\"}"
+    },
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"question\":\"Stock Entry purpose handling on submit: on_submit, validate_purpose, stock_entry_type purposes, where purpose options are defined\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"_configure_purpose_class|purpose_cls\\\\s*=|PURPOSE|class \\\\w+StockEntry\",\"path\":\"erpnext/stock/doctype/stock_entry\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\stock\\\\doctype\\\\stock_entry\\\\stock_entry.py\",\"offset\":205,\"limit\":70}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\stock\\\\doctype\\\\stock_entry\\\\services\\\\stock_entry_base.py\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\stock\\\\doctype\\\\stock_entry\\\\services\\\\material_receipt_issue.py\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"purpose_cls\\\\)?\\\\(self\\\\)\\\\.\\\\w+|hasattr\\\\(self\\\\.purpose_cls, \\\"\\\\w+\\\"\\\\)\",\"path\":\"erpnext/stock/doctype/stock_entry/stock_entry.py\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"Subcontracting Return\",\"path\":\"erpnext/stock/doctype\",\"glob\":\"*.{json,py,js}\",\"output_mode\":\"content\",\"-n\":true}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\stock\\\\doctype\\\\stock_entry_type\\\\stock_entry_type.py\",\"offset\":25,\"limit\":80}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"Return Raw Material to Customer\",\"path\":\"erpnext\",\"glob\":\"!**/stock_entry/**\",\"output_mode\":\"content\",\"-n\":true}"
+    }
+  ],
+  "duration_api_ms": 31607,
+  "stop_reason": "end_turn",
+  "session_id": "5f0a3f82-2cf7-4342-a379-d228387bcf71",
+  "total_cost_usd": 0.3088586,
+  "usage": {
+    "input_tokens": 16,
+    "cache_creation_input_tokens": 23437,
+    "cache_read_input_tokens": 262993,
+    "output_tokens": 3435,
+    "output_tokens_details": {
+      "thinking_tokens": 176
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 23437,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1970,
+        "cache_read_input_tokens": 46417,
+        "cache_creation_input_tokens": 3877,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 3877
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 16,
+      "outputTokens": 3435,
+      "cacheReadInputTokens": 262993,
+      "cacheCreationInputTokens": 23437,
+      "webSearchRequests": 0,
+      "costUSD": 0.3088586,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 176,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 23437,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 11,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Purpose-specific behaviour lives in small handler classes under `erpnext/stock/doctype/stock_entry/services/`. `StockEntry` picks one based on `purpose` and calls whichever hooks that class defines. To add \"Material Quarantine\" you add a handler class, register it, and add the new option everywhere the purpose list is written out.\n\n## 1. How it works today\n\n- **Choosing the handler:** `StockEntry.__init__` and `__setattr__` (`stock_entry.py:213-220`) call `_configure_purpose_class()` (`stock_entry.py:250`). That function looks up `purpose_map[self.purpose]` and stores it in `self.purpose_cls`. A purpose that isn't in the map gets `None`, so it runs no purpose-specific code.\n- **Calling the hooks:** `StockEntry` calls each hook only if the handler class defines it (`hasattr`):\n  - `before_validate` at `stock_entry.py:306`\n  - `validate` at `:374`, inside `StockEntry.validate` (`:364`)\n  - `before_submit` at `:528`\n  - `on_submit` at `:533`, which is the first step of `StockEntry.on_submit` (`:531`)\n  - `on_cancel` at `:562`\n  - `add_items` at `:2095`, used by \"Get Items from BOM\"\n- **The rest of `on_submit` is shared by every purpose:** stock reservation updates, `update_stock_ledger()`, which posts Stock Ledger Entries through `make_sl_entries`, then `make_gl_entries()`, `repost_future_sle_and_gle()`, pick list, Material Request and Quality Inspection updates. Your `on_submit` hook runs before the stock ledger is posted. If you need something to happen afterwards, override or extend `StockEntry.on_submit` for that step.\n- **Base class:** handlers subclass `BaseStockEntry` (`services/stock_entry_base.py:9`). It receives the document as `self.doc` and provides helpers such as `wo_doc` and `get_stock_qty`. Good templates are `MaterialReceiptStockEntry` and `SourceOnlyStockEntry` in `services/material_receipt_issue.py`, or `MaterialTransferStockEntry` in `services/material_transfer.py`.\n\n## 2. What to change\n\n1. **Handler class:** create something like `services/material_quarantine.py`:\n   ```python\n   from .material_transfer import MaterialTransferStockEntry  # or BaseStockEntry\n\n   class MaterialQuarantineStockEntry(MaterialTransferStockEntry):\n       def validate(self):\n           super().validate()\n           ...  # e.g. check the target warehouse is a quarantine warehouse\n       def on_submit(self):\n           ...  # your submit behaviour (runs before the SLE/GL posting)\n       def on_cancel(self):\n           ...  # undo it\n   ```\n   If quarantine moves stock between warehouses, subclass the transfer handler so you keep the usual source/target warehouse validation.\n2. **Register it:** import the class in `stock_entry.py` and add `\"Material Quarantine\": MaterialQuarantineStockEntry` to `purpose_map` (`stock_entry.py:251-265`).\n3. **Purpose options:** add the option in four places:\n   - `stock_entry/stock_entry.json:161`, the `purpose` Select options\n   - the `purpose` `DF.Literal` type hint in `stock_entry.py:~184`\n   - `stock_entry_type/stock_entry_type.json:22`\n   - the `DF.Literal` in `stock_entry_type.py:28-42`\n4. **Stock Entry Type record:** users pick a Stock Entry Type, and the purpose comes from it.\n   - Add a fixture in `erpnext/setup/setup_wizard/operations/install_fixtures.py` (around line 135, next to \"Return Raw Material to Customer\").\n   - Add the name to the allowed standard list in `StockEntryType.validate_standard_type` (`stock_entry_type.py:66-82`), or the new type can't be marked standard.\n   - For existing sites, add a patch like `erpnext/patches/v16_0/add_new_stock_entry_types.py` and register it in `patches.txt`.\n5. **Client side (`stock_entry.js`):** the form uses hard-coded purpose lists to show or hide warehouses, buttons and queries (for example lines 572, 821 and 1518). Add your purpose wherever it should behave like a transfer, receipt or issue. The same applies to `stock_entry_detail.json` `read_only_depends_on` and the purpose lists in `stock_entry_detail.py:178`.\n6. **Other purpose checks to review:**\n   - the `WORK_ORDER_PURPOSES` and `FROM_BOM_PURPOSES` constants (`stock_entry.py:75-82`)\n   - `services/serial_batch.py:96`\n   - `SubcontractingInwardController.validate_purpose` (`controllers/subcontracting_inward_controller.py:72`)\n   - `StockEntryType.validate`, which only allows `add_to_transit` for \"Material Transfer\"\n7. **Tests:** add cases in `stock_entry/test_stock_entry.py`, which already loops over purposes for the warehouse-required checks (around lines 116 and 143).\n\n**Alternative:** if \"quarantine\" is just a Material Transfer with extra rules, you can skip the new purpose. Create a non-standard Stock Entry Type with purpose \"Material Transfer\" and add your submit logic through a `doc_events` hook on Stock Entry in a custom app, checking `doc.stock_entry_type`. That needs no core changes.",
+  "ttft_ms": 1436,
+  "type": "result",
+  "duration_ms": 32497,
+  "uuid": "c7320571-db20-4f14-9dc8-34c38f25f2dd",
+  "ttft_stream_ms": 1102,
+  "time_to_request_ms": 115,
+  "time_to_request_phases_ms": {
+    "other": 6,
+    "system_prompt": 13,
+    "resume_other": 0,
+    "process_user_input": 3,
+    "input_attachments": 17,
+    "input_hooks": 2,
+    "conversation_append": 1,
+    "tool_pool_refresh": 2,
+    "init_message": 20,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 4,
+    "message_prep": 3,
+    "model_config_wait": 1,
+    "autocompact": 2,
+    "request_announcements": 6,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 16,
+    "message_normalization": 3,
+    "client_creation": 3,
+    "request_build": 8
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 8,
+  "time_to_request_cpu_ms": 187,
+  "time_to_request_major_faults": 4991,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 9,
+    "cpu_ms": 31,
+    "major_faults": 767,
+    "setup_ms": 2,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 3,
+    "ambient_wait_ms": 9,
+    "render_ms": 1,
+    "producers": 42,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 6,
+    "placement_ms": 1,
+    "render_ms": 9,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 1,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 3,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 1,
+    "sent_build_surrogate_scan_ms": 0
+  },
+  "first_content_frame_ms": 1103,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-opus-5-5": {
+      "inputTokens": 16,
+      "outputTokens": 3435,
+      "cacheReadInputTokens": 262993,
+      "cacheCreationInputTokens": 23437,
+      "webSearchRequests": 0,
+      "costUSD": 0.3088586,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 176,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 23437,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z",
+  "written_at": "2026-12-08T12:48:31.696Z"
+}

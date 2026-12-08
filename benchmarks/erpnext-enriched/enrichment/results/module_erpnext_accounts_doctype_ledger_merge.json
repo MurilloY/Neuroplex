@@ -1,0 +1,62 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/ledger_merge": "Implements the `Ledger Merge` DocType, a bulk tool that merges several `Account` records of one company and root type into a single target account. The form collects the target and the source accounts (child table `Ledger Merge Accounts`), and a background job calls `merge_account` for each unmerged row. Progress and completion are sent to the form through realtime events, and the outcome is stored in `status`.",
+  "file:erpnext/accounts/doctype/ledger_merge/__init__.py": "Package marker for the `Ledger Merge` DocType module.",
+  "file:erpnext/accounts/doctype/ledger_merge/ledger_merge.js": "Client script for the `Ledger Merge` form. It filters the target and source account pickers, shows a Start Merge or Retry primary action, clears selections when company or root type changes, and listens for realtime progress and refresh events.",
+  "file:erpnext/accounts/doctype/ledger_merge/ledger_merge.py": "Server side of `Ledger Merge`: the document class, the whitelisted POST endpoint used by the form, and the background job that merges each listed account into the target.",
+  "file:erpnext/accounts/doctype/ledger_merge/test_ledger_merge.py": "Integration tests for `Ledger Merge`, covering a full merge of group accounts, a run where one row cannot be merged, and fetching `account_type` from the target account.",
+  "symbol:erpnext/accounts/doctype/ledger_merge/ledger_merge.py#LedgerMerge": "Document controller for `Ledger Merge`, holding the target `account`, company, root type, the `merge_accounts` rows and a `status` (Pending, Success, Partial Success, Error). Its only custom behaviour is `start_merge`.",
+  "symbol:erpnext/accounts/doctype/ledger_merge/ledger_merge.py#LedgerMerge.start_merge": "Enqueues the module-level `start_merge` job under the job id `ledger_merge::<name>`, returning True if enqueued and False if that job is already queued. It throws when the scheduler is inactive (except in tests) and runs synchronously in developer mode or tests.",
+  "symbol:erpnext/accounts/doctype/ledger_merge/ledger_merge.py#form_start_merge": "Whitelisted POST endpoint called by the form button. It loads the `Ledger Merge` document, checks write permission and returns the result of its `start_merge` method.",
+  "symbol:erpnext/accounts/doctype/ledger_merge/ledger_merge.py#start_merge": "Background job that merges each unmerged row into the target with `merge_account`, using a per-row savepoint so a failure is rolled back and logged without stopping the others. It commits each success, updates `status` and publishes progress and refresh events; `status` counts only this run's successes, so a retry that finishes the remaining rows of a partly merged document can still show Partial Success.",
+  "symbol:erpnext/accounts/doctype/ledger_merge/test_ledger_merge.py#TestLedgerMerge": "Test suite for `Ledger Merge`, based on `ERPNextTestSuite`. It creates accounts under `_Test Company` and calls the `start_merge` job function directly.",
+  "symbol:erpnext/accounts/doctype/ledger_merge/test_ledger_merge.py#TestLedgerMerge.test_merge_success": "Merges one expense group account into another and checks that the child account moves under the target and the source account no longer exists.",
+  "symbol:erpnext/accounts/doctype/ledger_merge/test_ledger_merge.py#TestLedgerMerge.test_partial_merge_success": "Merges an income group and a ledger account into a target group. The group is merged, while the ledger row fails (its `is_group` differs) and that account survives, now under the target; the `status` value itself is not asserted.",
+  "symbol:erpnext/accounts/doctype/ledger_merge/test_ledger_merge.py#TestLedgerMerge.test_account_type_is_fetched_from_account": "Checks that inserting a `Ledger Merge` fills `account_type` from the target account (`Receivable` for `Debtors - _TC`)."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/ledger_merge": "## Ledger Merge\n\nBulk account merge for the chart of accounts. Per the DocType permissions, System Manager and Accounts Manager can use it.\n\n**Flow**\n1. The user picks company, root type and target `account`, then adds source accounts. `is_group` and `account_type` are fetched from the target and used to filter the sources.\n2. `ledger_merge.js` calls `form_start_merge`, which checks write permission and calls `LedgerMerge.start_merge`.\n3. The `start_merge` job calls `merge_account` (in the `account` module) for each row not yet `merged`.\n4. `ledger_merge_progress` and `ledger_merge_refresh` events update the open form.\n\n**Points to know**\n- `merge_account` does the real validation (matching properties, balance rule, write permission on both accounts) and renames with `merge=1`.\n- Each row has its own savepoint, so failures are logged and the rest continue.\n- `status` is computed from the current run's success count against all rows, so after a retry it can understate what has been merged. The form headline counts the `merged` flags instead."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/ledger_merge": [
+   "accounting",
+   "chart-of-accounts",
+   "merge",
+   "background-job"
+  ],
+  "file:erpnext/accounts/doctype/ledger_merge/ledger_merge.js": [
+   "form",
+   "client-script",
+   "realtime"
+  ],
+  "file:erpnext/accounts/doctype/ledger_merge/ledger_merge.py": [
+   "doctype",
+   "background-job",
+   "api"
+  ],
+  "file:erpnext/accounts/doctype/ledger_merge/test_ledger_merge.py": [
+   "test"
+  ],
+  "symbol:erpnext/accounts/doctype/ledger_merge/ledger_merge.py#form_start_merge": [
+   "whitelisted",
+   "api"
+  ],
+  "symbol:erpnext/accounts/doctype/ledger_merge/ledger_merge.py#start_merge": [
+   "background-job",
+   "savepoint",
+   "realtime"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Bulk ledger merge",
+   "summary": "The form asks to start a merge, the server enqueues a job, and the job merges each listed account into the target.",
+   "steps": [
+    "symbol:erpnext/accounts/doctype/ledger_merge/ledger_merge.py#form_start_merge",
+    "symbol:erpnext/accounts/doctype/ledger_merge/ledger_merge.py#LedgerMerge.start_merge",
+    "symbol:erpnext/accounts/doctype/ledger_merge/ledger_merge.py#start_merge",
+    "merge_account"
+   ]
+  }
+ ]
+}

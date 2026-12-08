@@ -1,0 +1,43 @@
+{
+ "summaries": {
+  "module:erpnext/stock/doctype/item_variant_settings": "Defines the Item Variant Settings single DocType, which configures how item variants relate to their template: which Item fields are copied to variants, whether variants may use a different UOM, whether attribute values may be renamed, and whether variant updates are disabled. The server controller seeds and validates the copy-field list, the form script fills its dropdown, and the tests cover UOM preservation and rejection of unsafe fields. The settings are read mainly by `erpnext/controllers/item_variant.py` and the Item DocType.",
+  "file:erpnext/stock/doctype/item_variant_settings/__init__.py": "Package marker that makes the Item Variant Settings DocType folder importable as a Python module.",
+  "file:erpnext/stock/doctype/item_variant_settings/item_variant_settings.js": "Desk form script that, on refresh, builds the `field_name` options of the `fields` child table from the Item metadata. It omits fields already listed, `no_copy` fields, layout and read-only field types, and a hard-coded exclusion list, and shows a placeholder option when nothing is left.",
+  "file:erpnext/stock/doctype/item_variant_settings/item_variant_settings.py": "Server controller for the Item Variant Settings single DocType. It generates the default list of Item fields to copy to variants, strips disallowed entries, and blocks saving them.",
+  "file:erpnext/stock/doctype/item_variant_settings/test_item_variant_settings.py": "Integration tests checking that saving a template does not overwrite a variant's UOMs when different UOMs are allowed, and that structural fields cannot be configured for copying.",
+  "symbol:erpnext/stock/doctype/item_variant_settings/item_variant_settings.py#ItemVariantSettings": "Document controller holding the variant flags (`allow_different_uom`, `allow_rename_attribute_value`, `do_not_update_variants`) and the `fields` table of Item fields to copy to variants. The class variable `invalid_fields_for_copy_fields_in_variants` forbids `barcodes`, `attributes`, `has_variants` and `variant_of`.",
+  "symbol:erpnext/stock/doctype/item_variant_settings/item_variant_settings.py#ItemVariantSettings.set_default_fields": "Replaces `fields` with every copyable Item field, skipping `no_copy` fields, layout and read-only types, and an exclusion set (identity, pricing, stock, media and variant-structure fields). It does not save the document; setup code calls it to seed the defaults.",
+  "symbol:erpnext/stock/doctype/item_variant_settings/item_variant_settings.py#ItemVariantSettings.remove_invalid_fields_for_copy_fields_in_variants": "Drops rows naming a forbidden field from `fields` and immediately saves the document. It serves to clean up existing configurations that would otherwise fail validation.",
+  "symbol:erpnext/stock/doctype/item_variant_settings/item_variant_settings.py#ItemVariantSettings.validate": "Throws a validation error if any row in `fields` names a field that must never be copied to variants.",
+  "symbol:erpnext/stock/doctype/item_variant_settings/test_item_variant_settings.py#TestItemVariantSettings": "Test suite for the effects of Item Variant Settings on template-to-variant synchronisation and for the settings' field validation.",
+  "symbol:erpnext/stock/doctype/item_variant_settings/test_item_variant_settings.py#TestItemVariantSettings.make_template_with_variant": "Test helper that creates a stock template item in `Nos` with a `Test Size` attribute, then inserts a `Small` variant with the given stock UOM and a reset UOM table. Returns the template and variant.",
+  "symbol:erpnext/stock/doctype/item_variant_settings/test_item_variant_settings.py#TestItemVariantSettings.test_template_save_keeps_variant_uom_when_different_uom_allowed": "Checks that, with `allow_different_uom` on, saving the template leaves a variant that already has stock in `Kg` with its own stock UOM and UOM table.",
+  "symbol:erpnext/stock/doctype/item_variant_settings/test_item_variant_settings.py#TestItemVariantSettings.test_template_save_keeps_variant_default_uoms_when_different_uom_allowed": "Checks that a variant keeps its own `sales_uom` and `purchase_uom` after the template's are changed and saved, even though both fields are configured to be copied.",
+  "symbol:erpnext/stock/doctype/item_variant_settings/test_item_variant_settings.py#TestItemVariantSettings.copy_fields_to_variants": "Test helper that adds the given field names to the settings' copy list, saves, and registers a cleanup that restores the original list.",
+  "symbol:erpnext/stock/doctype/item_variant_settings/test_item_variant_settings.py#TestItemVariantSettings.restore_variant_fields": "Cleanup helper that resets the settings' `fields` table to the given field names and saves.",
+  "symbol:erpnext/stock/doctype/item_variant_settings/test_item_variant_settings.py#TestItemVariantSettings.test_unsafe_fields_cannot_be_copied_to_variants": "Asserts that saving the settings with `attributes`, `has_variants` or `variant_of` in the copy list raises `ValidationError`. `barcodes`, also forbidden, is not exercised."
+ },
+ "notes": {
+  "module:erpnext/stock/doctype/item_variant_settings": "**Item Variant Settings** is a single DocType controlling template/variant behaviour.\n\n- `item_variant_settings.py`: `set_default_fields` seeds the copy list (called from the setup wizard code); `validate` rejects `barcodes`, `attributes`, `has_variants` and `variant_of`; `remove_invalid_fields_for_copy_fields_in_variants` cleans stored rows and saves.\n- `item_variant_settings.js`: fills the field dropdown from the Item metadata.\n- Consumers: `erpnext/controllers/item_variant.py` and `erpnext/stock/doctype/item/item.py` read the flags.\n\n**Watch out:** the exclusion lists differ. `set_default_fields` excludes `description`, but the form script does not, so it can still be added manually. Both lists are also broader than the set `validate` enforces."
+ },
+ "tags": {
+  "module:erpnext/stock/doctype/item_variant_settings": [
+   "stock",
+   "item-variants",
+   "settings"
+  ],
+  "file:erpnext/stock/doctype/item_variant_settings/item_variant_settings.py": [
+   "doctype",
+   "controller",
+   "validation"
+  ],
+  "file:erpnext/stock/doctype/item_variant_settings/item_variant_settings.js": [
+   "form-script",
+   "ui"
+  ],
+  "file:erpnext/stock/doctype/item_variant_settings/test_item_variant_settings.py": [
+   "tests",
+   "uom"
+  ]
+ }
+}

@@ -45,3 +45,9 @@ What is compared, enriched against scan-only:
 Enrichment pays off on this set if coverage is not lower and time or cost per answer drops. The enrichment's one-time cost is reported next to it, so the break-even point can be read.
 
 The enriched brain is then reused in the next pre-registered set, which uses a tighter budget, so there is room for an accuracy difference.
+
+## Changes made during the run
+
+- **Usage limits.** The enrichment and the runs paused at the subscription's 5-hour limits and on a break of four days, and resumed where they stopped. No task or run was recorded from a failed call.
+- **Driver fix (8 Dec 2026).** Two module tasks returned an id that is not in the task, or an empty summary, and `neuroplex write` rejected their whole result. The driver now drops those entries before writing. Both tasks were then redone. This changed no question run.
+- **Task count.** A module task whose answer missed some of its targets comes back with only those targets, so 608 module tasks were done for the 584 planned.

@@ -1,0 +1,74 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/item_variant_details": "The \"Item Variant Details\" script report of the Stock module. It shows the variants of selected item templates as a tree, with their attributes, average list prices, current stock, planned production quantity and open Sales Orders. The Python file builds columns and rows, the JS file defines the filters and tree display, and the test file covers filtering, aggregation, pricing and permissions.",
+  "file:erpnext/stock/report/item_variant_details/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/stock/report/item_variant_details/item_variant_details.js": "Client-side definition of the report: multi-select filters for template Items, Item Groups and Warehouses. It enables tree view, linking variant rows to their template through the `template` field.",
+  "file:erpnext/stock/report/item_variant_details/item_variant_details.py": "Server side of the report. It picks templates from the Items or Item Groups filter, then builds a subtotal row per template followed by its enabled variants, using data from Bin, Item Price, Sales Order and Item Variant Attribute.",
+  "file:erpnext/stock/report/item_variant_details/test_item_variant_details.py": "Integration tests for the report. They cover template grouping and subtotals, the Item Group and Warehouse filters, open-order counting, price averaging and currency, and user permission restrictions.",
+  "symbol:erpnext/stock/report/item_variant_details/item_variant_details.py#execute": "Report entry point: resolves the selected templates, then returns `(columns, data)`. Attribute columns depend on which templates were selected.",
+  "symbol:erpnext/stock/report/item_variant_details/item_variant_details.py#get_templates": "Returns an ordered `{template: item_group}` map from either the Items or the Item Groups filter, throwing if both are set and returning `{}` if neither is. It uses `frappe.get_list`, so user permissions apply; disabled templates are excluded only when filtering by Item Group.",
+  "symbol:erpnext/stock/report/item_variant_details/item_variant_details.py#get_item_groups_with_descendants": "Expands the given Item Groups to include all their descendants in the nested set.",
+  "symbol:erpnext/stock/report/item_variant_details/item_variant_details.py#get_data": "Fetches the enabled variants the user may see and orders the rows as each template's subtotal followed by its variants. Templates without visible variants are omitted, and a message is shown if none of the templates has any.",
+  "symbol:erpnext/stock/report/item_variant_details/item_variant_details.py#get_variant_rows": "Builds one `indent: 1` row per variant, combining attribute values (keyed by scrubbed attribute name), stock and planned quantities, open-order count, average buying and selling rates, and the report currency.",
+  "symbol:erpnext/stock/report/item_variant_details/item_variant_details.py#get_template_row": "Builds the template subtotal row. An order containing several of its variants counts once, and stock and production totals are left blank when the variants have different stock UOMs. It carries no price averages.",
+  "symbol:erpnext/stock/report/item_variant_details/item_variant_details.py#get_columns": "Defines the report columns: Item and Item Group, one column per distinct attribute of the selected templates, then average prices, Stock UOM, Current Stock, In Production and Open Sales Orders.",
+  "symbol:erpnext/stock/report/item_variant_details/item_variant_details.py#get_selected_warehouses": "Turns the Warehouses filter (list or single string) into a de-duplicated list that includes the child warehouses of any selected group.",
+  "symbol:erpnext/stock/report/item_variant_details/item_variant_details.py#get_open_sales_orders": "Returns `{item_code: set of Sales Order names}` for submitted orders that are not Closed or Completed and still have undelivered quantity on that line, optionally limited to the selected warehouses.",
+  "symbol:erpnext/stock/report/item_variant_details/item_variant_details.py#get_stock_details_map": "Sums Bin `actual_qty` (\"Inventory\") and `planned_qty` (\"In Production\") per variant. It restricts warehouses by the filter, by the user's Warehouse permissions applicable to Item, and by company restriction conditions.",
+  "symbol:erpnext/stock/report/item_variant_details/item_variant_details.py#get_price_map": "Averages current Item Price rates per variant for `buying` or `selling`. Only prices in the report currency, with no specific customer or supplier, and with a blank or stock UOM are counted.",
+  "symbol:erpnext/stock/report/item_variant_details/item_variant_details.py#get_attribute_values_map": "Returns `{variant: {attribute: value}}` from the Item Variant Attribute child rows.",
+  "symbol:erpnext/stock/report/item_variant_details/test_item_variant_details.py#TestItemVariantDetails": "Test suite for the Item Variant Details report, running `execute` against variants, stock entries, sales orders, prices and user permissions created by the tests.",
+  "symbol:erpnext/stock/report/item_variant_details/test_item_variant_details.py#TestItemVariantDetails.test_variants_listed_for_template": "Checks that a stocked variant appears exactly once with its attribute value, current stock and zero open orders.",
+  "symbol:erpnext/stock/report/item_variant_details/test_item_variant_details.py#TestItemVariantDetails.test_open_orders_leave_out_delivered_and_closed_orders": "Of three Sales Orders, one delivered and one closed, only the remaining one is counted as open.",
+  "symbol:erpnext/stock/report/item_variant_details/test_item_variant_details.py#TestItemVariantDetails.test_average_prices_use_current_list_prices_in_the_company_currency": "Checks that the selling average ignores customer-specific prices and prices in another currency.",
+  "symbol:erpnext/stock/report/item_variant_details/test_item_variant_details.py#TestItemVariantDetails.make_report_user": "Helper that creates or reuses a test user and gives it the Stock Manager and Sales User roles.",
+  "symbol:erpnext/stock/report/item_variant_details/test_item_variant_details.py#TestItemVariantDetails.get_current_stock_for_restricted_user": "Helper that stocks a variant in two warehouses, adds a Warehouse user permission (optionally with `applicable_for`), runs the report as that user and returns the variant's current stock.",
+  "symbol:erpnext/stock/report/item_variant_details/test_item_variant_details.py#TestItemVariantDetails.test_average_prices_carry_their_currency": "Checks that the average price columns take their currency from the row's `currency` field, which holds the report currency.",
+  "symbol:erpnext/stock/report/item_variant_details/test_item_variant_details.py#TestItemVariantDetails.test_warehouse_filter_includes_descendants_of_group_warehouses": "Filtering by a group warehouse counts stock and open orders from its child warehouse only, not from unrelated ones.",
+  "symbol:erpnext/stock/report/item_variant_details/test_item_variant_details.py#TestItemVariantDetails.test_variants_grouped_under_their_templates": "With two templates, checks template ordering, attribute columns, tree indentation, stock subtotals and that one order holding two variants counts once on the template row.",
+  "symbol:erpnext/stock/report/item_variant_details/test_item_variant_details.py#TestItemVariantDetails.test_template_stock_left_blank_when_variant_uoms_differ": "Checks that the template's Stock UOM, stock and production totals are empty when its variants use different UOMs.",
+  "symbol:erpnext/stock/report/item_variant_details/test_item_variant_details.py#TestItemVariantDetails.test_item_group_filter_includes_templates_of_descendant_groups": "Filtering by a parent Item Group returns templates, and their variants, from its child group.",
+  "symbol:erpnext/stock/report/item_variant_details/test_item_variant_details.py#TestItemVariantDetails.test_items_and_item_groups_filters_are_exclusive": "With no filters the report is empty, and setting both Items and Item Groups raises a `ValidationError`.",
+  "symbol:erpnext/stock/report/item_variant_details/test_item_variant_details.py#TestItemVariantDetails.test_template_totals_leave_out_variants_hidden_by_user_permissions": "Checks that a user restricted to one variant sees only that variant, and that the template subtotal reflects only its stock.",
+  "symbol:erpnext/stock/report/item_variant_details/test_item_variant_details.py#TestItemVariantDetails.test_warehouse_filter_accepts_a_single_warehouse_string": "Checks that the `warehouse` filter works when passed as a plain string instead of a list."
+ },
+ "notes": {
+  "module:erpnext/stock/report/item_variant_details": "### Item Variant Details report\n\n**Flow:** `execute` → `get_templates` → `get_columns` and `get_data` → `get_open_sales_orders`, `get_variant_rows` (stock, prices, attributes) → `get_template_row`.\n\n**Behaviour to know**\n- Items and Item Groups filters are mutually exclusive; with neither, the report is empty.\n- The Warehouses filter affects stock and open orders, not price averages.\n- Prices are averaged only in the default company's currency (falling back to the system default), without conversion.\n- Template subtotals include only the variants the user can see, and omit quantities when stock UOMs differ.\n- \"In Production\" is `Bin.planned_qty`.\n\nThe folder also holds `item_variant_details.json`, the report's definition."
+ },
+ "tags": {
+  "module:erpnext/stock/report/item_variant_details": [
+   "report",
+   "stock",
+   "item-variants"
+  ],
+  "file:erpnext/stock/report/item_variant_details/item_variant_details.py": [
+   "report",
+   "stock",
+   "pricing",
+   "permissions"
+  ],
+  "file:erpnext/stock/report/item_variant_details/item_variant_details.js": [
+   "report",
+   "filters",
+   "tree-view"
+  ],
+  "file:erpnext/stock/report/item_variant_details/test_item_variant_details.py": [
+   "tests"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Build Item Variant Details report",
+   "summary": "Resolve templates, gather variant data and return a tree of template subtotals and variant rows.",
+   "steps": [
+    "symbol:erpnext/stock/report/item_variant_details/item_variant_details.py#execute",
+    "symbol:erpnext/stock/report/item_variant_details/item_variant_details.py#get_templates",
+    "symbol:erpnext/stock/report/item_variant_details/item_variant_details.py#get_columns",
+    "symbol:erpnext/stock/report/item_variant_details/item_variant_details.py#get_data",
+    "symbol:erpnext/stock/report/item_variant_details/item_variant_details.py#get_open_sales_orders",
+    "symbol:erpnext/stock/report/item_variant_details/item_variant_details.py#get_variant_rows",
+    "symbol:erpnext/stock/report/item_variant_details/item_variant_details.py#get_template_row"
+   ]
+  }
+ ]
+}

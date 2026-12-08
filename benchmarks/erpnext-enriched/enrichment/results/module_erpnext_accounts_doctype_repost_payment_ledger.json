@@ -1,0 +1,59 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/repost_payment_ledger": "Implements the submittable \"Repost Payment Ledger\" DocType, which rebuilds Payment Ledger Entries for submitted Sales Invoices, Purchase Invoices, Payment Entries and Journal Entries. Vouchers are either selected automatically by company, cutoff posting date and optional voucher type, or listed manually. Submitting the document enqueues a background job that deletes each voucher's ledger entries and recreates them from its GL map, recording a Completed or Failed status.",
+  "file:erpnext/accounts/doctype/repost_payment_ledger/__init__.py": "Package marker that makes the Repost Payment Ledger DocType folder importable as a Python module.",
+  "file:erpnext/accounts/doctype/repost_payment_ledger/repost_payment_ledger.js": "Desk form script that limits voucher types to the four supported ones and voucher numbers to submitted vouchers of the selected company. It makes the voucher table editable on drafts only when `add_manually` is checked, and adds a \"Repost in background\" button for submitted documents that are Queued or Failed.",
+  "file:erpnext/accounts/doctype/repost_payment_ledger/repost_payment_ledger.py": "Server controller for the Repost Payment Ledger DocType. It selects the vouchers to repost, sets the initial Queued status, enqueues the background job and rebuilds each voucher's Payment Ledger Entries.",
+  "file:erpnext/accounts/doctype/repost_payment_ledger/repost_payment_ledger_list.js": "List view settings that fetch `repost_status` and show it as a colored indicator (Queued orange, Completed green, Failed red) that filters by status.",
+  "file:erpnext/accounts/doctype/repost_payment_ledger/test_repost_payment_ledger.py": "Integration tests for voucher selection: automatic loading by cutoff date and preservation of manually added rows. They save drafts only, so submission and the actual ledger rebuild are not covered.",
+  "symbol:erpnext/accounts/doctype/repost_payment_ledger/repost_payment_ledger.py#repost_ple_for_voucher": "Deletes a voucher's payment ledger and advance payment ledger entries, then recreates payment ledger entries from `gle_map`. It does nothing if any argument is missing or `gle_map` is empty, so existing entries are then left in place.",
+  "symbol:erpnext/accounts/doctype/repost_payment_ledger/repost_payment_ledger.py#start_payment_ledger_repost": "Whitelisted background job worker that, for a submitted document in Queued or Failed status, builds each voucher's GL map and reposts its payment ledger, then marks the document Completed. On any exception it rolls back the transaction, stores the traceback in `repost_error_log` and marks it Failed instead of re-raising.",
+  "symbol:erpnext/accounts/doctype/repost_payment_ledger/repost_payment_ledger.py#RepostPaymentLedger": "Document controller that, before validation, loads the voucher rows from the filters and sets drafts to Queued. On submit it enqueues the repost job and tells the user it has started.",
+  "symbol:erpnext/accounts/doctype/repost_payment_ledger/repost_payment_ledger.py#RepostPaymentLedger.load_vouchers_based_on_filters": "Unless `add_manually` is set, clears `repost_vouchers` and refills it with the vouchers matching the filters. Any rows already in the table are discarded in that mode.",
+  "symbol:erpnext/accounts/doctype/repost_payment_ledger/repost_payment_ledger.py#RepostPaymentLedger.get_vouchers": "Fills `self.vouchers` with submitted vouchers of the company posted on or after `posting_date`, for the chosen `voucher_type` or all four supported types. The query has no row limit.",
+  "symbol:erpnext/accounts/doctype/repost_payment_ledger/repost_payment_ledger.py#execute_repost_payment_ledger": "POST-only whitelisted entry point that checks submit permission on the document and enqueues `start_payment_ledger_repost` as a background job. It is called both on submit and by the form's retry button.",
+  "symbol:erpnext/accounts/doctype/repost_payment_ledger/test_repost_payment_ledger.py#TestRepostPaymentLedger": "Test suite, run as Administrator, for how Repost Payment Ledger chooses its vouchers in automatic and manual modes.",
+  "symbol:erpnext/accounts/doctype/repost_payment_ledger/test_repost_payment_ledger.py#TestRepostPaymentLedger.make_repost": "Helper that returns an unsaved Repost Payment Ledger for `_Test Company`, with overridable `posting_date`, `voucher_type` and `add_manually`.",
+  "symbol:erpnext/accounts/doctype/repost_payment_ledger/test_repost_payment_ledger.py#TestRepostPaymentLedger.test_loads_submitted_vouchers_on_or_after_cutoff": "Checks that saving loads Sales Invoices posted on or after the cutoff date, excludes earlier ones and sets the status to Queued.",
+  "symbol:erpnext/accounts/doctype/repost_payment_ledger/test_repost_payment_ledger.py#TestRepostPaymentLedger.test_add_manually_preserves_user_rows": "Checks that with `add_manually` set, saving keeps exactly the user's row, even though it predates the cutoff and a matching later invoice exists."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/repost_payment_ledger": "## Repost Payment Ledger\n\n**Flow**\n1. `before_validate` loads voucher rows (unless `add_manually`) and sets drafts to `Queued`.\n2. `on_submit` calls `execute_repost_payment_ledger`, which enqueues `start_payment_ledger_repost`.\n3. The job builds a GL map per voucher (`build_gl_map` for Payment Entry and Journal Entry, `get_gl_entries` for invoices).\n4. `repost_ple_for_voucher` deletes and recreates the ledger entries, using helpers from `erpnext.accounts.utils`.\n5. The status becomes `Completed` or `Failed`. The form button retries `Queued` or `Failed` documents.\n\nChild rows use the `Repost Payment Ledger Items` DocType.\n\n**Things to watch**\n- A failure on any voucher triggers a rollback of the job's transaction, and the traceback is saved on the document.\n- The enqueue call does not set `enqueue_after_commit`, so a fast worker could possibly run before the submit is committed and do nothing. This is inferred from the code, not reproduced.\n- The form button shows \"Reposting in the background.\" without waiting for the server's response."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/repost_payment_ledger": [
+   "accounting",
+   "payment-ledger",
+   "repost",
+   "background-job"
+  ],
+  "file:erpnext/accounts/doctype/repost_payment_ledger/repost_payment_ledger.py": [
+   "doctype",
+   "controller",
+   "background-job"
+  ],
+  "file:erpnext/accounts/doctype/repost_payment_ledger/repost_payment_ledger.js": [
+   "form-script",
+   "ui"
+  ],
+  "file:erpnext/accounts/doctype/repost_payment_ledger/repost_payment_ledger_list.js": [
+   "list-view",
+   "ui"
+  ],
+  "file:erpnext/accounts/doctype/repost_payment_ledger/test_repost_payment_ledger.py": [
+   "tests"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Repost payment ledger",
+   "summary": "Submitting a Repost Payment Ledger document enqueues a job that rebuilds the payment ledger entries of each listed voucher.",
+   "steps": [
+    "symbol:erpnext/accounts/doctype/repost_payment_ledger/repost_payment_ledger.py#RepostPaymentLedger",
+    "symbol:erpnext/accounts/doctype/repost_payment_ledger/repost_payment_ledger.py#execute_repost_payment_ledger",
+    "symbol:erpnext/accounts/doctype/repost_payment_ledger/repost_payment_ledger.py#start_payment_ledger_repost",
+    "symbol:erpnext/accounts/doctype/repost_payment_ledger/repost_payment_ledger.py#repost_ple_for_voucher"
+   ]
+  }
+ ]
+}

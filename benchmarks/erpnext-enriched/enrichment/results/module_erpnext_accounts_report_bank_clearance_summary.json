@@ -1,0 +1,62 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/bank_clearance_summary": "The \"Bank Clearance Summary\" script report. It lists submitted Journal Entries, Payment Entries, paid Purchase Invoices and Sales Invoice payments that hit a chosen bank or cash account in a date range, with their clearance dates, so users can see what is cleared and what is still pending. The JS file defines the filters, the Python file collects rows through a hook that other apps can extend, and the test file covers amounts, date filtering and permissions.",
+  "file:erpnext/accounts/report/bank_clearance_summary/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/accounts/report/bank_clearance_summary/bank_clearance_summary.js": "Client-side definition of the report filters: From Date (defaults to the fiscal year start), To Date (today) and a required Bank Account. The account defaults to the company's default bank account and is limited to non-group Bank or Cash accounts.",
+  "file:erpnext/accounts/report/bank_clearance_summary/bank_clearance_summary.py": "Server side of the report: checks the date range and account permission, defines the columns, and gathers bank-affecting vouchers through the `get_entries_for_bank_clearance_summary` hook. Rows are positional lists sorted by posting date.",
+  "file:erpnext/accounts/report/bank_clearance_summary/test_bank_clearance_summary.py": "Integration tests for the report. They cover journal entry clearance, account permission, date filtering, taxed Payment Entry amounts, POS payments and a foreign-currency paid Purchase Invoice.",
+  "symbol:erpnext/accounts/report/bank_clearance_summary/bank_clearance_summary.py#execute": "Report entry point: validates the date range, requires permission on the selected `Account` when one is given, and returns `(columns, data)`.",
+  "symbol:erpnext/accounts/report/bank_clearance_summary/bank_clearance_summary.py#get_columns": "Returns the seven column definitions: document type, document (Dynamic Link), posting date, cheque/reference number, clearance date, against account and amount. \"Against Account\" is declared as an Account link, but payment and invoice rows put a party, customer or supplier there.",
+  "symbol:erpnext/accounts/report/bank_clearance_summary/bank_clearance_summary.py#get_entries": "Concatenates the rows from every method registered under the `get_entries_for_bank_clearance_summary` hook, so other apps can add sources. It sorts them by posting date ascending, read positionally from index 2.",
+  "symbol:erpnext/accounts/report/bank_clearance_summary/bank_clearance_summary.py#get_entries_for_bank_clearance_summary": "ERPNext's own row source: queries submitted Journal Entry lines (excluding opening entries), Payment Entries and paid Purchase Invoices for the account and date range, then adds the Sales Invoice payments. Money out is negative, and Payment Entries use the after-tax amounts.",
+  "symbol:erpnext/accounts/report/bank_clearance_summary/bank_clearance_summary.py#get_pos_entries": "Returns submitted Sales Invoice Payment rows posted to the selected account in the date range, with the payment's reference number and clearance date and the amount in bank currency. It filters on the payment account and does not check `is_pos`.",
+  "symbol:erpnext/accounts/report/bank_clearance_summary/bank_clearance_summary.py#get_amount_in_bank_currency": "Builds a SQL `CASE` that picks the invoice-currency amount when the invoice currency matches the bank account's currency, and the company base amount otherwise.",
+  "symbol:erpnext/accounts/report/bank_clearance_summary/test_bank_clearance_summary.py#TestBankClearanceSummary": "Test suite for the Bank Clearance Summary report, run against `_Test Bank - _TC`, with helpers for running the report and building fixtures.",
+  "symbol:erpnext/accounts/report/bank_clearance_summary/test_bank_clearance_summary.py#TestBankClearanceSummary.run_report": "Runs `execute` with default filters for the test bank account over 2026, accepting overrides, and returns only the data rows.",
+  "symbol:erpnext/accounts/report/bank_clearance_summary/test_bank_clearance_summary.py#TestBankClearanceSummary.find_row": "Returns the first report row whose document name (index 1) matches, or `None`.",
+  "symbol:erpnext/accounts/report/bank_clearance_summary/test_bank_clearance_summary.py#TestBankClearanceSummary.test_uncleared_then_cleared_journal_entry": "Checks that a Journal Entry is listed with its amount and no clearance date, and shows the date once `clearance_date` is set.",
+  "symbol:erpnext/accounts/report/bank_clearance_summary/test_bank_clearance_summary.py#TestBankClearanceSummary.test_report_needs_access_to_the_account": "Checks that a user restricted to another company gets `PermissionError` when running the report on this account.",
+  "symbol:erpnext/accounts/report/bank_clearance_summary/test_bank_clearance_summary.py#TestBankClearanceSummary.test_date_filter_excludes_out_of_range_entries": "Checks that `from_date` and `to_date` each exclude a Journal Entry posted outside the window.",
+  "symbol:erpnext/accounts/report/bank_clearance_summary/test_bank_clearance_summary.py#TestBankClearanceSummary.test_payment_entry_amount_after_taxes": "Checks that Payment Entry rows use after-tax amounts: 900 for a receipt with a deducted tax, and -1180 for a payment with tax included.",
+  "symbol:erpnext/accounts/report/bank_clearance_summary/test_bank_clearance_summary.py#TestBankClearanceSummary.test_pos_invoice_payment_into_bank": "Checks that a POS Sales Invoice payment into the bank appears with its reference number and amount.",
+  "symbol:erpnext/accounts/report/bank_clearance_summary/test_bank_clearance_summary.py#TestBankClearanceSummary.test_foreign_currency_paid_invoice_in_bank_currency": "Checks that a paid USD Purchase Invoice shows in the bank's currency (-8000 at rate 80) rather than in USD.",
+  "symbol:erpnext/accounts/report/bank_clearance_summary/test_bank_clearance_summary.py#TestBankClearanceSummary.make_taxed_payment_entry": "Helper that creates and submits a Payment Entry against the test bank account with one \"On Paid Amount\" tax row, defaulting to \"Add\".",
+  "symbol:erpnext/accounts/report/bank_clearance_summary/test_bank_clearance_summary.py#TestBankClearanceSummary.make_mode_of_payment": "Helper that inserts a Bank-type Mode of Payment pointing at the test bank account, ignoring duplicates, and returns its name."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/bank_clearance_summary": "## Bank Clearance Summary\n\n**Flow:** JS filters → `execute` → `get_entries` → `get_entries_for_bank_clearance_summary` hook → `get_pos_entries`.\n\n**Row layout (positional list):** `[document type, document name, posting date, reference no, clearance date, against, amount]`. Hook implementations must keep this order, since sorting reads index 2.\n\n**Amounts:**\n- Journal Entry: `debit - credit` in account currency, one row per matching account line.\n- Payment Entry: negative `paid_amount_after_tax` when the account is `paid_from`, otherwise `received_amount_after_tax`.\n- Purchase and Sales Invoice: invoice-currency or base amount, depending on the bank account's currency. Purchase amounts are negated.\n\n**Permissions:** `erpnext.require_permission` guards the selected `Account`."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/bank_clearance_summary": [
+   "report",
+   "accounting",
+   "bank-reconciliation"
+  ],
+  "file:erpnext/accounts/report/bank_clearance_summary/bank_clearance_summary.py": [
+   "report",
+   "query-builder",
+   "hooks"
+  ],
+  "file:erpnext/accounts/report/bank_clearance_summary/bank_clearance_summary.js": [
+   "report",
+   "filters",
+   "ui"
+  ],
+  "file:erpnext/accounts/report/bank_clearance_summary/test_bank_clearance_summary.py": [
+   "test"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Run Bank Clearance Summary",
+   "summary": "Validate the filters and account permission, collect voucher rows through the hook, and return them sorted by posting date.",
+   "steps": [
+    "symbol:erpnext/accounts/report/bank_clearance_summary/bank_clearance_summary.py#execute",
+    "symbol:erpnext/accounts/report/bank_clearance_summary/bank_clearance_summary.py#get_entries",
+    "symbol:erpnext/accounts/report/bank_clearance_summary/bank_clearance_summary.py#get_entries_for_bank_clearance_summary",
+    "symbol:erpnext/accounts/report/bank_clearance_summary/bank_clearance_summary.py#get_pos_entries",
+    "symbol:erpnext/accounts/report/bank_clearance_summary/bank_clearance_summary.py#get_amount_in_bank_currency"
+   ]
+  }
+ ]
+}

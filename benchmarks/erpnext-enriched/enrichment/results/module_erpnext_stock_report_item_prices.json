@@ -1,0 +1,51 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/item_prices": "The \"Item Prices\" query report, which puts every item's pricing side by side: last purchase rate, valuation rate, active selling and buying price list entries, and default BOM rate. The Python file gathers each figure with a separate query and merges them by item code, the JS file declares the enabled/disabled filter, and the test file checks that the figures are correct. It applies company, warehouse and Item restrictions through the helpers in `company_restriction`.",
+  "file:erpnext/stock/report/item_prices/__init__.py": "Package marker that makes the `item_prices` report folder importable as a Python module.",
+  "file:erpnext/stock/report/item_prices/item_prices.js": "Client-side definition of the \"Item Prices\" query report. It declares one `items` Select filter (enabled only, disabled only or all items), defaulting to enabled items.",
+  "file:erpnext/stock/report/item_prices/item_prices.py": "Server side of the Item Prices report. It builds one row per item with its master details, last purchase rate, weighted valuation rate, current price list labels and default BOM rate.",
+  "file:erpnext/stock/report/item_prices/test_item_prices.py": "Integration tests for the Item Prices report. They cover buying/selling separation, purchase rate selection and UOM conversion, valuation rate, BOM rate currency, and price validity and labels.",
+  "symbol:erpnext/stock/report/item_prices/item_prices.py#execute": "Report entry point that returns `(columns, data)`, with one row per item sorted by item code. Numeric rates are rounded to the currency precision (default 2) and shown as 0 when missing, while the price list cells are None when there are no prices. Only the item query uses `filters`.",
+  "symbol:erpnext/stock/report/item_prices/item_prices.py#get_columns": "Returns the eleven translated column definitions in the legacy \"Label:Fieldtype:Width\" string format. The `filters` argument is not used.",
+  "symbol:erpnext/stock/report/item_prices/item_prices.py#get_item_details": "Returns a map from item name to its group, name, description, brand and stock UOM. It honors the enabled/disabled `items` filter and the allowed-masters restriction on Item.",
+  "symbol:erpnext/stock/report/item_prices/item_prices.py#get_price_list": "Collects Item Price rows from enabled price lists that are valid today, and returns per item a comma-joined label string under \"Buying\" and \"Selling\". A row flagged as buying goes under \"Buying\"; every other row goes under \"Selling\".",
+  "symbol:erpnext/stock/report/item_prices/item_prices.py#get_price_label": "Formats one price as \"<currency symbol> <rate to 2 decimals> - <price list>\", adding \"/ <uom>\" and, in parentheses, any customer, supplier or batch number.",
+  "symbol:erpnext/stock/report/item_prices/item_prices.py#get_last_purchase_rate": "Unions purchase lines from Purchase Order, Purchase Receipt and Purchase Invoice, ordered by item, date and child row creation. The last row per item wins, giving a map from item code to its latest base rate per stock UOM.",
+  "symbol:erpnext/stock/report/item_prices/item_prices.py#get_purchase_rate_query": "Builds the query for submitted purchase lines of one doctype, with `base_rate` divided by `conversion_factor` and the allowed-companies restriction applied. Purchase Invoices count only when `update_stock` is set, so invoices that do not move stock are ignored. Returns are excluded for receipts and invoices.",
+  "symbol:erpnext/stock/report/item_prices/item_prices.py#get_item_bom_rate": "Maps each item to `base_total_cost / quantity` of its active default BOM, so the rate is per unit in company currency. BOMs are limited to allowed companies, and the first match per item is kept.",
+  "symbol:erpnext/stock/report/item_prices/item_prices.py#get_valuation_rate": "Returns each item's quantity-weighted average valuation rate across Bins with positive stock, limited to allowed warehouses.",
+  "symbol:erpnext/stock/report/item_prices/test_item_prices.py#TestItemPrices": "Correctness test suite for the Item Prices report, built on `ERPNextTestSuite`. It looks up columns by label, so the tests do not depend on column order.",
+  "symbol:erpnext/stock/report/item_prices/test_item_prices.py#TestItemPrices.row_for": "Test helper that returns the report row for a given item code, failing the test if there is none.",
+  "symbol:erpnext/stock/report/item_prices/test_item_prices.py#TestItemPrices.test_item_selling_price_listed": "Checks that a Standard Selling Item Price appears in the Sales Price List column and not in the purchase column.",
+  "symbol:erpnext/stock/report/item_prices/test_item_prices.py#TestItemPrices.test_item_buying_price_listed": "Checks that a Standard Buying Item Price appears in the Purchase Price List column and not in the sales column.",
+  "symbol:erpnext/stock/report/item_prices/test_item_prices.py#TestItemPrices.test_last_purchase_rate_from_receipt": "Checks that a Purchase Receipt's rate appears as the Last Purchase Rate of a freshly created item.",
+  "symbol:erpnext/stock/report/item_prices/test_item_prices.py#TestItemPrices.test_valuation_rate_from_stock": "Checks that the Valuation Rate of a fresh item equals the rate of its only stock receipt.",
+  "symbol:erpnext/stock/report/item_prices/test_item_prices.py#TestItemPrices.test_last_purchase_rate_is_per_stock_uom": "Checks that a purchase in Box (12 Nos) at 1200 is reported as 100 per stock UOM.",
+  "symbol:erpnext/stock/report/item_prices/test_item_prices.py#TestItemPrices.test_later_purchase_on_the_same_day_sets_the_last_purchase_rate": "Checks that among several receipts on the same date, the one created last sets the Last Purchase Rate.",
+  "symbol:erpnext/stock/report/item_prices/test_item_prices.py#TestItemPrices.test_later_purchase_return_does_not_set_the_last_purchase_rate": "Checks that a later purchase return does not override the rate of the latest real purchase.",
+  "symbol:erpnext/stock/report/item_prices/test_item_prices.py#TestItemPrices.test_bom_rate_of_a_foreign_currency_bom_is_in_company_currency": "Checks that the BOM Rate of a USD BOM is reported in company currency, using `base_total_cost`.",
+  "symbol:erpnext/stock/report/item_prices/test_item_prices.py#TestItemPrices.test_price_list_shows_current_prices_with_uom_and_party": "Checks that expired prices are left out and that current price labels include the UOM and, where set, the customer."
+ },
+ "notes": {
+  "module:erpnext/stock/report/item_prices": "## Item Prices report\n\n`execute` merges independent lookups keyed by item code:\n\n| Column | Source |\n|---|---|\n| Item details | `get_item_details` (Item) |\n| Last Purchase Rate | `get_last_purchase_rate` (Purchase Order, Receipt and Invoice lines) |\n| Valuation Rate | `get_valuation_rate` (Bin, weighted by quantity) |\n| Sales / Purchase Price List | `get_price_list` (Item Price) |\n| BOM Rate | `get_item_bom_rate` (default active BOM) |\n\n### Things to watch\n- The `items` filter and the Item restriction only affect the item list. The other lookups scan all items and are matched afterwards.\n- Purchase Orders count towards the last purchase rate. Purchase Invoices count only with `update_stock`.\n- Price list cells are comma-joined text, not numeric values."
+ },
+ "tags": {
+  "module:erpnext/stock/report/item_prices": [
+   "report",
+   "stock",
+   "pricing"
+  ],
+  "file:erpnext/stock/report/item_prices/item_prices.py": [
+   "report",
+   "pricing",
+   "query-builder"
+  ],
+  "file:erpnext/stock/report/item_prices/item_prices.js": [
+   "report",
+   "filters"
+  ],
+  "file:erpnext/stock/report/item_prices/test_item_prices.py": [
+   "tests"
+  ]
+ }
+}

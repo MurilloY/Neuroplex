@@ -1,0 +1,65 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/payment_ledger": "The \"Payment Ledger\" script report in Accounts. It lists Payment Ledger Entry rows grouped by the voucher they are applied against (or by party), with an outstanding balance per group, and applies user permissions, including those on parties. Its `PaymentLedger` class also supplies column definitions to the ledger preview in `erpnext/controllers/ledger_preview.py`.",
+  "file:erpnext/accounts/report/payment_ledger/__init__.py": "Empty package marker that makes the report folder importable.",
+  "file:erpnext/accounts/report/payment_ledger/payment_ledger.js": "Client-side definition of the \"Payment Ledger\" query report. It registers the filters and sets `separate_check_filters` so the checkboxes don't land in General Ledger's stale checkbox area and vanish.",
+  "file:erpnext/accounts/report/payment_ledger/payment_ledger.py": "Server side of the Payment Ledger report: queries Payment Ledger Entry with the report filters and permission conditions, groups the entries, and adds an outstanding row and a blank separator after each group. `execute` is the report entry point.",
+  "file:erpnext/accounts/report/payment_ledger/test_payment_ledger.py": "Integration tests for the Payment Ledger report: outstanding balance, cancelled entries, the payment ledger preview, and Company and Customer user permissions.",
+  "symbol:erpnext/accounts/report/payment_ledger/payment_ledger.js#get_filters": "Returns the report's filter definitions: required company and date range (default: last month to today), account and party multi-selects, voucher numbers, and the account currency, group by party and cancelled entries checkboxes. Changing `party_type` clears `party`.",
+  "symbol:erpnext/accounts/report/payment_ledger/payment_ledger.py#PaymentLedger": "Report builder that holds the filters, columns, fetched entries and grouped vouchers. `run` produces the report; the ledger preview also instantiates it just to get the column definitions.",
+  "symbol:erpnext/accounts/report/payment_ledger/payment_ledger.py#PaymentLedger.init_voucher_dict": "Groups the fetched entries into `increase` (positive) and `decrease` (zero or negative) lists, keyed by against voucher type, number and party, or by party type and party when `group_party` is set. The code comment about losing unassigned entries looks outdated, since every entry is placed in one of the two lists.",
+  "symbol:erpnext/accounts/report/payment_ledger/payment_ledger.py#PaymentLedger.build_data": "Flattens the groups into report rows, increases before decreases. Each group is followed by a total row, labelled with the untranslated text \"Outstanding:\" in `against_voucher_no`, and an empty separator row.",
+  "symbol:erpnext/accounts/report/payment_ledger/payment_ledger.py#PaymentLedger.build_conditions": "Builds the query-builder conditions from the filters, then adds party restrictions from the user's permissions, because the dynamic `party` link is not covered by automatic match conditions. Without strict user permissions, rows with no party stay visible.",
+  "symbol:erpnext/accounts/report/payment_ledger/payment_ledger.py#PaymentLedger.get_data": "Queries Payment Ledger Entry with the built conditions and the doctype's permission match conditions, storing the result in `voucher_amount`. Delinked (cancelled) entries are excluded unless `show_cancelled_entries` is set; no explicit ordering is applied.",
+  "symbol:erpnext/accounts/report/payment_ledger/payment_ledger.py#PaymentLedger.get_columns": "Appends the report column definitions to `self.columns`, including \"Amount in Account Currency\" when requested and a hidden currency column.",
+  "symbol:erpnext/accounts/report/payment_ledger/payment_ledger.py#PaymentLedger.run": "Runs the pipeline (columns, query, grouping, row building) and returns `(columns, data)`.",
+  "symbol:erpnext/accounts/report/payment_ledger/payment_ledger.py#execute": "Report entry point: validates the period start and end dates, then returns the result of `PaymentLedger(filters).run()`.",
+  "symbol:erpnext/accounts/report/payment_ledger/test_payment_ledger.py#TestPaymentLedger": "Test suite for the Payment Ledger report and its preview, built on `ERPNextTestSuite` using test Sales Invoices, Payment Entries and Journal Entries.",
+  "symbol:erpnext/accounts/report/payment_ledger/test_payment_ledger.py#TestPaymentLedger.setUp": "Sets the test company and the accounts, cost center and warehouse used to create invoices.",
+  "symbol:erpnext/accounts/report/payment_ledger/test_payment_ledger.py#TestPaymentLedger.test_unpaid_invoice_outstanding": "Creates a Sales Invoice, pays it with a Payment Entry, and checks that the first outstanding row is zero. Despite the name, the invoice tested is a paid one.",
+  "symbol:erpnext/accounts/report/payment_ledger/test_payment_ledger.py#TestPaymentLedger.test_show_cancelled_entries": "Checks that a cancelled invoice is hidden by default and that, with `show_cancelled_entries`, its two entries appear and net to zero.",
+  "symbol:erpnext/accounts/report/payment_ledger/test_payment_ledger.py#TestPaymentLedger.test_payment_ledger_preview": "Checks that `get_payment_ledger_preview` on a draft invoice returns the expected columns and row, while persisting no ledger entry and leaving the invoice in draft.",
+  "symbol:erpnext/accounts/report/payment_ledger/test_payment_ledger.py#TestPaymentLedger.test_user_permission_on_company": "Checks that a user restricted to one company sees only that company's vouchers, even with no company filter.",
+  "symbol:erpnext/accounts/report/payment_ledger/test_payment_ledger.py#TestPaymentLedger.test_user_permission_on_party": "Checks that Customer user permissions, both global and scoped to Payment Ledger Entry, hide other customers' vouchers. With the global permission, it also checks that entries without a party remain visible.",
+  "symbol:erpnext/accounts/report/payment_ledger/test_payment_ledger.py#TestPaymentLedger.get_parties_visible_with_permission": "Helper that invoices two customers, grants a test user permission on one (optionally scoped with `applicable_for`), runs the report as that user and returns the visible parties. It switches back to Administrator afterwards."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/payment_ledger": "## Payment Ledger report\n\n**Flow:** `execute` → `validate_date_range` → `PaymentLedger.run` → `get_columns` → `get_data` (which calls `build_conditions`) → `init_voucher_dict` → `build_data`.\n\n**Files**\n- `payment_ledger.js`: filters and report registration.\n- `payment_ledger.py`: query, permissions, grouping and totals.\n- `test_payment_ledger.py`: report, preview and permission tests.\n\n**Things to know**\n- Party permissions are applied by hand for each Party Type, since `party` is a dynamic link.\n- `controllers/ledger_preview.py#get_payment_ledger_preview` reuses `get_columns`, so changing column fieldnames or order affects the preview.\n- Total rows are identified by the literal `against_voucher_no == \"Outstanding:\"`."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/payment_ledger": [
+   "accounts",
+   "report",
+   "payment-ledger",
+   "permissions"
+  ],
+  "file:erpnext/accounts/report/payment_ledger/payment_ledger.py": [
+   "report",
+   "query-builder",
+   "user-permissions"
+  ],
+  "file:erpnext/accounts/report/payment_ledger/payment_ledger.js": [
+   "report-filters",
+   "client"
+  ],
+  "file:erpnext/accounts/report/payment_ledger/test_payment_ledger.py": [
+   "tests",
+   "permissions"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Payment Ledger report generation",
+   "summary": "Validates the date range, queries permitted Payment Ledger Entries, groups them and adds outstanding totals.",
+   "steps": [
+    "symbol:erpnext/accounts/report/payment_ledger/payment_ledger.py#execute",
+    "symbol:erpnext/accounts/report/payment_ledger/payment_ledger.py#PaymentLedger.run",
+    "symbol:erpnext/accounts/report/payment_ledger/payment_ledger.py#PaymentLedger.get_columns",
+    "symbol:erpnext/accounts/report/payment_ledger/payment_ledger.py#PaymentLedger.get_data",
+    "symbol:erpnext/accounts/report/payment_ledger/payment_ledger.py#PaymentLedger.build_conditions",
+    "symbol:erpnext/accounts/report/payment_ledger/payment_ledger.py#PaymentLedger.init_voucher_dict",
+    "symbol:erpnext/accounts/report/payment_ledger/payment_ledger.py#PaymentLedger.build_data"
+   ]
+  }
+ ]
+}

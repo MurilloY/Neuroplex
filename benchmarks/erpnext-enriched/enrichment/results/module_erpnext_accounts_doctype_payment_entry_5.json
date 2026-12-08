@@ -1,20 +1,17 @@
 {
  "summaries": {
-  "file:erpnext/accounts/doctype/payment_entry/test_record_payment.py": "Tests for the `record_payment` API in payment_entry/record_payment.py. They check that a single call creates and submits a Payment Entry that settles sales and purchase invoices. The cases cover FIFO allocation, write-off, bank charges, tax withheld, overpayment as unapplied credit, and refunds against credit notes. The file also has helpers `record` and `get_outstanding`.",
-  "symbol:erpnext/accounts/doctype/payment_entry/test_record_payment.py#TestRecordPayment": "ERPNextTestSuite test case for `record_payment`. `setUp` sets the write-off account on `_Test Company`. Each test creates invoices, records a payment and asserts the resulting Payment Entry and the invoice outstanding amounts.",
-  "symbol:erpnext/accounts/doctype/payment_entry/test_record_payment.py#TestRecordPayment.test_full_payment_submits_and_settles_invoice": "Pays a 1000 sales invoice in full. Asserts that the Payment Entry is submitted (docstatus 1), that the first reference has allocated_amount 1000, and that the invoice outstanding is 0.",
-  "symbol:erpnext/accounts/doctype/payment_entry/test_record_payment.py#TestRecordPayment.test_one_payment_settles_oldest_invoice_first": "Pays two invoices with one 1500 payment, passing the newer invoice first. Asserts that references are ordered older then newer. The older invoice ends at 0 outstanding and the newer at 500.",
-  "symbol:erpnext/accounts/doctype/payment_entry/test_record_payment.py#TestRecordPayment.test_write_off_settles_short_payment": "Pays 900 against a 1000 sales invoice and a 1000 purchase invoice with write_off=1. Asserts that a single deduction of 100 goes to the Write Off account. The sign is positive for sales and negative for purchase. Both invoices end at 0 outstanding.",
-  "symbol:erpnext/accounts/doctype/payment_entry/test_record_payment.py#TestRecordPayment.test_bank_charges_and_tax_withheld_settle_invoice": "Creates bank-charges and TDS-receivable accounts and sets the company's bank_charges_account. Pays 880 with 20 bank charges and 100 tax withheld against a 1000 invoice. Asserts that the deductions map to the right accounts and amounts, that received_amount is 880, and that the invoice outstanding is 0.",
-  "symbol:erpnext/accounts/doctype/payment_entry/test_record_payment.py#TestRecordPayment.test_overpayment_is_kept_as_unapplied_credit": "Pays 1200 against a 1000 invoice. Asserts that unallocated_amount is 200 and that `get_unapplied_credit` for the invoice increases by 200.",
-  "symbol:erpnext/accounts/doctype/payment_entry/test_record_payment.py#TestRecordPayment.test_refund_against_credit_note": "Records a payment against a return invoice (credit note) of 1000. A refund of 1500 exceeds the credit and must raise a ValidationError. A refund of 400 succeeds as a payment_type \"Pay\" entry and leaves outstanding at -600.",
-  "symbol:erpnext/accounts/doctype/payment_entry/test_record_payment.py#record": "Test helper that fills in default values: today's posting and reference dates, the `_Test Bank - _TC` account, and reference_no REF-001. It then calls `record_payment` with the doctype of the first invoice, the invoice names and the values serialized as JSON. It returns the resulting Payment Entry."
+  "module:erpnext/accounts/doctype/payment_entry": "The Payment Entry doctype records money received, paid or transferred internally, and allocates it against invoices, orders, journal entries and other references. `payment_entry.py` holds the `PaymentEntry` controller (validation, amounts and allocation, submit, cancel and repost handling, GL posting) and widely used helpers such as `get_payment_entry` and `get_outstanding_reference_documents`. `record_payment.py` adds a one-call API on top of `get_payment_entry` to settle one or more invoices or orders, and the `services` submodule composes the General Ledger rows. Client scripts, list filters, the dashboard and tests complete the module."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/payment_entry": "## Payment Entry\n\n**Layout**\n- `payment_entry.json`: doctype schema.\n- `payment_entry.py`: `PaymentEntry` (extends `AccountsController`), plus whitelisted lookups for party, account, reference and outstanding data. `get_payment_entry` builds a prefilled entry from a source document.\n- `record_payment.py`: `record_payment`, `get_payment_entry_for` and `get_unapplied_credit`.\n- `services/gl_composer.py`: `PaymentEntryGLComposer` assembles the rows returned by `build_gl_map`. Posting, including advance GL entries, stays on the document.\n- `payment_entry.js`, `payment_entry_list.js`, `list_filter/`, `payment_entry_dashboard.py`: UI.\n- `test_payment_entry.py`, `test_record_payment.py`: tests.\n\n**`record_payment` behavior worth knowing**\n- Multiple documents are ordered by due date and merged into one entry. They must share company, payment type, party and party account.\n- It submits only if the user has submit permission and the doctype has no workflow. Otherwise it only inserts a draft.\n- If an early payment discount applies, saving is refused and the full form must be used.\n- Bank charges and tax withheld deductions apply only to receipts, and refunds get no deductions. Write-off applies only to invoices.\n- A refund cannot exceed the outstanding credit."
  },
  "tags": {
-  "file:erpnext/accounts/doctype/payment_entry/test_record_payment.py": [
-   "test",
-   "payment",
-   "accounts"
+  "module:erpnext/accounts/doctype/payment_entry": [
+   "accounting",
+   "payments",
+   "allocation",
+   "general-ledger",
+   "doctype"
   ]
  }
 }

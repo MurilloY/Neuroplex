@@ -1,0 +1,64 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/available_serial_no": "The \"Available Serial No\" script report. It lists stock ledger movements of serialized items over a date range and shows, on each row, the serial numbers moved and those still in stock for that item and warehouse. It reuses the Stock Ledger report's queries and opening-balance logic, and reads serial numbers from both Serial and Batch Bundles and the legacy `serial_no` text field on ledger entries.",
+  "file:erpnext/stock/report/available_serial_no/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/stock/report/available_serial_no/available_serial_no.js": "Client-side definition of the report: filters for company, date range, warehouse, serialized item, voucher and valuation field type, plus inventory dimension filters. Its formatter formats serial and batch numbers and colors incoming quantities green and outgoing quantities red.",
+  "file:erpnext/stock/report/available_serial_no/available_serial_no.py": "Server side of the report. It fetches ledger entries for serialized items, rebuilds the serial numbers already in stock before the period, then walks the entries to keep a running list of available serial numbers per item and warehouse.",
+  "file:erpnext/stock/report/available_serial_no/test_available_serial_no.py": "Integration tests that run the report on real stock transactions and check the balance serial numbers. They cover stock before `from_date`, opening stock reconciliations, non-serialized items and legacy ledger entries without a bundle.",
+  "symbol:erpnext/stock/report/available_serial_no/available_serial_no.py#execute": "Report entry point: validates the date range, loads serialized items and their ledger entries, builds the opening row and processes the entries, returning the output of `prepare_serial_batch_report`. Entries that `get_opening_balance` removes from the list are kept as copies flagged `is_opening_entry`, so their serial numbers still count in the starting balance.",
+  "symbol:erpnext/stock/report/available_serial_no/available_serial_no.py#process_stock_ledger_entries": "Builds the report rows: the optional opening row followed by each ledger entry, enriched with item details, in/out values and running balance serial numbers. Bundle serial numbers are fetched in one batch, and the starting balance is seeded only when `from_date` is set.",
+  "symbol:erpnext/stock/report/available_serial_no/available_serial_no.py#get_serial_nos_in_stock": "Computes the serial numbers in stock at the start of the period, per (item, warehouse), by netting non-cancelled movements before `from_date` plus the opening-entry vouchers. It combines bundle quantities with legacy `serial_no` text, counting each legacy serial as +1 or -1, and keeps only positive nets, sorted by serial number.",
+  "symbol:erpnext/stock/report/available_serial_no/available_serial_no.py#get_bundle_serial_qty": "Queries Stock Ledger Entry joined to Serial and Batch Entry and returns the summed quantity per item, warehouse and serial number for the given conditions.",
+  "symbol:erpnext/stock/report/available_serial_no/available_serial_no.py#get_legacy_serial_entries": "Returns ledger entries that store serial numbers in the `serial_no` field with no Serial and Batch Bundle, ordered by posting datetime and creation.",
+  "symbol:erpnext/stock/report/available_serial_no/available_serial_no.py#update_stock_ledger_entry": "Mutates a ledger row, adding item details, `in_qty`, `out_qty` (kept negative) and `in_out_rate`. The rate is value difference divided by quantity, or the valuation rate for a zero-quantity Stock Reconciliation.",
+  "symbol:erpnext/stock/report/available_serial_no/available_serial_no.py#update_available_serial_nos": "Resolves a row's serial numbers (the `serial_no` field first, otherwise its bundle), then adds them to or removes them from the running balance depending on the sign of `actual_qty`. It overwrites `sle.serial_no` and sets `sle.balance_serial_no` as newline-joined strings.",
+  "symbol:erpnext/stock/report/available_serial_no/available_serial_no.py#get_columns": "Defines the report columns: item, quantities, warehouse, moved and balance serial numbers, rates, values and voucher references. The field type of the two valuation columns follows the `valuation_field_type` filter.",
+  "symbol:erpnext/stock/report/available_serial_no/available_serial_no.py#get_items": "Returns the names of items with `has_serial_no` enabled, optionally limited to the filtered `item_code`. An empty result makes the report list nothing rather than query all ledger entries.",
+  "symbol:erpnext/stock/report/available_serial_no/test_available_serial_no.py#TestStockLedgerReeport": "Test suite for the Available Serial No report. The class name is misleading: it refers to the stock ledger and misspells \"Report\".",
+  "symbol:erpnext/stock/report/available_serial_no/test_available_serial_no.py#TestStockLedgerReeport.setUp": "Creates a serialized test item and default filters covering today through the next 30 days for `_Test Company`.",
+  "symbol:erpnext/stock/report/available_serial_no/test_available_serial_no.py#TestStockLedgerReeport.test_available_serial_no": "Checks that receiving 10 units leaves 10 balance serial numbers and that delivering 5 of them leaves 5.",
+  "symbol:erpnext/stock/report/available_serial_no/test_available_serial_no.py#TestStockLedgerReeport.test_balance_serial_nos_include_stock_before_from_date": "Checks that serial numbers received and issued before `from_date` are reflected in the balance, matching the Serial No records still in the warehouse.",
+  "symbol:erpnext/stock/report/available_serial_no/test_available_serial_no.py#TestStockLedgerReeport.test_item_without_serial_nos_lists_nothing": "Checks that filtering on a non-serialized item returns no rows, even when other serialized stock exists.",
+  "symbol:erpnext/stock/report/available_serial_no/test_available_serial_no.py#TestStockLedgerReeport.test_opening_stock_on_from_date_is_in_the_balance": "Checks that an Opening Stock reconciliation posted on `from_date` counts in the balance, giving 5 opening serials plus 1 later receipt.",
+  "symbol:erpnext/stock/report/available_serial_no/test_available_serial_no.py#TestStockLedgerReeport.test_serial_nos_of_entries_without_bundle_are_in_the_balance": "Rewrites an old receipt into the legacy format (`serial_no` text, no bundle) and checks that its serial numbers still appear in the balance.",
+  "symbol:erpnext/stock/report/available_serial_no/test_available_serial_no.py#TestStockLedgerReeport.assert_balance_after_issuing_a_legacy_serial_no": "Shared helper that receives serials in legacy format, issues one (as a legacy or bundle entry, per `legacy_issue`) and receives another. It asserts that the issued serial has left the balance and the rest remain.",
+  "symbol:erpnext/stock/report/available_serial_no/test_available_serial_no.py#TestStockLedgerReeport.move_serial_nos_to_the_ledger_entry": "Test helper that simulates legacy data by clearing the bundle on a voucher's ledger entry and writing the serial numbers directly into its `serial_no` field."
+ },
+ "notes": {
+  "module:erpnext/stock/report/available_serial_no": "## Available Serial No report\n\n**Flow** (`execute`):\n1. Validate the date range and call the reposting-in-progress check.\n2. `get_items` selects serialized items only.\n3. Fetch ledger entries and the opening row using helpers from the Stock Ledger report.\n4. `get_serial_nos_in_stock` seeds the balance with serials in stock before the period.\n5. Each entry updates the running balance per (item, warehouse).\n\n**Points to watch**\n- Serial numbers come from two sources: Serial and Batch Bundles and the legacy `serial_no` field. Both must be considered when changing balance logic.\n- Opening entries removed from the row list by `get_opening_balance` are still needed for the starting balance.\n- The `.js` file holds the filters and cell formatting; the tests exercise the report through the `Report` doctype."
+ },
+ "tags": {
+  "module:erpnext/stock/report/available_serial_no": [
+   "stock",
+   "report",
+   "serial-no"
+  ],
+  "file:erpnext/stock/report/available_serial_no/available_serial_no.js": [
+   "report-filters",
+   "ui"
+  ],
+  "file:erpnext/stock/report/available_serial_no/available_serial_no.py": [
+   "report",
+   "serial-no",
+   "stock-ledger"
+  ],
+  "file:erpnext/stock/report/available_serial_no/test_available_serial_no.py": [
+   "tests",
+   "serial-no"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Available Serial No report generation",
+   "summary": "Select serialized items, seed the serial balance from earlier stock, then update it entry by entry.",
+   "steps": [
+    "symbol:erpnext/stock/report/available_serial_no/available_serial_no.py#execute",
+    "symbol:erpnext/stock/report/available_serial_no/available_serial_no.py#get_items",
+    "symbol:erpnext/stock/report/available_serial_no/available_serial_no.py#process_stock_ledger_entries",
+    "symbol:erpnext/stock/report/available_serial_no/available_serial_no.py#get_serial_nos_in_stock",
+    "symbol:erpnext/stock/report/available_serial_no/available_serial_no.py#update_stock_ledger_entry",
+    "symbol:erpnext/stock/report/available_serial_no/available_serial_no.py#update_available_serial_nos"
+   ]
+  }
+ ]
+}

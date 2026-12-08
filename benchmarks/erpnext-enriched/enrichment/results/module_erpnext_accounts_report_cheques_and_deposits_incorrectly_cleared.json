@@ -1,0 +1,46 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/cheques_and_deposits_incorrectly_cleared": "Script report that lists, for one bank or cash account, the vouchers posted after the report date but with a clearance date on or before it. It is the voucher-level drill-down of the \"Cheques and Deposits incorrectly cleared\" line in the Bank Reconciliation Statement. It covers Journal Entries, Payment Entries and paid Purchase Invoices, and reuses that report's finance book and bank currency helpers.",
+  "file:erpnext/accounts/report/cheques_and_deposits_incorrectly_cleared/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/accounts/report/cheques_and_deposits_incorrectly_cleared/cheques_and_deposits_incorrectly_cleared.js": "Registers the report's filters: company, finance book, bank account and report date. The account picker is limited to enabled, non-group Bank or Cash accounts of the selected company, and defaults to the company's default bank account.",
+  "file:erpnext/accounts/report/cheques_and_deposits_incorrectly_cleared/cheques_and_deposits_incorrectly_cleared.py": "Report backend that queries Journal Entries, Payment Entries and paid Purchase Invoices cleared by the report date but posted after it. It returns one row per matching voucher line, with debit and credit amounts.",
+  "file:erpnext/accounts/report/cheques_and_deposits_incorrectly_cleared/test_cheques_and_deposits_incorrectly_cleared.py": "Integration tests for the report: query portability, debit/credit direction for Payment Entries, and the inclusion, currency conversion and return handling of paid Purchase Invoices.",
+  "symbol:erpnext/accounts/report/cheques_and_deposits_incorrectly_cleared/cheques_and_deposits_incorrectly_cleared.py#execute": "Report entry point. Returns the column definitions and the rows built by `build_data` for the given filters.",
+  "symbol:erpnext/accounts/report/cheques_and_deposits_incorrectly_cleared/cheques_and_deposits_incorrectly_cleared.py#build_voucher_dict": "Maps a raw query row to the report's row shape (`payment_document`, `payment_entry`, dates, debit, credit), converting amounts with `flt`. It sets no `account_currency`, although the Currency columns point to that field.",
+  "symbol:erpnext/accounts/report/cheques_and_deposits_incorrectly_cleared/cheques_and_deposits_incorrectly_cleared.py#get_amounts_not_reflected_in_system_for_bank_reconciliation_statement": "Returns the submitted Journal Entry lines, Payment Entries and paid Purchase Invoices on `filters.account` that were posted after `report_date` but cleared on or before it. Despite sharing its name with the hooked function in Bank Reconciliation Statement, it returns voucher rows rather than a net amount; it does not filter by company, and applies the finance book condition only to Journal Entries.",
+  "symbol:erpnext/accounts/report/cheques_and_deposits_incorrectly_cleared/cheques_and_deposits_incorrectly_cleared.py#get_paid_purchase_invoices": "Fetches paid Purchase Invoices (`is_paid`) on the account that fall in the incorrectly cleared window, using the base or transaction amount to match the bank account's currency. Positive amounts show as credit; negative amounts (purchase returns) show as debit.",
+  "symbol:erpnext/accounts/report/cheques_and_deposits_incorrectly_cleared/cheques_and_deposits_incorrectly_cleared.py#get_columns": "Defines the report columns: document type, a dynamic link to the document, debit, credit, posting date and clearance date.",
+  "symbol:erpnext/accounts/report/cheques_and_deposits_incorrectly_cleared/test_cheques_and_deposits_incorrectly_cleared.py#TestChequesAndDepositsIncorrectlyCleared": "Test suite for the report. It creates vouchers, forces an earlier `clearance_date` with `db_set`, and checks the rows returned by `execute`.",
+  "symbol:erpnext/accounts/report/cheques_and_deposits_incorrectly_cleared/test_cheques_and_deposits_incorrectly_cleared.py#TestChequesAndDepositsIncorrectlyCleared.test_report_executes_with_case_amount": "Smoke test that runs the report to ensure the CASE expression for Payment Entry amounts works on both MariaDB and Postgres, replacing a MySQL-only `IF()`.",
+  "symbol:erpnext/accounts/report/cheques_and_deposits_incorrectly_cleared/test_cheques_and_deposits_incorrectly_cleared.py#TestChequesAndDepositsIncorrectlyCleared.test_payment_entry_direction_follows_bank_side": "Checks that a transfer into the bank account appears as debit and a payment out of it as credit.",
+  "symbol:erpnext/accounts/report/cheques_and_deposits_incorrectly_cleared/test_cheques_and_deposits_incorrectly_cleared.py#TestChequesAndDepositsIncorrectlyCleared.test_paid_purchase_invoice_is_listed": "Checks that a paid Purchase Invoice cleared before its posting date is listed as a credit.",
+  "symbol:erpnext/accounts/report/cheques_and_deposits_incorrectly_cleared/test_cheques_and_deposits_incorrectly_cleared.py#TestChequesAndDepositsIncorrectlyCleared.test_paid_purchase_invoice_amount_in_bank_currency": "Checks that a USD invoice paid from a company-currency bank account is reported with the converted base amount (100 at rate 80 gives 8000).",
+  "symbol:erpnext/accounts/report/cheques_and_deposits_incorrectly_cleared/test_cheques_and_deposits_incorrectly_cleared.py#TestChequesAndDepositsIncorrectlyCleared.test_paid_purchase_return_is_listed_as_debit": "Checks that a paid purchase return (debit note) appears as a debit, since money flows back into the bank.",
+  "symbol:erpnext/accounts/report/cheques_and_deposits_incorrectly_cleared/test_cheques_and_deposits_incorrectly_cleared.py#TestChequesAndDepositsIncorrectlyCleared.make_cleared_payment": "Helper that creates and submits a Payment Entry (internal transfer or other type), sets its clearance date to five days ago and returns its name.",
+  "symbol:erpnext/accounts/report/cheques_and_deposits_incorrectly_cleared/test_cheques_and_deposits_incorrectly_cleared.py#TestChequesAndDepositsIncorrectlyCleared.make_internal_transfer": "Helper that inserts, without submitting, an Internal Transfer Payment Entry for `_Test Company` between two accounts."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/cheques_and_deposits_incorrectly_cleared": "## Cheques and Deposits Incorrectly cleared\n\n**Selection rule:** submitted vouchers on the chosen account with `posting_date > report_date` and `clearance_date <= report_date`.\n\n**Flow:** the `.js` filters feed `execute`, then `build_data`, the three source queries and `build_voucher_dict`.\n\n**Sources**\n- Journal Entry lines (opening entries excluded, finance book condition applied)\n- Payment Entry (debit if the account is `paid_to`, credit if `paid_from`)\n- Purchase Invoice with `is_paid` (returns show as debit)\n\n**Relation to Bank Reconciliation Statement**\n- That report shows the net total of these vouchers and its UI routes here.\n- The net total is computed by a separate function in `bank_reconciliation_statement.py`, so changes to the selection rules must be made in both places.\n- That report's version filters by `company`; this one relies on the account alone.\n- Other apps can add to the total through a hook, and those amounts are not listed here."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/cheques_and_deposits_incorrectly_cleared": [
+   "accounting",
+   "report",
+   "bank-reconciliation"
+  ],
+  "file:erpnext/accounts/report/cheques_and_deposits_incorrectly_cleared/cheques_and_deposits_incorrectly_cleared.py": [
+   "report",
+   "bank-reconciliation",
+   "query-builder"
+  ],
+  "file:erpnext/accounts/report/cheques_and_deposits_incorrectly_cleared/cheques_and_deposits_incorrectly_cleared.js": [
+   "report",
+   "filters",
+   "ui"
+  ],
+  "file:erpnext/accounts/report/cheques_and_deposits_incorrectly_cleared/test_cheques_and_deposits_incorrectly_cleared.py": [
+   "test",
+   "bank-reconciliation"
+  ]
+ }
+}

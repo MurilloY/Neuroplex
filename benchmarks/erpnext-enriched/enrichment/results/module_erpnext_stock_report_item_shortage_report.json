@@ -1,0 +1,54 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/item_shortage_report": "The Item Shortage Report in Stock: it lists item and warehouse combinations whose Bin projected quantity is negative, filtered by company and warehouses (including group warehouses). It shows the quantity columns behind the projection and a bar chart of the worst shortages, so users can see what needs replenishing.",
+  "file:erpnext/stock/report/item_shortage_report/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/stock/report/item_shortage_report/item_shortage_report.js": "Client-side filter definition for the report: a mandatory Company filter (defaulting to the user's company) and a multi-select Warehouse filter whose options are limited to the selected company.",
+  "file:erpnext/stock/report/item_shortage_report/item_shortage_report.py": "Server side of the report. It queries Bin joined with Warehouse and Item for negative projected quantities of enabled items, and builds the columns and a bar chart.",
+  "file:erpnext/stock/report/item_shortage_report/test_item_shortage_report.py": "Integration tests that create sales orders and a material request to produce shortages, then check the report's rows, warehouse filtering and quantity columns.",
+  "symbol:erpnext/stock/report/item_shortage_report/item_shortage_report.py#execute": "Report entry point that returns columns, data, no message and the chart. When nothing is short it returns empty columns as well as empty data.",
+  "symbol:erpnext/stock/report/item_shortage_report/item_shortage_report.py#get_data": "Returns Bin rows with negative projected_qty for non-disabled items, most negative first, with warehouse company and item name and description. It optionally filters by company and by warehouses expanded to their descendants; `filters` must be a dict-like object despite `execute` defaulting it to None.",
+  "symbol:erpnext/stock/report/item_shortage_report/item_shortage_report.py#get_warehouses_with_descendants": "Expands the selected warehouses with all their descendants in the Warehouse tree, deduplicated, so that choosing a group warehouse covers its child warehouses.",
+  "symbol:erpnext/stock/report/item_shortage_report/item_shortage_report.py#get_chart_data": "Builds a bar chart of projected quantity for the first 10 rows, which are the largest shortages because the data is already sorted. Labels are item codes per Bin row, so an item short in several warehouses can appear more than once.",
+  "symbol:erpnext/stock/report/item_shortage_report/item_shortage_report.py#get_columns": "Defines the report columns: warehouse, item, the Bin quantity fields (actual, ordered, requested, planned, the reserved variants and projected), company, item name and description.",
+  "symbol:erpnext/stock/report/item_shortage_report/test_item_shortage_report.py#TestItemShortageReport": "Test suite for the Item Shortage Report, built on `ERPNextTestSuite`.",
+  "symbol:erpnext/stock/report/item_shortage_report/test_item_shortage_report.py#TestItemShortageReport.test_item_shortage_report": "Checks that a sales order on a new item creates a negative projected quantity, and that the item appears with a company or matching warehouse filter but not with an unrelated warehouse.",
+  "symbol:erpnext/stock/report/item_shortage_report/test_item_shortage_report.py#TestItemShortageReport.test_group_warehouse_includes_its_warehouses": "Checks that filtering by the parent group of \"Stores - _TC\" includes shortages in that child warehouse.",
+  "symbol:erpnext/stock/report/item_shortage_report/test_item_shortage_report.py#TestItemShortageReport.test_quantity_columns_add_up_to_the_projected_qty": "With a sales order for 12 and a material request for 4, checks that the row shows requested 4, reserved 12 and projected -8. It also checks that the requested, subcontracting-reserved and production-plan-reserved columns exist."
+ },
+ "notes": {
+  "module:erpnext/stock/report/item_shortage_report": "## Item Shortage Report\n\n- `item_shortage_report.js` defines the filters: `company` (required in the UI) and `warehouse` (multi-select).\n- `item_shortage_report.py` reads `Bin` rows with `projected_qty < 0`, joined to `Warehouse` and `Item` (disabled items excluded), sorted from the largest shortage.\n- Group warehouses are expanded to their descendants.\n- The chart shows the first 10 rows, one per item and warehouse.\n- `projected_qty` is read as stored in `Bin`; the report does not recalculate it.\n- `item_shortage_report.json` in the same folder holds the report's definition.\n- `test_item_shortage_report.py` covers filtering and the quantity columns."
+ },
+ "tags": {
+  "module:erpnext/stock/report/item_shortage_report": [
+   "stock",
+   "report",
+   "shortage",
+   "inventory"
+  ],
+  "file:erpnext/stock/report/item_shortage_report/item_shortage_report.js": [
+   "filters",
+   "ui"
+  ],
+  "file:erpnext/stock/report/item_shortage_report/item_shortage_report.py": [
+   "report",
+   "bin",
+   "projected-qty"
+  ],
+  "file:erpnext/stock/report/item_shortage_report/test_item_shortage_report.py": [
+   "tests"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Run Item Shortage Report",
+   "summary": "Builds the columns, queries negative-projection Bin rows (expanding group warehouses) and charts the largest shortages.",
+   "steps": [
+    "symbol:erpnext/stock/report/item_shortage_report/item_shortage_report.py#execute",
+    "symbol:erpnext/stock/report/item_shortage_report/item_shortage_report.py#get_columns",
+    "symbol:erpnext/stock/report/item_shortage_report/item_shortage_report.py#get_data",
+    "symbol:erpnext/stock/report/item_shortage_report/item_shortage_report.py#get_warehouses_with_descendants",
+    "symbol:erpnext/stock/report/item_shortage_report/item_shortage_report.py#get_chart_data"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,44 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/advance_payment_ledger_entry": "Defines the Advance Payment Ledger Entry DocType, a ledger of advance amounts allocated against advance-payment documents such as Sales Orders and Purchase Orders. Entries are built from GL data by the accounts utilities and are summed to keep each order's `advance_paid`, `party_account_currency` and advance payment status up to date. The module holds the controller with its database indexes, a small form script and multi-currency integration tests.",
+  "file:erpnext/accounts/doctype/advance_payment_ledger_entry/__init__.py": "Package marker that makes the DocType folder importable as a Python module.",
+  "file:erpnext/accounts/doctype/advance_payment_ledger_entry/advance_payment_ledger_entry.js": "Form script for the DocType. On refresh it hides the secondary page button and labels `amount` with the entry currency and `base_amount` with the company currency.",
+  "file:erpnext/accounts/doctype/advance_payment_ledger_entry/advance_payment_ledger_entry.py": "Server-side controller for Advance Payment Ledger Entry. It refreshes the referenced order's advance totals when an entry is saved and declares the table's lookup indexes.",
+  "file:erpnext/accounts/doctype/advance_payment_ledger_entry/test_advance_payment_ledger_entry.py": "Integration tests checking that USD Sales and Purchase Orders get the correct `advance_paid` and `party_account_currency` after an advance by Payment Entry or Journal Entry, and that cancelling it resets the amount to zero.",
+  "symbol:erpnext/accounts/doctype/advance_payment_ledger_entry/advance_payment_ledger_entry.py#AdvancePaymentLedgerEntry": "Document class for one advance ledger row. It links a source voucher to the order it pays in advance, with amount, currency, base amount, exchange rate, event and a `delinked` flag.",
+  "symbol:erpnext/accounts/doctype/advance_payment_ledger_entry/advance_payment_ledger_entry.py#AdvancePaymentLedgerEntry.on_update": "Calls `update_voucher_outstanding` for the referenced order, which recalculates its advance paid and payment status. It runs only if the target is an advance-payment DocType, `flags.update_outstanding` is \"Yes\" and `frappe.flags.is_reverse_depr_entry` is not set.",
+  "symbol:erpnext/accounts/doctype/advance_payment_ledger_entry/advance_payment_ledger_entry.py#on_doctype_update": "Schema hook that adds composite indexes on (`against_voucher_type`, `against_voucher_no`) and (`voucher_type`, `voucher_no`), so entries can be looked up by the order or by the source voucher.",
+  "symbol:erpnext/accounts/doctype/advance_payment_ledger_entry/test_advance_payment_ledger_entry.py#TestAdvancePaymentLedgerEntry": "Integration test suite, built on `ERPNextTestSuite` and `AccountsTestMixin`, for advance tracking on foreign-currency orders. It covers both selling and buying, each paid through Payment Entry and Journal Entry.",
+  "symbol:erpnext/accounts/doctype/advance_payment_ledger_entry/test_advance_payment_ledger_entry.py#TestAdvancePaymentLedgerEntry.setUp": "Sets the fixture names used by the tests: company, customer, supplier, item, cash account and the USD receivable and payable accounts.",
+  "symbol:erpnext/accounts/doctype/advance_payment_ledger_entry/test_advance_payment_ledger_entry.py#TestAdvancePaymentLedgerEntry.create_sales_order": "Helper that builds a Sales Order dated today with `make_sales_order`, using the fixtures and the given quantity, rate and currency. It submits the order unless `do_not_submit` is set.",
+  "symbol:erpnext/accounts/doctype/advance_payment_ledger_entry/test_advance_payment_ledger_entry.py#TestAdvancePaymentLedgerEntry.create_purchase_order": "Helper that builds a Purchase Order with the given quantity, rate and currency. It passes the supplier as `customer=`, which `create_purchase_order` ignores, so the order always uses the default \"_Test Supplier\".",
+  "symbol:erpnext/accounts/doctype/advance_payment_ledger_entry/test_advance_payment_ledger_entry.py#TestAdvancePaymentLedgerEntry.test_so_advance_paid_and_currency_with_payment": "Pays a USD Sales Order (rate 80) in advance with a Payment Entry at rate 85 and expects `advance_paid` of 100 in USD. After cancelling the payment, it expects 0 with the party currency still USD.",
+  "symbol:erpnext/accounts/doctype/advance_payment_ledger_entry/test_advance_payment_ledger_entry.py#TestAdvancePaymentLedgerEntry.test_so_advance_paid_and_currency_with_journal": "Records a 100 USD advance against a Sales Order through a multi-currency Journal Entry marked `is_advance`. It checks `advance_paid` and the party currency after submit and after cancel.",
+  "symbol:erpnext/accounts/doctype/advance_payment_ledger_entry/test_advance_payment_ledger_entry.py#TestAdvancePaymentLedgerEntry.test_po_advance_paid_and_currency_with_payment": "Pays a USD Purchase Order (rate 80) in advance with a Payment Entry at rate 85 and expects `advance_paid` of 100 in USD. Cancelling the payment must reset it to 0.",
+  "symbol:erpnext/accounts/doctype/advance_payment_ledger_entry/test_advance_payment_ledger_entry.py#TestAdvancePaymentLedgerEntry.test_po_advance_paid_and_currency_with_journal": "Records a 100 USD advance against a Purchase Order through a multi-currency Journal Entry debiting the USD payable account. It checks `advance_paid` and the party currency after submit and after cancel."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/advance_payment_ledger_entry": "## Advance Payment Ledger\n\n**Write path**\n- `get_advance_ledger_entry` in `erpnext/accounts/utils.py` builds the rows from GL entries that carry `advance_voucher_type` and `advance_voucher_no`.\n- `event` is `Submit` when the voucher is the order itself, otherwise `Adjustment`.\n- `create_payment_ledger_entry` submits the rows and sets `flags.update_outstanding`.\n\n**Update path**\n- `AdvancePaymentLedgerEntry.on_update` calls `update_voucher_outstanding`, which calls the order's `set_total_advance_paid`.\n\n**Read path**\n- `erpnext/accounts/services/advances.py` sums `amount` over rows with `delinked == 0` and takes the absolute value.\n- It then writes `advance_paid` and `party_account_currency` and refreshes the advance payment status.\n\n`advance_paid` is expressed in the ledger entry's account currency, which can differ from the company currency."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/advance_payment_ledger_entry": [
+   "accounts",
+   "ledger",
+   "advance-payment",
+   "doctype"
+  ],
+  "file:erpnext/accounts/doctype/advance_payment_ledger_entry/advance_payment_ledger_entry.py": [
+   "doctype",
+   "controller",
+   "ledger"
+  ],
+  "file:erpnext/accounts/doctype/advance_payment_ledger_entry/advance_payment_ledger_entry.js": [
+   "form-script",
+   "currency"
+  ],
+  "file:erpnext/accounts/doctype/advance_payment_ledger_entry/test_advance_payment_ledger_entry.py": [
+   "test",
+   "multi-currency"
+  ]
+ }
+}
