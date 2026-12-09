@@ -1,0 +1,58 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/product_bundle_balance": "The \"Product Bundle Balance\" query report, which shows per warehouse how many units of each Product Bundle can be assembled from the Stock Ledger balances of its component items. The Python file computes a two-level tree (bundle row, then component rows), the JS file defines the filters and row formatting, and the tests cover the quantity rules and the choice of the balance by date and time.",
+  "file:erpnext/stock/report/product_bundle_balance/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/stock/report/product_bundle_balance/product_bundle_balance.js": "Client-side definition of the report: the Company, Date, Item, Item Group, Brand and multi-select Warehouse filters, with Company and Date required. Its formatter shows bundle (parent) rows in bold and the tree starts at depth 0 (`initial_depth`).",
+  "file:erpnext/stock/report/product_bundle_balance/product_bundle_balance.py": "Server side of the report. It loads active, submitted Product Bundles and their components, reads each component's latest Stock Ledger balance per warehouse, and computes the number of buildable bundles.",
+  "file:erpnext/stock/report/product_bundle_balance/test_product_bundle_balance.py": "Tests for the report: a mocked unit test for zero or negative component stock, and integration tests for the scarcest-component limit, the report date cut-off and entries with the same posting time.",
+  "symbol:erpnext/stock/report/product_bundle_balance/product_bundle_balance.py#execute": "Report entry point that returns `(columns, data)`, with one parent row per bundle and warehouse followed by its component rows. A component's `bundle_qty` is `max(0, actual_qty // minimum_qty)` and the parent takes the minimum; a warehouse appears only if at least one component has positive stock there.",
+  "symbol:erpnext/stock/report/product_bundle_balance/product_bundle_balance.py#get_columns": "Returns the report's column definitions: item, warehouse, UOM, bundle, actual and minimum quantities, item group, brand, description and company.",
+  "symbol:erpnext/stock/report/product_bundle_balance/product_bundle_balance.py#get_items": "Queries active, submitted bundles whose parent Item is enabled, then their components, returning `(item_details, pb_details, parent_items, child_items)`. An `item_code` filter overrides `brand` and `item_group`; `item_details` is shared by parents and components, so a bundle that is also a component of another has its parent details overwritten.",
+  "symbol:erpnext/stock/report/product_bundle_balance/product_bundle_balance.py#get_stock_balance": "Indexes the latest Stock Ledger Entries as `{item_code: {warehouse: entry}}`. When several entries share the latest posting datetime, the last one in `creation` order wins.",
+  "symbol:erpnext/stock/report/product_bundle_balance/product_bundle_balance.py#get_stock_ledger_entries": "Joins Stock Ledger Entry to the latest-posting-datetime subquery to fetch quantity after transaction and company per item and warehouse. It excludes cancelled entries, applies the warehouse, company and date filters, orders by `creation`, and returns an empty list when there are no items.",
+  "symbol:erpnext/stock/report/product_bundle_balance/product_bundle_balance.py#get_item_wise_max_posting_datetime": "Builds, without running it, the subquery for the latest `posting_datetime` per item and warehouse under the warehouse, company and date filters. It selects only the grouped columns and the maximum so the GROUP BY is valid on PostgreSQL.",
+  "symbol:erpnext/stock/report/product_bundle_balance/test_product_bundle_balance.py#TestProductBundleBalanceQuantity": "Unit test case for the bundle quantity calculation in `execute`, with item and stock lookups patched out.",
+  "symbol:erpnext/stock/report/product_bundle_balance/test_product_bundle_balance.py#TestProductBundleBalanceQuantity.test_bundle_qty_with_non_positive_component_stock": "Checks that a component with negative or zero stock gives a bundle quantity of 0, not a negative number, while 5 units at 2 per bundle give 2.",
+  "symbol:erpnext/stock/report/product_bundle_balance/test_product_bundle_balance.py#TestProductBundleBalance": "Integration tests that create real bundles and stock entries and then run the report.",
+  "symbol:erpnext/stock/report/product_bundle_balance/test_product_bundle_balance.py#TestProductBundleBalance.make_bundle": "Test helper that inserts and submits a Product Bundle for a parent item from an `{item_code: qty}` mapping.",
+  "symbol:erpnext/stock/report/product_bundle_balance/test_product_bundle_balance.py#TestProductBundleBalance.test_bundle_qty_is_limited_by_scarcest_child": "Verifies that the parent row's bundle quantity is the minimum across components and that each component row reports its actual, minimum and bundle quantities.",
+  "symbol:erpnext/stock/report/product_bundle_balance/test_product_bundle_balance.py#TestProductBundleBalance.test_balance_is_taken_on_the_report_date": "Verifies that stock posted after the `date` filter is ignored, so the balance is the one as of that date.",
+  "symbol:erpnext/stock/report/product_bundle_balance/test_product_bundle_balance.py#TestProductBundleBalance.test_last_of_entries_at_the_same_time_gives_the_balance": "Verifies that when a receipt and an issue share the same posting datetime, the balance comes from the later-created entry. It uses six components."
+ },
+ "notes": {
+  "module:erpnext/stock/report/product_bundle_balance": "## Product Bundle Balance\n\n**Flow:** `execute` → `get_columns`, `get_items`, `get_stock_balance` → `get_stock_ledger_entries` → `get_item_wise_max_posting_datetime`.\n\n**Rules**\n- Only active, submitted, non-disabled Product Bundles are listed, and the parent Item must be enabled.\n- Component bundle quantity is `max(0, actual_qty // minimum_qty)`; the bundle's quantity is the minimum of these.\n- A warehouse is listed for a bundle only if some component has positive stock there.\n- The balance is `qty_after_transaction` of the latest entry up to `date`; ties on `posting_datetime` are settled by `creation` order.\n\n**Dependencies:** `apply_warehouse_filter` (Warehouse) and `get_item_group_condition` (Stock Ledger report)."
+ },
+ "tags": {
+  "module:erpnext/stock/report/product_bundle_balance": [
+   "report",
+   "stock",
+   "product-bundle"
+  ],
+  "file:erpnext/stock/report/product_bundle_balance/product_bundle_balance.py": [
+   "report",
+   "stock-ledger",
+   "query-builder"
+  ],
+  "file:erpnext/stock/report/product_bundle_balance/product_bundle_balance.js": [
+   "report",
+   "filters",
+   "ui"
+  ],
+  "file:erpnext/stock/report/product_bundle_balance/test_product_bundle_balance.py": [
+   "tests"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Product Bundle Balance report",
+   "summary": "Loads the bundles and their components, reads the latest component balances and computes the buildable bundles per warehouse.",
+   "steps": [
+    "symbol:erpnext/stock/report/product_bundle_balance/product_bundle_balance.py#execute",
+    "symbol:erpnext/stock/report/product_bundle_balance/product_bundle_balance.py#get_items",
+    "symbol:erpnext/stock/report/product_bundle_balance/product_bundle_balance.py#get_stock_balance",
+    "symbol:erpnext/stock/report/product_bundle_balance/product_bundle_balance.py#get_stock_ledger_entries",
+    "symbol:erpnext/stock/report/product_bundle_balance/product_bundle_balance.py#get_item_wise_max_posting_datetime"
+   ]
+  }
+ ]
+}

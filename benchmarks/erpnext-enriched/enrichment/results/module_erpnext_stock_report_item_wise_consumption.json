@@ -1,0 +1,45 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/item_wise_consumption": "The \"Item Wise Consumption\" stock report. For each item it splits outgoing stock from the Stock Ledger into consumed (non-sales, non-purchase outflows) and delivered (Delivery Note and Sales Invoice, net of sales returns) quantities and values, and lists the item's suppliers. The Python file builds the data, the JS file declares the filters, and the tests pin down what does and does not count as consumption.",
+  "file:erpnext/stock/report/item_wise_consumption/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/stock/report/item_wise_consumption/item_wise_consumption.js": "Client-side definition of the \"Item Wise Consumption\" query report filters: Supplier, From Date and To Date, with the dates defaulting to the current month. It has no Company filter.",
+  "file:erpnext/stock/report/item_wise_consumption/item_wise_consumption.py": "Server-side logic of the report. It reads Stock Ledger Entries, drops stock reconciliations and warehouse-to-warehouse transfers, aggregates consumed and delivered quantity and value per item, and attaches suppliers from purchase documents.",
+  "file:erpnext/stock/report/item_wise_consumption/test_item_wise_consumption.py": "Integration tests for the report. They cover the consumed/delivered split, exclusion of manufacturing transfers and stock reconciliations, handling of returns, and listing of items that were never purchased.",
+  "symbol:erpnext/stock/report/item_wise_consumption/item_wise_consumption.py#execute": "Report entry point: validates the date range, gathers ledger entries and suppliers, and returns `(columns, data)` with one row per item that has a non-zero figure. With a supplier filter, only items mapped to that supplier are kept.",
+  "symbol:erpnext/stock/report/item_wise_consumption/item_wise_consumption.py#get_item_row": "Sums one item's ledger entries into delivered (sales voucher types) and consumed (all others except purchase vouchers) quantity and amount, flipping the sign so outflows are positive. Returns a list row with totals and comma-joined unique suppliers, or None when all four figures are zero.",
+  "symbol:erpnext/stock/report/item_wise_consumption/item_wise_consumption.py#get_columns": "Returns the report's column definitions as translated \"Label:Fieldtype:Width\" strings. The `filters` argument is not used.",
+  "symbol:erpnext/stock/report/item_wise_consumption/item_wise_consumption.py#get_consumed_details": "Queries non-cancelled Stock Ledger Entries that are outgoing or from sales vouchers (so sales returns are netted), excluding Stock Reconciliation and Stock Entry transfer rows, and groups them by item code. It restricts to allowed companies but ignores any `company` filter, and applies dates only when both are given.",
+  "symbol:erpnext/stock/report/item_wise_consumption/item_wise_consumption.py#get_stock_entry_transfer_rows": "Returns the set of Stock Entry Detail names, among the given entries, that have both a source and a target warehouse. These are internal transfers, so the caller excludes them from consumption.",
+  "symbol:erpnext/stock/report/item_wise_consumption/item_wise_consumption.py#get_suppliers_details": "Builds an item-to-suppliers map for stock items from submitted Purchase Receipts and stock-updating Purchase Invoices, with no date restriction, optionally keeping only items that include the filtered supplier. Surprisingly, invoices only add a supplier when the item is not yet in the map, so at most one invoice-only supplier is recorded and others can be missed by the supplier filter.",
+  "symbol:erpnext/stock/report/item_wise_consumption/test_item_wise_consumption.py#TestItemWiseConsumption": "Test suite for the report, built on `ERPNextTestSuite`. It creates fresh items and real stock transactions in `Stores - _TC` and checks the resulting report rows by column position.",
+  "symbol:erpnext/stock/report/item_wise_consumption/test_item_wise_consumption.py#TestItemWiseConsumption.run_report": "Helper that runs `execute` for the year 2026 with optional extra filters and returns only the data rows. It passes a `company` filter that the report does not read.",
+  "symbol:erpnext/stock/report/item_wise_consumption/test_item_wise_consumption.py#TestItemWiseConsumption.test_consumed_vs_delivered_split": "Checks that a material issue counts as consumed and a delivery note as delivered, that totals add the two, and that the receipt's supplier is listed.",
+  "symbol:erpnext/stock/report/item_wise_consumption/test_item_wise_consumption.py#TestItemWiseConsumption.test_transfer_for_manufacture_is_not_consumption": "Checks that moving stock to Work In Progress for manufacture is not counted, while the later issue from that warehouse is counted once.",
+  "symbol:erpnext/stock/report/item_wise_consumption/test_item_wise_consumption.py#TestItemWiseConsumption.test_returns_are_netted": "Checks that a sales return reduces delivered figures and that a purchase return is not counted as consumption.",
+  "symbol:erpnext/stock/report/item_wise_consumption/test_item_wise_consumption.py#TestItemWiseConsumption.test_stock_reconciliation_is_not_consumption": "Checks that the negative ledger leg posted by a batch Stock Reconciliation is ignored and only the real issue counts as consumed.",
+  "symbol:erpnext/stock/report/item_wise_consumption/test_item_wise_consumption.py#TestItemWiseConsumption.test_items_never_purchased_are_listed": "Checks that an item stocked only through a Stock Entry, with no supplier, still appears with its delivered figures."
+ },
+ "notes": {
+  "module:erpnext/stock/report/item_wise_consumption": "## Item Wise Consumption\n\n**Flow:** `execute` → `get_consumed_details` (which calls `get_stock_entry_transfer_rows`) and `get_suppliers_details` → `get_item_row` per item.\n\n**Classification of ledger entries**\n- Delivery Note / Sales Invoice: *delivered*; returns are netted.\n- Purchase Receipt / Purchase Invoice: ignored, so purchase returns are not consumption.\n- Stock Reconciliation: excluded.\n- Stock Entry rows with both source and target warehouse: excluded as transfers.\n- Any other outgoing entry: *consumed*.\n\n**Caveats**\n- No `company` filter is applied; only the allowed-companies restriction.\n- Supplier lookup ignores the date range.\n- Purchase Invoice suppliers are added only for items not already mapped, so the supplier list can be incomplete and the supplier filter can omit items."
+ },
+ "tags": {
+  "module:erpnext/stock/report/item_wise_consumption": [
+   "stock",
+   "report",
+   "consumption"
+  ],
+  "file:erpnext/stock/report/item_wise_consumption/item_wise_consumption.py": [
+   "report",
+   "stock-ledger",
+   "supplier"
+  ],
+  "file:erpnext/stock/report/item_wise_consumption/item_wise_consumption.js": [
+   "report",
+   "filters",
+   "ui"
+  ],
+  "file:erpnext/stock/report/item_wise_consumption/test_item_wise_consumption.py": [
+   "test"
+  ]
+ }
+}

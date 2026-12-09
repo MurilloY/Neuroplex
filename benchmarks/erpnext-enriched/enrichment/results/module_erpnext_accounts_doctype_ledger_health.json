@@ -1,0 +1,59 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/ledger_health": "Defines the Ledger Health DocType, which records vouchers that fail accounting integrity checks (debit/credit imbalance, or General Ledger and Payment Ledger disagreement), and the logic that keeps those records in step with each check run. `run_ledger_health_checks` in `erpnext/accounts/utils.py`, registered in `hooks.py`, gets the failing vouchers from reports and passes them to `update_ledger_health`. Records are added, refreshed or removed, and a record is not removed just because its voucher fell outside the scanned companies or dates.",
+  "file:erpnext/accounts/doctype/ledger_health/__init__.py": "Package marker that makes the Ledger Health DocType folder importable.",
+  "file:erpnext/accounts/doctype/ledger_health/ledger_health.js": "Client-side form script stub for Ledger Health. All of its code is commented out, so it adds no form behaviour.",
+  "file:erpnext/accounts/doctype/ledger_health/ledger_health.py": "Ledger Health document controller plus the functions that reconcile stored mismatch records with the latest check results: insert new ones, refresh persisting ones and delete resolved or duplicate ones.",
+  "file:erpnext/accounts/doctype/ledger_health/test_ledger_health.py": "Integration tests that corrupt GL Entry or Payment Ledger Entry rows of a Journal Entry, run `run_ledger_health_checks`, and verify the resulting Ledger Health records, including de-duplication and retention outside the scan scope.",
+  "symbol:erpnext/accounts/doctype/ledger_health/ledger_health.py#LedgerHealth": "Document class for a Ledger Health record: voucher type and number, one flag per mismatch kind, and `checked_on`. It has no custom behaviour.",
+  "symbol:erpnext/accounts/doctype/ledger_health/ledger_health.py#update_ledger_health": "Reconciles the records for one check flag with the set of `(voucher_type, voucher_no)` pairs currently reported: deletes stale records, bulk-updates `checked_on` on those still failing and creates records for new ones. The bulk update goes through the query builder, bypassing document hooks.",
+  "symbol:erpnext/accounts/doctype/ledger_health/ledger_health.py#get_kept_and_stale_ledger_health": "Splits existing records for a check into the one to keep per still-failing voucher (the lowest name) and the stale names to delete. Duplicates and rechecked vouchers that no longer fail are stale; records for vouchers outside the current scan are left untouched.",
+  "symbol:erpnext/accounts/doctype/ledger_health/ledger_health.py#get_vouchers_in_scan": "Returns which of the given vouchers have GL Entries for the scanned companies within the scan's date range, meaning they were actually rechecked. Returns an empty set if there are no vouchers or no companies.",
+  "symbol:erpnext/accounts/doctype/ledger_health/test_ledger_health.py#TestLedgerHealth": "Test suite for the ledger health checks and Ledger Health record maintenance, built on `ERPNextTestSuite` and `AccountsTestMixin`.",
+  "symbol:erpnext/accounts/doctype/ledger_health/test_ledger_health.py#TestLedgerHealth.setUp": "Sets the test company, customer and accounts, then configures the Ledger Health Monitor.",
+  "symbol:erpnext/accounts/doctype/ledger_health/test_ledger_health.py#TestLedgerHealth.configure_monitoring_tool": "Enables the monitor and both checks and adds the test company. It assigns `enable_for_last_x_days`, but the field the checks read is `monitor_for_last_x_days`, so the intended 60-day window is not set by this assignment.",
+  "symbol:erpnext/accounts/doctype/ledger_health/test_ledger_health.py#TestLedgerHealth.clear_old_entries": "Extends the mixin's cleanup to also delete all Ledger Health records.",
+  "symbol:erpnext/accounts/doctype/ledger_health/test_ledger_health.py#TestLedgerHealth.create_journal": "Creates and submits a 10000 Journal Entry (customer receivable against sales), optionally on a given posting date, and stores it in `self.je`.",
+  "symbol:erpnext/accounts/doctype/ledger_health/test_ledger_health.py#TestLedgerHealth.test_debit_credit_mismatch": "Alters a GL Entry credit and checks that exactly one record is created with only the debit/credit flag set.",
+  "symbol:erpnext/accounts/doctype/ledger_health/test_ledger_health.py#TestLedgerHealth.test_gl_and_pl_mismatch": "Alters a Payment Ledger Entry amount and checks that exactly one record is created with only the GL/PL mismatch flag set.",
+  "symbol:erpnext/accounts/doctype/ledger_health/test_ledger_health.py#TestLedgerHealth.get_ledger_health_rows": "Helper returning the voucher and flag fields of all Ledger Health records.",
+  "symbol:erpnext/accounts/doctype/ledger_health/test_ledger_health.py#TestLedgerHealth.test_gl_and_pl_mismatch_in_account_currency": "Checks that a discrepancy only in the Payment Ledger's `amount_in_account_currency` is still reported as a GL/PL mismatch.",
+  "symbol:erpnext/accounts/doctype/ledger_health/test_ledger_health.py#TestLedgerHealth.test_mismatch_recorded_once_and_cleared_after_fix": "Checks that repeated runs keep a single record and advance its `checked_on`, and that the record is deleted once the ledger is fixed.",
+  "symbol:erpnext/accounts/doctype/ledger_health/test_ledger_health.py#TestLedgerHealth.record_unbalanced_journal": "Helper that creates an unbalanced Journal Entry, runs the checks and asserts that one record exists.",
+  "symbol:erpnext/accounts/doctype/ledger_health/test_ledger_health.py#TestLedgerHealth.test_mismatch_outside_monitored_days_is_kept": "Checks that a record survives when the monitoring window shrinks so that its voucher's posting date is no longer scanned.",
+  "symbol:erpnext/accounts/doctype/ledger_health/test_ledger_health.py#TestLedgerHealth.test_mismatch_kept_when_no_company_is_monitored": "Checks that existing records are not deleted when the monitor has no companies configured.",
+  "symbol:erpnext/accounts/doctype/ledger_health/test_ledger_health.py#TestLedgerHealth.test_duplicate_records_collapse_to_oldest": "Seeds two records for the same failing voucher and checks that a run keeps only the lowest-named one, with `checked_on` updated to the run time."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/ledger_health": "## Ledger Health\n\n**Flow:** `hooks.py` scheduler → `erpnext.accounts.utils.run_ledger_health_checks` → reports *Voucher-wise Balance* and *General and Payment Ledger Comparison* → `update_ledger_health` (once per enabled check).\n\n**Settings:** the *Ledger Health Monitor* DocType controls enablement, which checks run, the companies and `monitor_for_last_x_days`.\n\n**Reconciliation rules (per check flag):**\n- A voucher still failing keeps its lowest-named record, and `checked_on` is refreshed.\n- Duplicate records are deleted.\n- A voucher no longer reported is deleted only if it has GL Entries within the scanned companies and dates.\n- Newly failing vouchers get a new record.\n\n**Test caveat:** `configure_monitoring_tool` sets `enable_for_last_x_days`, which is not the field the checks read (`monitor_for_last_x_days`)."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/ledger_health": [
+   "accounting",
+   "ledger",
+   "integrity",
+   "monitoring"
+  ],
+  "file:erpnext/accounts/doctype/ledger_health/ledger_health.py": [
+   "doctype",
+   "reconciliation",
+   "ledger"
+  ],
+  "file:erpnext/accounts/doctype/ledger_health/test_ledger_health.py": [
+   "test",
+   "ledger"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Ledger health record reconciliation",
+   "summary": "The scheduled check collects failing vouchers and syncs the Ledger Health records with them.",
+   "steps": [
+    "run_ledger_health_checks",
+    "symbol:erpnext/accounts/doctype/ledger_health/ledger_health.py#update_ledger_health",
+    "symbol:erpnext/accounts/doctype/ledger_health/ledger_health.py#get_kept_and_stale_ledger_health",
+    "symbol:erpnext/accounts/doctype/ledger_health/ledger_health.py#get_vouchers_in_scan"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,52 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/shipping_rule": "The Shipping Rule DocType. It computes a shipping charge for Selling or Buying documents, either as a fixed amount or by net total or net weight bands. The Python controller validates the rules and adds the charge to the document's taxes table, and it is called from the accounts controller. The JS file handles form behaviour, the dashboard file links the rule to transaction doctypes, and the test file covers validation and discount interaction.",
+  "file:erpnext/accounts/doctype/shipping_rule/__init__.py": "Empty package marker for the shipping_rule DocType module.",
+  "file:erpnext/accounts/doctype/shipping_rule/shipping_rule.js": "Client script for the Shipping Rule form. It sets up accounting dimension filters, filters Account by company, and clears the account when the company changes. It also toggles which fields are required and clears conditions when the calculation basis is Fixed.",
+  "file:erpnext/accounts/doctype/shipping_rule/shipping_rule.py": "Server controller for Shipping Rule. It defines the validation errors and the ShippingRule document. Validation covers account/company consistency, condition ranges and overlaps. The apply logic picks the shipping amount, converts it to document currency, and writes it into the taxes table.",
+  "file:erpnext/accounts/doctype/shipping_rule/shipping_rule_dashboard.py": "Dashboard connections config. It lists the quotations, orders, delivery notes and invoices that link back through the shipping_rule field.",
+  "file:erpnext/accounts/doctype/shipping_rule/test_shipping_rule.py": "Tests for Shipping Rule. They cover account/company validation, from/to value errors, overlapping ranges, and net-total band selection when a Grand Total discount applies, including in a foreign currency. The file also provides the create_shipping_rule test helper.",
+  "symbol:erpnext/accounts/doctype/shipping_rule/shipping_rule.py#OverlappingConditionError": "Validation error raised when two shipping rule conditions have overlapping value ranges.",
+  "symbol:erpnext/accounts/doctype/shipping_rule/shipping_rule.py#FromGreaterThanToError": "Validation error raised when a condition's From Value is not less than its To Value.",
+  "symbol:erpnext/accounts/doctype/shipping_rule/shipping_rule.py#ManyBlankToValuesError": "Validation error raised when more than one condition has a 0 or blank To Value.",
+  "symbol:erpnext/accounts/doctype/shipping_rule/shipping_rule.py#ShippingRule": "Document class for Shipping Rule. A rule is Selling or Buying and is calculated as Fixed, Net Total or Net Weight. It validates its conditions and applies the resulting charge to transaction documents.",
+  "symbol:erpnext/accounts/doctype/shipping_rule/shipping_rule.py#ShippingRule.validate": "Runs the validations in order: account company, from/to values, sorting conditions, then overlap check.",
+  "symbol:erpnext/accounts/doctype/shipping_rule/shipping_rule.py#ShippingRule.validate_account_company": "Throws if the shipping Account belongs to a different company than the rule. It is skipped when either field is empty.",
+  "symbol:erpnext/accounts/doctype/shipping_rule/shipping_rule.py#ShippingRule.validate_from_to_values": "For Fixed rules, it clears any conditions. Otherwise it rounds each row, rejects negative values and rows where from >= to, and allows only one row with a blank To Value.",
+  "symbol:erpnext/accounts/doctype/shipping_rule/shipping_rule.py#ShippingRule.apply": "Entry point called by the accounts controller. It validates the shipping country if an address exists, then determines the amount (fixed, or by net total or net weight bands). It converts the amount to the document currency by dividing by the conversion rate, then adds it to the taxes table.",
+  "symbol:erpnext/accounts/doctype/shipping_rule/shipping_rule.py#ShippingRule.get_net_total": "Returns base_net_total. When a Grand Total discount applies, it recomputes the total before that discount by adding back each item's distributed discount, so the band does not depend on the shipping charge itself. Alternative items are skipped and amounts are rounded per item.",
+  "symbol:erpnext/accounts/doctype/shipping_rule/shipping_rule.py#ShippingRule.get_shipping_amount_from_rules": "Returns the shipping amount of the first condition whose range contains the value. A blank To Value matches any value. It returns 0 if no condition matches.",
+  "symbol:erpnext/accounts/doctype/shipping_rule/shipping_rule.py#ShippingRule.validate_countries": "If the rule lists countries, it throws unless the shipping address has a country that is in that list.",
+  "symbol:erpnext/accounts/doctype/shipping_rule/shipping_rule.py#ShippingRule.add_shipping_rule_to_tax_table": "Builds an 'Actual' charge row for the rule's account. It enforces that Selling rules go on sales documents and Buying rules on purchase documents. It updates the last matching existing taxes row, or appends a new one. Buying rows get a category and Add/Deduct set.",
+  "symbol:erpnext/accounts/doctype/shipping_rule/shipping_rule.py#ShippingRule.sort_shipping_rule_conditions": "Sorts conditions by From Value and renumbers idx. It assigns the result to shipping_rules_conditions, not to conditions, so the stored order may not actually change.",
+  "symbol:erpnext/accounts/doctype/shipping_rule/shipping_rule.py#ShippingRule.validate_overlapping_shipping_rule_conditions": "Compares every pair of conditions for overlapping ranges, treating a zero To Value as equal to From Value. If any overlap, it shows a message listing them in company currency and raises OverlappingConditionError.",
+  "symbol:erpnext/accounts/doctype/shipping_rule/shipping_rule_dashboard.py#get_data": "Returns the dashboard config with fieldname shipping_rule. It groups linked transactions into Pre Sales, Sales and Purchase, and maps Payment Entry to party_name.",
+  "symbol:erpnext/accounts/doctype/shipping_rule/test_shipping_rule.py#TestShippingRule": "Test suite for Shipping Rule validation and application, run on ERPNextTestSuite with the Shipping Rule test records loaded.",
+  "symbol:erpnext/accounts/doctype/shipping_rule/test_shipping_rule.py#TestShippingRule.test_account_company_on_insert": "Checks that inserting a Selling or Buying rule whose account belongs to another company is rejected.",
+  "symbol:erpnext/accounts/doctype/shipping_rule/test_shipping_rule.py#TestShippingRule.test_account_company_on_update": "Checks that saving an existing rule is rejected when its company or account no longer match, and accepted once both belong to the same company.",
+  "symbol:erpnext/accounts/doctype/shipping_rule/test_shipping_rule.py#TestShippingRule.test_from_greater_than_to": "Checks that FromGreaterThanToError is raised when a condition's From Value exceeds its To Value.",
+  "symbol:erpnext/accounts/doctype/shipping_rule/test_shipping_rule.py#TestShippingRule.test_many_zero_to_values": "Checks that ManyBlankToValuesError is raised when two conditions have a zero To Value.",
+  "symbol:erpnext/accounts/doctype/shipping_rule/test_shipping_rule.py#TestShippingRule.test_overlapping_conditions": "Checks that OverlappingConditionError is raised for several overlapping range pairs: partial, nested and identical.",
+  "symbol:erpnext/accounts/doctype/shipping_rule/test_shipping_rule.py#TestShippingRule.test_net_total_band_before_grand_total_discount": "Checks that the band is chosen from the net total before a Grand Total discount. A 120 order stays in the 100 band, and the result is stable across repeated recalculations.",
+  "symbol:erpnext/accounts/doctype/shipping_rule/test_shipping_rule.py#TestShippingRule.test_net_total_band_before_grand_total_discount_in_foreign_currency": "Same check for a USD order with a 0.9001 conversion rate. It verifies the base-currency total picks the correct band, with base_tax_amount equal to 50.",
+  "symbol:erpnext/accounts/doctype/shipping_rule/test_shipping_rule.py#create_shipping_rule": "Test helper that returns the named Shipping Rule if it exists. Otherwise it creates a Net Total rule with three bands (0-100 costs 50, 101-200 costs 100, 201-2000 costs 200) in _Test Company."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/shipping_rule": "## Shipping Rule\n\nA Shipping Rule is a DocType that computes a shipping charge and adds it to a document's taxes table as an `Actual` charge. It is used by Sales and Purchase transactions through the accounts controller.\n\n- **Calculation:** `Fixed`, `Net Total` or `Net Weight`. Non-fixed rules use `Shipping Rule Condition` bands, and a blank To Value is the open-ended top band.\n- **Countries:** an optional `Shipping Rule Country` list restricts the rule to those destination countries.\n- **Validation:** account/company match, from < to, one blank To Value at most, and no overlapping bands.\n- **Discounts:** `get_net_total` selects the band using the total before a Grand Total discount, which avoids a circular dependency with the shipping charge.\n- **Files:** `shipping_rule.py` holds the logic, `shipping_rule.js` the form behaviour, `shipping_rule_dashboard.py` the links to linked documents, and `test_shipping_rule.py` the tests."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/shipping_rule": [
+   "doctype",
+   "shipping",
+   "accounts",
+   "taxes"
+  ],
+  "file:erpnext/accounts/doctype/shipping_rule/shipping_rule.py": [
+   "controller",
+   "validation"
+  ],
+  "file:erpnext/accounts/doctype/shipping_rule/test_shipping_rule.py": [
+   "tests"
+  ]
+ }
+}

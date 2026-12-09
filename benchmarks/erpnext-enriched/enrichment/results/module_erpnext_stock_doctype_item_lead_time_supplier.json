@@ -1,0 +1,33 @@
+{
+ "summaries": {
+  "module:erpnext/stock/doctype/item_lead_time_supplier": "Defines the `Item Lead Time Supplier` child table DocType, which records per-supplier purchase time, buffer time and a default flag for an item. It is embedded as `supplier_lead_times` in `Item Lead Time`, which validates the rows. The production plan scheduling code (`erpnext/manufacturing/scheduling/plan_adapter.py`) queries the table to derive supplier-specific lead times.",
+  "file:erpnext/stock/doctype/item_lead_time_supplier/__init__.py": "Package marker that makes the `item_lead_time_supplier` DocType folder importable as a Python module.",
+  "file:erpnext/stock/doctype/item_lead_time_supplier/item_lead_time_supplier.py": "Controller for the `Item Lead Time Supplier` child DocType. It holds only the `ItemLeadTimeSupplier` class with auto-generated type hints and no server-side logic; the schema is in the sibling JSON file.",
+  "symbol:erpnext/stock/doctype/item_lead_time_supplier/item_lead_time_supplier.py#ItemLeadTimeSupplier": "Child table `Document` for one supplier's lead time: `supplier`, `purchase_time` and `buffer_time` in days, and `is_default`. It has no methods; the rules of unique suppliers and at most one default are enforced by the parent `ItemLeadTime.validate_supplier_lead_times`."
+ },
+ "notes": {
+  "module:erpnext/stock/doctype/item_lead_time_supplier": "## Item Lead Time Supplier\n\nChild table (`istable`) of **Item Lead Time**, field `supplier_lead_times`.\n\n| Field | Type | Meaning |\n|---|---|---|\n| `supplier` | Link → Supplier (required) | Supplier the row applies to |\n| `purchase_time` | Int | Purchase time in days |\n| `buffer_time` | Int | Buffer in days |\n| `is_default` | Check | Default supplier for the item |\n\n**Files**\n- `item_lead_time_supplier.json`: DocType schema.\n- `item_lead_time_supplier.py`: empty controller with generated types.\n- `__init__.py`: package marker.\n\n**Behaviour lives elsewhere**\n- `ItemLeadTime.validate_supplier_lead_times` rejects duplicate suppliers and more than one default row.\n- `get_supplier_lead_times` in `plan_adapter.py` joins this table to `Item Lead Time` and groups rows by `item_code` and supplier.\n- `resolve_purchase_lead_time` computes days as `purchase_time + buffer_time`. Suppliers chosen on the plan take priority, and the longest lead time among them wins. A chosen supplier without a row uses the item-level time, if there is one. With no usable chosen supplier, the default row applies, then the item-level time. For materials, `Item.lead_time_days` is the last fallback."
+ },
+ "tags": {
+  "module:erpnext/stock/doctype/item_lead_time_supplier": [
+   "stock",
+   "child-table",
+   "lead-time",
+   "supplier"
+  ],
+  "file:erpnext/stock/doctype/item_lead_time_supplier/__init__.py": [
+   "package-marker"
+  ],
+  "file:erpnext/stock/doctype/item_lead_time_supplier/item_lead_time_supplier.py": [
+   "doctype",
+   "controller",
+   "child-table"
+  ],
+  "symbol:erpnext/stock/doctype/item_lead_time_supplier/item_lead_time_supplier.py#ItemLeadTimeSupplier": [
+   "doctype",
+   "child-table",
+   "lead-time",
+   "supplier"
+  ]
+ }
+}

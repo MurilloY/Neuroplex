@@ -1,0 +1,60 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/stock_analytics": "Stock Analytics script report. It shows each stock item's quantity or value balance as a time series, bucketed by week, month, quarter or fiscal year. The Python backend builds the columns, rows and an empty line chart. The JS file defines the filters and lets users tick rows to plot them. Tests cover period bucketing, carry-forward of balances and user-permission filtering. Other reports, such as the manufacturing analytics reports, reuse its period helpers.",
+  "file:erpnext/stock/report/stock_analytics/__init__.py": "Empty package marker that makes the report directory importable as a Python module.",
+  "file:erpnext/stock/report/stock_analytics/stock_analytics.js": "Client-side definition of the 'Stock Analytics' query report. It declares the filters: item group, item, value or quantity, brand, company, warehouse, from/to date and range. It enables a checkbox column, and ticking a row adds or removes that item's period values as a dataset in the line chart. The first row is auto-selected after render.",
+  "file:erpnext/stock/report/stock_analytics/stock_analytics.py": "Server side of the Stock Analytics report. It reads non-cancelled Stock Ledger Entries, honouring user permissions on warehouses, companies and items. It accumulates a running balance per item and warehouse, groups the balances into period buckets, and carries them forward through empty periods and across the opening balance. It returns the columns, one row per item and a chart skeleton.",
+  "file:erpnext/stock/report/stock_analytics/test_stock_analytics.py": "Tests for the Stock Analytics report using ERPNextTestSuite. They cover period range generation, empty-month carry-forward, the opening balance, weekly bucketing and unique week labels, year-boundary weeks, and row filtering by warehouse and company user permissions.",
+  "symbol:erpnext/stock/report/stock_analytics/stock_analytics.py#execute": "Report entry point. It validates the date range, checks whether item valuation reposting is in progress, builds the period columns, columns and data, and returns (columns, data, None, chart).",
+  "symbol:erpnext/stock/report/stock_analytics/stock_analytics.py#get_period_columns": "Builds one Float column per period range. The label is the period name and the fieldname is its scrubbed form.",
+  "symbol:erpnext/stock/report/stock_analytics/stock_analytics.py#get_columns": "Returns the fixed columns (Item, Item Name, Item Group, Brand, UOM) followed by the period columns.",
+  "symbol:erpnext/stock/report/stock_analytics/stock_analytics.py#get_period_date_ranges": "Generates consecutive [start, end] date ranges from the rounded-down from_date to to_date. The step is 1 week, 1, 3, 6 or 12 months, depending on the range. The last range is clipped to to_date.",
+  "symbol:erpnext/stock/report/stock_analytics/stock_analytics.py#round_down_to_nearest_frequency": "Rounds a date down to the start of its month, quarter, week or fiscal year. Any other range falls back to getdate. For Yearly it uses the fiscal year start.",
+  "symbol:erpnext/stock/report/stock_analytics/stock_analytics.py#get_period": "Returns the display label for the period that ends on a date. Weekly gives 'Week N YYYY' using the ISO week of the week's last day. Monthly gives 'Mon YYYY', Quarterly gives 'Quarter N YYYY', and the default is the fiscal year name.",
+  "symbol:erpnext/stock/report/stock_analytics/stock_analytics.py#get_period_of_date": "Finds the report period containing a posting date by bisecting the ranges. If the date falls outside every range, it falls back to the label from get_period.",
+  "symbol:erpnext/stock/report/stock_analytics/stock_analytics.py#get_periodic_data": "Walks ledger entries in order and builds, per item, a running balance by warehouse. It also builds a snapshot of balances for each period. A Stock Reconciliation without a batch sets the balance to qty_after_transaction. Entries dated before the first range also save an opening-balance snapshot under OPENING_KEY. Intermediate empty periods are filled via fill_intermediate_periods.",
+  "symbol:erpnext/stock/report/stock_analytics/stock_analytics.py#fill_intermediate_periods": "Before a new period is processed for an item, it copies the previous period's snapshot into any earlier in-range periods that have no entries. This makes empty periods carry the balance forward.",
+  "symbol:erpnext/stock/report/stock_analytics/stock_analytics.py#get_data": "Builds the report rows. For each permitted item it sums the warehouse balances for every period and carries the last value forward through empty periods, starting from the opening balance. Periods that start in the future with no data are None.",
+  "symbol:erpnext/stock/report/stock_analytics/stock_analytics.py#get_chart_data": "Returns a line chart definition with the period labels and no datasets. The JS adds datasets when rows are ticked.",
+  "symbol:erpnext/stock/report/stock_analytics/stock_analytics.py#get_items": "Returns the item names to analyse. If item_code is given it is used directly, as a string or a list. Otherwise it returns stock items filtered by item group (including descendants) and brand.",
+  "symbol:erpnext/stock/report/stock_analytics/stock_analytics.py#get_stock_ledger_entries": "Queries non-cancelled Stock Ledger Entries for the items, ordered by posting_datetime and then creation. It applies the filter and permission conditions through apply_conditions.",
+  "symbol:erpnext/stock/report/stock_analytics/stock_analytics.py#apply_conditions": "Adds the filter and permission conditions to the SLE query. It requires from_date and to_date, caps at the end of to_date, and filters by company. It limits the query to the user's permitted warehouses, which are those whose user permission applies to Stock Entry. It adds the company-restriction condition and the warehouse or warehouse_type filter.",
+  "symbol:erpnext/stock/report/stock_analytics/stock_analytics.py#get_item_details": "Fetches name, item name, group, brand and stock UOM for the items, falling back to the items found in the ledger entries. It applies the Item master-restriction condition. Returns a dict keyed by item name.",
+  "symbol:erpnext/stock/report/stock_analytics/test_stock_analytics.py#TestStockAnalyticsReport": "Test case for the Stock Analytics report. It creates stock entries and checks the period buckets, labels and permission-based filtering of the output.",
+  "symbol:erpnext/stock/report/stock_analytics/test_stock_analytics.py#TestStockAnalyticsReport.assert_single_item_report": "Helper that creates the movements, runs a monthly Quantity report for the test item, and asserts there is one row with the expected bucket values.",
+  "symbol:erpnext/stock/report/stock_analytics/test_stock_analytics.py#TestStockAnalyticsReport.generate_stock": "Helper that creates a Stock Entry for each (qty, date) pair. Positive quantities are receipts and negative quantities are issues.",
+  "symbol:erpnext/stock/report/stock_analytics/test_stock_analytics.py#TestStockAnalyticsReport.compare_analytics_row": "Helper that compares the last N period columns of a report row with the expected list of values.",
+  "symbol:erpnext/stock/report/stock_analytics/test_stock_analytics.py#TestStockAnalyticsReport.test_get_period_date_ranges": "Checks that monthly ranges start at the first of the month and the last range is clipped to to_date.",
+  "symbol:erpnext/stock/report/stock_analytics/test_stock_analytics.py#TestStockAnalyticsReport.test_get_period_date_ranges_yearly": "Checks that a Yearly range starts at the fiscal year start and ends at to_date.",
+  "symbol:erpnext/stock/report/stock_analytics/test_stock_analytics.py#TestStockAnalyticsReport.test_empty_month_in_between": "Checks that a month with no movement carries the previous balance forward ([100, 50, 50, 70]).",
+  "symbol:erpnext/stock/report/stock_analytics/test_stock_analytics.py#TestStockAnalyticsReport.test_multi_month_missings": "Checks carry-forward across several separate empty months.",
+  "symbol:erpnext/stock/report/stock_analytics/test_stock_analytics.py#TestStockAnalyticsReport.test_periods_before_the_first_movement_carry_the_opening_balance": "Checks that movements before from_date become the opening balance, so earlier empty periods show it ([10, 10, 15]).",
+  "symbol:erpnext/stock/report/stock_analytics/test_stock_analytics.py#TestStockAnalyticsReport.test_weekly_entries_fall_in_the_week_that_contains_them": "With Sunday as the first weekday, checks that a mid-week entry lands in its own week bucket ([0, 0, 3, 3]).",
+  "symbol:erpnext/stock/report/stock_analytics/test_stock_analytics.py#TestStockAnalyticsReport.test_weekly_columns_across_a_year_have_unique_labels": "Checks that weekly column labels are all distinct across a full year, including the year boundary.",
+  "symbol:erpnext/stock/report/stock_analytics/test_stock_analytics.py#TestStockAnalyticsReport.test_weeks_across_the_new_year_keep_their_own_balance": "Checks that the week before 1 Jan 2023 stays at 0 and the week containing the entry shows 3.",
+  "symbol:erpnext/stock/report/stock_analytics/test_stock_analytics.py#TestStockAnalyticsReport.get_quantity_for_restricted_user": "Helper that stocks two warehouses and creates a Stock User with a Warehouse user permission, optionally restricted by applicable_for. It runs the report as that user and returns the columns and first row.",
+  "symbol:erpnext/stock/report/stock_analytics/test_stock_analytics.py#TestStockAnalyticsReport.get_quantity_for_company_user": "Helper that stocks one warehouse, creates a Stock User with a Company user permission for the given company, and runs the report as that user. It returns the columns and first row.",
+  "symbol:erpnext/stock/report/stock_analytics/test_stock_analytics.py#TestStockAnalyticsReport.test_period_ranges_reach_the_to_date": "Checks that a long weekly range ends exactly on to_date."
+ },
+ "notes": {
+  "module:erpnext/stock/report/stock_analytics": "## Stock Analytics report\n\n- **Backend:** `stock_analytics.py`. `execute` returns columns, rows and an empty line chart.\n- **Data source:** non-cancelled Stock Ledger Entries (SLE), ordered by posting datetime and creation.\n- **Balance logic:** `get_periodic_data` keeps a running balance per item and warehouse. A Stock Reconciliation without a batch resets the balance to `qty_after_transaction`. Entries before the first range are saved as an opening snapshot under `_opening`.\n- **Carry-forward:** `fill_intermediate_periods` and `get_data` carry balances through empty periods.\n- **Permissions:** warehouse user permissions (those applicable to Stock Entry), company restrictions and Item master restrictions limit what is counted.\n- **Frontend:** `stock_analytics.js` defines the filters and the row-to-chart interaction.\n- **Reuse:** `get_period_date_ranges` and `get_period` are imported by other reports, such as production and job card analytics."
+ },
+ "tags": {
+  "module:erpnext/stock/report/stock_analytics": [
+   "report",
+   "stock",
+   "analytics"
+  ],
+  "file:erpnext/stock/report/stock_analytics/stock_analytics.py": [
+   "report",
+   "stock-ledger"
+  ],
+  "file:erpnext/stock/report/stock_analytics/stock_analytics.js": [
+   "report-ui",
+   "filters"
+  ],
+  "file:erpnext/stock/report/stock_analytics/test_stock_analytics.py": [
+   "tests"
+  ]
+ }
+}

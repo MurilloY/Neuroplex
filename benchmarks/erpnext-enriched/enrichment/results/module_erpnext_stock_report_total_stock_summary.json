@@ -1,0 +1,55 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/total_stock_summary": "The \"Total Stock Summary\" report of the Stock module, which shows the current non-zero quantity of each item, summed from `Bin` by warehouse or by company. The Python file builds the columns and query, the JS file declares the `group_by` and `company` filters, and the tests cover quantities, zero-stock exclusion and Warehouse user permissions.",
+  "file:erpnext/stock/report/total_stock_summary/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/stock/report/total_stock_summary/test_total_stock_summary.py": "Integration tests for the Total Stock Summary report. They create stock entries and check warehouse quantities, the omission of zero-quantity bins and the effect of Warehouse user permissions on company totals.",
+  "file:erpnext/stock/report/total_stock_summary/total_stock_summary.js": "Client-side filter definition for the report: a required `group_by` (Warehouse or Company, default Warehouse) and a `company` filter defaulting to the user's company. The `company` filter is hidden when grouping by Company.",
+  "file:erpnext/stock/report/total_stock_summary/total_stock_summary.py": "Server side of the Total Stock Summary report. It sums `Bin.actual_qty` per item, grouped by warehouse or company, and limits the bins to the warehouses the user's permissions allow.",
+  "symbol:erpnext/stock/report/total_stock_summary/test_total_stock_summary.py#TestTotalStockSummary": "Test suite for the report, built on `ERPNextTestSuite`. Its `run_report` helper runs `execute` for `_Test Company` grouped by Warehouse unless overridden, and returns only the data rows.",
+  "symbol:erpnext/stock/report/total_stock_summary/test_total_stock_summary.py#TestTotalStockSummary.test_warehouse_wise_quantity": "Receives 10 units of `_Test Item` into `Stores - _TC` and asserts that the report row for that warehouse and item shows a quantity of 10.",
+  "symbol:erpnext/stock/report/total_stock_summary/test_total_stock_summary.py#TestTotalStockSummary.test_only_non_zero_bins_are_listed": "Receives and then issues the same quantity of `_Test Item 2`, and asserts that the report has no row for the resulting zero-quantity bin.",
+  "symbol:erpnext/stock/report/total_stock_summary/test_total_stock_summary.py#TestTotalStockSummary.get_company_total_for_restricted_user": "Test helper that stocks a new item in two warehouses (40 and 7), gives a Stock User a permission for `Finished Goods - _TC` (optionally scoped by `applicable_for`) and runs the report by Company as that user. It returns the item's quantities and restores the Administrator session afterwards.",
+  "symbol:erpnext/stock/report/total_stock_summary/total_stock_summary.py#execute": "Report entry point: defaults `filters` to an empty dict and returns the columns from `get_columns` with the rows from `get_total_stock`.",
+  "symbol:erpnext/stock/report/total_stock_summary/total_stock_summary.py#get_columns": "Returns the Item, Description and Current Qty columns, preceded by a Warehouse column when `group_by` is \"Warehouse\" and by a Company column otherwise.",
+  "symbol:erpnext/stock/report/total_stock_summary/total_stock_summary.py#get_total_stock": "Queries `Bin` joined with `Item` and `Warehouse`, summing non-zero `actual_qty` per item and per warehouse or company, and returns row tuples. It applies the Warehouse user permissions relevant to `Stock Entry`, and honours the `company` filter only when grouping by Warehouse."
+ },
+ "notes": {
+  "module:erpnext/stock/report/total_stock_summary": "## Total Stock Summary\n\nSnapshot of current stock from `Bin`, with one row per item and warehouse, or per item and company.\n\n- `total_stock_summary.js` declares the filters.\n- `total_stock_summary.py` runs `execute` → `get_columns` + `get_total_stock`.\n- `test_total_stock_summary.py` covers quantities and permissions.\n\n**Things to watch**\n- The `company` filter is ignored when grouping by Company.\n- Warehouse user permissions are evaluated as they apply to `Stock Entry`. A permission scoped to another doctype (e.g. `Purchase Order`) does not limit the totals.\n- Bins with zero `actual_qty` are excluded before summing; negative quantities are included.\n- `Max(item.description)` keeps the `GROUP BY` valid on PostgreSQL."
+ },
+ "tags": {
+  "module:erpnext/stock/report/total_stock_summary": [
+   "stock",
+   "report",
+   "inventory"
+  ],
+  "file:erpnext/stock/report/total_stock_summary/test_total_stock_summary.py": [
+   "test",
+   "permissions"
+  ],
+  "file:erpnext/stock/report/total_stock_summary/total_stock_summary.js": [
+   "ui",
+   "filters"
+  ],
+  "file:erpnext/stock/report/total_stock_summary/total_stock_summary.py": [
+   "report",
+   "query",
+   "permissions"
+  ],
+  "symbol:erpnext/stock/report/total_stock_summary/total_stock_summary.py#get_total_stock": [
+   "query",
+   "bin",
+   "permissions"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Total Stock Summary report execution",
+   "summary": "The report builds its columns and then queries the permitted bins, summing quantities by warehouse or company.",
+   "steps": [
+    "symbol:erpnext/stock/report/total_stock_summary/total_stock_summary.py#execute",
+    "symbol:erpnext/stock/report/total_stock_summary/total_stock_summary.py#get_columns",
+    "symbol:erpnext/stock/report/total_stock_summary/total_stock_summary.py#get_total_stock"
+   ]
+  }
+ ]
+}

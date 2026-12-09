@@ -1,0 +1,40 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/trial_balance_simple": "Holds the standard \"Trial Balance (Simple)\" Query Report, which sums non-cancelled GL Entry debits and credits for a company by fiscal year, posting date, account and finance book. The report logic is the SQL in `trial_balance_simple.json`, with no Python controller. A test module covers the finance book split and the restriction of rows to accounts the user is permitted to see.",
+  "file:erpnext/accounts/report/trial_balance_simple/__init__.py": "Empty file that marks the report folder as a Python package.",
+  "file:erpnext/accounts/report/trial_balance_simple/test_trial_balance_simple.py": "Integration tests for the \"Trial Balance (Simple)\" Query Report. They post Journal Entries and check that rows are separated by finance book and limited by Account user permissions.",
+  "symbol:erpnext/accounts/report/trial_balance_simple/test_trial_balance_simple.py#TestTrialBalanceSimple": "`ERPNextTestSuite` test case for the \"Trial Balance (Simple)\" report, covering finance book grouping and user permission filtering.",
+  "symbol:erpnext/accounts/report/trial_balance_simple/test_trial_balance_simple.py#TestTrialBalanceSimple.test_rows_are_split_by_finance_book": "Submits Journal Entries with no finance book and with two different books, then checks that the account gets a separate debit row for each, with a missing book shown as an empty string. It runs the SQL stored in the site's Report record directly with `frappe.db.sql`, so it depends on that record being up to date with the JSON file.",
+  "symbol:erpnext/accounts/report/trial_balance_simple/test_trial_balance_simple.py#TestTrialBalanceSimple.test_rows_limited_to_permitted_accounts": "Checks that an Accounts User with a user permission on `_Test Bank - _TC` only sees that account when running the report. It first overwrites the stored Report query with the one from the JSON file, and patches `frappe.db.begin` and `rollback` so the report's own transaction handling does not discard the test data."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/trial_balance_simple": "## Trial Balance (Simple)\n\n- **Definition:** `trial_balance_simple.json` is a `Query Report` on `GL Entry` with a mandatory `company` filter and a total row. Its roles are Accounts User, Accounts Manager and Auditor.\n- **Query:** excludes cancelled entries and groups by fiscal year, company, posting date, account and `coalesce(finance_book, '')`. It returns period movements (debit and credit sums), not opening or closing balances.\n- **Columns:** the tests read rows by position (`row[3]` account, `row[4]` debit, `row[6]` finance book), so reordering columns breaks them.\n- **Permissions:** the `Account:Link/Account` column type matters because the tests expect rows to be filtered by Account user permissions.\n- **Tests:** they use `make_journal_entry` from the Journal Entry tests and `ERPNextTestSuite`."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/trial_balance_simple": [
+   "accounting",
+   "report",
+   "trial-balance",
+   "query-report"
+  ],
+  "file:erpnext/accounts/report/trial_balance_simple/__init__.py": [
+   "package-marker"
+  ],
+  "file:erpnext/accounts/report/trial_balance_simple/test_trial_balance_simple.py": [
+   "test",
+   "report",
+   "gl-entry"
+  ],
+  "symbol:erpnext/accounts/report/trial_balance_simple/test_trial_balance_simple.py#TestTrialBalanceSimple": [
+   "test"
+  ],
+  "symbol:erpnext/accounts/report/trial_balance_simple/test_trial_balance_simple.py#TestTrialBalanceSimple.test_rows_are_split_by_finance_book": [
+   "test",
+   "finance-book"
+  ],
+  "symbol:erpnext/accounts/report/trial_balance_simple/test_trial_balance_simple.py#TestTrialBalanceSimple.test_rows_limited_to_permitted_accounts": [
+   "test",
+   "permissions"
+  ]
+ }
+}

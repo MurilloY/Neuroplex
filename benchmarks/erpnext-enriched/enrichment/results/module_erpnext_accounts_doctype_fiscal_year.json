@@ -1,0 +1,39 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/fiscal_year": "Fiscal Year doctype: the accounting period that tags accounting transactions. It validates date ranges and overlaps (globally or per company), clears the cached fiscal years and bootinfo when records change, and creates the next year automatically from a scheduler. It also has a form client script, a dashboard link config and tests.",
+  "file:erpnext/accounts/doctype/fiscal_year/README.md": "Short doc saying a Fiscal Year is the accounting year and is tagged in all accounting transactions.",
+  "file:erpnext/accounts/doctype/fiscal_year/__init__.py": "Empty package marker for the fiscal_year doctype.",
+  "file:erpnext/accounts/doctype/fiscal_year/fiscal_year.js": "Form script for Fiscal Year. On a new doc it defaults the start date to the start of the current year. When the start date changes on a non-short year, it sets the end date to start + 12 months - 1 day.",
+  "file:erpnext/accounts/doctype/fiscal_year/fiscal_year.py": "Server logic for the Fiscal Year doctype. It holds the FiscalYear controller (date and overlap validation, cache invalidation), the scheduler job auto_create_fiscal_year, and the helper get_from_and_to_date.",
+  "file:erpnext/accounts/doctype/fiscal_year/fiscal_year_dashboard.py": "Dashboard config for the Fiscal Year form. It groups linked doctypes (Budget, Period Closing Voucher, and sales targets such as Sales Person and Territory) by the fiscal_year field.",
+  "file:erpnext/accounts/doctype/fiscal_year/test_fiscal_year.py": "Tests for Fiscal Year: bootinfo cache invalidation, the one-year length rule, and company-scoped overlap. It also generates the test records used by the wider test suite.",
+  "symbol:erpnext/accounts/doctype/fiscal_year/fiscal_year.py#FiscalYear": "Document controller for Fiscal Year. validate runs the date and overlap checks, and on_update and on_trash clear the caches.",
+  "symbol:erpnext/accounts/doctype/fiscal_year/fiscal_year.py#FiscalYear.clear_fiscal_year_cache": "Deletes the 'fiscal_years' and 'bootinfo' cache keys. It deletes them again after commit, because requests made before the commit can re-cache the old data.",
+  "symbol:erpnext/accounts/doctype/fiscal_year/fiscal_year.py#FiscalYear.validate_dates": "Checks that the start date is before the end date. Unless is_short_year is set, it requires the end date to be exactly start + 1 year - 1 day, and otherwise throws InvalidDates.",
+  "symbol:erpnext/accounts/doctype/fiscal_year/fiscal_year.py#FiscalYear.validate_overlap": "Finds other Fiscal Years whose date range overlaps this one. It throws only if both are global (no companies) or they share a company. Years for different companies may overlap.",
+  "symbol:erpnext/accounts/doctype/fiscal_year/fiscal_year.py#auto_create_fiscal_year": "Scheduler job that creates the next fiscal year for every non-short year ending within 3 days. It copies the companies and disabled flag, names the year 'YYYY' or 'YYYY-YYYY', and sets auto_created. It skips years that already exist. A savepoint and rollback handle duplicate-name errors, so Postgres transactions aren't poisoned.",
+  "symbol:erpnext/accounts/doctype/fiscal_year/fiscal_year.py#get_from_and_to_date": "Returns a dict with from_date and to_date for a fiscal year, read from the cached value.",
+  "symbol:erpnext/accounts/doctype/fiscal_year/fiscal_year_dashboard.py#get_data": "Returns the dashboard config. The link field is fiscal_year, with Budget linked through from_fiscal_year, and transactions are grouped under Budgets, References and Target Details.",
+  "symbol:erpnext/accounts/doctype/fiscal_year/test_fiscal_year.py#TestFiscalYear": "Test suite for the Fiscal Year doctype, covering cache invalidation, date validation and overlap rules.",
+  "symbol:erpnext/accounts/doctype/fiscal_year/test_fiscal_year.py#TestFiscalYear.test_replacing_fiscal_year_invalidates_cached_bootinfo": "With time frozen, it checks that deleting and re-creating a fiscal year clears the cached bootinfo. boot_session then reports the new current_fiscal_year.",
+  "symbol:erpnext/accounts/doctype/fiscal_year/test_fiscal_year.py#TestFiscalYear.test_fiscal_year_insert_and_update_invalidate_cached_bootinfo": "Checks that both insert and save clear the cached bootinfo. It also checks that the after_commit hook clears it again if another request re-cached it before the commit.",
+  "symbol:erpnext/accounts/doctype/fiscal_year/test_fiscal_year.py#TestFiscalYear.test_extra_year": "A fiscal year spanning almost 3 years must raise InvalidDates.",
+  "symbol:erpnext/accounts/doctype/fiscal_year/test_fiscal_year.py#TestFiscalYear.test_company_fiscal_year_overlap": "A company-specific fiscal year may overlap a global one without raising an error.",
+  "symbol:erpnext/accounts/doctype/fiscal_year/test_fiscal_year.py#test_record_generator": "Builds the test fixture records: one short year in 2011, then yearly records from 2012 up to 25 years ahead. It skips the current year to avoid overlap errors."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/fiscal_year": "## Fiscal Year\n- `fiscal_year.py`: controller. `validate` runs `validate_dates` and `validate_overlap`. `on_update` and `on_trash` clear the `fiscal_years` and `bootinfo` caches, both immediately and after commit.\n- `auto_create_fiscal_year` is meant to be called from a scheduler. It rolls the next year forward for non-short years and uses a savepoint for safety.\n- A global year (no companies) conflicts with another global year. A company year conflicts only when it shares a company with another year.\n- `fiscal_year.js` auto-fills the end date. `fiscal_year_dashboard.py` shows linked documents. The tests cover cache invalidation and the validation rules."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/fiscal_year": [
+   "accounting",
+   "doctype",
+   "fiscal-year"
+  ],
+  "file:erpnext/accounts/doctype/fiscal_year/fiscal_year.py": [
+   "controller",
+   "scheduler",
+   "cache"
+  ]
+ }
+}

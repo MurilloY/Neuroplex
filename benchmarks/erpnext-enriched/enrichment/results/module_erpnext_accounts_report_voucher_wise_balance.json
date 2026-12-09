@@ -1,0 +1,54 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/voucher_wise_balance": "The \"Voucher-wise Balance\" Script Report in Accounts, a ledger integrity check that lists vouchers whose non-cancelled GL Entries have unequal total debit and credit. The JS file declares the UI filters, the Python file validates them and runs the aggregate query on `GL Entry`, and the tests create Journal Entries and tamper with their ledger rows to verify the detection.",
+  "file:erpnext/accounts/report/voucher_wise_balance/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/accounts/report/voucher_wise_balance/test_voucher_wise_balance.py": "Integration tests for the report. They cover balanced and imbalanced Journal Entries, the mandatory Company filter, and vouchers of different types that share a voucher number.",
+  "file:erpnext/accounts/report/voucher_wise_balance/voucher_wise_balance.js": "Client-side definition of the report's filters: Company (required, defaulting to the user's company), From Date (default one month ago) and To Date (default today). It offers no Voucher Type filter, although the backend accepts one.",
+  "file:erpnext/accounts/report/voucher_wise_balance/voucher_wise_balance.py": "Server side of the report: validates the filters, defines the columns, and queries `GL Entry` for vouchers whose total debit differs from total credit. It only reads data.",
+  "symbol:erpnext/accounts/report/voucher_wise_balance/test_voucher_wise_balance.py#TestVoucherWiseBalance": "Test suite, built on `ERPNextTestSuite`, for the Voucher-wise Balance report. It uses `_Test Company` Journal Entries and edits GL Entries directly to simulate ledger imbalances.",
+  "symbol:erpnext/accounts/report/voucher_wise_balance/test_voucher_wise_balance.py#TestVoucherWiseBalance.run_report": "Helper that runs `execute` for `_Test Company` over the year 2026, with optional filter overrides, and returns only the data rows.",
+  "symbol:erpnext/accounts/report/voucher_wise_balance/test_voucher_wise_balance.py#TestVoucherWiseBalance.find_row": "Helper that returns the first report row matching a `voucher_no`, or None. It does not consider `voucher_type`.",
+  "symbol:erpnext/accounts/report/voucher_wise_balance/test_voucher_wise_balance.py#TestVoucherWiseBalance.test_balanced_voucher_not_flagged": "Submits a balanced Journal Entry and asserts that it does not appear in the report.",
+  "symbol:erpnext/accounts/report/voucher_wise_balance/test_voucher_wise_balance.py#TestVoucherWiseBalance.test_imbalanced_voucher_flagged": "Submits a Journal Entry of 1000, lowers its debit GL Entry to 400 directly in the database, and asserts that the voucher is reported with debit 400 and credit 1000.",
+  "symbol:erpnext/accounts/report/voucher_wise_balance/test_voucher_wise_balance.py#TestVoucherWiseBalance.test_same_named_vouchers_of_different_types_reported_separately": "Rewrites one Journal Entry's GL Entries to be a \"Sales Invoice\" with the same number as another, unbalances both, and asserts two separate rows. It guards the grouping by both `voucher_type` and `voucher_no`.",
+  "symbol:erpnext/accounts/report/voucher_wise_balance/voucher_wise_balance.py#execute": "Report entry point: rejects a From Date later than To Date and a missing Company, then returns the columns and the imbalanced voucher rows.",
+  "symbol:erpnext/accounts/report/voucher_wise_balance/voucher_wise_balance.py#get_columns": "Returns the Voucher Type, Voucher No (Dynamic Link), Debit and Credit column definitions. The amount columns refer to a `currency` field that the query does not select.",
+  "symbol:erpnext/accounts/report/voucher_wise_balance/voucher_wise_balance.py#get_data": "Sums debit and credit of non-cancelled GL Entries grouped by voucher type and number, keeping only groups where the sums differ. The comparison is exact, with no rounding tolerance.",
+  "symbol:erpnext/accounts/report/voucher_wise_balance/voucher_wise_balance.py#apply_filters": "Adds the Company condition and the optional voucher type and posting date range conditions to the query, then returns it. The date limits are inclusive."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/voucher_wise_balance": "## Voucher-wise Balance\n\nA diagnostic report for finding ledger imbalances. In a consistent double-entry ledger it should return no rows.\n\n**Flow:** filters (`.js`) → `execute` → `validate_date_range` and Company check → `get_data` → `apply_filters` → rows.\n\n**Report record** (`voucher_wise_balance.json`): Script Report on `GL Entry`, available to Accounts User, Accounts Manager and Auditor.\n\n**Things to know**\n- Rows are grouped by `voucher_type` and `voucher_no`, because the number alone may repeat across types.\n- Cancelled entries are ignored.\n- The date filters apply to individual GL Entries before aggregation, so a voucher with entries on different posting dates could be flagged just because the range splits it.\n- Debit and credit sums are compared exactly.\n- `voucher_type` is supported by the backend but not exposed in the UI filters."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/voucher_wise_balance": [
+   "accounting",
+   "report",
+   "general-ledger",
+   "integrity-check"
+  ],
+  "file:erpnext/accounts/report/voucher_wise_balance/voucher_wise_balance.py": [
+   "script-report",
+   "gl-entry",
+   "query-builder"
+  ],
+  "file:erpnext/accounts/report/voucher_wise_balance/voucher_wise_balance.js": [
+   "report-filters",
+   "ui"
+  ],
+  "file:erpnext/accounts/report/voucher_wise_balance/test_voucher_wise_balance.py": [
+   "tests"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Voucher-wise Balance report",
+   "summary": "Validates the filters, then queries GL Entry for vouchers whose debit and credit totals differ.",
+   "steps": [
+    "symbol:erpnext/accounts/report/voucher_wise_balance/voucher_wise_balance.py#execute",
+    "symbol:erpnext/accounts/report/voucher_wise_balance/voucher_wise_balance.py#get_columns",
+    "symbol:erpnext/accounts/report/voucher_wise_balance/voucher_wise_balance.py#get_data",
+    "symbol:erpnext/accounts/report/voucher_wise_balance/voucher_wise_balance.py#apply_filters"
+   ]
+  }
+ ]
+}

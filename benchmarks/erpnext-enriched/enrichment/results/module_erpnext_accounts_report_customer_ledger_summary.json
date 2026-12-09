@@ -1,0 +1,82 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/customer_ledger_summary": "The \"Customer Ledger Summary\" script report: for one company and date range it shows each customer's opening balance, invoiced, paid, credit note and adjustment amounts, and closing balance, computed from GL Entry. Its engine, `PartyLedgerSummaryReport`, is parameterised by party type and is reused by `supplier_ledger_summary`. The module holds the client-side filter definitions, the Python report logic and an integration test suite.",
+  "file:erpnext/accounts/report/customer_ledger_summary/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/accounts/report/customer_ledger_summary/customer_ledger_summary.js": "Declares the report's UI filters (company, dates, customer and its attributes, cost center, project, ignore system-generated credit/debit notes) and adds accounting dimension filters via `erpnext.utils.add_dimensions`. Changing the customer also fills the hidden `tax_id` and `customer_name` filters.",
+  "file:erpnext/accounts/report/customer_ledger_summary/customer_ledger_summary.py": "Server side of the report: validates filters and company permission, selects the permitted parties, aggregates their GL Entries into balances and period movements, and breaks out adjustment accounts as extra columns. Also serves the supplier variant through `PartyLedgerSummaryReport`.",
+  "file:erpnext/accounts/report/customer_ledger_summary/test_customer_ledger_summary.py": "Integration tests for the report: blank and multi-value filters, tree filters, returns, refunds and payments, system-generated credit notes, and company and GL Entry permissions.",
+  "symbol:erpnext/accounts/report/customer_ledger_summary/customer_ledger_summary.py#PartyLedgerSummaryReport": "Builds a per-party ledger summary for Customer or Supplier from GL Entries, flipping the debit/credit direction by party type. Missing `from_date` or `to_date` default to today.",
+  "symbol:erpnext/accounts/report/customer_ledger_summary/customer_ledger_summary.py#PartyLedgerSummaryReport.run": "Entry point taking `args` with `party_type` and `naming_by` (settings doctype and field); validates, loads parties, GL entries, returns and adjustments, and returns `(columns, data)`. Returns `([], [])` when no party matches.",
+  "symbol:erpnext/accounts/report/customer_ledger_summary/customer_ledger_summary.py#PartyLedgerSummaryReport.validate_filters": "Requires a company, checks the user's permission on it, validates the date range, and expands tree filters to include descendants.",
+  "symbol:erpnext/accounts/report/customer_ledger_summary/customer_ledger_summary.py#PartyLedgerSummaryReport.update_hierarchical_filters": "Replaces each set filter in `TREE_DOCTYPES` (Customer Group, Territory, Supplier Group, Sales Person, Cost Center) with the selected nodes plus all their descendants, mutating `self.filters`.",
+  "symbol:erpnext/accounts/report/customer_ledger_summary/customer_ledger_summary.py#PartyLedgerSummaryReport.get_party_details": "Queries the matching Customers or Suppliers, applying `build_match_conditions` for user permissions, and fills `self.parties` and `self.party_details` with name, group and (customers only) territory.",
+  "symbol:erpnext/accounts/report/customer_ledger_summary/customer_ledger_summary.py#PartyLedgerSummaryReport.get_party_conditions": "Builds query criteria for party, territory, group, payment terms, sales partner and sales person, with blank-value support through `get_dimension_filter_condition`. The sales person filter matches a Sales Team on either the Customer or any of its Sales Invoices.",
+  "symbol:erpnext/accounts/report/customer_ledger_summary/customer_ledger_summary.py#PartyLedgerSummaryReport.get_columns": "Defines the report columns, adding the party name when naming is by Naming Series, group and territory by party type, Credit or Debit Note, one column per adjustment account, closing balance and Dr/Cr.",
+  "symbol:erpnext/accounts/report/customer_ledger_summary/customer_ledger_summary.py#PartyLedgerSummaryReport.get_data": "Aggregates GL entries per party into opening (before `from_date` or `is_opening`), invoiced, paid, return and closing amounts, with special handling for entries on or against return invoices. Adjustment totals are subtracted from `paid_amount`, all-zero rows are dropped, and Dr/Cr follows the balance sign and party type.",
+  "symbol:erpnext/accounts/report/customer_ledger_summary/customer_ledger_summary.py#PartyLedgerSummaryReport.get_gl_entries": "Loads non-cancelled GL Entries of the selected parties up to `to_date` into `self.gl_entries`. With `ignore_cr_dr_notes`, it excludes system-generated Credit/Debit Note Journal Entries posted within the period by extending `filters.voucher_no_not_in`.",
+  "symbol:erpnext/accounts/report/customer_ledger_summary/customer_ledger_summary.py#PartyLedgerSummaryReport.prepare_conditions": "Adds company, finance book, cost center, project, accounting dimension and GL Entry user-permission conditions to a query. Shared by the main and adjustment GL queries.",
+  "symbol:erpnext/accounts/report/customer_ledger_summary/customer_ledger_summary.py#PartyLedgerSummaryReport.get_return_invoices": "Collects the names of submitted return Sales or Purchase Invoices of the parties up to `to_date`. It deliberately includes returns from before the period, because refunds in the period may be against them.",
+  "symbol:erpnext/accounts/report/customer_ledger_summary/customer_ledger_summary.py#PartyLedgerSummaryReport.get_party_adjustment_amounts": "Finds party-less GL lines in the period's vouchers that hit expense (customer) or income (supplier) accounts and attributes them to parties, skipping the round-off account. Attribution happens only for a single party, or a single such account with no unrelated lines.",
+  "symbol:erpnext/accounts/report/customer_ledger_summary/customer_ledger_summary.py#get_children": "Takes a list or comma-separated string of tree nodes and returns the de-duplicated nodes plus all their descendants. The blank-dimension sentinel is kept without looking up descendants.",
+  "symbol:erpnext/accounts/report/customer_ledger_summary/customer_ledger_summary.py#execute": "Frappe report entry point; runs `PartyLedgerSummaryReport` for Customers, using Selling Settings `cust_master_name` for naming.",
+  "symbol:erpnext/accounts/report/customer_ledger_summary/test_customer_ledger_summary.py#TestCustomerLedgerSummary": "Test suite for the Customer Ledger Summary report, built on `ERPNextTestSuite` and `AccountsTestMixin`.",
+  "symbol:erpnext/accounts/report/customer_ledger_summary/test_customer_ledger_summary.py#TestCustomerLedgerSummary.test_blank_and_multiple_payment_terms_filters": "Checks the payment terms filter with empty, blank-sentinel, single, multiple, plain-string and JSON-string selections against several customer values.",
+  "symbol:erpnext/accounts/report/customer_ledger_summary/test_customer_ledger_summary.py#TestCustomerLedgerSummary.setUp": "Sets the default test company, customer, item, receivable account, cost center and cash account.",
+  "symbol:erpnext/accounts/report/customer_ledger_summary/test_customer_ledger_summary.py#TestCustomerLedgerSummary.create_sales_invoice": "Helper that creates a 1000 Sales Invoice (10 × 100) dated today, submitted unless `do_not_submit`.",
+  "symbol:erpnext/accounts/report/customer_ledger_summary/test_customer_ledger_summary.py#TestCustomerLedgerSummary.create_payment_entry": "Helper that creates a Payment Entry against a Sales Invoice with `party_amount=40`, optionally left as a draft for adjustment.",
+  "symbol:erpnext/accounts/report/customer_ledger_summary/test_customer_ledger_summary.py#TestCustomerLedgerSummary.create_credit_note": "Helper that creates a return Sales Invoice of quantity -1 against a given invoice.",
+  "symbol:erpnext/accounts/report/customer_ledger_summary/test_customer_ledger_summary.py#TestCustomerLedgerSummary.test_blank_customer_group_filter": "Verifies the customer group filter with blank values and a parent group that includes its descendants.",
+  "symbol:erpnext/accounts/report/customer_ledger_summary/test_customer_ledger_summary.py#TestCustomerLedgerSummary.test_blank_cost_center_filter": "Verifies that the cost center filter matches GL Entries with a blank cost center and expands parent cost centers.",
+  "symbol:erpnext/accounts/report/customer_ledger_summary/test_customer_ledger_summary.py#TestCustomerLedgerSummary.test_blank_territory_filter": "Verifies the territory filter with blank territories and parent territory expansion.",
+  "symbol:erpnext/accounts/report/customer_ledger_summary/test_customer_ledger_summary.py#TestCustomerLedgerSummary.test_blank_sales_partner_filter": "Verifies the sales partner filter with blank, specific and combined selections.",
+  "symbol:erpnext/accounts/report/customer_ledger_summary/test_customer_ledger_summary.py#TestCustomerLedgerSummary.test_blank_sales_person_filter": "Verifies the sales person filter across Sales Team rows on the Customer and on the Sales Invoice, including blanks and parent expansion.",
+  "symbol:erpnext/accounts/report/customer_ledger_summary/test_customer_ledger_summary.py#TestCustomerLedgerSummary.test_ledger_summary_basic_output": "Checks the row produced for a single submitted invoice.",
+  "symbol:erpnext/accounts/report/customer_ledger_summary/test_customer_ledger_summary.py#TestCustomerLedgerSummary.test_summary_with_return_and_payment": "Checks invoiced, return, paid and closing amounts after adding a credit note and then a payment.",
+  "symbol:erpnext/accounts/report/customer_ledger_summary/test_customer_ledger_summary.py#TestCustomerLedgerSummary.test_customer_ledger_ignore_cr_dr_filter": "Reconciles an invoice with its credit note, which creates a system-generated journal, and checks the row is the same with and without `ignore_cr_dr_notes`.",
+  "symbol:erpnext/accounts/report/customer_ledger_summary/test_customer_ledger_summary.py#TestCustomerLedgerSummary.test_journal_voucher_against_return_invoice": "Walks through invoice, payment, credit note, refund and a second part-paid invoice, checking that a refund against a return reduces `paid_amount`. Despite its name, it creates no Journal Entry.",
+  "symbol:erpnext/accounts/report/customer_ledger_summary/test_customer_ledger_summary.py#TestCustomerLedgerSummary.test_several_group_cost_centers_include_all_their_children": "Checks that selecting several group cost centers includes the amounts of all their children.",
+  "symbol:erpnext/accounts/report/customer_ledger_summary/test_customer_ledger_summary.py#TestCustomerLedgerSummary.test_refund_of_credit_note_from_before_the_period_is_a_negative_payment": "Checks that refunding a credit note posted before `from_date` appears as a negative paid amount, not as an invoiced amount.",
+  "symbol:erpnext/accounts/report/customer_ledger_summary/test_customer_ledger_summary.py#TestCustomerLedgerSummary.test_company_without_permission_is_refused": "Checks that a user restricted to another company gets `PermissionError`.",
+  "symbol:erpnext/accounts/report/customer_ledger_summary/test_customer_ledger_summary.py#TestCustomerLedgerSummary.test_amounts_follow_gl_entry_permissions": "Checks that a user permitted on only one receivable account sees only the amounts from that account's GL Entries."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/customer_ledger_summary": "## Customer Ledger Summary\n\n**Flow:** the `.js` filters call `execute`, which runs `PartyLedgerSummaryReport.run`: validate filters, select parties, load GL entries, find return invoices, compute adjustments, then build columns and rows.\n\n**Reuse:** `supplier_ledger_summary` imports from this module, so changes to the class must work for both `Customer` and `Supplier`.\n\n**Points to watch:**\n- Permissions apply at three levels: company, party match conditions and GL Entry match conditions.\n- `BLANK_ACCOUNTING_DIMENSION` lets filters match empty values.\n- Return invoices are looked up up to `to_date`, not only within the period.\n- `paid_amount` is reduced by the adjustment amounts shown in the `adj_*` columns, and can be negative (for example, refunds)."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/customer_ledger_summary": [
+   "accounting",
+   "report",
+   "receivables",
+   "ledger"
+  ],
+  "file:erpnext/accounts/report/customer_ledger_summary/customer_ledger_summary.py": [
+   "report",
+   "gl-entry",
+   "permissions"
+  ],
+  "file:erpnext/accounts/report/customer_ledger_summary/customer_ledger_summary.js": [
+   "ui",
+   "filters"
+  ],
+  "file:erpnext/accounts/report/customer_ledger_summary/test_customer_ledger_summary.py": [
+   "tests"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Generate Customer Ledger Summary",
+   "summary": "Builds the per-customer balance summary from the report filters.",
+   "steps": [
+    "symbol:erpnext/accounts/report/customer_ledger_summary/customer_ledger_summary.py#execute",
+    "symbol:erpnext/accounts/report/customer_ledger_summary/customer_ledger_summary.py#PartyLedgerSummaryReport.run",
+    "symbol:erpnext/accounts/report/customer_ledger_summary/customer_ledger_summary.py#PartyLedgerSummaryReport.validate_filters",
+    "symbol:erpnext/accounts/report/customer_ledger_summary/customer_ledger_summary.py#PartyLedgerSummaryReport.get_party_details",
+    "symbol:erpnext/accounts/report/customer_ledger_summary/customer_ledger_summary.py#PartyLedgerSummaryReport.get_gl_entries",
+    "symbol:erpnext/accounts/report/customer_ledger_summary/customer_ledger_summary.py#PartyLedgerSummaryReport.get_return_invoices",
+    "symbol:erpnext/accounts/report/customer_ledger_summary/customer_ledger_summary.py#PartyLedgerSummaryReport.get_party_adjustment_amounts",
+    "symbol:erpnext/accounts/report/customer_ledger_summary/customer_ledger_summary.py#PartyLedgerSummaryReport.get_columns",
+    "symbol:erpnext/accounts/report/customer_ledger_summary/customer_ledger_summary.py#PartyLedgerSummaryReport.get_data"
+   ]
+  }
+ ]
+}

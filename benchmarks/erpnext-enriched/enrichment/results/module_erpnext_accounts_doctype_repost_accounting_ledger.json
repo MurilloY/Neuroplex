@@ -1,0 +1,92 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/repost_accounting_ledger": "Repost Accounting Ledger doctype: lets a System Manager regenerate General Ledger entries for a batch of already-submitted vouchers (invoices, payment/journal entries, purchase receipts and hook-allowed doctypes). It validates the batch, runs the repost in a background job one voucher at a time, tracks per-voucher and overall status, and offers a GL preview. The client JS handles the form and list indicators, and the tests cover validation, status lifecycle, failure isolation and locking.",
+  "file:erpnext/accounts/doctype/repost_accounting_ledger/__init__.py": "Empty package marker for the doctype module.",
+  "file:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.js": "Form script. It restricts voucher_type to the allowed types from Accounts Settings and voucher_no to submitted vouchers of the same company. It adds 'Start Reposting' (for submitted docs that are not Completed or Cancelled) and 'Show Preview' buttons that call the server methods, and renders the preview as a grid.",
+  "file:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py": "Server logic for the doctype. It validates the voucher batch (size cap, allowed types, duplicates, submitted, closed fiscal year, deferred accounting) and generates a preview of old vs new GL entries. On submit it enqueues a background job that locks the vouchers, reposts each in its own savepoint and commit, records per-voucher status and tracebacks, and derives the overall status.",
+  "file:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger_list.js": "List view settings that map the document status (Queued, In Progress, Partially Reposted, Completed, Failed) to indicator colours.",
+  "file:erpnext/accounts/doctype/repost_accounting_ledger/test_repost_accounting_ledger.py": "Tests for the repost doctype. They cover basic reposting, deferred accounting and period closing validation, the preview, the delete-cancelled-entries flag, purchase receipts, journal entries and hook-allowed doctypes. They also cover voucher validations, the count limit, the status lifecycle, start guards, job identity, per-voucher failure isolation and retry, voucher locking, and reposting after a period was closed.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py#RepostAccountingLedger": "Submittable Document controller. It validates the vouchers on save, starts the repost on submit, and blocks cancel while the job is alive. It also provides the GL preview and the whitelisted start_repost. It caches the allowed doctypes from settings on init.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py#RepostAccountingLedger.validate_repost_preconditions": "Re-runs the checks that can go stale between queueing and running (closed fiscal year, deferred accounting). It is called from validate and again at the start of the repost job.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py#RepostAccountingLedger.validate_for_deferred_accounting": "Collects the Sales and Purchase Invoice names in the batch and delegates to validate_docs_for_deferred_accounting, which throws if any has deferred revenue or expense.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py#RepostAccountingLedger.validate_for_closed_fiscal_year": "Throws if, for any allowed voucher type, the latest posting date in the batch is on or before the company's latest submitted Period Closing Voucher end date. It does nothing if there is no PCV.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py#RepostAccountingLedger.validate_vouchers": "Requires at least one voucher and at most MAX_VOUCHERS_PER_REPOST. It also checks the voucher types are allowed, there are no duplicates, and all vouchers are submitted.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py#RepostAccountingLedger.validate_no_duplicate_vouchers": "Throws if the same (voucher_type, voucher_no) pair appears more than once.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py#RepostAccountingLedger.validate_vouchers_are_submitted": "Groups the vouchers by type and queries for any whose docstatus is not 1. It throws listing the non-submitted ones.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py#RepostAccountingLedger.get_existing_ledger_entries": "Loads the non-cancelled GL Entries of the vouchers into self.gles, keyed by (voucher_type, voucher_no) and flagged old=True, for the preview.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py#RepostAccountingLedger.generate_preview_data": "Builds self.gl_entries with each voucher's existing GL entries followed by the entries it would produce now. It uses a different builder per doctype (build_gl_map, the inventory-aware Purchase Receipt variant, or get_gl_entries) and sets the through_repost flag.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py#RepostAccountingLedger.generate_preview": "Whitelisted method that generates the preview data and renders the repost_accounting_ledger.html template with General Ledger report columns. It returns the HTML for the client, or a message if there are no vouchers.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py#RepostAccountingLedger.start_repost": "Whitelisted POST that starts or restarts a repost. It requires a submitted document, takes a row lock on the status, and refuses Completed or Cancelled documents or a live job. It checks write permission, warns if the scheduler is inactive, sets the status to Queued with a job id, and enqueues the job.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py#_enqueue_repost": "Enqueues repost on the long queue with a job id derived from the document, deduplication and enqueue-after-commit. Under tests it runs synchronously (now=True) without committing.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py#_lock_vouchers": "Loads and locks every pending voucher up front, returning them keyed by (type, name). If any lock fails it unlocks the ones already taken and re-raises. The locks are file locks, so they only serialise on a shared site directory.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py#repost": "The background job. It re-validates, locks the pending vouchers, sets the status to In Progress and publishes progress. Each voucher runs in its own savepoint: cancelled ones are Skipped, errors mark the row Failed with a traceback, and successes are Reposted, with a commit after each when it owns the transaction. A fatal error records the failure and re-raises. Otherwise the status is derived, and the locks are always released.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py#_derive_status": "Computes the overall status from the voucher rows: Completed if all are handled (Reposted or Skipped), Failed if none, otherwise Partially Reposted.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py#_record_repost_failure": "Logs the traceback to Error Log and stores it in error_log. It sets the status derived from the progress so far, and commits if it owns the transaction.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py#_repost_vouchers": "Dispatches a locked voucher to the right reposting routine by doctype: invoices, Purchase Receipt, Payment/Journal Entry, or a doctype allowed through the repost_allowed_doctypes hook.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py#_repost_allowed_hook_doctypes": "Reposts hook-registered doctypes that define make_gl_entries. Unless old entries were already deleted, it reverses them with make_gl_entries(cancel=1) if that signature supports it, or with make_reverse_gl_entries otherwise. It then regenerates the entries.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py#get_allowed_types_from_settings": "Returns the distinct document types from the Repost Allowed Types table in Accounts Settings, optionally with their child table doctypes.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py#get_child_docs": "Returns the child table doctype names of the given doctypes, using the framework's get_child_tables_of_doctypes.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py#validate_docs_for_deferred_accounting": "Throws if any given submitted Sales or Purchase Invoice has items with deferred revenue or expense enabled, since those cannot be reposted.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py#validate_docs_for_voucher_types": "Throws if any voucher type is not in the allowed types from settings. The message points the user to Accounts Settings.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py#get_repost_allowed_types": "Whitelisted link-field search query that returns the allowed repost document types, filtered by text. It checks permission on the doctype first because the filters go straight to get_all.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/test_repost_accounting_ledger.py#TestRepostAccountingLedger": "Test case for the repost doctype, with helpers to build invoices, payments, period closing vouchers and repost documents. It exercises the validations, preview, status lifecycle and failure handling.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/test_repost_accounting_ledger.py#TestRepostAccountingLedger.make_invoice": "Helper that creates a Sales Invoice for the tests.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/test_repost_accounting_ledger.py#TestRepostAccountingLedger.make_invoice_and_payment": "Helper that creates an invoice and a Payment Entry against it.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/test_repost_accounting_ledger.py#TestRepostAccountingLedger.create_repost_doc": "Helper that builds a Repost Accounting Ledger document for the given vouchers.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/test_repost_accounting_ledger.py#TestRepostAccountingLedger.patched_repost": "Helper that wraps the repost function to simulate failures for chosen vouchers (SIMULATED_FAILURE).",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/test_repost_accounting_ledger.py#TestRepostAccountingLedger.make_period_closing_voucher": "Helper that creates and submits a Period Closing Voucher to close the period.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/test_repost_accounting_ledger.py#TestRepostAccountingLedger.get_gl_totals": "Helper that returns GL Entry totals for a voucher, used to assert the ledger after a repost.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/test_repost_accounting_ledger.py#TestRepostAccountingLedger.test_01_basic_functions": "Checks a basic repost of an invoice and payment and that the ledger is regenerated.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/test_repost_accounting_ledger.py#TestRepostAccountingLedger.test_02_deferred_accounting_valiations": "Checks that vouchers with deferred revenue or expense are rejected.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/test_repost_accounting_ledger.py#TestRepostAccountingLedger.test_04_pcv_validation": "Checks that reposting vouchers in a period closed by a Period Closing Voucher is rejected.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/test_repost_accounting_ledger.py#TestRepostAccountingLedger.test_03_deletion_flag_and_preview_function": "Checks the delete_cancelled_entries flag and that the preview works.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/test_repost_accounting_ledger.py#TestRepostAccountingLedger.test_05_without_deletion_flag": "Checks reposting without the delete flag, which reverses the old entries instead.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/test_repost_accounting_ledger.py#TestRepostAccountingLedger.test_06_repost_purchase_receipt": "Checks reposting a Purchase Receipt with stock and inventory GL entries.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/test_repost_accounting_ledger.py#TestRepostAccountingLedger.test_07_voucher_validations": "Checks the voucher validations: disallowed type, duplicates, non-submitted vouchers and empty list.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/test_repost_accounting_ledger.py#TestRepostAccountingLedger.test_08_voucher_count_limit": "Checks that more than MAX_VOUCHERS_PER_REPOST vouchers are rejected.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/test_repost_accounting_ledger.py#TestRepostAccountingLedger.test_09_status_lifecycle": "Checks the status transitions through submit, completion and cancel.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/test_repost_accounting_ledger.py#TestRepostAccountingLedger.test_10_start_repost_guards": "Checks the guards of start_repost: document not submitted, status Completed or Cancelled, and a live job.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/test_repost_accounting_ledger.py#TestRepostAccountingLedger.test_11_repost_job_is_tied_to_the_document": "Checks that the job id is derived from the document name, so there is only one job per document.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/test_repost_accounting_ledger.py#TestRepostAccountingLedger.test_12_voucher_failures_are_isolated_and_retried": "Checks that one voucher's failure does not affect the others, that it gets Failed status and a traceback, and that a retry only reposts the pending ones.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/test_repost_accounting_ledger.py#TestRepostAccountingLedger.test_13_status_of_a_run_that_could_not_finish": "Checks the status and error_log when the run aborts with a fatal error (Failed or Partially Reposted).",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/test_repost_accounting_ledger.py#TestRepostAccountingLedger.test_14_period_closed_after_the_repost_was_started": "Checks that the preconditions are re-validated at job time when a period closes after queueing.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/test_repost_accounting_ledger.py#TestRepostAccountingLedger.test_15_failed_repost_skips_cancelled_voucher": "Checks that a voucher cancelled after queueing is marked Skipped and does not fail the run.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/test_repost_accounting_ledger.py#TestRepostAccountingLedger.test_16_concurrent_repost_is_blocked_by_voucher_lock": "Checks that a voucher already locked makes a concurrent repost fail.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/test_repost_accounting_ledger.py#TestRepostAccountingLedger.test_17_journal_entry_repost": "Checks reposting a Journal Entry.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/test_repost_accounting_ledger.py#TestRepostAccountingLedger.test_18_hook_allowed_doctype_repost": "Checks reposting a doctype allowed through the repost_allowed_doctypes hook.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger/test_repost_accounting_ledger.py#update_repost_settings": "Helper that adds the doctypes to the Repost Allowed Types table in Accounts Settings, so the tests can repost them."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/repost_accounting_ledger": "## Repost Accounting Ledger\n\n**Flow:** the user adds vouchers (max 50) → `validate` checks type, duplicates, submitted state, closed periods and deferred accounting → on submit, `start_repost` sets the status to Queued and enqueues `repost` on the long queue, with a job id tied to the document.\n\n**`repost` job:** it re-validates, locks the pending vouchers and processes each in its own savepoint. Per-voucher status is Reposted, Skipped (cancelled since) or Failed with a traceback, and the overall status is derived (Completed, Partially Reposted or Failed). A retry only touches pending vouchers.\n\n**Details:** `delete_cancelled_entries` chooses between deleting the old ledger entries and reversing them. Other apps can add reposting support for their own doctypes through the `repost_allowed_doctypes` hook, and the allowed types live in Accounts Settings."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/repost_accounting_ledger": [
+   "accounting",
+   "general-ledger",
+   "background-job",
+   "doctype"
+  ],
+  "file:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py": [
+   "controller",
+   "background-job"
+  ],
+  "file:erpnext/accounts/doctype/repost_accounting_ledger/test_repost_accounting_ledger.py": [
+   "tests"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Repost accounting ledger",
+   "summary": "Submitting the document queues a background job that regenerates GL entries for each voucher.",
+   "steps": [
+    "symbol:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py#RepostAccountingLedger.validate_vouchers",
+    "symbol:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py#RepostAccountingLedger.start_repost",
+    "symbol:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py#_enqueue_repost",
+    "symbol:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py#repost",
+    "symbol:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py#_lock_vouchers",
+    "symbol:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py#_repost_vouchers",
+    "symbol:erpnext/accounts/doctype/repost_accounting_ledger/repost_accounting_ledger.py#_derive_status"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,72 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/profitability_analysis": "The \"Profitability Analysis\" query report, which shows income, expense and gross profit/loss from GL Entry per Cost Center, Project or Accounting Dimension for a company and period. Cost centers are rolled up as a tree, and the report respects the user's record permissions and the finance book filters. The JS file defines the filters and drill-down, the Python file builds the data, and the tests cover totals, hierarchy, dates, permissions and finance books.",
+  "file:erpnext/accounts/report/profitability_analysis/__init__.py": "Package marker for the Profitability Analysis report module.",
+  "file:erpnext/accounts/report/profitability_analysis/profitability_analysis.js": "Client-side definition of the report: its filters, tree display, bold and negative-value formatting of root rows, and a click-through from a row to the Profit and Loss Statement. Changing the fiscal year resets the from and to dates.",
+  "file:erpnext/accounts/report/profitability_analysis/profitability_analysis.py": "Server side of the report. It loads the permitted cost centers, projects or dimension values, aggregates GL Entry amounts by Account root type into income, expense and gross profit/loss, rolls children into parents and returns columns and rows.",
+  "file:erpnext/accounts/report/profitability_analysis/test_profitability_analysis.py": "Integration tests for the report: amounts, parent roll-up, date range, total row, user-permission restrictions and finance book filtering.",
+  "symbol:erpnext/accounts/report/profitability_analysis/profitability_analysis.py#execute": "Report entry point. It requires `accounting_dimension` when grouping by Accounting Dimension, validates the filters with Trial Balance's `validate_filters`, and returns `(columns, data)`.",
+  "symbol:erpnext/accounts/report/profitability_analysis/profitability_analysis.py#get_accounts_data": "Returns the permission-filtered rows to group by: Cost Centers, Projects or records of the chosen dimension doctype. A cost center whose parent the user cannot read is shown as a root, and only the dimension branch calls `validate_company_permission` explicitly.",
+  "symbol:erpnext/accounts/report/profitability_analysis/profitability_analysis.py#get_data": "Orchestrates the report body: orders the rows as a tree, resolves the GL Entry fieldname for the grouping doctype, fetches GL entries, computes and accumulates values, and drops zero rows unless `show_zero_values` is set. Returns an empty list when there is nothing to group by.",
+  "symbol:erpnext/accounts/report/profitability_analysis/profitability_analysis.py#calculate_values": "Sets each row's direct income, expense and gross profit/loss from its GL entries, skipping opening entries. It returns a total row summed from these direct values, before parent accumulation, so children are not counted twice.",
+  "symbol:erpnext/accounts/report/profitability_analysis/profitability_analysis.py#accumulate_values_into_parents": "Walks the tree-ordered rows in reverse and adds each row's values into its parent, modifying the rows in place.",
+  "symbol:erpnext/accounts/report/profitability_analysis/profitability_analysis.py#prepare_data": "Converts the rows into report output with indent, company currency, values rounded to 3 decimals and a `has_value` flag based on the currency's zero cutoff. It appends a blank row and the total row.",
+  "symbol:erpnext/accounts/report/profitability_analysis/profitability_analysis.py#get_columns": "Defines the grouping link column, a hidden currency column and the income, expense and gross profit/loss columns. The first column takes its label and link target from `filters.based_on`, so in dimension mode it points to \"Accounting Dimension\" rather than the chosen dimension's doctype.",
+  "symbol:erpnext/accounts/report/profitability_analysis/profitability_analysis.py#set_gl_entries_by_account": "Queries non-cancelled GL Entries with the grouping field set, filtered by company, dates, finance books, optional closing-voucher exclusion and the user's GL Entry match conditions. Fills the given dict keyed by dimension value (not by account, despite the name), tagging each entry with its Account `root_type`.",
+  "symbol:erpnext/accounts/report/profitability_analysis/profitability_analysis.py#get_finance_books": "Returns the finance books to include besides entries without a book: the selected one and, if requested, the company default. Throws if the selected book differs from the default while default book entries are included.",
+  "symbol:erpnext/accounts/report/profitability_analysis/test_profitability_analysis.py#TestProfitabilityAnalysis": "Test suite for the report, with helpers that create cost centers and book income and expense against `_Test Company`.",
+  "symbol:erpnext/accounts/report/profitability_analysis/test_profitability_analysis.py#TestProfitabilityAnalysis.run_report": "Runs `execute` with default 2026 Cost Center filters, overridable by keyword arguments, and returns only the data rows.",
+  "symbol:erpnext/accounts/report/profitability_analysis/test_profitability_analysis.py#TestProfitabilityAnalysis.book_income": "Books income on a cost center by creating a Sales Invoice against the `Sales - _TC` account.",
+  "symbol:erpnext/accounts/report/profitability_analysis/test_profitability_analysis.py#TestProfitabilityAnalysis.book_expense": "Books an expense on a cost center with a submitted Journal Entry from the test bank account to the cost of goods sold account.",
+  "symbol:erpnext/accounts/report/profitability_analysis/test_profitability_analysis.py#TestProfitabilityAnalysis.test_income_expense_and_gross_profit": "Checks that a dedicated cost center reports the booked income, expense and their difference.",
+  "symbol:erpnext/accounts/report/profitability_analysis/test_profitability_analysis.py#TestProfitabilityAnalysis.test_parent_cost_center_accumulates_children": "Checks that a group cost center's row sums the income and expense of its children.",
+  "symbol:erpnext/accounts/report/profitability_analysis/test_profitability_analysis.py#TestProfitabilityAnalysis.test_date_range_excludes_out_of_period_entries": "Checks that 2025 income is absent from a 2026 report and present in a 2025 one.",
+  "symbol:erpnext/accounts/report/profitability_analysis/test_profitability_analysis.py#TestProfitabilityAnalysis.test_total_row_sums_income_and_expense": "Checks that the last row is the quoted \"Total\" row, is internally consistent and includes the test's bookings.",
+  "symbol:erpnext/accounts/report/profitability_analysis/test_profitability_analysis.py#TestProfitabilityAnalysis.test_restricted_user_sees_only_permitted_cost_center_figures": "Checks that a user restricted to one cost center sees neither the other's row nor its amounts in the total.",
+  "symbol:erpnext/accounts/report/profitability_analysis/test_profitability_analysis.py#TestProfitabilityAnalysis.test_restricted_user_sees_only_permitted_projects": "Checks that Project-based results list only the projects the user is permitted to see.",
+  "symbol:erpnext/accounts/report/profitability_analysis/test_profitability_analysis.py#TestProfitabilityAnalysis.test_user_without_company_permission_cannot_run_report_on_accounting_dimension": "Checks that a user restricted to another company gets `PermissionError` when running the report by the Location dimension.",
+  "symbol:erpnext/accounts/report/profitability_analysis/test_profitability_analysis.py#TestProfitabilityAnalysis.test_entries_of_other_finance_books_are_left_out": "Checks that entries tagged with a finance book are counted only when that book is selected.",
+  "symbol:erpnext/accounts/report/profitability_analysis/test_profitability_analysis.py#make_restricted_user": "Test helper that creates the user if missing (default role Accounts User), adds a User Permission for the given doctype and value, and returns the user."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/profitability_analysis": "## Profitability Analysis\n\n**Flow:** `execute` → `get_accounts_data` → `get_data` (`set_gl_entries_by_account` → `calculate_values` → `accumulate_values_into_parents` → `prepare_data` → zero-row filtering) → `get_columns`.\n\n**Reused code**\n- `filter_accounts` and `filter_out_zero_value_rows` from `financial_statements`.\n- `validate_filters` and `validate_company_permission` from `trial_balance`.\n- `get_dimensions` to map a doctype to its GL Entry fieldname.\n\n**Behavior to know**\n- Income and expense are classified by the Account's `root_type`; opening entries are ignored.\n- Period Closing Voucher entries are excluded unless `with_period_closing_entry` is set. The JS file defines no such filter.\n- The total row is built from direct values, before parent roll-up.\n\n**Apparent quirks (from reading the code, not tested)**\n- In Accounting Dimension mode, the first column links to `Accounting Dimension`, not the dimension's doctype.\n- The JS drill-down passes any non-Cost Center row as a `project` filter, including dimension values.\n- The JS formatter compares `based_on != \"project\"` in lowercase, while the server sends `Project`, so the condition does not exclude project rows from bolding."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/profitability_analysis": [
+   "accounting",
+   "report",
+   "profitability"
+  ],
+  "file:erpnext/accounts/report/profitability_analysis/profitability_analysis.js": [
+   "report",
+   "ui",
+   "filters"
+  ],
+  "file:erpnext/accounts/report/profitability_analysis/profitability_analysis.py": [
+   "report",
+   "gl-entry",
+   "permissions"
+  ],
+  "file:erpnext/accounts/report/profitability_analysis/test_profitability_analysis.py": [
+   "tests",
+   "permissions"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Run Profitability Analysis report",
+   "summary": "Loads the permitted grouping records, aggregates GL entries per record, rolls values up the tree and returns columns and rows.",
+   "steps": [
+    "symbol:erpnext/accounts/report/profitability_analysis/profitability_analysis.py#execute",
+    "symbol:erpnext/accounts/report/profitability_analysis/profitability_analysis.py#get_accounts_data",
+    "symbol:erpnext/accounts/report/profitability_analysis/profitability_analysis.py#get_data",
+    "symbol:erpnext/accounts/report/profitability_analysis/profitability_analysis.py#get_finance_books",
+    "symbol:erpnext/accounts/report/profitability_analysis/profitability_analysis.py#set_gl_entries_by_account",
+    "symbol:erpnext/accounts/report/profitability_analysis/profitability_analysis.py#calculate_values",
+    "symbol:erpnext/accounts/report/profitability_analysis/profitability_analysis.py#accumulate_values_into_parents",
+    "symbol:erpnext/accounts/report/profitability_analysis/profitability_analysis.py#prepare_data",
+    "symbol:erpnext/accounts/report/profitability_analysis/profitability_analysis.py#get_columns"
+   ]
+  }
+ ]
+}

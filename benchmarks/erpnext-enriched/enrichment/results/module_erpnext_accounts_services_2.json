@@ -1,0 +1,86 @@
+{
+ "summaries": {
+  "file:erpnext/accounts/services/exchange_gain_loss.py": "Helpers for booking exchange gain/loss. They look up the company's gain or loss account, avoid booking a gain/loss journal twice, create 'Exchange Gain Or Loss' Journal Entries for Journal Entry and Payment Entry documents, and stamp transaction currency and rate on GL maps.",
+  "file:erpnext/accounts/services/gl_validator.py": "List-level validations for an assembled GL map before posting. They check for disabled accounts, closed accounting periods, CWIP accounts used in Journal Entries, the freezing date, Period Closing Voucher gates, and allowed or mandatory accounting dimensions. They only raise errors and never modify the entries.",
+  "file:erpnext/accounts/services/internal_transfer.py": "Holds InternalTransferService, which validates and sets up inter-company and internal-transfer documents (Sales and Purchase Invoices, Orders, Delivery Notes and Purchase Receipts). It checks counterpart references, currency and rate consistency, and it disables pricing rules and tax-included prices. It also sets the unrealized profit/loss account and handles common-party advance accounting.",
+  "file:erpnext/accounts/services/party_validation.py": "Holds PartyValidator, which runs the party-related checks on a transaction document. These cover frozen or disabled parties, party-specific item restrictions, party account clashes, currency consistency, and whether addresses and contacts belong to the party and company.",
+  "file:erpnext/accounts/services/payment_schedule.py": "Holds PaymentScheduleService, which builds and validates the payment schedule (payment terms) on invoices, orders and quotations. It also provides whitelisted helpers that expand a Payment Terms Template into schedule rows and compute due and discount dates.",
+  "symbol:erpnext/accounts/services/exchange_gain_loss.py#get_exchange_gain_loss_account": "Returns the company's exchange gain account (if is_gain) or exchange loss account. If that one is not set, it falls back to the generic exchange_gain_loss_account.",
+  "symbol:erpnext/accounts/services/exchange_gain_loss.py#gain_loss_journal_already_booked": "Checks whether a submitted 'Exchange Gain Or Loss' Journal Entry already exists for the given account and reference (doctype, name, detail row) with matching debit and credit totals. This keeps the same gain/loss from being booked twice.",
+  "symbol:erpnext/accounts/services/exchange_gain_loss.py#make_exchange_gain_loss_journal": "For a submitted Journal Entry or Payment Entry, it creates gain/loss journals through create_gain_loss_journal. It works out the debit/credit direction, flipping it for payable accounts, picks the gain/loss account, and skips rows that are already booked. It shows a message linking each journal created. It does nothing unless docstatus is 1.",
+  "symbol:erpnext/accounts/services/exchange_gain_loss.py#is_payable_account": "Returns True for Purchase Invoice references. It also returns True for Journal Entry or Payment Entry references whose account type is Payable. The caller uses this to flip the debit/credit direction.",
+  "symbol:erpnext/accounts/services/exchange_gain_loss.py#set_transaction_currency_and_rate_in_gl_map": "Mutates every GL entry dict to set transaction_currency from doc.currency and transaction_exchange_rate from doc.conversion_rate, defaulting to 1.",
+  "symbol:erpnext/accounts/services/gl_validator.py#validate_disabled_accounts": "Throws if any account in the GL map is a disabled non-group account of the company.",
+  "symbol:erpnext/accounts/services/gl_validator.py#validate_accounting_period": "Throws ClosedAccountingPeriod if the posting date falls in an enabled Accounting Period that has closed the voucher type. It returns without error when the user holds the period's exempted role.",
+  "symbol:erpnext/accounts/services/gl_validator.py#validate_cwip_accounts": "Throws if a Journal Entry posts to a Capital Work in Progress account while CWIP accounting is enabled in any Asset Category. It does nothing for other voucher types.",
+  "symbol:erpnext/accounts/services/gl_validator.py#check_freezing_date": "Blocks entries dated on or before the company's accounts_frozen_till_date unless the user holds the allowed role. Administrator is still blocked. It is skipped for advance adjustments (adv_adj).",
+  "symbol:erpnext/accounts/services/gl_validator.py#validate_opening_entry_against_pcv": "Throws if a submitted Period Closing Voucher already exists for the company, because opening entries can no longer be created.",
+  "symbol:erpnext/accounts/services/gl_validator.py#validate_against_pcv": "Blocks postings dated on or before the last submitted Period Closing Voucher's end date. For opening entries it first runs the opening-entry check.",
+  "symbol:erpnext/accounts/services/gl_validator.py#validate_allowed_dimensions": "Checks a GL entry against the accounting dimension filter map for its account. It enforces mandatory dimensions and Allow/Restrict value lists, raising MandatoryAccountDimensionError or InvalidAccountDimensionError.",
+  "symbol:erpnext/accounts/services/internal_transfer.py#COUNTERPART_REFERENCE": "Maps each document type to a tuple of its inter-company reference field and the counterpart doctype (Sales Invoice with Purchase Invoice, Sales Order with Purchase Order, Delivery Note with Purchase Receipt).",
+  "symbol:erpnext/accounts/services/internal_transfer.py#InternalTransferService": "Service that wraps a transaction document and applies inter-company and internal-transfer validations and setup.",
+  "symbol:erpnext/accounts/services/internal_transfer.py#InternalTransferService.is_internal_transfer": "True when the sales or purchase document is for an internal customer or supplier and represents_company equals company. It returns False for other doctypes.",
+  "symbol:erpnext/accounts/services/internal_transfer.py#InternalTransferService.validate": "Entry point that runs the reference, currency and transaction validations, then disables pricing rules and tax-included prices.",
+  "symbol:erpnext/accounts/services/internal_transfer.py#InternalTransferService.set_account": "For internal transfers without one set, fills unrealized_profit_loss_account from the company default. It throws if the company has no default.",
+  "symbol:erpnext/accounts/services/internal_transfer.py#InternalTransferService.process_common_party_accounting": "On submit of a Sales or Purchase Invoice, when common party accounting is enabled and a Party Link exists and an amount is outstanding, it creates and reconciles an advance through create_advance_and_reconcile.",
+  "symbol:erpnext/accounts/services/internal_transfer.py#InternalTransferService.get_common_party_link": "Looks up the Party Link where the document's party is the secondary party and returns its primary role and party.",
+  "symbol:erpnext/accounts/services/internal_transfer.py#InternalTransferService.validate_reference": "For non-return internal Purchase Invoices and Receipts, requires an inter-company reference. It also requires each item row to link to the source Delivery Note Item or Sales Invoice Item, or to a packed item.",
+  "symbol:erpnext/accounts/services/internal_transfer.py#InternalTransferService.validate_currency": "Ensures the document currency matches the currency of its linked counterpart document, using COUNTERPART_REFERENCE.",
+  "symbol:erpnext/accounts/services/internal_transfer.py#InternalTransferService.validate_transaction": "When the 'maintain same internal transaction rate' setting is on, it applies the rate-matching check to internal orders and invoices.",
+  "symbol:erpnext/accounts/services/internal_transfer.py#InternalTransferService.disable_pricing_rule": "Sets ignore_pricing_rule on internal transfers and shows an alert.",
+  "symbol:erpnext/accounts/services/internal_transfer.py#InternalTransferService.disable_tax_included_prices": "Clears included_in_print_rate on tax rows of internal transfers and alerts the user if any were changed.",
+  "symbol:erpnext/accounts/services/internal_transfer.py#InternalTransferService._validate_transaction_by_voucher_type": "Picks the linked counterpart doctype and its link fields for orders or invoices that have an inter-company reference, then delegates to _validate_line_items.",
+  "symbol:erpnext/accounts/services/internal_transfer.py#InternalTransferService._validate_line_items": "Compares each row's rate with the linked counterpart row's rate (tolerance 0.01). On a mismatch it either warns or, when the action is Stop, collects errors and throws them. Users with the override role are exempt from the Stop action.",
+  "symbol:erpnext/accounts/services/party_validation.py#PartyValidator": "Validator that wraps a transaction document and runs its party-related checks.",
+  "symbol:erpnext/accounts/services/party_validation.py#PartyValidator.validate": "Runs the checks in order: party status, party-specific items, party accounts, currency, party account currency, address and contact, and company-linked addresses.",
+  "symbol:erpnext/accounts/services/party_validation.py#PartyValidator.get_party": "Returns (party_type, party) based on the doctype, falling back to a customer or supplier field on the document's meta.",
+  "symbol:erpnext/accounts/services/party_validation.py#PartyValidator.validate_party_specific_items": "Throws if an item row is not in the party's allowed items, using get_allowed_items_condition. It resolves the party for Opportunity and Quotation through party_name.",
+  "symbol:erpnext/accounts/services/party_validation.py#PartyValidator.get_rows_for_item_restrictions": "Returns the item rows to check. For returns, it excludes rows that reverse an original submitted row (negative qty with the same item).",
+  "symbol:erpnext/accounts/services/party_validation.py#PartyValidator.validate_party_accounts": "For invoices, throws if an item's income or expense account equals the party account (debit_to or credit_to).",
+  "symbol:erpnext/accounts/services/party_validation.py#PartyValidator.validate_currency": "Throws InvalidCurrency if the party account has a foreign currency that differs from the document currency.",
+  "symbol:erpnext/accounts/services/party_validation.py#PartyValidator.validate_party_account_currency": "For non-opening invoices, requires the party account currency to equal the document currency. This applies only when no prior GL entries exist for the party and multi-currency invoices against a single party account are not allowed.",
+  "symbol:erpnext/accounts/services/party_validation.py#PartyValidator.validate_address_and_contact": "Checks that the billing and shipping addresses, and the contact person, belong to the party.",
+  "symbol:erpnext/accounts/services/party_validation.py#PartyValidator.validate_company_linked_addresses": "Checks that the company-side addresses (company, dispatch, billing, shipping) are linked to the company. Dispatch and shipping addresses are skipped for drop-ship documents.",
+  "symbol:erpnext/accounts/services/party_validation.py#PartyValidator._validate_address": "Throws if the billing or shipping address is not among the party's addresses (Dynamic Links).",
+  "symbol:erpnext/accounts/services/payment_schedule.py#PaymentScheduleService": "Service that sets up and validates the payment schedule on a transaction document.",
+  "symbol:erpnext/accounts/services/payment_schedule.py#PaymentScheduleService.set_payment_schedule": "Builds or refreshes the payment schedule. It takes terms from the linked order if auto-fetch is on, otherwise from the payment terms template, otherwise a single 100% row. It adjusts the total for write-off and advances, then recomputes each row's amounts and outstanding. It is skipped for POS and opening documents.",
+  "symbol:erpnext/accounts/services/payment_schedule.py#PaymentScheduleService.set_term_outstanding": "Sets a schedule row's outstanding and base_outstanding. When keep_settled is true, it subtracts the paid and discounted amounts.",
+  "symbol:erpnext/accounts/services/payment_schedule.py#PaymentScheduleService.get_order_details": "Returns (linked order name, order doctype, item field name), taken from the first item row. It uses Sales Order, Purchase Order or Quotation depending on the document.",
+  "symbol:erpnext/accounts/services/payment_schedule.py#PaymentScheduleService.linked_order_has_payment_terms": "True if all items come from the same order and that order has a payment terms template or a payment schedule.",
+  "symbol:erpnext/accounts/services/payment_schedule.py#PaymentScheduleService.all_items_have_same_po_or_so": "True if every item row references the given order in the given field.",
+  "symbol:erpnext/accounts/services/payment_schedule.py#PaymentScheduleService.fetch_payment_terms_from_order": "Replaces the document's payment schedule with rows copied from the linked order. With auto-fetch it recomputes due dates, discount dates and amounts from the document's totals. Otherwise it converts the base amounts using the conversion rate.",
+  "symbol:erpnext/accounts/services/payment_schedule.py#PaymentScheduleService.set_due_date": "Sets the document's due_date to the latest due date in the payment schedule.",
+  "symbol:erpnext/accounts/services/payment_schedule.py#PaymentScheduleService.validate_payment_schedule_dates": "Validates schedule dates. It clears the discount date when there is no discount and checks discount_date against due_date. It rejects due dates before the transaction date on orders and quotations, and rejects duplicate due dates. It is skipped for POS.",
+  "symbol:erpnext/accounts/services/payment_schedule.py#PaymentScheduleService.validate_payment_schedule_amount": "Throws if the schedule's total payment amount differs from the grand or rounded total (tolerance 0.1), after adjusting for write-off and advances. It is skipped for POS and opening documents.",
+  "symbol:erpnext/accounts/services/payment_schedule.py#PaymentScheduleService.validate_all_documents_schedule": "Dispatches to the invoice or non-invoice schedule validation based on the doctype.",
+  "symbol:erpnext/accounts/services/payment_schedule.py#PaymentScheduleService.validate_invoice_documents_schedule": "For invoices, clears terms on returns, paid, POS and opening documents. Otherwise it validates dates, sets the due date, builds the schedule, validates amounts and the due date, and validates advance entries.",
+  "symbol:erpnext/accounts/services/payment_schedule.py#PaymentScheduleService.validate_non_invoice_documents_schedule": "For quotations and orders, builds the schedule and then validates its dates and amounts.",
+  "symbol:erpnext/accounts/services/payment_schedule.py#get_payment_terms": "Whitelisted API that returns schedule rows for a payment terms template. It checks read permission on the template first.",
+  "symbol:erpnext/accounts/services/payment_schedule.py#_get_payment_terms": "Expands a Payment Terms Template into a list of schedule row dicts by calling get_payment_term_details for each term. It does no permission check.",
+  "symbol:erpnext/accounts/services/payment_schedule.py#get_payment_term_details": "Whitelisted function that builds one schedule row from a Payment Term (a name or a term object). It computes amounts from the invoice portion, then due and discount dates, and never lets the due date fall before the base date.",
+  "symbol:erpnext/accounts/services/payment_schedule.py#get_due_date": "Computes a term's due date from due_date_based_on: days after the invoice date, days after month end, or months after month end. Returns None for any other value.",
+  "symbol:erpnext/accounts/services/payment_schedule.py#get_discount_date": "Computes the early-payment discount cutoff date from discount_validity_based_on, using the same three modes as get_due_date."
+ },
+ "tags": {
+  "file:erpnext/accounts/services/exchange_gain_loss.py": [
+   "fx",
+   "journal-entry"
+  ],
+  "file:erpnext/accounts/services/gl_validator.py": [
+   "validation",
+   "general-ledger"
+  ],
+  "file:erpnext/accounts/services/internal_transfer.py": [
+   "inter-company",
+   "validation"
+  ],
+  "file:erpnext/accounts/services/party_validation.py": [
+   "party",
+   "validation"
+  ],
+  "file:erpnext/accounts/services/payment_schedule.py": [
+   "payment-terms",
+   "schedule"
+  ]
+ }
+}

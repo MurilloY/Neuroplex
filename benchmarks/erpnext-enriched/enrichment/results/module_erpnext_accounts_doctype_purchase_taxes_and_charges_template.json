@@ -1,0 +1,47 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/purchase_taxes_and_charges_template": "Defines the Purchase Taxes and Charges Template DocType, a reusable per-company set of purchase tax and charge rows that buying documents reference through `taxes_and_charges`. The server controller validates and names templates, the client script configures the tax table in the form, and the dashboard lists linked documents. Its tests also cover the rule against `Deduct` on `Valuation` rows in purchase documents, not only in templates.",
+  "file:erpnext/accounts/doctype/purchase_taxes_and_charges_template/__init__.py": "Package marker for the Purchase Taxes and Charges Template DocType module.",
+  "file:erpnext/accounts/doctype/purchase_taxes_and_charges_template/purchase_taxes_and_charges_template.js": "Form script that sets up the shared tax validations and filters and the `tax_table` name, and clears invalid `add_deduct_tax` choices on tax rows. It rejects `Deduct` for any category other than `Total`, including `Valuation and Total`, which is stricter than the server rule that blocks only `Valuation`.",
+  "file:erpnext/accounts/doctype/purchase_taxes_and_charges_template/purchase_taxes_and_charges_template.py": "Server controller of the Purchase Taxes and Charges Template DocType. It validates templates using logic shared with the sales template plus the deduct/valuation check, and builds the document name from the title and company abbreviation.",
+  "file:erpnext/accounts/doctype/purchase_taxes_and_charges_template/purchase_taxes_and_charges_template_dashboard.py": "Dashboard configuration that shows the transactions and references linked to a purchase tax template.",
+  "file:erpnext/accounts/doctype/purchase_taxes_and_charges_template/test_purchase_taxes_and_charges_template.py": "Integration tests for the rule that a tax row in category `Valuation` cannot be `Deduct`. They cover templates, purchase invoices and receipts, and the exceptions for rows carried over from already submitted documents.",
+  "symbol:erpnext/accounts/doctype/purchase_taxes_and_charges_template/purchase_taxes_and_charges_template.py#PurchaseTaxesandChargesTemplate": "Document class for a purchase tax template. `validate` runs `valdiate_taxes_and_charges_template` (shared with the sales template, and which unsets other defaults of the same company when `is_default` is set) and then `validate_deduct_with_valuation_category` on its tax rows.",
+  "symbol:erpnext/accounts/doctype/purchase_taxes_and_charges_template/purchase_taxes_and_charges_template.py#PurchaseTaxesandChargesTemplate.autoname": "Names the template `<title> - <company abbr>` when both `company` and `title` are set.",
+  "symbol:erpnext/accounts/doctype/purchase_taxes_and_charges_template/purchase_taxes_and_charges_template_dashboard.py#get_data": "Returns the dashboard link config keyed on `taxes_and_charges` (`purchase_tax_template` for Tax Rule). It groups Purchase Invoice, Purchase Order and Purchase Receipt as transactions, and Supplier Quotation and Tax Rule as references.",
+  "symbol:erpnext/accounts/doctype/purchase_taxes_and_charges_template/test_purchase_taxes_and_charges_template.py#TestPurchaseTaxesandChargesTemplate": "Test suite for the deduct-with-valuation restriction on purchase tax templates and purchase documents.",
+  "symbol:erpnext/accounts/doctype/purchase_taxes_and_charges_template/test_purchase_taxes_and_charges_template.py#TestPurchaseTaxesandChargesTemplate.test_deduct_with_valuation_category_in_template": "Checks that inserting a template with a `Deduct` row in category `Valuation` fails, and that the same row is accepted as `Valuation and Total`.",
+  "symbol:erpnext/accounts/doctype/purchase_taxes_and_charges_template/test_purchase_taxes_and_charges_template.py#TestPurchaseTaxesandChargesTemplate.test_deduct_with_valuation_category_in_purchase_documents": "Checks that a stock-updating Purchase Invoice and a Purchase Receipt reject the row. For a non-stock-item invoice the category is changed to `Total` automatically, so it saves.",
+  "symbol:erpnext/accounts/doctype/purchase_taxes_and_charges_template/test_purchase_taxes_and_charges_template.py#TestPurchaseTaxesandChargesTemplate.test_deduct_with_valuation_category_in_existing_purchase_receipt": "Creates a submitted receipt with the forbidden row by patching out the validation, then checks that amendments, returns and invoices made from it may keep that row. Newly added `Deduct` valuation rows on another account head, or on an unrelated debit note, are still rejected.",
+  "symbol:erpnext/accounts/doctype/purchase_taxes_and_charges_template/test_purchase_taxes_and_charges_template.py#TestPurchaseTaxesandChargesTemplate.test_deduct_with_valuation_category_in_auto_repeat_of_existing_purchase_order": "Checks that Auto Repeat can still generate a new Purchase Order from a submitted order that already has a `Deduct` valuation row, and that the row is preserved.",
+  "symbol:erpnext/accounts/doctype/purchase_taxes_and_charges_template/test_purchase_taxes_and_charges_template.py#get_deduct_tax_row": "Test helper that returns an `Actual` tax row of 50 marked `Deduct`, for the given category and account head."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/purchase_taxes_and_charges_template": "## Purchase Taxes and Charges Template\n\n- **Controller** (`.py`): validation reuses `valdiate_taxes_and_charges_template` from the sales template module (the misspelling is the real function name), then calls `validate_deduct_with_valuation_category` from `erpnext/accounts/services/taxes.py`.\n- **Form** (`.js`): shared `erpnext.accounts.taxes` setup plus row-level checks on `Purchase Taxes and Charges`.\n- **Dashboard**: linked buying documents and Tax Rule.\n\n### Deduct + Valuation rule\n- The server blocks `add_deduct_tax = Deduct` only when `category = Valuation`.\n- The form script also blocks it for `Valuation and Total`, so the UI is stricter than the server.\n- In buying documents, `BuyingController.validate_deduct_with_valuation_taxes` allows account heads that already had such a row in a submitted source document (linked order, receipt, invoice or supplier quotation, `amended_from`, `return_against`, or the Auto Repeat reference)."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/purchase_taxes_and_charges_template": [
+   "accounts",
+   "buying",
+   "taxes",
+   "doctype"
+  ],
+  "file:erpnext/accounts/doctype/purchase_taxes_and_charges_template/purchase_taxes_and_charges_template.js": [
+   "form-script",
+   "validation"
+  ],
+  "file:erpnext/accounts/doctype/purchase_taxes_and_charges_template/purchase_taxes_and_charges_template.py": [
+   "controller",
+   "validation",
+   "taxes"
+  ],
+  "file:erpnext/accounts/doctype/purchase_taxes_and_charges_template/purchase_taxes_and_charges_template_dashboard.py": [
+   "dashboard"
+  ],
+  "file:erpnext/accounts/doctype/purchase_taxes_and_charges_template/test_purchase_taxes_and_charges_template.py": [
+   "tests",
+   "taxes",
+   "valuation"
+  ]
+ }
+}

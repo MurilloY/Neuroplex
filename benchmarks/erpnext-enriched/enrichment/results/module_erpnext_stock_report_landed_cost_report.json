@@ -1,0 +1,55 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/landed_cost_report": "The \"Landed Cost Report\" script report in the Stock module. It lists submitted Landed Cost Vouchers for a company, the charges each one allocated to each purchase document, and the vendor invoices linked to the voucher. The JS file defines the filters, the Python file queries and shapes the rows, and the tests check allocation and row layout.",
+  "file:erpnext/stock/report/landed_cost_report/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/stock/report/landed_cost_report/landed_cost_report.js": "Client-side filter definitions for the report: company and date range (required), plus an optional receipt document type and number. The document picker is limited to submitted documents of the selected company, and for Purchase Invoice only to those with `update_stock`.",
+  "file:erpnext/stock/report/landed_cost_report/landed_cost_report.py": "Server side of the report. It queries submitted Landed Cost Vouchers and their receipt documents, sums the applicable charges per voucher and receipt, and appends the voucher's vendor invoices as separate rows.",
+  "file:erpnext/stock/report/landed_cost_report/test_landed_cost_report.py": "Integration tests for the report. They cover a single-receipt voucher, the per-receipt split of charges across two receipts, and the placement of vendor invoice rows.",
+  "symbol:erpnext/stock/report/landed_cost_report/landed_cost_report.py#execute": "Report entry point: validates the date range in `filters` and returns `(columns, data)`.",
+  "symbol:erpnext/stock/report/landed_cost_report/landed_cost_report.py#get_columns": "Returns the column definitions: voucher, landed cost, hidden currency, purchase document type and number, and vendor invoice. The landed cost is formatted in the currency given by the hidden column.",
+  "symbol:erpnext/stock/report/landed_cost_report/landed_cost_report.py#get_data": "Flattens the vouchers into one row per receipt document, with amounts in the company currency, followed by one row per vendor invoice. Only the first row of each voucher carries its `name`, and vendor invoice rows contain nothing but `vendor_invoice`.",
+  "symbol:erpnext/stock/report/landed_cost_report/landed_cost_report.py#get_landed_cost_vouchers": "Fetches submitted vouchers of the company joined to their receipt documents, optionally filtered by date range and receipt type or number. Returns them grouped by voucher name, each row with its allocated `landed_cost` (0 if no items match).",
+  "symbol:erpnext/stock/report/landed_cost_report/landed_cost_report.py#get_receipt_allocations": "Sums `applicable_charges` from Landed Cost Item for the given vouchers. Returns a dict keyed by `(voucher, receipt_document_type, receipt_document)`, so each receipt shows only its own share and not the voucher total.",
+  "symbol:erpnext/stock/report/landed_cost_report/landed_cost_report.py#get_vendor_invoices": "Returns the submitted Landed Cost Vendor Invoice entries of the given vouchers as a dict of voucher name to invoice list, ordered by `idx`.",
+  "symbol:erpnext/stock/report/landed_cost_report/test_landed_cost_report.py#TestLandedCostReport": "Test suite for the Landed Cost Report, built on `ERPNextTestSuite`.",
+  "symbol:erpnext/stock/report/landed_cost_report/test_landed_cost_report.py#TestLandedCostReport.run_report": "Helper that runs `execute` for `_Test Company` from yesterday to tomorrow, with optional extra filters, and returns only the data rows.",
+  "symbol:erpnext/stock/report/landed_cost_report/test_landed_cost_report.py#TestLandedCostReport.test_landed_cost_applied_to_receipt": "Checks that a voucher applied to one Purchase Receipt appears with the full charge amount and the correct receipt type and number.",
+  "symbol:erpnext/stock/report/landed_cost_report/test_landed_cost_report.py#TestLandedCostReport.make_voucher_for_two_receipts": "Fixture that creates two Purchase Receipts (quantities 10 and 5) and submits one voucher distributing 300 of freight between them by amount. Returns the voucher and the receipts.",
+  "symbol:erpnext/stock/report/landed_cost_report/test_landed_cost_report.py#TestLandedCostReport.test_receipt_rows_show_their_share_of_the_landed_cost": "Filters by the second receipt and checks that the only row shows its share (100), not the voucher total of 300.",
+  "symbol:erpnext/stock/report/landed_cost_report/test_landed_cost_report.py#TestLandedCostReport.test_vendor_invoices_are_listed_on_their_own_rows": "Inserts two vendor invoice child rows directly with `db_insert`, bypassing validation, and checks that they follow the two receipt rows as separate rows in `idx` order."
+ },
+ "notes": {
+  "module:erpnext/stock/report/landed_cost_report": "## Landed Cost Report\n\n**Flow:** `execute` → `get_data` → `get_landed_cost_vouchers` (which calls `get_receipt_allocations`) and `get_vendor_invoices`.\n\n**Row layout per voucher**\n1. One row per receipt document; only the first has the voucher `name`.\n2. One row per vendor invoice, containing only `vendor_invoice`.\n\n**Things to watch**\n- `landed_cost` is the sum of `Landed Cost Item.applicable_charges` per receipt.\n- Filtering by receipt type or number narrows the receipt rows, but all vendor invoices of a matching voucher are still listed.\n- The report folder also holds `landed_cost_report.json`, the report definition."
+ },
+ "tags": {
+  "module:erpnext/stock/report/landed_cost_report": [
+   "stock",
+   "report",
+   "landed-cost"
+  ],
+  "file:erpnext/stock/report/landed_cost_report/landed_cost_report.js": [
+   "report-filters",
+   "client"
+  ],
+  "file:erpnext/stock/report/landed_cost_report/landed_cost_report.py": [
+   "report",
+   "query-builder"
+  ],
+  "file:erpnext/stock/report/landed_cost_report/test_landed_cost_report.py": [
+   "tests"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Run Landed Cost Report",
+   "summary": "Validates the filters, loads vouchers with their per-receipt allocations and vendor invoices, and builds the report rows.",
+   "steps": [
+    "symbol:erpnext/stock/report/landed_cost_report/landed_cost_report.py#execute",
+    "symbol:erpnext/stock/report/landed_cost_report/landed_cost_report.py#get_data",
+    "symbol:erpnext/stock/report/landed_cost_report/landed_cost_report.py#get_landed_cost_vouchers",
+    "symbol:erpnext/stock/report/landed_cost_report/landed_cost_report.py#get_receipt_allocations",
+    "symbol:erpnext/stock/report/landed_cost_report/landed_cost_report.py#get_vendor_invoices"
+   ]
+  }
+ ]
+}

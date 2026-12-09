@@ -1,0 +1,74 @@
+{
+ "summaries": {
+  "file:erpnext/controllers/status_updater.py": "Base machinery for document status and fulfilment tracking: the declarative `status_map` rules plus the `StatusUpdater` class, which rolls quantities and amounts from a transaction into the rows and percentages of its source documents, and enforces over-delivery, over-receipt and over-billing limits. Each controller drives it through its `self.status_updater` list of config dicts, and `get_allowance_for` resolves the tolerance.",
+  "symbol:erpnext/controllers/status_updater.py#OverAllowanceError": "`frappe.ValidationError` subclass raised by `StatusUpdater.limits_crossed_error`, so callers can tell a crossed quantity or billing limit from other validation failures.",
+  "symbol:erpnext/controllers/status_updater.py#status_map": "Per-doctype table of `[status, condition]` rules, where a condition is `None` (default), an `eval:` expression or the name of a method on the document. `StatusUpdater.get_status` evaluates it in reverse, so later entries take precedence over earlier ones.",
+  "symbol:erpnext/controllers/status_updater.py#StatusUpdater": "`Document` subclass that gives transactions status calculation from `status_map` and, through their `status_updater` config lists, updates source-document quantities, percentages and statuses and validates overflow. Its `on_discard` sets `status` to Cancelled when the field exists.",
+  "symbol:erpnext/controllers/status_updater.py#StatusUpdater.update_prevdoc_status": "Entry point for propagating this document to its sources: runs `validate_closed_source_items`, then `update_qty`, then `validate_qty`. Validation comes after the write, so it checks the updated totals and relies on a throw rolling the transaction back.",
+  "symbol:erpnext/controllers/status_updater.py#StatusUpdater.get_closed_source_links": "Returns `(source_dt, join_field, target_dt, target_parent_dt, exclude_if_field)` tuples for row links that must not point at closed rows. They come from `status_updater` entries whose parent passes `has_closable_items`, plus any `closed_source_links` the controller declares (used for invoices against Delivery Note and Purchase Receipt).",
+  "symbol:erpnext/controllers/status_updater.py#StatusUpdater.validate_closed_source_items": "On submit, throws if any row links to a source row flagged `closed`, using the links from `get_closed_source_links`. Returns are exempt, as are rows that have the link's `exclude_if_field` set.",
+  "symbol:erpnext/controllers/status_updater.py#StatusUpdater.set_status": "Recomputes `status` via `get_status`, optionally forcing an input `status` first, and persists it with `db_set` only when `update` is true. A change also adds a Label comment except for a few statuses; new documents are only reset to Draft when amended.",
+  "symbol:erpnext/controllers/status_updater.py#StatusUpdater.get_status": "Returns `{\"status\": ...}` from the first matching `status_map` rule, scanned from last to first, evaluating `eval:` strings with `frappe.safe_eval` or calling the named method. Doctypes may override it and return extra fields, which `_update_percent_field` saves along with the status.",
+  "symbol:erpnext/controllers/status_updater.py#StatusUpdater.validate_qty": "Row-level validation for each `status_updater` entry with a `target_ref_field`: enforces qty sign (negative only on returns) and the negative-rate settings of Selling/Buying Settings, then checks linked target rows for overflow. Behaviour depends on `no_allowance`, `validate_overflow`, `overflow_type` and `billing_flag`, with special cases for billing returns, installation (skipped on cancel) and subcontracted Production Plan sub-assembly items.",
+  "symbol:erpnext/controllers/status_updater.py#StatusUpdater.fetch_items_with_pending_qty": "Despite its name, returns only submitted target rows whose `target_field` already exceeds `target_ref_field`, that is, overflow candidates. Quantity checks are limited to stock items, active Product Bundles and subcontracted Purchase Order rows (`fg_item`); installation checks skip that filter and compare against delivered minus returned qty.",
+  "symbol:erpnext/controllers/status_updater.py#StatusUpdater.check_overflow_with_allowance": "Compares a row's overflow percentage with the tolerance from `get_allowance_for`, whose settings source can be overridden by `global_allowance_field`, `global_allowance_doctype` and `item_allowance_field`. Beyond it, users with `role_allowed_to_over_deliver_receive` (delivery/receipt qty) or `role_allowed_to_over_bill` (amount) only get a warning; everyone else hits `limits_crossed_error`.",
+  "symbol:erpnext/controllers/status_updater.py#StatusUpdater.limits_crossed_error": "Throws `OverAllowanceError` with a hint naming the setting to change (none for Packed Item targets). Silently returns for amount overflows on internal customer or internal supplier invoices, delivery notes and receipts.",
+  "symbol:erpnext/controllers/status_updater.py#StatusUpdater.warn_about_overflow": "Runs `warn_about_rows_over_target_qty` for every `status_updater` entry flagged `warn_on_overflow`, for cases where exceeding the source quantity is allowed.",
+  "symbol:erpnext/controllers/status_updater.py#StatusUpdater.warn_about_rows_over_target_qty": "Shows a non-blocking orange message for each linked target row whose accumulated `target_field` exceeds its quantity. For drafts it first adds this document's own `items` quantities, which are not yet counted on the target.",
+  "symbol:erpnext/controllers/status_updater.py#StatusUpdater.warn_about_bypassing_with_role": "Shows an orange alert saying an over receipt/delivery or overbilling was ignored because the user holds the exempting role.",
+  "symbol:erpnext/controllers/status_updater.py#StatusUpdater.update_qty": "For each `status_updater` entry, sets `cond` to include this document's rows on submit or exclude them otherwise, updates target rows via `_update_children`, and updates parent percentages when a `percent_join_field` or `percent_join_field_parent` is configured. Finally calls `refresh_blanket_orders_of_fulfilled_rows`.",
+  "symbol:erpnext/controllers/status_updater.py#StatusUpdater._update_children": "For each linked source row, re-sums `source_field` across all qualifying rows (plus an optional `second_source_dt` total) and writes it to the target row with raw SQL, bypassing document hooks. Config keys `extra_cond`, `round_to_target_precision` and `target_conversion_factor` adjust the result.",
+  "symbol:erpnext/controllers/status_updater.py#StatusUpdater._calculate_target_parent_percentage": "Static method computing a parent's completion percentage from its child rows, using absolute values and capping each row at its reference value. Where `closed_rows_settle` applies, closed rows drop out of the denominator unless all are closed; if `exclude_field` filters out every row, the result is 100.",
+  "symbol:erpnext/controllers/status_updater.py#StatusUpdater._snap_full_percentage": "Rounds a percentage at or above `COMPLETE_PERCENTAGE` up to exactly 100, because `status_map` rules test for a full 100.",
+  "symbol:erpnext/controllers/status_updater.py#StatusUpdater._update_percent_field_in_targets": "Picks which target parents need their percentage refreshed: the one named in this document's `percent_join_field_parent` header field, or each distinct `percent_join_field` value across its source rows. Calls `_update_percent_field` for each.",
+  "symbol:erpnext/controllers/status_updater.py#StatusUpdater._update_percent_field": "Sets `target_parent_field` on the target document (from a supplied `billing_percentage` or `_calculate_target_parent_percentage`), derives `status_field` as Not/Partly/Fully `keyword`, then recomputes the target's status via its `get_status` and saves everything with `db_set`.",
+  "symbol:erpnext/controllers/status_updater.py#StatusUpdater.update_billing_status_for_zero_amount_refdoc": "Finds submitted referenced documents of type `ref_dt` in `items` whose `base_net_total` is 0 and passes them to `update_billing_status`, since their billing progress cannot be measured by amount.",
+  "symbol:erpnext/controllers/status_updater.py#StatusUpdater.update_billing_status": "Computes `per_billed` by quantity (billed qty on submitted rows of this doctype over the referenced document's total qty), writes it and `billing_status` if present, then calls `set_status(update=True)` on the referenced document.",
+  "symbol:erpnext/controllers/status_updater.py#get_allowance_for": "Resolves the over-allowance percentage for an item: the Item-level value if non-zero, otherwise the global one (by default from Stock Settings for qty, or `over_billing_allowance` in Accounts Settings for amount). Returns `(allowance, item_allowance, global_qty_allowance, global_amount_allowance)` so callers can pass the caches back in."
+ },
+ "tags": {
+  "file:erpnext/controllers/status_updater.py": [
+   "status",
+   "fulfilment",
+   "over-allowance",
+   "billing",
+   "controller"
+  ],
+  "symbol:erpnext/controllers/status_updater.py#status_map": [
+   "status",
+   "rules"
+  ],
+  "symbol:erpnext/controllers/status_updater.py#get_allowance_for": [
+   "over-allowance",
+   "settings"
+  ]
+ },
+ "concepts": [
+  {
+   "name": "Over-allowance limits",
+   "summary": "Tolerances for over-delivery, over-receipt, over-ordering and over-billing, resolved from Item or global settings, with role-based bypass.",
+   "members": [
+    "symbol:erpnext/controllers/status_updater.py#get_allowance_for",
+    "symbol:erpnext/controllers/status_updater.py#StatusUpdater.check_overflow_with_allowance",
+    "symbol:erpnext/controllers/status_updater.py#StatusUpdater.limits_crossed_error",
+    "symbol:erpnext/controllers/status_updater.py#OverAllowanceError"
+   ]
+  }
+ ],
+ "flows": [
+  {
+   "name": "Update source documents from a transaction",
+   "summary": "A transaction checks for closed source rows, rolls its quantities into source rows and parent percentages and statuses, then validates overflow.",
+   "steps": [
+    "symbol:erpnext/controllers/status_updater.py#StatusUpdater.update_prevdoc_status",
+    "symbol:erpnext/controllers/status_updater.py#StatusUpdater.validate_closed_source_items",
+    "symbol:erpnext/controllers/status_updater.py#StatusUpdater.update_qty",
+    "symbol:erpnext/controllers/status_updater.py#StatusUpdater._update_children",
+    "symbol:erpnext/controllers/status_updater.py#StatusUpdater._update_percent_field_in_targets",
+    "symbol:erpnext/controllers/status_updater.py#StatusUpdater._update_percent_field",
+    "symbol:erpnext/controllers/status_updater.py#StatusUpdater.validate_qty",
+    "symbol:erpnext/controllers/status_updater.py#StatusUpdater.check_overflow_with_allowance"
+   ]
+  }
+ ]
+}

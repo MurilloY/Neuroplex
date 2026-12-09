@@ -1,0 +1,89 @@
+{
+ "summaries": {
+  "module:erpnext/stock/doctype/bin": "The Bin doctype holds one row per unique Item–Warehouse pair. It keeps the running stock quantities (actual, ordered, indented, planned, the reservation buckets, projected), the valuation rate and the stock value. bin.py has the controller and the helpers that refresh the quantities after Stock Ledger Entries. bin.js adds a Recalculate Values button. test_bin.py checks uniqueness, recalculation, and resets after cancellation or deletion.",
+  "file:erpnext/stock/doctype/bin/README.md": "Short description of Bin as a unique Item-Warehouse combination. It holds the sum of transactions plus the planned, ordered and reserved quantities.",
+  "file:erpnext/stock/doctype/bin/__init__.py": "Empty package marker for the bin doctype module.",
+  "file:erpnext/stock/doctype/bin/bin.js": "Client script for the Bin form. On refresh it adds a 'Recalculate Values' button, shown only to users with write permission on Repost Item Valuation. The button calls the whitelisted server method recalculate_values and shows an alert when it finishes.",
+  "file:erpnext/stock/doctype/bin/bin.py": "Bin controller and helpers. It defines the projected-qty formula (additions minus deductions) and rebuilds Bin values from the Stock Ledger Entry and from open work orders, production plans, subcontracting orders and stock reservations. It also creates the unique (item_code, warehouse) index. Module-level functions write the columns directly with query-builder updates and refresh them after an SLE is processed.",
+  "file:erpnext/stock/doctype/bin/test_bin.py": "Tests for Bin: concurrent-insert uniqueness, projected_qty consistency under update_bin_qty and repost, recalculate_values (permissions, ignoring client-supplied fields, an empty ledger), and cache clearing. They also check that cancelling or deleting the last voucher, and cancelling a transfer, reset or restore the bin's stock value, and that the unique index exists.",
+  "symbol:erpnext/stock/doctype/bin/bin.py#PROJECTED_QTY_DEDUCTIONS": "Tuple of the reservation fields that are subtracted from projected_qty: reserved_qty, reserved_qty_for_production, reserved_qty_for_sub_contract and reserved_qty_for_production_plan. It is the counterpart of PROJECTED_QTY_ADDITIONS.",
+  "symbol:erpnext/stock/doctype/bin/bin.py#Bin": "Document class for an Item-Warehouse stock balance. It recomputes projected_qty on save and exposes methods that refresh the reserved quantities for production, production plans, subcontracting and stock reservations. recalculate_values rebuilds the whole bin from the ledger.",
+  "symbol:erpnext/stock/doctype/bin/bin.py#Bin.recalculate_values": "Whitelisted POST method. It requires write permission on Repost Item Valuation, reloads the doc and recomputes stock values from the ledger, the pending and reserved quantities, and projected_qty. It then writes only the RECALCULATED_FIELDS through update_bin_columns, so values sent by the client are ignored.",
+  "symbol:erpnext/stock/doctype/bin/bin.py#Bin.set_stock_values_from_ledger": "Sets actual_qty, valuation_rate and stock_value from the latest non-cancelled SLE, or zeros if there is none. For Standard Cost valuation it overrides stock_value with actual_qty times the item's standard rate.",
+  "symbol:erpnext/stock/doctype/bin/bin.py#Bin.set_pending_and_reserved_qty": "Recomputes planned, indented, ordered, reserved and production-reserved quantities from stock_balance and work order helpers. It also recomputes the subcontract and production-plan reservations in memory without persisting them (update_qty=False).",
+  "symbol:erpnext/stock/doctype/bin/bin.py#Bin.before_save": "Sets stock_uom from the Item when the bin is new or has no UOM, then recalculates projected_qty before saving.",
+  "symbol:erpnext/stock/doctype/bin/bin.py#Bin.set_projected_qty": "Sets projected_qty to actual + ordered + indented + planned minus the four reserved quantities. This is computed in memory only and not persisted.",
+  "symbol:erpnext/stock/doctype/bin/bin.py#Bin.update_reserved_qty_for_production_plan": "Fetches the quantity reserved by open Production Plans. It returns early if there is none and the field is already empty. Otherwise it persists reserved_qty_for_production_plan with db_set and, unless skip_project_qty_update is set, also updates projected_qty.",
+  "symbol:erpnext/stock/doctype/bin/bin.py#Bin.update_reserved_qty_for_for_sub_assembly": "Deprecated (since 2026-10-07) wrapper that just calls update_reserved_qty_for_production_plan, which also counts sub-assembly items. The method name contains a typo ('for_for').",
+  "symbol:erpnext/stock/doctype/bin/bin.py#Bin.update_reserved_qty_for_production": "Recomputes the quantity reserved by open work orders and persists it with db_set. It also refreshes the production-plan reservation and projected_qty.",
+  "symbol:erpnext/stock/doctype/bin/bin.py#Bin.update_reserved_qty_for_sub_contracting": "Sums the pending raw-material quantity (required minus supplied) over open Subcontracting Orders that reserve this item in this warehouse. Each order's pending quantity is floored at 0. When update_qty is true it persists reserved_qty_for_sub_contract and projected_qty.",
+  "symbol:erpnext/stock/doctype/bin/bin.py#Bin.update_reserved_stock": "Persists reserved_stock, taken from the Stock Reservation Entry reserved quantity for this item and warehouse. It does not touch projected_qty.",
+  "symbol:erpnext/stock/doctype/bin/bin.py#get_bin_details": "Returns a dict of the quantity fields for a bin, from a single db get_value call. The fields are actual, ordered, reserved, indented, planned and the three production/subcontract/plan reservations.",
+  "symbol:erpnext/stock/doctype/bin/bin.py#update_bin_columns": "Updates the given Bin columns and modified in a single SQL UPDATE. It computes projected_qty in SQL, so concurrent changes to fields not in `values` are not overwritten. It then clears the document cache for the bin.",
+  "symbol:erpnext/stock/doctype/bin/bin.py#get_projected_qty_term": "Builds a pypika expression for projected_qty. It uses the supplied values and falls back to the current column values (Coalesce to 0) for fields not supplied.",
+  "symbol:erpnext/stock/doctype/bin/bin.py#update_qty_from_sle": "Refreshes the Bin's quantities after an SLE is processed. Actual_qty is re-read from the ledger for backdated or cancelled entries, and the order, reserve, indent and plan deltas are added. Projected_qty is recomputed, and for Standard Cost items stock_value is also refreshed. The result is written with set_value.",
+  "symbol:erpnext/stock/doctype/bin/bin.py#get_last_sle_values": "Returns qty_after_transaction, valuation_rate and stock_value of the latest non-cancelled SLE for the item and warehouse. It orders by posting_datetime and then creation, and returns zeros if there is no entry.",
+  "symbol:erpnext/stock/doctype/bin/test_bin.py#TestBin": "Test suite for the Bin doctype, covering uniqueness, recalculation, repost and cancellation behaviour.",
+  "symbol:erpnext/stock/doctype/bin/test_bin.py#TestBin.test_concurrent_inserts": "A duplicate Bin insert raises UniqueValidationError. The _create_bin helper still handles it and returns the existing bin.",
+  "symbol:erpnext/stock/doctype/bin/test_bin.py#TestBin.test_update_bin_qty_keeps_stock_movement_after_read": "Checks that a stock issue made between reading the bin and update_bin_qty is not lost. Actual_qty ends at 6 and projected_qty at 11.",
+  "symbol:erpnext/stock/doctype/bin/test_bin.py#TestBin.test_repost_recomputes_projected_qty": "Corrupts the bin's actual_qty and projected_qty, then checks that repost_stock restores both to 10.",
+  "symbol:erpnext/stock/doctype/bin/test_bin.py#TestBin.test_stock_manager_can_recalculate_values": "Checks that a Stock Manager user can call recalculate_values and that actual_qty is restored to 10.",
+  "symbol:erpnext/stock/doctype/bin/test_bin.py#TestBin.test_recalculate_values": "Zeroes the bin's quantity and valuation fields, calls recalculate_values, and checks that qty 10, rate 100 and value 1000 come back from the ledger.",
+  "symbol:erpnext/stock/doctype/bin/test_bin.py#TestBin.test_recalculate_values_ignores_client_supplied_fields": "Sets reserved_stock and actual_qty to 999 on the in-memory doc. After recalculation, reserved_stock is unchanged in the DB and actual_qty is 10.",
+  "symbol:erpnext/stock/doctype/bin/test_bin.py#TestBin.test_bin_column_update_clears_cached_bin": "Checks that update_bin_columns invalidates the cached Bin document. The cached doc then shows ordered_qty 5 and projected_qty 5.",
+  "symbol:erpnext/stock/doctype/bin/test_bin.py#TestBin.test_recalculate_values_without_sle": "Checks that recalculate_values zeroes actual_qty, valuation_rate and stock_value when the item has no ledger entries.",
+  "symbol:erpnext/stock/doctype/bin/test_bin.py#TestBin.test_repost_resets_bin_without_sle": "After the SLEs are deleted outright, update_entries_after must reset the bin's quantity, rate and value to zero.",
+  "symbol:erpnext/stock/doctype/bin/test_bin.py#TestBin.test_cancelling_last_entry_resets_bin": "Cancelling the only stock entry must reset the bin's actual_qty, valuation_rate and stock_value to 0.",
+  "symbol:erpnext/stock/doctype/bin/test_bin.py#TestBin.test_cancelling_transfer_restores_bin_stock_value": "Cancelling a transfer between two warehouses must restore the quantity, valuation rate and stock value of both bins.",
+  "symbol:erpnext/stock/doctype/bin/test_bin.py#TestBin.test_deleting_last_voucher_resets_bin": "With delete_linked_ledger_entries enabled, cancelling and force-deleting the only Stock Entry must still reset the bin to zero.",
+  "symbol:erpnext/stock/doctype/bin/test_bin.py#TestBin.test_index_exists": "Asserts that the unique_item_warehouse index exists on tabBin. It uses a DB-agnostic has_index check."
+ },
+ "notes": {
+  "module:erpnext/stock/doctype/bin": "## Bin\n\nOne row per (item_code, warehouse), enforced by the `unique_item_warehouse` index added in `on_doctype_update`.\n\n**Projected qty** = actual + ordered + indented + planned − (reserved, reserved for production, reserved for sub-contract, reserved for production plan). `PROJECTED_QTY_ADDITIONS` and `PROJECTED_QTY_DEDUCTIONS` encode this, and `get_projected_qty_term` reproduces it in SQL.\n\n**Write paths**\n- `update_qty_from_sle`: the incremental refresh after SLE processing. It uses the ledger for backdated or cancelled entries.\n- `update_bin_columns`: atomic SQL update that avoids lost updates and clears the doc cache.\n- `Bin.recalculate_values`: full rebuild from the ledger and open documents, behind the 'Recalculate Values' button in `bin.js`. It needs write permission on Repost Item Valuation.\n- `update_reserved_qty_for_*`: refresh a single reservation bucket and projected_qty.\n\nThe old `update_reserved_qty_for_for_sub_assembly` is deprecated in favour of `update_reserved_qty_for_production_plan`."
+ },
+ "tags": {
+  "module:erpnext/stock/doctype/bin": [
+   "stock",
+   "doctype",
+   "inventory",
+   "projected-qty"
+  ],
+  "file:erpnext/stock/doctype/bin/bin.py": [
+   "controller",
+   "stock",
+   "reservation"
+  ],
+  "file:erpnext/stock/doctype/bin/test_bin.py": [
+   "tests"
+  ],
+  "file:erpnext/stock/doctype/bin/bin.js": [
+   "client-script"
+  ]
+ },
+ "concepts": [
+  {
+   "name": "Bin projected quantity",
+   "summary": "Per Item-Warehouse stock balance, with projected_qty derived from actual, ordered, indented and planned quantities minus the reservations.",
+   "members": [
+    "symbol:erpnext/stock/doctype/bin/bin.py#PROJECTED_QTY_DEDUCTIONS",
+    "symbol:erpnext/stock/doctype/bin/bin.py#Bin.set_projected_qty",
+    "symbol:erpnext/stock/doctype/bin/bin.py#get_projected_qty_term",
+    "symbol:erpnext/stock/doctype/bin/bin.py#update_qty_from_sle"
+   ]
+  }
+ ],
+ "flows": [
+  {
+   "name": "Recalculate Bin values",
+   "summary": "The user clicks Recalculate Values and the Bin is rebuilt from the ledger and open documents.",
+   "steps": [
+    "file:erpnext/stock/doctype/bin/bin.js",
+    "symbol:erpnext/stock/doctype/bin/bin.py#Bin.recalculate_values",
+    "symbol:erpnext/stock/doctype/bin/bin.py#Bin.set_stock_values_from_ledger",
+    "symbol:erpnext/stock/doctype/bin/bin.py#Bin.set_pending_and_reserved_qty",
+    "symbol:erpnext/stock/doctype/bin/bin.py#Bin.set_projected_qty",
+    "symbol:erpnext/stock/doctype/bin/bin.py#update_bin_columns"
+   ]
+  }
+ ]
+}

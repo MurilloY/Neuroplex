@@ -1,0 +1,62 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/consolidated_accounts_receivable_summary": "The \"Consolidated Accounts Receivable Summary\" script report shows what each party owes across several selected companies, which need not be related, with one row per party and company plus a per-party total. It reuses the `AccountsReceivableSummary` engine and the multi-company helpers from `consolidated_accounts_receivable`. Its `ConsolidatedReceivablePayableSummary` class is also the base for the Consolidated Accounts Payable Summary report.",
+  "file:erpnext/accounts/report/consolidated_accounts_receivable_summary/__init__.py": "Package marker that makes the report directory importable as a Python module.",
+  "file:erpnext/accounts/report/consolidated_accounts_receivable_summary/consolidated_accounts_receivable_summary.js": "Client-side definition of the report: its filters (multi-select companies, ageing options, party, territory, sales and display flags), bold formatting for total rows, and a button that opens the detailed Consolidated Accounts Receivable report with the current filter values. On load it preselects the user's default company if none is chosen and applies the system default ageing range.",
+  "file:erpnext/accounts/report/consolidated_accounts_receivable_summary/consolidated_accounts_receivable_summary.py": "Server side of the report: runs the Accounts Receivable Summary once per company, regroups the rows by party, adds company columns and appends per-party totals. The `ConsolidatedReceivablePayableSummary` class is account-type agnostic, so the payable summary report reuses it.",
+  "file:erpnext/accounts/report/consolidated_accounts_receivable_summary/test_consolidated_accounts_receivable_summary.py": "Integration tests for the report, covering per-company rows and totals, company selection, party filtering, mixed currencies and access by a user restricted to one subsidiary. Test data helpers come from `ConsolidatedReportMixin` of the detailed consolidated report's tests.",
+  "symbol:erpnext/accounts/report/consolidated_accounts_receivable_summary/consolidated_accounts_receivable_summary.py#execute": "Report entry point: runs `ConsolidatedReceivablePayableSummary` with `account_type` \"Receivable\" and customer naming taken from Selling Settings `cust_master_name`.",
+  "symbol:erpnext/accounts/report/consolidated_accounts_receivable_summary/consolidated_accounts_receivable_summary.py#ConsolidatedReceivablePayableSummary": "Subclass of `AccountsReceivableSummary` that consolidates several companies. `run` expands the `companies` filter so a group company stands for the companies under it, and `get_columns` adds the Company and Parent Company columns.",
+  "symbol:erpnext/accounts/report/consolidated_accounts_receivable_summary/consolidated_accounts_receivable_summary.py#ConsolidatedReceivablePayableSummary.get_data": "Fills `self.data` with each party's per-company rows followed by a total row. The total is left out when that party's rows use different currencies, and is added even when the party has only one company row.",
+  "symbol:erpnext/accounts/report/consolidated_accounts_receivable_summary/consolidated_accounts_receivable_summary.py#ConsolidatedReceivablePayableSummary.get_rows_by_party": "Runs the summary engine per company through `rows_per_company` and returns an `OrderedDict` of party to rows, so that a party's companies sit together.",
+  "symbol:erpnext/accounts/report/consolidated_accounts_receivable_summary/consolidated_accounts_receivable_summary.py#ConsolidatedReceivablePayableSummary.total_row": "Builds a bold \"Total\" row by summing every int or float field (excluding booleans) across a party's rows. Ints are included because `advance` is an int when there is none; the label goes in `party_type`, and `party` and `company` are blank.",
+  "symbol:erpnext/accounts/report/consolidated_accounts_receivable_summary/test_consolidated_accounts_receivable_summary.py#TestConsolidatedAccountsReceivableSummary": "Test suite for the Consolidated Accounts Receivable Summary report, combining `ERPNextTestSuite` with `ConsolidatedReportMixin`.",
+  "symbol:erpnext/accounts/report/consolidated_accounts_receivable_summary/test_consolidated_accounts_receivable_summary.py#TestConsolidatedAccountsReceivableSummary.setUp": "Sets up two deliberately unrelated companies, a test customer and an item. The item is created with an explicit company because the mixin would otherwise pass `company=None`, which Item Default rejects.",
+  "symbol:erpnext/accounts/report/consolidated_accounts_receivable_summary/test_consolidated_accounts_receivable_summary.py#TestConsolidatedAccountsReceivableSummary.test_party_gets_a_row_per_company_plus_a_total": "Checks that a customer invoiced in two companies gets one row for each, followed by a bold Total row with the summed outstanding.",
+  "symbol:erpnext/accounts/report/consolidated_accounts_receivable_summary/test_consolidated_accounts_receivable_summary.py#TestConsolidatedAccountsReceivableSummary.test_total_matches_individual_company_summaries": "Checks that the consolidated total equals the sum of the single-company Accounts Receivable Summary outstanding amounts.",
+  "symbol:erpnext/accounts/report/consolidated_accounts_receivable_summary/test_consolidated_accounts_receivable_summary.py#TestConsolidatedAccountsReceivableSummary.test_company_without_transactions_is_omitted": "Checks that a selected company with no transactions for the party produces no row.",
+  "symbol:erpnext/accounts/report/consolidated_accounts_receivable_summary/test_consolidated_accounts_receivable_summary.py#TestConsolidatedAccountsReceivableSummary.test_no_companies_selected_returns_nothing": "Checks that an empty `companies` filter returns no data.",
+  "symbol:erpnext/accounts/report/consolidated_accounts_receivable_summary/test_consolidated_accounts_receivable_summary.py#TestConsolidatedAccountsReceivableSummary.test_all_parties_are_shown_when_no_party_is_selected": "Checks that removing the `party` filter lists every customer with outstanding amounts.",
+  "symbol:erpnext/accounts/report/consolidated_accounts_receivable_summary/test_consolidated_accounts_receivable_summary.py#TestConsolidatedAccountsReceivableSummary.test_group_by_party_carried_over_from_the_detail_report_is_ignored": "Checks that a `group_by_party` filter handed over by the detail report's button does not distort the summary's amounts.",
+  "symbol:erpnext/accounts/report/consolidated_accounts_receivable_summary/test_consolidated_accounts_receivable_summary.py#TestConsolidatedAccountsReceivableSummary.test_no_total_when_companies_use_different_currencies": "Checks that no total row is added when a party's company rows are in different currencies.",
+  "symbol:erpnext/accounts/report/consolidated_accounts_receivable_summary/test_consolidated_accounts_receivable_summary.py#TestConsolidatedAccountsReceivableSummary.test_user_restricted_to_a_subsidiary_sees_its_rows": "Runs the report through `frappe.desk.query_report.run` as a user with permission only on a child company, and checks that its rows and total are not hidden.",
+  "symbol:erpnext/accounts/report/consolidated_accounts_receivable_summary/test_consolidated_accounts_receivable_summary.py#TestConsolidatedAccountsReceivableSummary.restricted_user": "Test helper that creates, if needed, an Accounts User and adds a Company user permission restricting them to the given company; returns the user's email."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/consolidated_accounts_receivable_summary": "## Consolidated Accounts Receivable Summary\n\n**Flow**\n1. `execute` sets the receivable arguments and runs `ConsolidatedReceivablePayableSummary`.\n2. `get_consolidated_companies` expands the selected companies, including those under a group company.\n3. `rows_per_company` runs `AccountsReceivableSummary` once per company and tags each row with `company` and `parent_company`.\n4. Rows are regrouped by party, and a total follows each party whose rows share one currency.\n\n**Things to know**\n- `rows_per_company` forces `group_by_party=0`, so a filter carried over from the detail report has no effect.\n- `Parent Company` is a `Data` column rather than a `Link`, so users who cannot read the parent still see the rows.\n- The JS formatter bolds rows flagged with `bold`.\n- `consolidated_accounts_payable_summary` reuses the class with `account_type` \"Payable\"."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/consolidated_accounts_receivable_summary": [
+   "accounts",
+   "report",
+   "receivables",
+   "multi-company"
+  ],
+  "file:erpnext/accounts/report/consolidated_accounts_receivable_summary/consolidated_accounts_receivable_summary.js": [
+   "report-filters",
+   "ui"
+  ],
+  "file:erpnext/accounts/report/consolidated_accounts_receivable_summary/consolidated_accounts_receivable_summary.py": [
+   "report",
+   "consolidation",
+   "ageing"
+  ],
+  "file:erpnext/accounts/report/consolidated_accounts_receivable_summary/test_consolidated_accounts_receivable_summary.py": [
+   "tests",
+   "permissions",
+   "currency"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Consolidated receivable summary generation",
+   "summary": "Runs the receivable summary across the selected companies, groups the rows by party and appends totals.",
+   "steps": [
+    "symbol:erpnext/accounts/report/consolidated_accounts_receivable_summary/consolidated_accounts_receivable_summary.py#execute",
+    "symbol:erpnext/accounts/report/consolidated_accounts_receivable_summary/consolidated_accounts_receivable_summary.py#ConsolidatedReceivablePayableSummary.get_data",
+    "symbol:erpnext/accounts/report/consolidated_accounts_receivable_summary/consolidated_accounts_receivable_summary.py#ConsolidatedReceivablePayableSummary.get_rows_by_party",
+    "symbol:erpnext/accounts/report/consolidated_accounts_receivable_summary/consolidated_accounts_receivable_summary.py#ConsolidatedReceivablePayableSummary.total_row"
+   ]
+  }
+ ]
+}

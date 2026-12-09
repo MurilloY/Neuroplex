@@ -1,0 +1,108 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/tax_withholding_entry": "Child-table doctype and calculation engine for tax withholding (TDS/TCS) in ERPNext. Each Tax Withholding Entry row links a taxable document to a withholding document. A set of controller classes computes these rows for Purchase Invoice, Sales Invoice, Payment Entry and Journal Entry. The module also handles threshold checks, under/over-withheld matching, lower deduction certificates and returns, and it updates tax rows when documents are submitted or cancelled.",
+  "file:erpnext/accounts/doctype/tax_withholding_entry/__init__.py": "Empty package marker for the Tax Withholding Entry doctype folder.",
+  "file:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py": "Defines the TaxWithholdingEntry document class (status, validation, and offsetting of old entries on submit and cancel). Also defines TaxWithholdingController and its subclasses for purchase, sales, payment and journal documents. The controllers compute the entries, thresholds, LDC handling, tax rows and item-wise tax breakup.",
+  "file:erpnext/accounts/doctype/tax_withholding_entry/test_tax_withholding_entry.py": "Auto-generated integration test stub for the Tax Withholding Entry doctype. It has no real test cases.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingEntry": "Document class for a tax withholding row. It derives status (Settled, Under Withheld, Over Withheld, Duplicate or Cancelled) and validates adjustments and amounts. On submit it settles older open entries. On cancel it reopens the entries that referenced it.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingEntry.set_status": "Sets the status field. It uses the given status or computes one with get_status.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingEntry.get_status": "Returns Cancelled if docstatus is 2. It returns Under Withheld when there is no withholding document and no allowed reason, and Over Withheld when there is no taxable document. Otherwise it returns Settled.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingEntry.validate_adjustments": "Throws if a row has both a different taxable document and a different withholding document than its parent, because a row may adjust only one side.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingEntry.validate_tax_withheld_amount": "Checks that withholding_amount matches taxable_amount * tax_rate within a 0.5 allowance. It is skipped when there is no withholding document or an under-withheld reason is set.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingEntry._adjust_against_old_entries": "On submit, finds submitted entries that are Under Withheld (taxable side) or Over Withheld (withholding side) for the same category and document. It matches them against this entry's amount. A full match marks the old entry Duplicate. A partial match shrinks the old entry and inserts a new split entry, and the affected parents are reindexed. It throws if the old entries cannot cover the amount.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingEntry._get_values_to_update": "Builds the field values copied onto an old entry when it is matched: the opposite side's document, date and amount scaled by the proportion, the tax rate, and status Duplicate. For the taxable side it also copies currency, conversion rate and LDC data.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingEntry._clear_old_references": "On cancel, finds the other entries that were settled against this one and reopens them. For a different taxable document it clears the withholding fields and sets Under Withheld. For a different withholding document it clears the taxable fields and sets Over Withheld, using special handling for negative (return) amounts.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingEntry._validate_no_return_reversed_tax": "Blocks cancelling a document whose withheld tax was later reversed by a submitted return against the taxable document. The user must cancel the return first.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingEntry._handle_return_invoice_cancellation": "When a return's entry is cancelled, turns the related old entries back into taxable entries of the withholding document. For entries with a non-zero withholding amount it also inserts a fresh Under Withheld copy and reindexes the parent.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController": "Base controller that calculates tax withholding entries for a document. It builds category details, taxable amounts, thresholds, open historical entries, and merged and adjusted entries. It then updates the document's tax rows and validates the entries. Subclasses supply the party and document-specific behaviour.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController._get_category_names": "Returns the set of tax withholding categories used by items with apply_tds checked.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController.calculate": "Main pipeline. It loads category details, updates taxable amounts, and generates entries unless they are overridden manually. It then processes the entries into tax rows and validates them.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController._create_entries_for_category": "Builds the entries for one category. If the threshold is not crossed it makes an Under Withheld entry. Otherwise it adds a threshold-exemption entry, adjusts open under and over entries, handles LDC or returns, and merges what remains.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController._get_open_entries_for_category": "Returns deques of historical under-withheld and over-withheld entries. The current document is added as an under-withheld entry at the front.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController._categorize_historical_entries": "Splits historical entries into under-withheld and over-withheld. Over-withheld entries from payments are scaled by the allocated amount and kept only if linked as advances on the document.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController._process_return_ldc_entries": "For a return against an invoice, reverses the taxable amount at each lower-deduction-certificate rate used on the original. This gives back the certificate's utilized limit.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController._reverse_ldc_entry": "Takes the part of the return that fits one original LDC entry and merges it at that entry's rate, certificate and reason.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController._get_original_ldc_entries": "Queries the net taxable amount per certificate and rate that was settled against the original invoice and its returns. It keeps only groups with a positive total.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController._update_amount_for_item": "Accumulates each item's taxable amount per category. It uses net amount, or net amount plus item tax when the basis is Gross Total. It stores the result on the item and in the category.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController._update_item_wise_tax_amount": "Computes each TDS-applicable item's total tax from the item-wise tax details. It excludes tax-withholding accounts and Valuation charges.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController._is_threshold_crossed_for_category": "Decides whether withholding applies. It returns true on a manual override, no cumulative threshold, or tax on excess. In transaction-only mode it compares against the single threshold. Otherwise it checks the historical status.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController._check_historical_threshold_status": "Sums settled and under-withheld taxable amounts in the fiscal period. If tax was ever withheld it returns true (once deducted, always deducted). Otherwise it compares the current amount to the remaining threshold.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController._base_threshold_query": "Query builder returning taxable amounts grouped by status for the party (or tax id), category, company and period.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController._get_historical_entries": "Fetches submitted Under Withheld entries within the category period, unioned with Over Withheld entries, for the party and company.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController._create_default_entry": "Builds the base entry dict. It carries company, party, category, rate and conversion rate, with the current document as both the taxable and withholding side and a zero amount.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController.update_tax_rows": "Syncs the document's tax rows with the entries. Per account head it updates or creates a withholding tax row (Deduct for suppliers, Add for customers) and sets the item-wise breakup. It then removes zero rows and recalculates totals.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController._create_tax_row": "Appends an Actual-charge tax row flagged as a tax-withholding account, with dont_recompute_tax set.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController._set_item_wise_tax_for_tds": "Distributes each category's withholding amount across its items in proportion to their taxable amounts, after deducting any unused threshold. It appends the result to _item_wise_tax_details, with a negative sign for Deduct.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController._adjust_under_over_withheld": "Pairs under-withheld and over-withheld entries while both exist. It creates merged entries that settle the pair at the over entry's rate, capped by the over entry's withholding amount. It keeps only entries relevant to the current document.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController._merge_entries": "Turns the remaining under and over entries into final entries at a given rate. An optional constraint caps the amount, as for an LDC limit, and default_obj supplies extra fields.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController._process_under_withheld_entries": "Consumes under-withheld entries up to the constraint. It creates entries whose withholding is the current document, with the computed tax amount, and returns the remaining constraint.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController._process_over_withheld_entries": "Consumes remaining over-withheld entries up to the constraint. It creates entries that keep the original withholding link, with the taxable side blank. It includes them only if they relate to the current document.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController._create_base_entry": "Builds the common fields of a merged entry from a source entry, the category and the rate. It applies default_obj (LDC reason and certificate) first.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController.compute_withheld_amount": "Returns taxable_amount * rate / 100. It rounds to 0 decimals when the category rounds off tax, otherwise to the field precision.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController.on_submit": "Calls _process_tax_withholding_adjustments on each entry, which settles older open entries.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController.on_cancel": "Clears the references to each entry and recomputes its status on cancel.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#PurchaseTaxWithholding": "Controller for Purchase Invoices. The party is the Supplier (TDS).",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#SalesTaxWithholding": "Controller for Sales Invoices. The party is the Customer (TCS).",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#PaymentTaxWithholding": "Controller for Payment Entries. It uses one category on the document and treats unallocated and advance amounts as taxable. Payments only create over-withheld entries, and the threshold is always treated as crossed.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#PaymentTaxWithholding.get_conversion_rate": "Returns the source exchange rate for Receive and the target exchange rate otherwise, defaulting to 1.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#PaymentTaxWithholding._get_open_entries_for_category": "Returns only a single over-withheld entry for the payment. Historical entries are not considered.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#JournalTaxWithholding": "Controller for Journal Entries (Debit and Credit Notes). It edits the accounts child table directly. It adds or removes a TDS/TCS credit row and adjusts the party row's amounts. It rejects multiple parties.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#JournalTaxWithholding._setup_party_info": "Scans the accounts rows to find the single Customer or Supplier party, its row and account, and any existing tax-withholding rows. It flags multiple parties.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#JournalTaxWithholding._calculate_net_total": "Sums the net debit/credit of the non-party, non-tax, non-TDS rows, using the account type map from the general ledger report. The result is the taxable base.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#JournalTaxWithholding.calculate_taxes_and_totals": "Recomputes company-currency amounts, total debit/credit and against-account for the journal entry.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#JournalTaxWithholding.update_tax_rows": "If TDS applies, resets the old TDS amounts, creates or updates the TDS row per account, and adjusts the party amount. Otherwise it removes the TDS rows. It then recalculates totals.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#JournalTaxWithholding._remove_tds_rows": "Returns the earlier TDS amount to the party and removes the TDS rows when TDS no longer applies.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#JournalTaxWithholding._reset_existing_tds": "Reverses earlier TDS amounts on the party row and zeroes the existing TDS rows, so the calculation is idempotent across saves.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#JournalTaxWithholding._update_party_amount": "Adds or subtracts a tax amount on the party row, in both company and account currency. The sign depends on the party type, on which side the amount sits, and on whether it is a reversal.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#JournalTaxWithholding._create_or_update_tds_row": "Finds or appends the tax-withholding account row and sets its credit, converting the exchange rate to account currency. It then removes duplicate TDS rows.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#JournalTaxWithholding._cleanup_duplicate_tds_rows": "Removes every tax-withholding row in the accounts table except the one passed in.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#JournalTaxWithholding._recalculate_totals": "Refreshes company-currency amounts, debit/credit totals and against-account after row changes.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#_reset_idx": "Renumbers idx of submitted entries per (parenttype, parent) with a bulk update, without touching modified. It is used after split entries are inserted.",
+  "symbol:erpnext/accounts/doctype/tax_withholding_entry/test_tax_withholding_entry.py#IntegrationTestTaxWithholdingEntry": "Empty integration test case class generated by the framework."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/tax_withholding_entry": "## Tax Withholding Entry\n\nChild table on invoices, payments and journals. It records, per category, a taxable amount and the withholding amount, with separate links to the document that made the amount taxable and the one that withheld the tax.\n\n**Statuses:** Settled (both sides linked), Under Withheld (no withholding document), Over Withheld (no taxable document), Duplicate (superseded by a match) and Cancelled.\n\n**Controllers:** `TaxWithholdingController` and its subclasses (`PurchaseTaxWithholding`, `SalesTaxWithholding`, `PaymentTaxWithholding`, `JournalTaxWithholding`) are called by the host documents. They run `on_validate` to compute entries and tax rows, then `on_submit` and `on_cancel` to settle or reopen older entries.\n\n**Lifecycle:** `calculate` evaluates thresholds, matches the open under and over entries, applies LDC and return handling, and writes tax rows and the item-wise breakup."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/tax_withholding_entry": [
+   "tax",
+   "tds",
+   "tcs",
+   "accounting",
+   "doctype"
+  ],
+  "file:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py": [
+   "tax",
+   "controller",
+   "doctype"
+  ],
+  "file:erpnext/accounts/doctype/tax_withholding_entry/test_tax_withholding_entry.py": [
+   "test"
+  ]
+ },
+ "concepts": [
+  {
+   "name": "Tax withholding entry matching",
+   "summary": "Under-withheld and over-withheld entries are paired and settled across documents. Old entries are updated on submit and reopened on cancel.",
+   "members": [
+    "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingEntry._adjust_against_old_entries",
+    "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController._adjust_under_over_withheld",
+    "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController._merge_entries",
+    "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingEntry._clear_old_references"
+   ]
+  }
+ ],
+ "flows": [
+  {
+   "name": "Calculate tax withholding on validate",
+   "summary": "A document validates, the controller builds entries, and the tax rows and validation follow.",
+   "steps": [
+    "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController.calculate",
+    "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController._create_entries_for_category",
+    "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController._merge_entries",
+    "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController.update_tax_rows",
+    "symbol:erpnext/accounts/doctype/tax_withholding_entry/tax_withholding_entry.py#TaxWithholdingController.on_submit"
+   ]
+  }
+ ]
+}

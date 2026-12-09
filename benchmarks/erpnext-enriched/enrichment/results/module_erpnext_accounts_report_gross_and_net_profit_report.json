@@ -1,0 +1,63 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/gross_and_net_profit_report": "Implements the Gross and Net Profit Report, which splits Income and Expense accounts by the `include_in_gross` flag on Account to show Gross Profit separately from Net Profit per period. The Python script builds the rows on top of the shared `financial_statements` helpers, the JS file configures the filters, and the tests post journal entries to check the totals, including periods that cross fiscal years.",
+  "file:erpnext/accounts/report/gross_and_net_profit_report/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/accounts/report/gross_and_net_profit_report/gross_and_net_profit_report.js": "Client-side configuration of the report: copies the standard `erpnext.financial_statements` filters, adds the accounting dimensions and appends an `Accumulated Values` checkbox.",
+  "file:erpnext/accounts/report/gross_and_net_profit_report/gross_and_net_profit_report.py": "Server-side script of the report. It loads the Income and Expense account trees, separates them by `include_in_gross`, recalculates group totals and appends the Gross Profit and Net Profit rows.",
+  "file:erpnext/accounts/report/gross_and_net_profit_report/test_gross_and_net_profit_report.py": "Integration tests that post journal entries in isolated future fiscal years and check Gross Profit, Net Profit, the placeholder row and fiscal-year boundary handling.",
+  "symbol:erpnext/accounts/report/gross_and_net_profit_report/gross_and_net_profit_report.py#execute": "Report entry point that returns `(columns, data)`: the gross section (or a \"Nothing is included in gross\" placeholder), then non-gross income, non-gross expense and Net Profit. With accumulated values, periods are also split at fiscal-year boundaries, and closing entries are always ignored.",
+  "symbol:erpnext/accounts/report/gross_and_net_profit_report/gross_and_net_profit_report.py#get_gross_rows": "Builds the \"Included in Gross Profit\" section: header, gross income rows, gross expense rows and the Gross Profit row, with blank separators. An empty side is replaced by `[{}]`; the result of `get_profit` is appended even when it is `None` (zero profit in every period).",
+  "symbol:erpnext/accounts/report/gross_and_net_profit_report/gross_and_net_profit_report.py#get_revenue": "Filters account rows by `include_in_gross` (default 1) while keeping group accounts, repeatedly prunes childless groups and recalculates totals. Returns a deep copy, so the gross and non-gross views do not share rows.",
+  "symbol:erpnext/accounts/report/gross_and_net_profit_report/gross_and_net_profit_report.py#remove_parent_with_no_child": "Makes one pass that removes group accounts with no child left in the list. Returns the list, mutated in place, and a flag telling the caller whether another pass is needed.",
+  "symbol:erpnext/accounts/report/gross_and_net_profit_report/gross_and_net_profit_report.py#adjust_account_totals": "Walks the rows bottom-up and overwrites each group's period values with the sum of its remaining direct children, because the totals from `get_data` ignore `include_in_gross`. It also recomputes each row's `total`, modifying the rows in place.",
+  "symbol:erpnext/accounts/report/gross_and_net_profit_report/gross_and_net_profit_report.py#set_total": "Recursively adds a leaf account's total to itself and to every ancestor in the `totals` accumulator, following `parent_account` up to the root.",
+  "symbol:erpnext/accounts/report/gross_and_net_profit_report/gross_and_net_profit_report.py#get_profit": "Builds a profit row as income minus expense per period, reading only the first row of each list (the first root account). Returns `None` when every period is zero; with `consolidated=True`, the items of `period_list` are used directly as keys.",
+  "symbol:erpnext/accounts/report/gross_and_net_profit_report/gross_and_net_profit_report.py#get_net_profit": "Builds the Net Profit row by summing all root rows (indent 0) of gross and non-gross income and subtracting the corresponding expense roots, per period. Returns `None` when every period is zero.",
+  "symbol:erpnext/accounts/report/gross_and_net_profit_report/test_gross_and_net_profit_report.py#TestGrossAndNetProfitReport": "`ERPNextTestSuite` test case for the report, using `_Test Company` and helpers to create accounts, book journal entries and find report rows.",
+  "symbol:erpnext/accounts/report/gross_and_net_profit_report/test_gross_and_net_profit_report.py#TestGrossAndNetProfitReport.run_report": "Runs `execute` with default yearly, non-accumulated filters for fiscal year 2049, allowing overrides, and returns only the data rows.",
+  "symbol:erpnext/accounts/report/gross_and_net_profit_report/test_gross_and_net_profit_report.py#TestGrossAndNetProfitReport.make_account": "Creates an account under the given parent for `_Test Company`, sets its `include_in_gross` flag and returns the account name.",
+  "symbol:erpnext/accounts/report/gross_and_net_profit_report/test_gross_and_net_profit_report.py#TestGrossAndNetProfitReport.test_gross_profit_excludes_non_gross_accounts": "Checks that Gross Profit counts only accounts flagged `include_in_gross`, while Net Profit counts all income and expense.",
+  "symbol:erpnext/accounts/report/gross_and_net_profit_report/test_gross_and_net_profit_report.py#TestGrossAndNetProfitReport.test_net_profit_equals_gross_when_all_included": "Checks that Gross Profit and Net Profit match when every account with entries is included in gross.",
+  "symbol:erpnext/accounts/report/gross_and_net_profit_report/test_gross_and_net_profit_report.py#TestGrossAndNetProfitReport.test_date_range_across_fiscal_years_counts_both_years": "Checks that a yearly date-range period from July 2049 to June 2050 includes entries from both fiscal years in both profit rows.",
+  "symbol:erpnext/accounts/report/gross_and_net_profit_report/test_gross_and_net_profit_report.py#TestGrossAndNetProfitReport.test_net_profit_shown_when_nothing_is_included_in_gross": "Checks that, with only non-gross entries, the placeholder row comes first and Net Profit is still shown.",
+  "symbol:erpnext/accounts/report/gross_and_net_profit_report/test_gross_and_net_profit_report.py#TestGrossAndNetProfitReport.test_accumulated_mid_month_periods_keep_both_fiscal_years": "Checks, across several periodicities and both accumulation modes, that date ranges starting mid-month keep amounts from both fiscal years. It also verifies that the Cash Flow report's net change in cash matches for the same filters.",
+  "symbol:erpnext/accounts/report/gross_and_net_profit_report/test_gross_and_net_profit_report.py#TestGrossAndNetProfitReport.test_nothing_included_in_gross_when_no_entries": "Checks that a fiscal year with no income or expense entries produces the \"Nothing is included in gross\" placeholder row."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/gross_and_net_profit_report": "## Gross and Net Profit Report\n\n**Flow** (`execute`):\n1. `get_period_list`, then `get_data` for Income (Credit) and Expense (Debit), ignoring closing entries.\n2. `get_revenue` splits each tree by `include_in_gross`, prunes empty groups and recalculates group totals.\n3. `get_gross_rows` and `get_profit` produce the Gross Profit section.\n4. Non-gross rows follow, then `get_net_profit`.\n\n**Things to watch**\n- `get_profit` reads only the first row of each list, while `get_net_profit` sums every root. With more than one root account per type, Gross Profit would ignore the others.\n- Both functions return `None` when all periods are zero. `execute` skips an empty Net Profit, but `get_gross_rows` appends the Gross Profit result without checking it.\n\nThe folder also holds the report definition (`.json`) and an `.html` template."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/gross_and_net_profit_report": [
+   "accounting",
+   "report",
+   "profit",
+   "financial-statements"
+  ],
+  "file:erpnext/accounts/report/gross_and_net_profit_report/gross_and_net_profit_report.py": [
+   "report",
+   "profit",
+   "backend"
+  ],
+  "file:erpnext/accounts/report/gross_and_net_profit_report/gross_and_net_profit_report.js": [
+   "report",
+   "filters",
+   "frontend"
+  ],
+  "file:erpnext/accounts/report/gross_and_net_profit_report/test_gross_and_net_profit_report.py": [
+   "tests"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Generate Gross and Net Profit Report",
+   "summary": "Loads income and expense data, splits it by `include_in_gross` and computes Gross Profit and Net Profit.",
+   "steps": [
+    "symbol:erpnext/accounts/report/gross_and_net_profit_report/gross_and_net_profit_report.py#execute",
+    "symbol:erpnext/accounts/report/gross_and_net_profit_report/gross_and_net_profit_report.py#get_revenue",
+    "symbol:erpnext/accounts/report/gross_and_net_profit_report/gross_and_net_profit_report.py#get_gross_rows",
+    "symbol:erpnext/accounts/report/gross_and_net_profit_report/gross_and_net_profit_report.py#get_profit",
+    "symbol:erpnext/accounts/report/gross_and_net_profit_report/gross_and_net_profit_report.py#get_net_profit"
+   ]
+  }
+ ]
+}

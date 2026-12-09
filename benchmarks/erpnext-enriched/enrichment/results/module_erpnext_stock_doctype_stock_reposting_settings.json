@@ -1,0 +1,47 @@
+{
+ "summaries": {
+  "module:erpnext/stock/doctype/stock_reposting_settings": "Single DocType holding the global configuration for stock valuation reposting: item/warehouse-based or parallel reposting, the allowed time window, separate GL reposting and the role notified on errors. Its controller normalizes these values and offers a one-off conversion of pending transaction-based reposts into item/warehouse-based ones. The settings are mainly consumed by `repost_item_valuation`, and also by stock ledger services, the stock ledger audit and legacy serial valuation.",
+  "file:erpnext/stock/doctype/stock_reposting_settings/__init__.py": "Package marker for the Stock Reposting Settings DocType.",
+  "file:erpnext/stock/doctype/stock_reposting_settings/stock_reposting_settings.js": "Form script that adds a \"Convert to Item Based Reposting\" button, which calls `convert_to_item_wh_reposting` and reloads the form on success. The button is always shown, and the call passes `frezz` (apparently a typo for `freeze`).",
+  "file:erpnext/stock/doctype/stock_reposting_settings/stock_reposting_settings.py": "Controller of the Stock Reposting Settings single DocType: enforces a minimum reposting time window, keeps the parallel reposting options consistent and converts pending transaction-based reposts to item/warehouse-based ones. Its `get_stock_ledgers` helper is also imported by the Stock and Account Value Comparison report.",
+  "file:erpnext/stock/doctype/stock_reposting_settings/test_stock_reposting_settings.py": "Tests for the reposting time window (including overnight slots and manual start outside the slot) and for the recipients of reposting error notifications. Most of the exercised logic lives in `repost_item_valuation`.",
+  "symbol:erpnext/stock/doctype/stock_reposting_settings/stock_reposting_settings.py#StockRepostingSettings": "Document class for the reposting settings: `validate` widens a too-short time window and `before_save` normalizes the parallel reposting fields. It also exposes the whitelisted conversion to item/warehouse-based reposting.",
+  "symbol:erpnext/stock/doctype/stock_reposting_settings/stock_reposting_settings.py#StockRepostingSettings.reset_parallel_reposting_settings": "Disables parallel reposting when item-based reposting is off, and defaults the number of parallel reposts to 4 when parallel reposting is enabled without a value.",
+  "symbol:erpnext/stock/doctype/stock_reposting_settings/stock_reposting_settings.py#StockRepostingSettings.set_minimum_reposting_time_slot": "When the time slot is limited, silently moves `end_time` to 10 hours after `start_time` if the window (possibly crossing midnight) is shorter than that. The docstring says 12 hours, but the code enforces 10.",
+  "symbol:erpnext/stock/doctype/stock_reposting_settings/stock_reposting_settings.py#StockRepostingSettings.convert_to_item_wh_reposting": "POST-only action requiring write permission: for queued or in-progress transaction-based reposts, submits one item/warehouse repost per affected pair from its earliest ledger posting date. It then marks the originals as `Skipped` and enables `item_based_reposting` via `db_set`.",
+  "symbol:erpnext/stock/doctype/stock_reposting_settings/stock_reposting_settings.py#get_reposting_entries": "Returns `name` and `voucher_no` of submitted, transaction-based Repost Item Valuation records that are `Queued` or `In Progress`.",
+  "symbol:erpnext/stock/doctype/stock_reposting_settings/stock_reposting_settings.py#get_stock_ledgers": "Returns item, warehouse and posting date/time of the Stock Ledger Entries for the given voucher numbers, without filtering out cancelled entries. Also reused by the Stock and Account Value Comparison report.",
+  "symbol:erpnext/stock/doctype/stock_reposting_settings/stock_reposting_settings.py#create_repost_item_valuation": "Creates and submits a queued \"Item and Warehouse\" Repost Item Valuation from the given date at 00:00:01, with negative stock allowed and the company taken from the warehouse.",
+  "symbol:erpnext/stock/doctype/stock_reposting_settings/test_stock_reposting_settings.py#TestStockRepostingSettings": "Tests the reposting time slot behavior across the settings validation and the `repost_item_valuation` scheduling functions.",
+  "symbol:erpnext/stock/doctype/stock_reposting_settings/test_stock_reposting_settings.py#TestStockRepostingSettings.test_widened_overnight_timeslot_runs_past_midnight": "Checks that a 22:00–06:00 slot is widened to end at 08:00 and that times before and after midnight fall inside it, while noon does not.",
+  "symbol:erpnext/stock/doctype/stock_reposting_settings/test_stock_reposting_settings.py#TestStockRepostingSettings.test_timeslot_compares_unpadded_end_time": "Checks that `in_configured_timeslot` handles a non zero-padded end time (`8:0:0`) correctly in an overnight slot.",
+  "symbol:erpnext/stock/doctype/stock_reposting_settings/test_stock_reposting_settings.py#TestStockRepostingSettings.test_manual_start_outside_timeslot_is_not_reported_as_started": "Checks that `execute_repost_item_valuation` returns a falsy value and enqueues no scheduled job when outside the configured time slot.",
+  "symbol:erpnext/stock/doctype/stock_reposting_settings/test_stock_reposting_settings.py#TestStockRepostingSettingsNotification": "Tests who receives reposting error notifications according to the settings.",
+  "symbol:erpnext/stock/doctype/stock_reposting_settings/test_stock_reposting_settings.py#TestStockRepostingSettingsNotification.test_notify_reposting_error_to_role": "Creates a role and user, then checks that `get_recipients` includes that user only when `notify_reposting_error_to_role` is set to the role."
+ },
+ "notes": {
+  "module:erpnext/stock/doctype/stock_reposting_settings": "## Stock Reposting Settings\n\nSingle DocType that configures how stock valuation is reposted.\n\n- **Controller** (`stock_reposting_settings.py`): on validate, enforces a time window of at least 10 hours (the docstring says 12); on save, allows parallel reposting only with item-based reposting (default 4 workers).\n- **Conversion** (`convert_to_item_wh_reposting`, triggered from the form button): replaces pending transaction-based reposts with item/warehouse ones and marks the originals `Skipped`.\n- **Consumers**: `repost_item_valuation` reads the time slot, parallelism, GL separation and notification role. `get_stock_ledgers` is reused by the Stock and Account Value Comparison report."
+ },
+ "tags": {
+  "module:erpnext/stock/doctype/stock_reposting_settings": [
+   "stock",
+   "reposting",
+   "settings",
+   "valuation"
+  ],
+  "file:erpnext/stock/doctype/stock_reposting_settings/stock_reposting_settings.py": [
+   "doctype",
+   "settings",
+   "reposting"
+  ],
+  "file:erpnext/stock/doctype/stock_reposting_settings/stock_reposting_settings.js": [
+   "form-script",
+   "ui"
+  ],
+  "file:erpnext/stock/doctype/stock_reposting_settings/test_stock_reposting_settings.py": [
+   "tests",
+   "timeslot",
+   "notifications"
+  ]
+ }
+}

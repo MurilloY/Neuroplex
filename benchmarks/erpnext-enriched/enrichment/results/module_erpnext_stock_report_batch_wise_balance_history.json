@@ -1,0 +1,62 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/batch_wise_balance_history": "Script report \"Batch-Wise Balance History\". For each item, warehouse and batch it shows opening, in, out and balance quantity, valuation rate, balance value and currently reserved stock over a date range. It builds this from Stock Ledger Entries, both legacy batch_no entries and Serial and Batch Bundle entries, and can start from a Stock Closing Entry. The JS file defines the filters and links batches to the Stock Ledger report. The test file checks the numbers.",
+  "file:erpnext/stock/report/batch_wise_balance_history/__init__.py": "Empty package marker that makes the report directory importable.",
+  "file:erpnext/stock/report/batch_wise_balance_history/batch_wise_balance_history.js": "Client-side definition of the \"Batch-Wise Balance History\" query report. It sets the filters: company, from/to date, item (batch items only), warehouse type, warehouse and batch. Its formatter turns batch cells into links to the Stock Ledger report filtered by batch_no. It also sets export_hidden_cols.",
+  "file:erpnext/stock/report/batch_wise_balance_history/batch_wise_balance_history.py": "Server-side logic for the report. It collects batch-level stock ledger movements, from closing balances, legacy batch_no entries and serial/batch bundles. It aggregates them into an item→warehouse→batch map of opening, in, out and balance quantity and value. It applies pooled valuation where batch-wise valuation is off, adds reserved stock, and returns rows for the report columns.",
+  "file:erpnext/stock/report/batch_wise_balance_history/test_batch_wise_balance_history.py": "Tests for the report using ERPNextTestSuite and real stock entries. They cover in/out/balance and valuation, pooled valuation, serial-no-wise valuation, batch IDs vs names, opening qty from a prior period, and reserved stock after partial deliveries.",
+  "symbol:erpnext/stock/report/batch_wise_balance_history/batch_wise_balance_history.py#get_data": "Builds the report rows. It throws if the Stock Ledger Entry table is large (over 100k estimated rows) and no item, warehouse or warehouse type filter is set. It validates the date range, builds the item/warehouse/batch map and reserved stock, then emits sorted rows. Rows with all quantities zero are skipped. The valuation rate is bal_value/bal_qty.",
+  "symbol:erpnext/stock/report/batch_wise_balance_history/batch_wise_balance_history.py#get_batch_numbers": "Uses SerialBatchIdentity(\"Batch\") to map batch names to their display batch numbers (batch_id). Used to sort batches by number rather than by name.",
+  "symbol:erpnext/stock/report/batch_wise_balance_history/batch_wise_balance_history.py#get_columns": "Returns the 13 report column definitions as label:type:width strings: item, name, description, warehouse, batch, opening/in/out/balance qty, valuation rate, balance value, UOM and Reserved Stock (Current).",
+  "symbol:erpnext/stock/report/batch_wise_balance_history/batch_wise_balance_history.py#get_reserved_stock": "Sums the open reservation qty (qty minus delivered_qty) per (item, warehouse, batch). It reads submitted Stock Reservation Entries based on Serial and Batch that are not Closed or Delivered, joined to Serial and Batch Entry rows. It respects the company and batch_no filters. Returns a dict keyed by tuple.",
+  "symbol:erpnext/stock/report/batch_wise_balance_history/batch_wise_balance_history.py#get_stock_ledger_entries": "Collects all ledger rows for the report. If a Stock Closing Entry exists before from_date, it starts from that closing balance and sets filters.start_from to the closing's to_date. It then appends the legacy batch_no entries and the serial/batch bundle entries.",
+  "symbol:erpnext/stock/report/batch_wise_balance_history/batch_wise_balance_history.py#get_stock_closing_balance": "Fetches batch-level closing balance rows from StockClosing. It filters by item, warehouse, company and batch, and expands warehouse_type into the list of non-group warehouses of that type.",
+  "symbol:erpnext/stock/report/batch_wise_balance_history/batch_wise_balance_history.py#get_stock_ledger_entries_for_batch_no": "Deprecated legacy query for SLEs that store batch_no directly. It groups by voucher, batch, item and warehouse and sums actual_qty and stock_value_difference. It applies the warehouse, warehouse type, item, batch, company, start_from and to_datetime filters. It throws if from_date or to_date is missing. Note: it limits to posting_datetime before to_date+1 day.",
+  "symbol:erpnext/stock/report/batch_wise_balance_history/batch_wise_balance_history.py#get_stock_ledger_entries_for_batch_bundle": "Queries SLEs with has_batch_no joined to Serial and Batch Entry rows, using the per-batch qty and stock_value_difference from the bundle. It groups by voucher, batch and warehouse (Max() is used for constant columns to stay Postgres-valid) and filters up to the end of to_date, plus warehouse, item, batch, company and start_from.",
+  "symbol:erpnext/stock/report/batch_wise_balance_history/batch_wise_balance_history.py#get_item_warehouse_batch_map": "Aggregates ledger rows into a nested item→warehouse→batch dict. A row before from_date adds to opening_qty. A row inside the range adds to in_qty if the qty is positive, otherwise to out_qty. Every row adds to bal_qty and bal_value. It then calls set_pooled_batch_values to override values for pooled items.",
+  "symbol:erpnext/stock/report/batch_wise_balance_history/batch_wise_balance_history.py#set_pooled_batch_values": "For items whose valuation is pooled across batches, it replaces each batch's bal_value with bal_qty times the warehouse's last valuation rate at the report cutoff. This happens only when the pooled-valuation setting and item type call for it. It mutates iwb_map in place.",
+  "symbol:erpnext/stock/report/batch_wise_balance_history/batch_wise_balance_history.py#get_last_valuation_rates": "Returns the latest non-cancelled SLE valuation_rate per (item, warehouse) up to the cutoff datetime. It uses a ROW_NUMBER window ordered by posting_datetime and creation descending, and keeps row 1.",
+  "symbol:erpnext/stock/report/batch_wise_balance_history/batch_wise_balance_history.py#is_pooled": "Decides whether an item's batches share one valuation rate. For serial items, it is pooled unless use_serial_no_wise_valuation is set. For other items, it is pooled only if the do_not_use_batchwise_valuation setting is on and the valuation method is Moving Average.",
+  "symbol:erpnext/stock/report/batch_wise_balance_history/batch_wise_balance_history.py#get_item_details": "Loads name, item_name, description and stock_uom for all Items into a dict keyed by item name. The filters argument is unused and no filtering is applied, so it reads the whole Item table.",
+  "symbol:erpnext/stock/report/batch_wise_balance_history/test_batch_wise_balance_history.py#TestBatchWiseBalanceHistory": "Test case for the Batch-Wise Balance History report. It builds stock via make_stock_entry in the \"Stores - _TC\" warehouse and asserts on the report rows.",
+  "symbol:erpnext/stock/report/batch_wise_balance_history/test_batch_wise_balance_history.py#TestBatchWiseBalanceHistory.make_batch_item": "Helper that creates a stock item with batches and a BWB-.##### batch series, with optional extra properties, and returns the item name.",
+  "symbol:erpnext/stock/report/batch_wise_balance_history/test_batch_wise_balance_history.py#TestBatchWiseBalanceHistory.run_report": "Helper that runs execute() for _Test Company and the item, over a date range (default 2026), and returns the data rows.",
+  "symbol:erpnext/stock/report/batch_wise_balance_history/test_batch_wise_balance_history.py#TestBatchWiseBalanceHistory.test_in_out_balance_and_valuation": "Receives 10 units at rate 100, then issues 4. Checks that the opening qty is 0, in 10, out 4, balance 6, rate 100 and value 600.",
+  "symbol:erpnext/stock/report/batch_wise_balance_history/test_batch_wise_balance_history.py#TestBatchWiseBalanceHistory.test_pooled_batches_use_warehouse_rate": "With batch-wise valuation disabled and a Moving Average item, checks that all batches show the warehouse's moving-average rate (200) as of the report to_date. Later receipts at 600 are excluded.",
+  "symbol:erpnext/stock/report/batch_wise_balance_history/test_batch_wise_balance_history.py#TestBatchWiseBalanceHistory.test_serial_no_valuation_decides_batch_value": "Subtests for serial items under pooled settings. With serial-no-wise valuation the batches keep their own values ([100, 300]). Without it the batches are pooled to the average ([200, 200]).",
+  "symbol:erpnext/stock/report/batch_wise_balance_history/test_batch_wise_balance_history.py#TestBatchWiseBalanceHistory.test_reconciliation_uses_batch_ids": "Checks that the report's batch column is the Batch name, while batch_number holds the batch_id. It also checks that Stock Reconciliation's get_itemwise_batch returns the batch name and qty.",
+  "symbol:erpnext/stock/report/batch_wise_balance_history/test_batch_wise_balance_history.py#TestBatchWiseBalanceHistory.test_opening_qty_from_prior_period": "A receipt dated before from_date must appear as opening qty 8, with in qty 0 and balance 8.",
+  "symbol:erpnext/stock/report/batch_wise_balance_history/test_batch_wise_balance_history.py#TestBatchWiseBalanceHistory.test_reserved_stock_after_delivery": "With stock reservation enabled, reserves 6 units from a Sales Order. Then makes two partial Delivery Notes (2, then 4) and checks that the \"Reserved Stock (Current)\" column goes 6 → 4 → 0."
+ },
+ "notes": {
+  "module:erpnext/stock/report/batch_wise_balance_history": "## Batch-Wise Balance History\n\n**Flow:** `execute` → `get_data` → `get_item_warehouse_batch_map` → `get_stock_ledger_entries`. This merges three sources: the stock closing balance, legacy SLE `batch_no` entries (deprecated), and Serial and Batch Entry bundles. Each row is placed in opening, in or out by posting date. `set_pooled_batch_values` then re-values pooled items at the warehouse's last rate. Reserved stock is added from Stock Reservation Entries.\n\n**Notes:**\n- With more than 100k SLEs, the report requires an item, warehouse or warehouse type filter.\n- `get_item_details` loads every Item.\n- The JS formatter links batches to the Stock Ledger report."
+ },
+ "tags": {
+  "module:erpnext/stock/report/batch_wise_balance_history": [
+   "report",
+   "stock",
+   "batch"
+  ],
+  "file:erpnext/stock/report/batch_wise_balance_history/batch_wise_balance_history.py": [
+   "report",
+   "batch",
+   "valuation"
+  ],
+  "file:erpnext/stock/report/batch_wise_balance_history/test_batch_wise_balance_history.py": [
+   "tests"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Batch-wise balance report",
+   "summary": "Builds batch balance rows from stock ledger data.",
+   "steps": [
+    "symbol:erpnext/stock/report/batch_wise_balance_history/batch_wise_balance_history.py#get_data",
+    "symbol:erpnext/stock/report/batch_wise_balance_history/batch_wise_balance_history.py#get_item_warehouse_batch_map",
+    "symbol:erpnext/stock/report/batch_wise_balance_history/batch_wise_balance_history.py#get_stock_ledger_entries",
+    "symbol:erpnext/stock/report/batch_wise_balance_history/batch_wise_balance_history.py#set_pooled_batch_values",
+    "symbol:erpnext/stock/report/batch_wise_balance_history/batch_wise_balance_history.py#get_reserved_stock"
+   ]
+  }
+ ]
+}

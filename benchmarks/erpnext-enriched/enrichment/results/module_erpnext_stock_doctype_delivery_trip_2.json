@@ -1,0 +1,65 @@
+{
+ "summaries": {
+  "module:erpnext/stock/doctype/delivery_trip": "Implements the Delivery Trip doctype, which plans a driver and vehicle run over a list of Delivery Stops for one company. It keeps linked Delivery Notes in sync with the trip, estimates or optimizes the route through Google Maps, tracks trip status from visited stops, and emails customers dispatch notifications. It also serves the contact, address and driver e-mail lookups used by the form.",
+  "file:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py": "Integration tests for Delivery Trip: submission rules, status, route building and Google Maps errors, Delivery Note linking, role permissions and dispatch e-mails. It also defines fixture helpers, and `create_driver` is reused by the Delivery Note tests.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip": "`ERPNextTestSuite` test case covering Delivery Trip behaviour and its whitelisted helpers. Each test starts from a fresh draft trip with two stops for `_Test Customer`.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.setUp": "Ensures the driver, vehicle, dispatch e-mail template and driver address exist, then creates `self.delivery_trip` for `_Test Company`.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.test_delivery_trip_notify_customers": "Configures a default outgoing Email Account, submits the trip and calls `notify_customers`. Checks that `email_notification_sent` is set.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.test_unoptimized_route_list_without_locks": "Checks that `form_route_list(optimize=False)` returns one route of four addresses: home, two stops and home.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.test_unoptimized_route_list_with_locks": "Checks that a locked stop does not split the route when optimization is off.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.test_optimized_route_list_without_locks": "Checks that optimizing without locked stops still yields a single route from home and back.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.test_optimized_route_list_with_locks": "Checks that optimizing with the first stop locked splits the route there, giving segments of two and three addresses.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.test_unfit_driver_cannot_submit": "Checks that submission fails when the driver has left, is suspended, or has an expired licence.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.test_license_valid_on_departure_date_can_submit": "Boundary test: a licence expiring on the departure date still allows submission.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.test_driver_email_respects_employee_access": "Checks `get_driver_email`'s fallback order: the driver's user, then the Employee's company e-mail, then the preferred e-mail. A caller without Employee read access must not receive Employee addresses.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.test_delivery_trip_status_cancelled": "Checks that submitting and then cancelling a trip sets its status to `Cancelled`.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.test_delivery_trip_status_in_transit": "Checks that marking one stop of a submitted trip as visited sets status `In Transit`.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.test_delivery_trip_status_completed": "Checks that marking every stop as visited sets status `Completed`.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.test_get_contact_and_address_returns_linked_contact_and_address": "Checks that `get_contact_and_address` returns an existing Contact and Address that are linked to the customer through Dynamic Link.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.test_get_default_contact_keeps_orphaned_dynamic_link": "Pins the LEFT join in `get_default_contact`: a Dynamic Link whose Contact row was deleted is still returned, with `is_primary_contact` empty.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.map_delivery_note_onto_trip": "Helper that maps a new Delivery Note onto an unsaved trip already holding the given stop. Returns the note and the mapped trip.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.test_mapping_drops_placeholder_stop": "Checks that mapping a Delivery Note removes a completely empty stop row.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.test_mapping_keeps_partially_filled_stop": "Checks that mapping preserves a stop with any field filled in and appends the new one.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.test_stop_without_address_throws_mandatory_error": "Checks that saving a stop without an address raises `MandatoryError`.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.make_delivery_note_with_address": "Helper that creates and submits a Delivery Note with the test customer's shipping address, applying any field overrides.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.make_trip_for": "Helper that copies the base trip, replaces its stops with ones mapped from the given Delivery Notes, inserts it and optionally submits it.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.test_delivery_note_stays_on_one_trip": "Checks that a Delivery Note on an active trip cannot join another. Cancelling a trip must also leave the note's link alone if it now points to a different trip.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.test_delivery_note_of_another_company_is_refused": "Checks that a trip rejects a Delivery Note from another company and leaves the note unlinked.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.test_removed_stop_releases_its_delivery_note": "Checks that removing a stop clears that Delivery Note's `delivery_trip`, and that the trip can still be submitted and cancelled.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.test_trip_keeps_the_delivery_note_transport_details": "Checks that linking a trip fills only empty transport fields, keeping the note's own `lr_no` and `vehicle_no`. Deleting the trip clears only the values the trip supplied.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.test_cancelled_delivery_note_does_not_block_its_draft_trip": "Checks that a draft trip can be deleted after its Delivery Note is cancelled, and that a cancelled note cannot be mapped to a new trip.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.make_delivery_user": "Helper that returns the e-mail of a test user holding the given role, creating the user if needed.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.test_delivery_roles_can_use_the_trip_form": "Checks that Stock User and Fulfillment User can use the contact and driver e-mail lookups. It then inserts a trip as the Fulfillment User and verifies that the Delivery Note is linked.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.test_contact_display_needs_delivery_trip_access": "Checks that `get_contact_display` refuses a Projects User and returns HTML to a Delivery User.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.test_dispatch_mail_needs_delivery_note_access": "With `frappe.sendmail` mocked, checks that a Fulfillment User cannot send dispatch mail for the trip's Delivery Note, while a Stock User sends one per stop.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.process_route_with_locks": "Helper that sets stop locks and runs `process_route(optimize=True)` with `get_directions` mocked to 1000 m and 600 s legs. It forces a distance conversion factor of 1.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.test_route_with_locks_estimates_every_stop": "Checks that with the last stop locked, that stop still receives an arrival estimate and distance.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.get_route_error": "Helper that sets a fake Google Maps API key, makes the directions call raise the given error and returns the resulting validation message.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.test_route_transport_error_hides_the_google_maps_key": "Security test: a transport error containing the request URL must not expose the API key to the user.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.test_route_api_error_shows_the_google_maps_status": "Checks that a Google Maps `ApiError` surfaces its status and message to the user.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.test_dispatch_mail_renders_the_html_template": "Checks that an Email Template with `use_html` is rendered from `response_html`, with trip and stop values in the subject and body.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#TestDeliveryTrip.test_dispatch_mail_only_for_submitted_trips_and_own_contacts": "Checks that draft trips cannot notify customers and that a stop cannot be saved with another customer's contact.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#create_address": "Fixture that returns the driver's test Address. When creating it, it also sets `Driver.address`.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#create_driver": "Fixture that returns the active test Driver `Newton Scmander`, creating it if missing. Also imported by the Delivery Note tests.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#create_delivery_notification": "Fixture that ensures the `Delivery Notification` Email Template exists and sets it as the dispatch template in Delivery Settings.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#create_vehicle": "Fixture that creates the test Vehicle `JB 007` if it does not exist.",
+  "symbol:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py#create_delivery_trip": "Fixture that inserts a draft trip departing in five days with two identical `_Test Customer` stops. Contact defaults to the customer's linked one and company to the default company."
+ },
+ "notes": {
+  "module:erpnext/stock/doctype/delivery_trip": "## Delivery Trip\n\n**Files**\n- `delivery_trip.py`: `DeliveryTrip` controller and whitelisted helpers.\n- `delivery_trip.js`: form filters, \"Get stops from Delivery Note\", stop autofill and the notify button.\n- `delivery_trip.json`: doctype definition.\n- `test_delivery_trip.py`: tests and fixtures.\n\n**Rules**\n- Submission requires an active driver, a licence valid on the departure date and no draft Delivery Notes.\n- A Delivery Note must match the trip's company and can be on only one non-cancelled trip.\n- Stop contacts must belong to the stop's customer.\n\n**Delivery Note sync**\nSaving links notes and fills transport fields (`driver`, `driver_name`, `vehicle_no`, `lr_no`, `lr_date`) without overwriting values entered independently. Removing a stop, cancelling, discarding or deleting the trip releases them.\n\n**Routing**\n`process_route` splits the route at locked stops when optimizing, calls Google Maps (API key from Google Settings) and saves arrival times and distances.\n\n**Notifications**\n`notify_customers` works only on submitted trips and uses the template and attachment options in Delivery Settings.\n\nStops are mapped from Delivery Notes by `delivery_note/mapper.py#make_delivery_trip`."
+ },
+ "tags": {
+  "module:erpnext/stock/doctype/delivery_trip": [
+   "stock",
+   "delivery",
+   "logistics",
+   "routing",
+   "notifications"
+  ],
+  "file:erpnext/stock/doctype/delivery_trip/test_delivery_trip.py": [
+   "test",
+   "delivery",
+   "permissions"
+  ]
+ }
+}

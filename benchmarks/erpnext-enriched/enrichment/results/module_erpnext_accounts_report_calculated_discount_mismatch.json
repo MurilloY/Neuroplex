@@ -1,0 +1,47 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/calculated_discount_mismatch": "Accounts Script Report \"Calculated Discount Mismatch\", which lists buying, selling and POS transactions whose `discount_amount` appears to have changed while `additional_discount_percentage` stayed set. It combines current document values with the `Version` audit trail to show the current and the suspected earlier discount amount, respecting the user's read permissions. Its `AFFECTED_DOCTYPES` and `LAST_MODIFIED_DATE_THRESHOLD` constants are also reused by the v15 patch that unsets incorrect discount percentages.",
+  "file:erpnext/accounts/report/calculated_discount_mismatch/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/accounts/report/calculated_discount_mismatch/calculated_discount_mismatch.js": "Client-side script placeholder for the report. It contains only the commented-out boilerplate, so the report defines no filters.",
+  "file:erpnext/accounts/report/calculated_discount_mismatch/calculated_discount_mismatch.py": "Server side of the report: finds recently modified transactions with an additional discount percentage, then uses their `Version` history to flag those whose discount amount was changed without a change to the percentage. Also defines the affected DocTypes and the cutoff date `2025-05-30`.",
+  "file:erpnext/accounts/report/calculated_discount_mismatch/test_calculated_discount_mismatch.py": "Integration tests for the report, covering consistent and tampered discounts, access by an Accounts User, user-permission filtering, and amount parsing for number formats without a decimal separator.",
+  "symbol:erpnext/accounts/report/calculated_discount_mismatch/calculated_discount_mismatch.py#AFFECTED_DOCTYPES": "Frozen set of the nine transaction DocTypes (invoices, orders, quotations, delivery note and purchase receipt) checked for discount mismatches. The v15 patch `unset_incorrect_additional_discount_percentage` also imports it.",
+  "symbol:erpnext/accounts/report/calculated_discount_mismatch/calculated_discount_mismatch.py#execute": "Report entry point that returns the columns and data. It accepts `filters` but ignores them.",
+  "symbol:erpnext/accounts/report/calculated_discount_mismatch/calculated_discount_mismatch.py#get_columns": "Defines the report columns: transaction type and name, current discount percentage and amount, and the suspected earlier amount. The currency columns are formatted using each row's `currency`.",
+  "symbol:erpnext/accounts/report/calculated_discount_mismatch/calculated_discount_mismatch.py#get_data": "Collects candidate transactions, reads their `Version` records newest first, and reports a document when a `discount_amount` change has a new value equal to the formatted current amount; the old value becomes the suspected amount. It stops checking a document at any version that touched `additional_discount_percentage`, or at a discount change that does not match the current amount.",
+  "symbol:erpnext/accounts/report/calculated_discount_mismatch/calculated_discount_mismatch.py#get_transactions_with_discount_percentage": "Returns non-cancelled documents of a DocType, modified after the threshold, that have a positive additional discount percentage and a non-zero discount amount. Returns an empty list if the user cannot access the DocType, and uses `frappe.get_list` so record-level permissions apply.",
+  "symbol:erpnext/accounts/report/calculated_discount_mismatch/calculated_discount_mismatch.py#parse_formatted_amount": "Converts a currency-formatted string from `Version` data back to a float by removing the currency symbol and thousands separator and normalizing the decimal separator. Non-string values pass through `flt`, and number formats without a decimal separator are handled.",
+  "symbol:erpnext/accounts/report/calculated_discount_mismatch/test_calculated_discount_mismatch.py#TestCalculatedDiscountMismatch": "Test suite for the report as an integrity detector: it should flag a `discount_amount` altered after the fact while the percentage stayed the same, and respect permissions.",
+  "symbol:erpnext/accounts/report/calculated_discount_mismatch/test_calculated_discount_mismatch.py#TestCalculatedDiscountMismatch.run_report": "Runs the report and returns the row for the given document name, or `None` if it is not listed.",
+  "symbol:erpnext/accounts/report/calculated_discount_mismatch/test_calculated_discount_mismatch.py#TestCalculatedDiscountMismatch.create_discounted_invoice": "Creates and saves a draft Sales Invoice with rate 1000 and a 10% additional discount, so the controller derives a consistent discount amount.",
+  "symbol:erpnext/accounts/report/calculated_discount_mismatch/test_calculated_discount_mismatch.py#TestCalculatedDiscountMismatch.test_consistent_discount_is_not_flagged": "Checks that a submitted invoice whose discount amount matches its percentage is not reported.",
+  "symbol:erpnext/accounts/report/calculated_discount_mismatch/test_calculated_discount_mismatch.py#TestCalculatedDiscountMismatch.test_tampered_discount_is_flagged": "Overwrites `discount_amount` directly in the database, records a matching `Version`, and checks that the report shows both the tampered and the original amounts.",
+  "symbol:erpnext/accounts/report/calculated_discount_mismatch/test_calculated_discount_mismatch.py#TestCalculatedDiscountMismatch.test_accounts_user_can_run_report": "Reloads the report definition and checks that a user with only the Accounts User role can run it through the query report API.",
+  "symbol:erpnext/accounts/report/calculated_discount_mismatch/test_calculated_discount_mismatch.py#TestCalculatedDiscountMismatch.test_unreadable_transactions_are_hidden": "Checks that a tampered invoice is hidden from a user whose User Permission restricts them to a different Customer.",
+  "symbol:erpnext/accounts/report/calculated_discount_mismatch/test_calculated_discount_mismatch.py#TestCalculatedDiscountMismatch.test_amounts_parse_in_formats_without_decimal_separator": "Patches the number format to `#,###` and `#.###` and checks that `parse_formatted_amount` reads grouped and plain amounts correctly.",
+  "symbol:erpnext/accounts/report/calculated_discount_mismatch/test_calculated_discount_mismatch.py#TestCalculatedDiscountMismatch.make_user": "Creates a User with the given roles if it does not already exist, and returns the email.",
+  "symbol:erpnext/accounts/report/calculated_discount_mismatch/test_calculated_discount_mismatch.py#TestCalculatedDiscountMismatch.record_discount_change": "Inserts a `Version` row recording a Sales Invoice `discount_amount` change, using the compact JSON shape that the report's query and parser expect."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/calculated_discount_mismatch": "## Calculated Discount Mismatch\n\nA Script Report (ref DocType `Sales Invoice`) available to System Manager, Administrator, Accounts Manager and Accounts User. It only reads data.\n\n**Detection**\n1. For each DocType in `AFFECTED_DOCTYPES`, fetch readable, non-cancelled documents modified after `2025-05-30` that have both a discount percentage and a discount amount.\n2. Load their `Version` rows created after the same date that mention either discount field, newest first.\n3. Flag a document when a `discount_amount` change ends at the current value and no newer or same version touched `additional_discount_percentage`.\n\n**Things to know**\n- Detection depends on `Version` history, so changes that left no version are not found.\n- It does not recalculate the discount from the percentage.\n- `Version` values are formatted strings: the comparison uses `format_value`, and `parse_formatted_amount` reverses it.\n\n**Related**: `erpnext/patches/v15_0/unset_incorrect_additional_discount_percentage.py` reuses the two constants, but finds mismatches by recalculating from document totals and sets the percentage to 0. The v15.64.0 change log links to this report."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/calculated_discount_mismatch": [
+   "accounts",
+   "report",
+   "discount",
+   "data-integrity"
+  ],
+  "file:erpnext/accounts/report/calculated_discount_mismatch/calculated_discount_mismatch.py": [
+   "script-report",
+   "discount",
+   "version-history",
+   "permissions"
+  ],
+  "file:erpnext/accounts/report/calculated_discount_mismatch/test_calculated_discount_mismatch.py": [
+   "tests",
+   "permissions",
+   "number-format"
+  ]
+ }
+}

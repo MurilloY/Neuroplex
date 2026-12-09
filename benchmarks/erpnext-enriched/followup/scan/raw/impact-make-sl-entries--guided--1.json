@@ -1,0 +1,228 @@
+{
+  "id": "impact-make-sl-entries",
+  "mode": "guided",
+  "run": 1,
+  "model": "claude-opus-5-5",
+  "wallMs": 28467,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask,mcp__neuroplex__impact\"}"
+    },
+    {
+      "name": "mcp__neuroplex__impact",
+      "input": "{\"id\":\"erpnext/stock/stock_ledger.py#make_sl_entries\",\"depth\":3}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"make_sl_entries\\\\(\",\"path\":\"erpnext\",\"glob\":\"!**/test_*\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def update_stock_ledger|def make_sl_entries|self\\\\.update_stock_ledger\\\\(|^class \\\\w+\\\\(\",\"path\":\"erpnext\",\"glob\":\"{controllers/{buying,selling,subcontracting,stock}_controller.py,stock/doctype/{purchase_receipt,delivery_note,stock_entry,stock_reconciliation}/*.py,accounts/doctype/{purch"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def update_stock_ledger|self\\\\.update_stock_ledger\\\\(|^class \\\\w+\\\\((Buying|Selling|Subcontracting|Stock|Accounts)Controller\",\"path\":\"erpnext\",\"glob\":\"!**/test_*\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"update_stock_ledger\\\\(|\\\\.make_sl_entries\\\\(\",\"path\":\"erpnext\",\"glob\":\"!**/test_*\",\"output_mode\":\"content\",\"-B\":2}"
+    }
+  ],
+  "duration_api_ms": 23619,
+  "stop_reason": "end_turn",
+  "session_id": "82b692ef-47f9-4a58-a9f0-3ec8e88519cf",
+  "total_cost_usd": 0.44939640000000003,
+  "usage": {
+    "input_tokens": 14,
+    "cache_creation_input_tokens": 45162,
+    "cache_read_input_tokens": 179422,
+    "output_tokens": 2608,
+    "output_tokens_details": {
+      "thinking_tokens": 211
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 45162,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1499,
+        "cache_read_input_tokens": 39075,
+        "cache_creation_input_tokens": 6087,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 6087
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 14,
+      "outputTokens": 2608,
+      "cacheReadInputTokens": 179422,
+      "cacheCreationInputTokens": 45162,
+      "webSearchRequests": 0,
+      "costUSD": 0.44939640000000003,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 211,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 45162,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 7,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "The answer is ready. The knowledge graph only linked `make_sl_entries` to Stock Entry, so I traced the controller inheritance with grep.\n\nThe graph missed most of the impact. Almost every document reaches the function through `StockController.make_sl_entries` (`erpnext/controllers/stock_controller.py:455`). That method calls `StockLedgerService(self).make_sl_entries` (`erpnext/stock/services/stock_ledger_service.py:204`), which calls `erpnext.stock.stock_ledger.make_sl_entries` (`stock_ledger.py:248`). Each document's `on_submit`/`on_cancel` calls `self.update_stock_ledger()`, and the `update_stock_ledger` it inherits (or overrides) builds the SLE rows and calls `self.make_sl_entries(...)`.\n\n## Through `SellingController.update_stock_ledger` (`controllers/selling_controller.py:868` → `:899`)\n- **Delivery Note**: `delivery_note.py:578` (submit) and `:597` (cancel)\n- **Sales Invoice**: `sales_invoice.py:485` / `:577`, only when `update_stock == 1`\n\n## Through `BuyingController.update_stock_ledger` (`controllers/buying_controller.py:1485` → `:1619`)\n`BuyingController` inherits from `SubcontractingController`, which inherits from `StockController`.\n- **Purchase Receipt**: `purchase_receipt.py:396` / `:412`\n- **Purchase Invoice**: `purchase_invoice.py:822` / `:944`. The cancel path at `:944` only runs when `update_stock == 1`; the submit path at `:822` comes after serial/batch bundle setup, and I didn't check what condition guards it.\n\n## Through `SubcontractingController.update_stock_ledger` (`controllers/subcontracting_controller.py:1761` → `:1798`)\n- **Subcontracting Receipt**: `subcontracting_receipt.py:279` / `:326`\n\n## Documents that override `update_stock_ledger` but still go through `StockController.make_sl_entries`\n- **Stock Entry**: `stock_entry.py:1478`, called from `on_submit` `:541` and `on_cancel` `:578`. It's the only document that also calls `stock_ledger.make_sl_entries` directly (`:1495`), as well as `self.make_sl_entries` (`:1488`, `:1503`).\n- **Stock Reconciliation**: `stock_reconciliation.py:1011` → `:1083`, called from `:165`. There's a second `make_sl_entries` call at `:1256`.\n- **Asset Capitalization** (inherits `StockController`): `asset_capitalization.py:427` → `:442`, called from `:115` / `:142`\n\n## Documents that inherit the path but never call it\nPurchase Order, Material Request, Supplier Quotation, RFQ, Sales Order, Quotation, Subcontracting Order and Subcontracting Inward Order inherit Buying/Selling/Subcontracting controllers. They don't call `update_stock_ledger` on submit, so they aren't affected.\n\n## Non-submit callers that are also affected\n- **Landed Cost Voucher** (`landed_cost_voucher.py:557/563`) reposts its linked Purchase Receipt, Purchase Invoice or Subcontracting Receipt with `via_landed_cost_voucher=True`.\n- **Repost Item Valuation** (`repost_item_valuation.py:589/592`) cancels and re-posts any voucher type.\n- **Ledger preview** (`controllers/ledger_preview.py:129/184`) calls `doc.update_stock_ledger()` to build previews.\n- **Valuation adjustment**: `AdjustmentEntry.post_entry` (`stock/valuation_adjustment.py:604`) calls the function directly, and `:706` goes through `self.doc.make_sl_entries`.\n- **Patches**: `v13_0/add_missing_fg_item_for_stock_entry.py:91` and `v12_0/repost_stock_ledger_entries_for_target_warehouse.py`.",
+  "ttft_ms": 1353,
+  "type": "result",
+  "duration_ms": 25282,
+  "uuid": "a23c02ba-9791-495f-b1cb-bc8ea8c8b921",
+  "ttft_stream_ms": 1017,
+  "time_to_request_ms": 133,
+  "time_to_request_phases_ms": {
+    "other": 7,
+    "system_prompt": 14,
+    "resume_other": 1,
+    "process_user_input": 3,
+    "input_attachments": 22,
+    "input_hooks": 2,
+    "conversation_append": 0,
+    "tool_pool_refresh": 3,
+    "init_message": 22,
+    "init_frame_send": 3,
+    "engine_pickup": 2,
+    "loop_entry": 3,
+    "message_prep": 4,
+    "model_config_wait": 2,
+    "autocompact": 3,
+    "request_announcements": 6,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 21,
+    "message_normalization": 3,
+    "client_creation": 3,
+    "request_build": 8
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 50,
+  "time_to_request_cpu_ms": 125,
+  "time_to_request_major_faults": 4682,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 10,
+    "cpu_ms": 16,
+    "major_faults": 718,
+    "setup_ms": 2,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 6,
+    "ambient_wait_ms": 10,
+    "render_ms": 1,
+    "producers": 42,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 7,
+    "placement_ms": 1,
+    "render_ms": 11,
+    "after_ms": 2,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 1,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 3,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 1,
+    "sent_build_surrogate_scan_ms": 0
+  },
+  "first_content_frame_ms": 1018,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-opus-5-5": {
+      "inputTokens": 14,
+      "outputTokens": 2608,
+      "cacheReadInputTokens": 179422,
+      "cacheCreationInputTokens": 45162,
+      "webSearchRequests": 0,
+      "costUSD": 0.44939640000000003,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 211,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 45162,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z",
+  "written_at": "2026-12-09T21:33:07.166Z"
+}

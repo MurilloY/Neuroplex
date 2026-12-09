@@ -1,0 +1,70 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/stock_qty_vs_serial_no_count": "The \"Stock Qty vs Serial No Count\" script report compares, for each serialized item in a warehouse or warehouse group, the number of in-stock Serial No records with the Bin actual quantity. It also provides a repair action that realigns Serial No warehouse and status with the stock ledger. The JS file defines filters and the sync button, the Python file builds the report and runs the sync, and the tests cover both.",
+  "file:erpnext/stock/report/stock_qty_vs_serial_no_count/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/stock/report/stock_qty_vs_serial_no_count/stock_qty_vs_serial_no_count.js": "Client-side report definition with the company, warehouse and show-disabled-items filters, and red highlighting for non-zero differences. It adds a \"Sync Serial No Status\" button that, after confirmation, calls the whitelisted `sync_serial_no_status` for the selected warehouse.",
+  "file:erpnext/stock/report/stock_qty_vs_serial_no_count/stock_qty_vs_serial_no_count.py": "Server side of the report: it counts Active/Expired Serial Nos against Bin quantities per serialized item. It also implements a queued sync that corrects Serial No warehouse and status from the last movement in Serial and Batch Bundles, falling back to legacy Stock Ledger Entry text.",
+  "file:erpnext/stock/report/stock_qty_vs_serial_no_count/test_stock_qty_vs_serial_no_count.py": "Integration tests for the report's count matching and warehouse validation, and for the serial status sync, including group warehouses and restoring in-stock serials.",
+  "symbol:erpnext/stock/report/stock_qty_vs_serial_no_count/stock_qty_vs_serial_no_count.py#execute": "Report entry point: validates that the warehouse belongs to the company, then returns the columns and rows for the selected warehouse and disabled-items option.",
+  "symbol:erpnext/stock/report/stock_qty_vs_serial_no_count/stock_qty_vs_serial_no_count.py#validate_warehouse": "Throws a validation error if no Warehouse with the given name exists under the filtered company.",
+  "symbol:erpnext/stock/report/stock_qty_vs_serial_no_count/stock_qty_vs_serial_no_count.py#get_columns": "Returns the report columns: item code, item name, serial number count, stock quantity and difference.",
+  "symbol:erpnext/stock/report/stock_qty_vs_serial_no_count/stock_qty_vs_serial_no_count.py#get_warehouses": "Returns the child warehouses of a group warehouse, or a one-element list with the warehouse itself. Both the report and the sync use it.",
+  "symbol:erpnext/stock/report/stock_qty_vs_serial_no_count/stock_qty_vs_serial_no_count.py#get_data": "For each serialized item the user is allowed to see (disabled ones only on request), counts Active/Expired Serial Nos and sums Bin `actual_qty` across the warehouses. Every item gets a row, even with zero difference, and it runs two queries per item.",
+  "symbol:erpnext/stock/report/stock_qty_vs_serial_no_count/stock_qty_vs_serial_no_count.py#sync_serial_no_status": "Whitelisted POST endpoint that checks Serial No write permission and that the warehouse and optional item exist. It then enqueues the sync on the long queue and shows an alert.",
+  "symbol:erpnext/stock/report/stock_qty_vs_serial_no_count/stock_qty_vs_serial_no_count.py#sync_serial_no_status_for_warehouse": "Background job that, for every serialized item (or just the given one, disabled items included), first corrects wrongly counted serials and then restores missing in-stock ones across the warehouse or its children.",
+  "symbol:erpnext/stock/report/stock_qty_vs_serial_no_count/stock_qty_vs_serial_no_count.py#restore_serial_nos_in_stock": "Sets serials back to Active in the right warehouse when their last ledger movement is inward into one of the target warehouses but the Serial No record says otherwise. Writes directly without updating `modified`.",
+  "symbol:erpnext/stock/report/stock_qty_vs_serial_no_count/stock_qty_vs_serial_no_count.py#get_serial_nos_received_in": "Finds distinct serials with a submitted, non-cancelled inward bundle entry in the warehouses whose Serial No record is not Active/Expired or points outside them. These are candidates for restoring; only bundle entries are searched, not legacy ledger text.",
+  "symbol:erpnext/stock/report/stock_qty_vs_serial_no_count/stock_qty_vs_serial_no_count.py#sync_serial_no_status_for_item": "Checks the Active/Expired serials recorded in the warehouses against their last ledger movement and rewrites those that did not last move inward to the same warehouse. This fixes records orphaned by cancelled or amended vouchers, which reposting does not repair.",
+  "symbol:erpnext/stock/report/stock_qty_vs_serial_no_count/stock_qty_vs_serial_no_count.py#set_serial_no_state_from_ledger": "Writes a Serial No's warehouse and status derived from its last movement through `get_serial_no_status`, keeping a warehouse only when the result is Active. With no movement at all, it marks the serial Inactive with no warehouse.",
+  "symbol:erpnext/stock/report/stock_qty_vs_serial_no_count/stock_qty_vs_serial_no_count.py#get_last_ledger_moves": "Returns a map from serial number to its latest movement, using Serial and Batch Bundles first and legacy Stock Ledger Entries only for serials with no bundle movement.",
+  "symbol:erpnext/stock/report/stock_qty_vs_serial_no_count/stock_qty_vs_serial_no_count.py#get_last_bundle_moves": "Collects the latest bundle movement of each serial, querying in chunks of `SYNC_CHUNK_SIZE` (1000).",
+  "symbol:erpnext/stock/report/stock_qty_vs_serial_no_count/stock_qty_vs_serial_no_count.py#get_last_bundle_moves_chunk": "Uses a ROW_NUMBER window query to pick each serial's latest submitted, non-cancelled movement by posting datetime, breaking ties by Stock Ledger Entry creation. The SLE join excludes reservation bundles such as those from Pick Lists.",
+  "symbol:erpnext/stock/report/stock_qty_vs_serial_no_count/stock_qty_vs_serial_no_count.py#set_legacy_last_moves": "Fills `last_moves` for pre-bundle serials by scanning all the item's Stock Ledger Entries with newline-separated serial text in chronological order, so later rows overwrite earlier ones. The quantity is normalised to +1 or -1.",
+  "symbol:erpnext/stock/report/stock_qty_vs_serial_no_count/test_stock_qty_vs_serial_no_count.py#TestStockQtyVsSerialNoCount": "Test suite for the report and its serial status sync, using `_Test Company` and a shared serialized test item.",
+  "symbol:erpnext/stock/report/stock_qty_vs_serial_no_count/test_stock_qty_vs_serial_no_count.py#TestStockQtyVsSerialNoCount.run_report": "Helper that runs the report for `Stores - _TC` with optional filter overrides and returns only the data rows.",
+  "symbol:erpnext/stock/report/stock_qty_vs_serial_no_count/test_stock_qty_vs_serial_no_count.py#TestStockQtyVsSerialNoCount.test_serial_count_matches_stock_qty": "Receives 3 serialized units and asserts that the item's serial count equals its stock quantity, with zero difference.",
+  "symbol:erpnext/stock/report/stock_qty_vs_serial_no_count/test_stock_qty_vs_serial_no_count.py#TestStockQtyVsSerialNoCount.test_warehouse_is_validated": "Asserts that a warehouse not belonging to the company raises `ValidationError`.",
+  "symbol:erpnext/stock/report/stock_qty_vs_serial_no_count/test_stock_qty_vs_serial_no_count.py#TestStockQtyVsSerialNoCount.test_sync_serial_no_status": "Delivers a serial, forces its record back to Active, and checks that the sync restores Delivered status with no warehouse.",
+  "symbol:erpnext/stock/report/stock_qty_vs_serial_no_count/test_stock_qty_vs_serial_no_count.py#TestStockQtyVsSerialNoCount.test_sync_on_a_group_warehouse_corrects_its_warehouses": "Issues a serial out, forces it back to Active, and checks that syncing the parent group warehouse marks it Consumed.",
+  "symbol:erpnext/stock/report/stock_qty_vs_serial_no_count/test_stock_qty_vs_serial_no_count.py#TestStockQtyVsSerialNoCount.test_sync_restores_serial_nos_in_stock": "Marks an in-stock serial Inactive with no warehouse and checks that the sync restores it to Active in `Stores - _TC`."
+ },
+ "notes": {
+  "module:erpnext/stock/report/stock_qty_vs_serial_no_count": "## Stock Qty vs Serial No Count\n\n**Report:** `execute` → `validate_warehouse` → `get_data`. Serial count (status Active or Expired) minus `Bin.actual_qty`, per serialized item.\n\n**Repair:** button → `sync_serial_no_status` (POST, needs Serial No write permission) → long-queue job `sync_serial_no_status_for_warehouse`, which for each item:\n1. `sync_serial_no_status_for_item`: fixes serials counted in the warehouse that the ledger says are not there.\n2. `restore_serial_nos_in_stock`: reinstates serials the ledger says are there.\n\nThe ledger is the source of truth (`get_last_ledger_moves`): bundle movements first, legacy SLE `serial_no` text as fallback.\n\n**Caveats**\n- Updates use `db.set_value` with `update_modified=False`.\n- The endpoint does not check that the warehouse belongs to a particular company, and the job does not apply the report's allowed-item restriction.\n- The UI always syncs all serialized items; `item_code` is available only to other callers."
+ },
+ "tags": {
+  "module:erpnext/stock/report/stock_qty_vs_serial_no_count": [
+   "stock",
+   "report",
+   "serial-no",
+   "reconciliation"
+  ],
+  "file:erpnext/stock/report/stock_qty_vs_serial_no_count/stock_qty_vs_serial_no_count.py": [
+   "report",
+   "serial-no",
+   "stock-ledger",
+   "background-job"
+  ],
+  "file:erpnext/stock/report/stock_qty_vs_serial_no_count/stock_qty_vs_serial_no_count.js": [
+   "report",
+   "ui",
+   "filters"
+  ],
+  "file:erpnext/stock/report/stock_qty_vs_serial_no_count/test_stock_qty_vs_serial_no_count.py": [
+   "tests"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Sync Serial No status from stock ledger",
+   "summary": "A user queues a repair from the report; a background job realigns Serial No warehouse and status with the latest ledger movements.",
+   "steps": [
+    "symbol:erpnext/stock/report/stock_qty_vs_serial_no_count/stock_qty_vs_serial_no_count.py#sync_serial_no_status",
+    "symbol:erpnext/stock/report/stock_qty_vs_serial_no_count/stock_qty_vs_serial_no_count.py#sync_serial_no_status_for_warehouse",
+    "symbol:erpnext/stock/report/stock_qty_vs_serial_no_count/stock_qty_vs_serial_no_count.py#sync_serial_no_status_for_item",
+    "symbol:erpnext/stock/report/stock_qty_vs_serial_no_count/stock_qty_vs_serial_no_count.py#get_last_ledger_moves",
+    "symbol:erpnext/stock/report/stock_qty_vs_serial_no_count/stock_qty_vs_serial_no_count.py#set_serial_no_state_from_ledger",
+    "symbol:erpnext/stock/report/stock_qty_vs_serial_no_count/stock_qty_vs_serial_no_count.py#restore_serial_nos_in_stock"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,240 @@
+{
+  "id": "change-sle-field",
+  "mode": "enriched",
+  "run": 1,
+  "model": "claude-opus-5-5",
+  "wallMs": 33794,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask,mcp__neuroplex__source\"}"
+    },
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"question\":\"Where are Stock Ledger Entry rows built and inserted for stock transactions (get_sl_entries, make_sl_entries)?\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"get_sl_entries\\\\(|new_doc\\\\(\\\"Stock Ledger Entry\\\"|get_doc\\\\(\\\\s*\\\\{\\\\s*\\\"doctype\\\": \\\"Stock Ledger Entry\\\"|make_sl_entries\\\\(|\\\"doctype\\\": \\\"Stock Ledger Entry\\\"\",\"path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\",\"glob\":\"!**/test_*.py\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "mcp__neuroplex__source",
+      "input": "{\"id\":\"erpnext/stock/stock_ledger.py\",\"start\":248,\"end\":300}"
+    },
+    {
+      "name": "mcp__neuroplex__source",
+      "input": "{\"id\":\"erpnext/stock/doctype/stock_entry/stock_entry.py\",\"start\":1480,\"end\":1510}"
+    },
+    {
+      "name": "mcp__neuroplex__source",
+      "input": "{\"id\":\"erpnext/stock/valuation_adjustment.py\",\"start\":565,\"end\":606}"
+    },
+    {
+      "name": "mcp__neuroplex__source",
+      "input": "{\"id\":\"erpnext/stock/doctype/stock_reconciliation/stock_reconciliation.py\",\"start\":1165,\"end\":1200}"
+    },
+    {
+      "name": "mcp__neuroplex__source",
+      "input": "{\"id\":\"erpnext/stock/stock_balance.py\",\"start\":310,\"end\":345}"
+    },
+    {
+      "name": "mcp__neuroplex__source",
+      "input": "{\"id\":\"erpnext/stock/stock_ledger.py\",\"start\":428,\"end\":450}"
+    }
+  ],
+  "duration_api_ms": 30195,
+  "stop_reason": "end_turn",
+  "session_id": "33390031-b977-418b-aa15-3ec4290b2946",
+  "total_cost_usd": 0.2612146,
+  "usage": {
+    "input_tokens": 14,
+    "cache_creation_input_tokens": 19080,
+    "cache_read_input_tokens": 216993,
+    "output_tokens": 3256,
+    "output_tokens_details": {
+      "thinking_tokens": 514
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 19080,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1773,
+        "cache_read_input_tokens": 44657,
+        "cache_creation_input_tokens": 643,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 643
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 14,
+      "outputTokens": 3256,
+      "cacheReadInputTokens": 216993,
+      "cacheCreationInputTokens": 19080,
+      "webSearchRequests": 0,
+      "costUSD": 0.2612146,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 514,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 19080,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 10,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Stock Ledger Entry rows start as plain dicts built in a few places. They all end up in one function that creates the actual records, `make_entry` in `erpnext/stock/stock_ledger.py:428`. That function is the only spot every row passes through. This comes from the code graph plus a grep; I haven't run anything.\n\n**Where every row ends up**\n- `stock_ledger.make_sl_entries` (`erpnext/stock/stock_ledger.py:248`) checks the rows, flips quantities on cancel, then calls `make_entry` for each row with a non-zero quantity. Stock Reconciliation rows go through even at zero quantity.\n- `make_entry` (`stock_ledger.py:428`) runs `frappe.get_doc(args)` and then `sle.submit()`.\n- So the safest single check is in `StockLedgerEntry.validate` (`erpnext/stock/doctype/stock_ledger_entry/stock_ledger_entry.py`). Have it throw if the new field is empty. It catches every path below, including ones you miss.\n\n**1. The shared builder, used by most transactions**\n- `StockController.get_sl_entries` (`erpnext/controllers/stock_controller.py:443`) hands off to `StockLedgerService.get_sl_entries` (`erpnext/stock/services/stock_ledger_service.py:80`). That builds the base dict (item, warehouse, voucher, quantity, company, project, and so on), merges the caller's `args`, and applies inventory dimensions. Add the field here and it covers everything that calls `self.get_sl_entries(...)`:\n  - Selling side, `erpnext/controllers/selling_controller.py:924,954`: Delivery Note, Sales Invoice with update stock, POS.\n  - Buying side, `erpnext/controllers/buying_controller.py:1513,1533,1581,1604`: Purchase Receipt, Purchase Invoice with update stock.\n  - Subcontracting, `erpnext/controllers/subcontracting_controller.py:1747,1775,1787`.\n  - Stock Entry, `erpnext/stock/doctype/stock_entry/stock_entry.py:1556,1645`.\n  - Asset Capitalization, `erpnext/assets/doctype/asset_capitalization/asset_capitalization.py:431`.\n- These rows are then posted by `StockController.make_sl_entries` → `StockLedgerService.make_sl_entries` (`stock_ledger_service.py:204`) → `stock_ledger.make_sl_entries`.\n\n**2. Builders that skip the shared one, which you must update separately**\n- **Stock Reconciliation:** `get_sle_for_items` (`erpnext/stock/doctype/stock_reconciliation/stock_reconciliation.py:1170`) builds its own dict. A separate `args` dict is also built just above it, ending around line 1168. Both are posted at lines 1083 and 1256.\n- **Valuation adjustment / reset:** `AdjustmentEntry.post_entry` (`erpnext/stock/valuation_adjustment.py:568`) builds its own dict and calls `stock_ledger.make_sl_entries` directly (line 604). Line 706 posts through `self.doc.make_sl_entries`.\n- **Manual serial-number repair:** `erpnext/stock/stock_balance.py:327` builds a dict with `voucher_type` \"Stock Reconciliation (Manual)\" and calls `frappe.get_doc(sle_dict)` itself. It bypasses `make_sl_entries` entirely.\n- **Patch:** `erpnext/patches/v13_0/add_missing_fg_item_for_stock_entry.py:91,100`. This is old data repair, so probably leave it alone. If the field becomes mandatory on the doctype, give it a default or make the check tolerate old rows.\n\n**3. Things to know**\n- Stock Entry posts its source rows with a direct `stock_ledger.make_sl_entries(...)` call (`stock_entry.py:1495`), not the controller method. The rows still come from `get_sl_entries`, so adding the field in the shared builder covers them.\n- On cancel, the voucher rebuilds its rows (`is_cancelled=1`) through the same builders, and `make_sl_entries` flips the quantities. Make sure the field gets set on that path too.\n- Reposting (`update_entries_after`, `repost_future_sle`) only updates values on existing rows and doesn't create new ones. Existing rows will still need a migration patch to backfill the field.\n\n**Recommendation:** set the field in `StockLedgerService.get_sl_entries`, and add it by hand to the builders in Stock Reconciliation, `valuation_adjustment.post_entry` and `stock_balance.py`. Then enforce it in `StockLedgerEntry.validate` so any path you missed fails loudly.",
+  "ttft_ms": 1200,
+  "type": "result",
+  "duration_ms": 30883,
+  "uuid": "9962cf7a-29c6-4e9d-85ff-2474873ace3a",
+  "ttft_stream_ms": 790,
+  "time_to_request_ms": 113,
+  "time_to_request_phases_ms": {
+    "other": 6,
+    "system_prompt": 13,
+    "resume_other": 0,
+    "process_user_input": 3,
+    "input_attachments": 18,
+    "input_hooks": 2,
+    "conversation_append": 0,
+    "tool_pool_refresh": 2,
+    "init_message": 20,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 4,
+    "message_prep": 3,
+    "model_config_wait": 1,
+    "autocompact": 2,
+    "request_announcements": 6,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 16,
+    "message_normalization": 2,
+    "client_creation": 3,
+    "request_build": 7
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 36,
+  "time_to_request_cpu_ms": 188,
+  "time_to_request_major_faults": 4803,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 9,
+    "cpu_ms": 31,
+    "major_faults": 694,
+    "setup_ms": 2,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 3,
+    "ambient_wait_ms": 9,
+    "render_ms": 1,
+    "producers": 42,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 6,
+    "placement_ms": 1,
+    "render_ms": 8,
+    "after_ms": 1,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 3,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 1,
+    "sent_build_surrogate_scan_ms": 0
+  },
+  "first_content_frame_ms": 790,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-opus-5-5": {
+      "inputTokens": 14,
+      "outputTokens": 3256,
+      "cacheReadInputTokens": 216993,
+      "cacheCreationInputTokens": 19080,
+      "webSearchRequests": 0,
+      "costUSD": 0.2612146,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 514,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 19080,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z",
+  "written_at": "2026-12-08T12:45:27.676Z"
+}

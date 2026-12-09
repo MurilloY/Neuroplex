@@ -1,0 +1,48 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/incorrect_balance_qty_after_transaction": "Stock diagnostic report \"Incorrect Balance Qty After Transaction\". It replays Stock Ledger Entries for each item and warehouse, and shows the first entry whose stored `qty_after_transaction` differs from the expected running balance. The JS file defines the filters, the Python file does the check, and the tests cover both healthy and deliberately corrupted ledgers.",
+  "file:erpnext/stock/report/incorrect_balance_qty_after_transaction/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/stock/report/incorrect_balance_qty_after_transaction/incorrect_balance_qty_after_transaction.js": "Client-side filter definition for the report: a mandatory Company (defaulting to the user's company), an optional Item Code and a multi-select Warehouse. Warehouse options are restricted to the selected company.",
+  "file:erpnext/stock/report/incorrect_balance_qty_after_transaction/incorrect_balance_qty_after_transaction.py": "Server side of the report. It loads non-cancelled Stock Ledger Entries, recomputes the running quantity per (item, warehouse), accounting for Stock Reconciliations, and returns the first mismatching entry of each group. It only reads data and repairs nothing.",
+  "file:erpnext/stock/report/incorrect_balance_qty_after_transaction/test_incorrect_balance_qty_after_transaction.py": "Integration tests for the report. They create real stock movements and, in some cases, overwrite ledger fields with `frappe.db.set_value` to simulate corruption, covering detection, false positives, precision and Stock Reconciliation handling.",
+  "symbol:erpnext/stock/report/incorrect_balance_qty_after_transaction/incorrect_balance_qty_after_transaction.py#execute": "Report entry point: returns the column definitions and the rows from `get_data(filters)`. Although `filters` defaults to None, a mapping is effectively required because the query calls `.get` on it.",
+  "symbol:erpnext/stock/report/incorrect_balance_qty_after_transaction/incorrect_balance_qty_after_transaction.py#get_data": "Fetches the filtered ledger entries, groups them by (item_code, warehouse) while keeping chronological order, and passes the groups to `validate_data`.",
+  "symbol:erpnext/stock/report/incorrect_balance_qty_after_transaction/incorrect_balance_qty_after_transaction.py#validate_data": "Checks each item/warehouse group using the system `float_precision` (2 if unset) and the prefetched reconciled quantities. Each offending row is followed by an empty dict, which acts as a blank separator line in the report.",
+  "symbol:erpnext/stock/report/incorrect_balance_qty_after_transaction/incorrect_balance_qty_after_transaction.py#get_reconciled_qty": "Returns a map from Stock Reconciliation Item name to its `qty` for all reconciliation-based ledger entries in the data. It uses a single bulk query and returns an empty dict when there are none.",
+  "symbol:erpnext/stock/report/incorrect_balance_qty_after_transaction/incorrect_balance_qty_after_transaction.py#get_incorrect_data": "Accumulates `actual_qty` over one group and returns the first row whose rounded difference from `qty_after_transaction` is non-zero, adding `expected_balance_qty` and `differnce` (sic) to it. A non-batch, non-adjustment Stock Reconciliation entry resets the balance to its own `qty_after_transaction`, or to the reconciled item qty when `actual_qty` is zero.",
+  "symbol:erpnext/stock/report/incorrect_balance_qty_after_transaction/incorrect_balance_qty_after_transaction.py#get_stock_ledger_entries": "Queries non-cancelled Stock Ledger Entries, optionally filtered by warehouse, item_code and company (each may hold multiple values). Results are ordered by posting date, posting time and creation. There is no date range filter, so the full matching history is loaded.",
+  "symbol:erpnext/stock/report/incorrect_balance_qty_after_transaction/incorrect_balance_qty_after_transaction.py#get_columns": "Defines the report columns: ledger entry, date, voucher, item, warehouse, expected balance, actual balance and difference. The difference fieldname is misspelled `differnce`, matching the row attribute and the tests.",
+  "symbol:erpnext/stock/report/incorrect_balance_qty_after_transaction/test_incorrect_balance_qty_after_transaction.py#TestIncorrectBalanceQtyAfterTransaction": "ERPNextTestSuite test case for the report, using `_Test Company` and the `Stores - _TC` warehouse.",
+  "symbol:erpnext/stock/report/incorrect_balance_qty_after_transaction/test_incorrect_balance_qty_after_transaction.py#TestIncorrectBalanceQtyAfterTransaction.run_report": "Test helper that runs `execute` with the test company and warehouse, plus any extra filters, and returns only the data rows.",
+  "symbol:erpnext/stock/report/incorrect_balance_qty_after_transaction/test_incorrect_balance_qty_after_transaction.py#TestIncorrectBalanceQtyAfterTransaction.test_healthy_stock_not_flagged": "Verifies that a normal receipt followed by an issue produces no flagged rows.",
+  "symbol:erpnext/stock/report/incorrect_balance_qty_after_transaction/test_incorrect_balance_qty_after_transaction.py#TestIncorrectBalanceQtyAfterTransaction.test_inconsistent_balance_qty_is_flagged": "Overwrites an entry's `qty_after_transaction` and verifies it is reported once with the correct expected balance, actual balance and difference.",
+  "symbol:erpnext/stock/report/incorrect_balance_qty_after_transaction/test_incorrect_balance_qty_after_transaction.py#TestIncorrectBalanceQtyAfterTransaction.test_sequence_of_movements_not_flagged": "Verifies that several alternating receipts and issues do not produce false positives.",
+  "symbol:erpnext/stock/report/incorrect_balance_qty_after_transaction/test_incorrect_balance_qty_after_transaction.py#TestIncorrectBalanceQtyAfterTransaction.test_difference_below_half_a_unit_is_flagged": "Ensures a fractional mismatch of 0.4 on a Kg item is still detected rather than rounded away.",
+  "symbol:erpnext/stock/report/incorrect_balance_qty_after_transaction/test_incorrect_balance_qty_after_transaction.py#TestIncorrectBalanceQtyAfterTransaction.test_balance_rounded_like_the_ledger_is_not_flagged_without_precision": "With `float_precision` unset (and restored on cleanup), verifies that a gap that disappears at 2 decimals (1.234 vs 1.23) is not flagged.",
+  "symbol:erpnext/stock/report/incorrect_balance_qty_after_transaction/test_incorrect_balance_qty_after_transaction.py#TestIncorrectBalanceQtyAfterTransaction.test_reconciliation_entry_is_checked_against_its_reconciled_qty": "Tampers with a Stock Reconciliation ledger entry and verifies it is compared against the reconciled item quantity (expected 7, difference 2), not its own stored balance."
+ },
+ "notes": {
+  "module:erpnext/stock/report/incorrect_balance_qty_after_transaction": "## Incorrect Balance Qty After Transaction\n\n**Flow:** `execute` → `get_data` → `get_stock_ledger_entries` → `validate_data` → `get_reconciled_qty` / `get_incorrect_data`.\n\n**Rules**\n- The expected balance is the cumulative `actual_qty` per (item, warehouse).\n- A Stock Reconciliation entry without `batch_no` and not `is_adjustment_entry` resets the balance:\n  - with zero `actual_qty` and a known item row, to the Stock Reconciliation Item `qty`;\n  - otherwise to the entry's own `qty_after_transaction`, so that entry cannot be flagged.\n- Differences are rounded to `float_precision` (default 2).\n- Only the first bad entry per group is shown, followed by a blank row.\n\n**Caveats**\n- `differnce` is misspelled in both the row attribute and the column fieldname; rename them together.\n- There is no date filter, so large ledgers are loaded in full."
+ },
+ "tags": {
+  "module:erpnext/stock/report/incorrect_balance_qty_after_transaction": [
+   "stock",
+   "report",
+   "stock-ledger",
+   "data-integrity"
+  ],
+  "file:erpnext/stock/report/incorrect_balance_qty_after_transaction/incorrect_balance_qty_after_transaction.py": [
+   "report",
+   "stock-ledger",
+   "validation"
+  ],
+  "file:erpnext/stock/report/incorrect_balance_qty_after_transaction/incorrect_balance_qty_after_transaction.js": [
+   "report-filters",
+   "ui"
+  ],
+  "file:erpnext/stock/report/incorrect_balance_qty_after_transaction/test_incorrect_balance_qty_after_transaction.py": [
+   "tests",
+   "stock-ledger"
+  ]
+ }
+}

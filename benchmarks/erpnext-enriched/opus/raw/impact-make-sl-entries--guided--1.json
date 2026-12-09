@@ -1,0 +1,227 @@
+{
+  "id": "impact-make-sl-entries",
+  "mode": "guided",
+  "run": 1,
+  "model": "claude-opus-5-5",
+  "wallMs": 40680,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask,mcp__neuroplex__impact\",\"max_results\":2}"
+    },
+    {
+      "name": "mcp__neuroplex__impact",
+      "input": "{\"id\":\"erpnext/stock/stock_ledger.py#make_sl_entries\",\"depth\":3}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"make_sl_entries\\\\(\",\"path\":\"erpnext\",\"output_mode\":\"content\",\"glob\":\"!**/test_*\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def update_stock_ledger|self\\\\.update_stock_ledger\\\\(|def make_sl_entries_for_supplier_warehouse|^class \\\\w+\\\\((SellingController|BuyingController|SubcontractingController|StockController)\",\"path\":\"erpnext\",\"output_mode\":\"content\",\"glob\":\"!**/test_*\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"\\\\.update_stock_ledger\\\\(|make_sl_entries\\\\(|class POSInvoice|class AdjustmentEntry|def (on_submit|on_cancel|post|reset)\\\\b\",\"path\":\"erpnext\",\"output_mode\":\"content\",\"glob\":\"{**/landed_cost_voucher.py,**/valuation_adjustment.py,**/pos_invoice.py,**/repost_item_valuation.py,**/stock_recon"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"AdjustmentEntry\\\\(|valuation_adjustment import\",\"path\":\"erpnext\",\"output_mode\":\"content\",\"glob\":\"!**/test_*\"}"
+    }
+  ],
+  "duration_api_ms": 29263,
+  "stop_reason": "end_turn",
+  "session_id": "ecc9c427-121c-40f8-ad71-11454235ed70",
+  "total_cost_usd": 0.25652220000000003,
+  "usage": {
+    "input_tokens": 14,
+    "cache_creation_input_tokens": 18868,
+    "cache_read_input_tokens": 223011,
+    "output_tokens": 3046,
+    "output_tokens_details": {
+      "thinking_tokens": 560
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 18868,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1628,
+        "cache_read_input_tokens": 44879,
+        "cache_creation_input_tokens": 1273,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1273
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 14,
+      "outputTokens": 3046,
+      "cacheReadInputTokens": 223011,
+      "cacheCreationInputTokens": 18868,
+      "webSearchRequests": 0,
+      "costUSD": 0.25652220000000003,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 560,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 18868,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 7,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "I'm done checking the call sites; here's the answer.\n\n## How the calls reach `make_sl_entries`\n\nThe function is `erpnext/stock/stock_ledger.py:248` `make_sl_entries`. Most documents never call it directly. They reach it through the method every document inherits from `StockController`:\n\n`<doc>.make_sl_entries()` → `StockController.make_sl_entries` (`erpnext/controllers/stock_controller.py:455`) → `StockLedgerService(self).make_sl_entries` (`erpnext/stock/services/stock_ledger_service.py:204`) → `stock_ledger.make_sl_entries` (`stock_ledger.py:248`).\n\nThe knowledge graph's impact query only found the direct callers. It missed this inherited path, so I filled in the gaps with grep.\n\n## Documents affected on submit (and on cancel)\n\nEvery one of these runs the same function again on cancel, writing reversing entries.\n\n**Through `SellingController.update_stock_ledger`** (`selling_controller.py:868`, call at line 899):\n- **Delivery Note**: `on_submit` and `on_cancel` (`delivery_note.py:578`, `:597`).\n- **Sales Invoice**: only when `update_stock == 1` (`sales_invoice.py:485`, `:577`).\n\n**Through `BuyingController.update_stock_ledger`** (`buying_controller.py:1485`, call at line 1619). This class inherits from `SubcontractingController`:\n- **Purchase Receipt** (`purchase_receipt.py:396`, `:412`).\n- **Purchase Invoice**: only when `update_stock == 1` (`purchase_invoice.py:822`, `:944`).\n\n**Through `SubcontractingController.update_stock_ledger`** (`subcontracting_controller.py:1761`, call at line 1798). This also posts supplier-warehouse entries through `make_sl_entries_for_supplier_warehouse` (line 1740):\n- **Subcontracting Receipt** (`subcontracting_receipt.py:279`, `:326`).\n\n**Documents that define their own `update_stock_ledger` on top of `StockController`:**\n- **Stock Entry**: `StockEntry.update_stock_ledger` (`stock_entry.py:1478`), called from `on_submit` (line 541) and `on_cancel` (line 578). It uses both `self.make_sl_entries` (lines 1488, 1503) and a direct `stock_ledger.make_sl_entries` call (line 1495).\n- **Stock Reconciliation**: `update_stock_ledger` (`stock_reconciliation.py:1011`), called from `on_submit` (line 165), plus another call at line 1256.\n  - For valuation-adjustment entries, `AdjustmentEntry(self).post()` (lines 157 and 1020) runs instead. It goes through `erpnext/stock/valuation_adjustment.py`: `reset` → `post_entry`, which calls `make_sl_entries` directly at line 604, and `self.doc.make_sl_entries` at line 706.\n- **Asset Capitalization**: `update_stock_ledger` (`asset_capitalization.py:427`, call at line 442), called on submit and cancel (lines 115, 142).\n\n## Other ways the same code runs again (not the document's own submit)\n\n- **Landed Cost Voucher**: its submit and cancel run `doc.update_stock_ledger(..., via_landed_cost_voucher=True)` on the linked Purchase Receipt or Purchase Invoice (`landed_cost_voucher.py:557`, `:563`). It cancels and reposts those documents' stock ledger entries.\n- **Repost Item Valuation**: calls `doc.update_stock_ledger` on the target document (`repost_item_valuation.py:589`, `:592`).\n- **Patch** `erpnext/patches/v13_0/add_missing_fg_item_for_stock_entry.py:91` calls `make_sl_entries` directly.\n\n## Not affected\n\nThese documents inherit the controllers but never call `update_stock_ledger`, so they write no stock ledger entries:\n- Sales Order, Quotation, Lead\n- Purchase Order, Supplier Quotation, Request for Quotation, Material Request\n- Subcontracting Order, Subcontracting Inward Order\n- Serial No\n\nPOS Invoice inherits from `SalesInvoice`, but its own `on_submit` doesn't call `update_stock_ledger`. Its stock is posted later by the consolidated Sales Invoice.",
+  "ttft_ms": 1742,
+  "type": "result",
+  "duration_ms": 34464,
+  "uuid": "a2c91ebe-4f9e-4ef4-9fc9-b7f953bf758a",
+  "ttft_stream_ms": 1255,
+  "time_to_request_ms": 215,
+  "time_to_request_phases_ms": {
+    "other": 9,
+    "system_prompt": 72,
+    "resume_other": 0,
+    "process_user_input": 3,
+    "input_attachments": 27,
+    "input_hooks": 3,
+    "conversation_append": 1,
+    "tool_pool_refresh": 5,
+    "init_message": 33,
+    "init_frame_send": 7,
+    "engine_pickup": 1,
+    "loop_entry": 5,
+    "message_prep": 2,
+    "model_config_wait": 1,
+    "autocompact": 3,
+    "request_announcements": 8,
+    "query_setup": 1,
+    "model_gates": 1,
+    "tool_schema_build": 11,
+    "message_normalization": 6,
+    "client_creation": 5,
+    "request_build": 11
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 31,
+  "time_to_request_cpu_ms": 250,
+  "time_to_request_major_faults": 5568,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 11,
+    "cpu_ms": 47,
+    "major_faults": 581,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 9,
+    "ambient_wait_ms": 10,
+    "render_ms": 3,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 1,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 8,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 1,
+    "normalize_ms": 4,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 1,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 2,
+    "headers_ms": 1,
+    "cache_break_record_ms": 2,
+    "plans_ms": 2,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 3,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 1,
+    "sent_build_surrogate_scan_ms": 0
+  },
+  "first_content_frame_ms": 1255,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-opus-5-5": {
+      "inputTokens": 14,
+      "outputTokens": 3046,
+      "cacheReadInputTokens": 223011,
+      "cacheCreationInputTokens": 18868,
+      "webSearchRequests": 0,
+      "costUSD": 0.25652220000000003,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 560,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 18868,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

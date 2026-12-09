@@ -1,0 +1,81 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/general_ledger": "Implements the General Ledger script report: a filterable, optionally categorized (by account, party, voucher, consolidated voucher) listing of GL Entry rows with opening, total and closing balances, currency conversion and accounting-dimension support. The JS defines the filter UI, the Python builds queries and data, and the tests cover opening balances, filters and currency cases. Other modules (statements of accounts, day book, repost ledger and similar) reuse its functions.",
+  "file:erpnext/accounts/report/general_ledger/__init__.py": "Empty package marker that makes the general_ledger report importable as a Python module.",
+  "file:erpnext/accounts/report/general_ledger/general_ledger.js": "Client-side definition of the General Ledger report: filters, formatters and onload hooks. It also adds accounting-dimension filters and toggles the 'convert at reporting date rate' filter depending on the selected accounts' currency.",
+  "file:erpnext/accounts/report/general_ledger/general_ledger.py": "Server-side logic of the General Ledger report. It validates filters, builds the GL Entry query (with a DuckDB snapshot variant), applies presentation-currency conversion, groups entries, computes opening, total and closing rows, and defines the columns.",
+  "file:erpnext/accounts/report/general_ledger/test_general_ledger.py": "Test suite for the General Ledger report. It checks opening and closing balances, P&L opening exclusion, categorization modes, party and dimension filters, ERR and credit/debit-note exclusion, foreign-currency and presentation-currency behaviour, and snapshot access for restricted users.",
+  "symbol:erpnext/accounts/report/general_ledger/general_ledger.js#toggle_reporting_date_rate_filter": "Async function that shows the 'convert at reporting date rate' filter only when the selected accounts all share one currency that differs from the company currency. Otherwise it hides the filter and resets its value to 0.",
+  "symbol:erpnext/accounts/report/general_ledger/general_ledger.py#DEBIT_CREDIT_DICT": "Template dict of zeroed debit and credit fields, in company and account currency. The transaction-currency fields are None. It is copied to start the opening, total and closing accumulators.",
+  "symbol:erpnext/accounts/report/general_ledger/general_ledger.py#execute": "Report entry point. It checks filters, loads account details, parses the party filter, validates, sets the account currency, and returns (columns, data).",
+  "symbol:erpnext/accounts/report/general_ledger/general_ledger.py#validate_filters": "Validates the mandatory company and dates, existence of the accounts, and incompatible combinations (child account with categorize by Account, voucher_no with categorize by Voucher). It maps the legacy group_by to categorize_by and parses the JSON project and cost_center filters.",
+  "symbol:erpnext/accounts/report/general_ledger/general_ledger.py#validate_party": "Throws if any selected party does not exist for the given party type.",
+  "symbol:erpnext/accounts/report/general_ledger/general_ledger.py#set_account_currency": "Determines the account currency from the selected accounts (when they share one) or from the single party's GL entries or default currency. When it differs from the company currency and no presentation currency is set, that currency becomes the presentation currency.",
+  "symbol:erpnext/accounts/report/general_ledger/general_ledger.py#get_result": "Orchestrates the standard path: fetch GL entries, build the data with opening and closing rows, then flatten it to a list.",
+  "symbol:erpnext/accounts/report/general_ledger/general_ledger.py#get_gl_entries": "Runs the raw SQL on `tabGL Entry` with the filter conditions and an ordering that depends on categorize_by. It optionally adds dimension, transaction-currency and truncated remarks fields, attaches party names, and converts to the presentation currency.",
+  "symbol:erpnext/accounts/report/general_ledger/general_ledger.py#convert_gl_entries_currency": "Converts entries to the presentation currency when one is set. It uses the account currency unless convert_at_reporting_date_rate is on.",
+  "symbol:erpnext/accounts/report/general_ledger/general_ledger.py#get_conditions": "Builds the SQL WHERE fragment from the filters: accounts with their children, cost center, project, voucher, party, date range, finance book, cancelled entries, user permissions and dimensions. It honors the ignore_is_opening setting and the options to ignore exchange-rate journals and system credit/debit notes, and it mutates filters to add parameters.",
+  "symbol:erpnext/accounts/report/general_ledger/general_ledger.py#append_named_dimension_condition": "Adds a condition for a dimension field using the selected values. It also includes a null or empty match when the 'blank' option is chosen. The selected values are stored in filters under a _selected_ parameter.",
+  "symbol:erpnext/accounts/report/general_ledger/general_ledger.py#get_party_name_map": "Builds a map of party type to {party: display name} for Customer, Supplier and Employee.",
+  "symbol:erpnext/accounts/report/general_ledger/general_ledger.py#get_accounts_with_children": "Expands the given accounts (a list or comma string) to include all descendants, using nested-set lft/rgt bounds.",
+  "symbol:erpnext/accounts/report/general_ledger/general_ledger.py#set_bill_no": "Sets bill_no on each entry from the supplier invoice referenced by against_voucher.",
+  "symbol:erpnext/accounts/report/general_ledger/general_ledger.py#get_translated_labels_for_totals": "Returns the translated Opening, Total and Closing labels wrapped in single quotes, as used by the total rows.",
+  "symbol:erpnext/accounts/report/general_ledger/general_ledger.py#get_data_with_opening_closing": "Assembles the final row list. It adds the overall opening row, then the entries (flat, per group with its own opening, total and closing rows, or consolidated by voucher), followed by the grand total and closing rows.",
+  "symbol:erpnext/accounts/report/general_ledger/general_ledger.py#get_totals_dict": "Creates fresh opening, total and closing accumulators, each a copy of DEBIT_CREDIT_DICT.",
+  "symbol:erpnext/accounts/report/general_ledger/general_ledger.py#get_group_by_fields": "Maps the categorize_by option to the tuple of entry fields used as the grouping key: party, account or voucher.",
+  "symbol:erpnext/accounts/report/general_ledger/general_ledger.py#initialize_gle_map": "Creates an ordered map from group key to an object holding entries and totals, with one key per distinct group in the GL entries.",
+  "symbol:erpnext/accounts/report/general_ledger/general_ledger.py#get_accountwise_gle": "Core aggregation loop. Entries before from_date, or opening entries, feed the opening and closing balances. Entries in range feed the totals and the group entries, or the consolidated voucher rows. It skips P&L entries from before the fiscal year start, supports net values for receivable and payable accounts, and translates labels.",
+  "symbol:erpnext/accounts/report/general_ledger/general_ledger.py#get_account_type_map": "Returns a map of account name to account_type for a company.",
+  "symbol:erpnext/accounts/report/general_ledger/general_ledger.py#get_result_as_list": "Converts the data into a list of rows. It computes the running balance for each row, using the account currency when print_in_account_currency is set, and resets it at opening rows.",
+  "symbol:erpnext/accounts/report/general_ledger/general_ledger.py#get_supplier_invoice_details": "Returns a map of Purchase Invoice name to its bill_no.",
+  "symbol:erpnext/accounts/report/general_ledger/general_ledger.py#get_balance": "Computes the running balance as the previous balance plus debit minus credit, rounded.",
+  "symbol:erpnext/accounts/report/general_ledger/general_ledger.py#get_columns": "Builds the column definitions. They depend on the filters: account or party grouping, dimensions, transaction currency, remarks, presentation or account currency, and bill_no.",
+  "symbol:erpnext/accounts/report/general_ledger/general_ledger.py#execute_snapshot_report": "Runs the report from the DuckDB-synced GL Entry snapshot. It falls back to the live execute when the user has GL entry restrictions, and throws if there is no sync.",
+  "symbol:erpnext/accounts/report/general_ledger/general_ledger.py#_execute_with_duckdb_conn": "Duplicate of execute() that reads GL entries from a DuckDB connection instead of the live database.",
+  "symbol:erpnext/accounts/report/general_ledger/general_ledger.py#get_result_duckdb": "Same pipeline as get_result, but fetches the entries via get_gl_entries_duckdb.",
+  "symbol:erpnext/accounts/report/general_ledger/general_ledger.py#get_gl_entries_duckdb": "DuckDB counterpart of get_gl_entries. It selects explicit columns with positional parameters, applies the same ordering and conditions, then attaches party names and converts the currency.",
+  "symbol:erpnext/accounts/report/general_ledger/general_ledger.py#_build_gl_conditions_duckdb": "Rebuilds the get_conditions logic with positional parameters for DuckDB. It returns the SQL fragment and its parameter list.",
+  "symbol:erpnext/accounts/report/general_ledger/general_ledger.py#append_positional_dimension_condition": "Positional-parameter variant of append_named_dimension_condition, used by the DuckDB path.",
+  "symbol:erpnext/accounts/report/general_ledger/test_general_ledger.py#TestGeneralLedger": "Test case class for the General Ledger report, covering balances, filters, categorization and currency handling.",
+  "symbol:erpnext/accounts/report/general_ledger/test_general_ledger.py#TestGeneralLedger.test_snapshot_reports_use_live_data_for_restricted_users": "Checks that execute_snapshot_report falls back to live data for users with GL entry restrictions.",
+  "symbol:erpnext/accounts/report/general_ledger/test_general_ledger.py#TestGeneralLedger.test_gl_report_runs_with_remarks_length": "Checks that the report runs with show_remarks when a remarks-length setting is configured.",
+  "symbol:erpnext/accounts/report/general_ledger/test_general_ledger.py#TestGeneralLedger.test_blank_accounting_dimension_filter": "Checks that the blank option of a dimension filter matches entries with no dimension value.",
+  "symbol:erpnext/accounts/report/general_ledger/test_general_ledger.py#TestGeneralLedger.test_blank_dimension_filter_keeps_party_and_voucher": "Checks that a blank dimension filter still respects the party and voucher filters.",
+  "symbol:erpnext/accounts/report/general_ledger/test_general_ledger.py#TestGeneralLedger.clear_old_entries": "Test helper that deletes old GL entries so each test starts from known data.",
+  "symbol:erpnext/accounts/report/general_ledger/test_general_ledger.py#TestGeneralLedger.test_opening_total_and_closing_balances": "Checks that the opening, total and closing rows are computed correctly.",
+  "symbol:erpnext/accounts/report/general_ledger/test_general_ledger.py#TestGeneralLedger.test_pl_account_opening_excludes_previous_fiscal_years": "Checks that P&L accounts do not carry opening balance from previous fiscal years.",
+  "symbol:erpnext/accounts/report/general_ledger/test_general_ledger.py#TestGeneralLedger.test_categorize_by_account_subtotals": "Checks the per-account subtotals when categorizing by account.",
+  "symbol:erpnext/accounts/report/general_ledger/test_general_ledger.py#TestGeneralLedger.test_party_filter_returns_only_that_party": "Checks that the party filter returns only that party's entries.",
+  "symbol:erpnext/accounts/report/general_ledger/test_general_ledger.py#TestGeneralLedger.test_foreign_account_balance_after_exchange_rate_revaluation": "Checks the foreign-currency account balance after an Exchange Rate Revaluation journal.",
+  "symbol:erpnext/accounts/report/general_ledger/test_general_ledger.py#TestGeneralLedger.test_ignore_exchange_rate_journals_filter": "Checks that the ignore_err filter excludes Exchange Rate Revaluation and Exchange Gain/Loss journals.",
+  "symbol:erpnext/accounts/report/general_ledger/test_general_ledger.py#TestGeneralLedger.test_ignore_cr_dr_notes_filter": "Checks that the ignore_cr_dr_notes filter excludes system-generated credit and debit note journals.",
+  "symbol:erpnext/accounts/report/general_ledger/test_general_ledger.py#TestGeneralLedger.test_categorize_by_party_separates_party_types": "Checks that categorizing by party keeps different party types separate.",
+  "symbol:erpnext/accounts/report/general_ledger/test_general_ledger.py#TestGeneralLedger.make_party_journal_entry": "Test helper that creates a journal entry against a party.",
+  "symbol:erpnext/accounts/report/general_ledger/test_general_ledger.py#TestGeneralLedger.test_company_currency_amounts_for_foreign_currency_account": "Checks the company-currency amounts reported for a foreign-currency account.",
+  "symbol:erpnext/accounts/report/general_ledger/test_general_ledger.py#TestGeneralLedger.test_convert_at_reporting_date_rate_for_foreign_currency_account": "Checks conversion at the reporting-date rate for a foreign-currency account.",
+  "symbol:erpnext/accounts/report/general_ledger/test_general_ledger.py#TestGeneralLedger.test_presentation_currency_without_exchange_rate": "Checks the behavior when a presentation currency is requested but no exchange rate exists.",
+  "symbol:erpnext/accounts/report/general_ledger/test_general_ledger.py#TestGeneralLedger.test_categorize_by_voucher_separates_voucher_types": "Checks that categorizing by voucher keeps different voucher types separate."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/general_ledger": "## General Ledger report\n\n**Flow:** `execute` → `validate_filters` / `validate_party` → `set_account_currency` → `get_columns` → `get_result` (`get_gl_entries` → `get_data_with_opening_closing` → `get_result_as_list`).\n\n- `get_conditions` builds the SQL. Opening balances come from entries before `from_date`, but only when filtering by account, party or category.\n- `get_accountwise_gle` does the aggregation. P&L entries from before the fiscal year are skipped.\n- A parallel DuckDB snapshot path (`execute_snapshot_report`) duplicates the logic with positional parameters. It falls back to the live path for restricted users.\n- `general_ledger.js` defines the filters and the reporting-date-rate toggle."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/general_ledger": [
+   "report",
+   "accounting",
+   "general-ledger"
+  ],
+  "file:erpnext/accounts/report/general_ledger/general_ledger.py": [
+   "report",
+   "sql",
+   "duckdb"
+  ],
+  "file:erpnext/accounts/report/general_ledger/general_ledger.js": [
+   "report",
+   "ui"
+  ],
+  "file:erpnext/accounts/report/general_ledger/test_general_ledger.py": [
+   "tests"
+  ]
+ }
+}

@@ -1,0 +1,235 @@
+{
+  "id": "impact-update-bin-qty",
+  "mode": "guided",
+  "run": 1,
+  "model": "claude-opus-5-5",
+  "wallMs": 33860,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask,mcp__neuroplex__impact,mcp__neuroplex__source\",\"max_results\":3}"
+    },
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"question\":\"callers of erpnext.stock.stock_balance.update_bin_qty and which Bin quantities they update\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"update_bin_qty\",\"output_mode\":\"content\",\"path\":\"apps/erpnext/erpnext\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"update_bin_qty\\\\(\",\"output_mode\":\"content\",\"-A\":6,\"glob\":\"!**/test_*\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\stock\\\\stock_balance.py\",\"offset\":41,\"limit\":22}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"\\\\.(update_ordered_qty|update_reserved_qty|update_requested_qty|update_planned_qty|update_ordered_qty_for_subcontracting|recalculate_bin_qty)\\\\(|repost_stock\\\\(|def update_bin_columns\",\"output_mode\":\"content\",\"glob\":\"!**/test_*\",\"path\":\"<workspace>\\\\erpnext-bench-"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\stock\\\\doctype\\\\bin\\\\bin.py\",\"offset\":215,\"limit\":40}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\stock\\\\stock_balance.py\",\"offset\":14,\"limit\":18}"
+    }
+  ],
+  "duration_api_ms": 26696,
+  "stop_reason": "end_turn",
+  "session_id": "64838dc1-a8c2-4d21-b50b-b131ead5207e",
+  "total_cost_usd": 0.26911080000000004,
+  "usage": {
+    "input_tokens": 14,
+    "cache_creation_input_tokens": 19996,
+    "cache_read_input_tokens": 235234,
+    "output_tokens": 3102,
+    "output_tokens_details": {
+      "thinking_tokens": 237
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 19996,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1892,
+        "cache_read_input_tokens": 48058,
+        "cache_creation_input_tokens": 1283,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1283
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 14,
+      "outputTokens": 3102,
+      "cacheReadInputTokens": 235234,
+      "cacheCreationInputTokens": 19996,
+      "webSearchRequests": 0,
+      "costUSD": 0.26911080000000004,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 237,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 19996,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 9,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "A change to `erpnext/stock/stock_balance.py:278` `update_bin_qty` would affect five transactional doctypes, the Item doctype, the full repost utility and three old patches. Each caller works out an absolute quantity itself and passes it in. `update_bin_qty` then writes only the fields whose value changed, through `update_bin_columns` (`erpnext/stock/doctype/bin/bin.py:230`). That function also recalculates `projected_qty` in the same UPDATE and clears the Bin cache, so every caller below also changes `Bin.projected_qty`.\n\n## Callers and the Bin fields they set\n\n| Document / code | Function that calls it | Bin field | Triggered by |\n|---|---|---|---|\n| **Purchase Order** | `PurchaseOrder.update_ordered_qty` (`purchase_order.py:439`) | `ordered_qty` = `get_ordered_qty()` | PO submit/cancel (`purchase_order.py:481,527`); status close/reopen (`buying/.../purchase_order/services/status.py:35,51`); Purchase Receipt/Invoice via `buying_controller.py:1680`; editing items after submit (`accounts/services/child_item_update.py:254,718`) |\n| **Subcontracting Order** | `SubcontractingOrder.update_ordered_qty_for_subcontracting` (`subcontracting_order.py:357`) | `ordered_qty` | SCO status updates (`subcontracting_order.py:471`); Subcontracting Receipt via `subcontracting_controller.py:1737` |\n| **Material Request** | `MaterialRequest.update_requested_qty` (`material_request.py:601`) | `indented_qty` = `get_indented_qty()` | MR submit/cancel/status (`material_request.py:364,416,447`); PO (`purchase_order.py:479,525`, `services/status.py:34`); SCO (`subcontracting_order.py:469`); Stock Entry (`stock_entry.py:2459`); Work Order (`work_order/services/status.py:464`); `subcontracting_controller.py:1935`; `child_item_update.py:253,726`; patch `v16_0/recalculate_ordered_qty_of_material_requests_ordered_in_parts` |\n| **Sales Order** | `SalesOrderStockReservation.update_reserved_qty` (`selling/.../sales_order/services/reservation.py:60`) | `reserved_qty` = `get_reserved_qty()` | SO submit/cancel (`sales_order.py:591,628,701`); close/reopen (`sales_order/services/status.py:46,72`); Delivery Note / Sales Invoice via `selling_controller.py:702,869`; `child_item_update.py:275,715` |\n| **Work Order** | `StatusService.update_planned_qty` (`manufacturing/.../work_order/services/status.py:456`) | `planned_qty` = `get_planned_qty()` for `production_item` / `fg_warehouse` | WO submit/cancel/stop (`work_order.py:707,724,1289,1433`) |\n| **Item** (rename/merge) | `repost_stock` (`stock_balance.py:41`) via `Item.recalculate_bin_qty` (`item.py:742,877,880`) | `reserved_qty`, `indented_qty`, `ordered_qty`, `planned_qty`, plus `actual_qty` when `only_bin=True` | `Item.after_rename` |\n| **Full repost utility** | `repost()` → `repost_stock` (`stock_balance.py:30`) | same four fields, plus `actual_qty` when `only_bin` is set | run by hand for every Bin and Stock Ledger Entry item/warehouse pair |\n| Patches | `v4_2/repost_reserved_qty` | `reserved_qty` | migrate |\n| | `v4_2/update_requested_and_ordered_qty` | `indented_qty`, `ordered_qty` | migrate |\n| | `v12_0/recalculate_requested_qty_in_bin` | `indented_qty` | migrate |\n\nThree tests also call it directly and would need checking.\n\n## Not affected (similar names, different code)\n- **`ProductionPlan.update_bin_qty`** (`production_plan.py:603`) is a separate method. It calls `Bin.update_reserved_qty_for_production_plan()` and does not go through `stock_balance`.\n- **`update_qty_from_sle`** (`bin.py:255`) is the stock ledger path. It rebuilds quantities from the ledger itself.\n- **`reserved_qty_for_production`, `reserved_qty_for_sub_contract`, `reserved_qty_for_production_plan`** are kept up to date by `Bin` methods, not by `update_bin_qty`.\n\n## Change risks\n- **The \"only changed fields\" check:** if it breaks, Bins get needless writes and lock contention, or real changes are silently skipped.\n- **`qty_dict=None`:** it has no guard, so `qty_dict.items()` raises if a caller ever omits it.\n- **`projected_qty`:** it depends on `update_bin_columns`/`get_projected_qty_term` merging the passed fields with the stored ones. If either function changes its signature, `projected_qty` goes wrong for every caller above.",
+  "ttft_ms": 1525,
+  "type": "result",
+  "duration_ms": 30258,
+  "uuid": "f4de44ca-841a-40dc-844a-ef367214701d",
+  "ttft_stream_ms": 981,
+  "time_to_request_ms": 139,
+  "time_to_request_phases_ms": {
+    "other": 6,
+    "system_prompt": 49,
+    "resume_other": 0,
+    "process_user_input": 2,
+    "input_attachments": 14,
+    "input_hooks": 2,
+    "conversation_append": 0,
+    "tool_pool_refresh": 4,
+    "init_message": 25,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 4,
+    "message_prep": 1,
+    "model_config_wait": 1,
+    "autocompact": 2,
+    "request_announcements": 5,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 7,
+    "message_normalization": 2,
+    "client_creation": 3,
+    "request_build": 7
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 43,
+  "time_to_request_cpu_ms": 234,
+  "time_to_request_major_faults": 4579,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 4,
+    "cpu_ms": 32,
+    "major_faults": 412,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 6,
+    "ambient_wait_ms": 4,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 4,
+    "after_ms": 0,
+    "other_ms": 1,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 2,
+    "record_attempt_ms": 0,
+    "other_ms": 1,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 981,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-opus-5-5": {
+      "inputTokens": 14,
+      "outputTokens": 3102,
+      "cacheReadInputTokens": 235234,
+      "cacheCreationInputTokens": 19996,
+      "webSearchRequests": 0,
+      "costUSD": 0.26911080000000004,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 237,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 19996,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

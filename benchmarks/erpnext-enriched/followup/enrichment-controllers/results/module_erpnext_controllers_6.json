@@ -1,0 +1,74 @@
+{
+ "summaries": {
+  "file:erpnext/controllers/queries.py": "Server-side search queries behind ERPNext link fields (employees, leads, parties, items, BOMs, projects, batches, accounts, warehouses and source documents), mostly whitelisted with the `(doctype, txt, searchfield, start, page_len, filters)` signature. Each query holds its own eligibility rules and permission handling, with `get_fields` supplying the common result columns.",
+  "symbol:erpnext/controllers/queries.py#employee_query": "Link search for Active or Suspended employees, honouring caller permissions and `filters`. Matches `searchfield` and the `get_fields` columns, ranking by where the text appears in `name`, then in `employee_name`.",
+  "symbol:erpnext/controllers/queries.py#has_ignored_field": "Returns True if `reference_doctype` has a field with `ignore_user_permissions` that can point to `doctype`, either as a Link or as a Dynamic Link whose options include `doctype` or `DocType`.",
+  "symbol:erpnext/controllers/queries.py#lead_query": "Link search for leads whose status is not `Converted` (empty status included), with caller permissions applied. Searches `lead_name`, `company_name` and the Lead search fields, ranking matches in name, lead name and company name in that order.",
+  "symbol:erpnext/controllers/queries.py#tax_account_query": "Searches non-group accounts of `filters['company']` that are in the company currency or have none, enabled unless `filters['disabled']` says otherwise. It first restricts to `filters['account_type']`, and if that finds nothing it reruns without the type restriction.",
+  "symbol:erpnext/controllers/queries.py#party_query": "Link search for Customer or Supplier only; any other doctype, or non-dict `filters`, throws. A `company` filter is removed from the filters and applied through `get_restriction_criterion`.",
+  "symbol:erpnext/controllers/queries.py#item_query": "Main Item picker: returns enabled, non-template items that are not past end of life, matching search fields, barcodes and, when there are under about 50,000 items, the description. `customer`/`supplier` filters become `get_allowed_items_condition`, `company` becomes `get_restriction_criterion`, and `get_item_search_candidates` can pre-narrow the names (an empty candidate set returns nothing).",
+  "symbol:erpnext/controllers/queries.py#subcontracted_item_query": "Wraps `item_query` for subcontracted stock items that have a `default_bom` on themselves or on their template (`variant_of.default_bom`). The incoming `filters` are discarded and replaced by these fixed conditions.",
+  "symbol:erpnext/controllers/queries.py#bom": "Link search for submitted, active BOMs matching `searchfield`, with caller permissions and filters applied, defaulting to 20 results.",
+  "symbol:erpnext/controllers/queries.py#get_project_name": "Project picker that excludes Completed, Cancelled and On hold projects; a `customer` filter also admits projects with no customer. Permissions come from `frappe.get_list`; with search text, permitted names are fetched first and then ranked by the match position in `project_name`, skipping `customer`, `status` and permlevel fields when searching.",
+  "symbol:erpnext/controllers/queries.py#get_delivery_notes_to_be_billed": "Lists submitted Delivery Notes that are not Stopped, Closed or Return Issued and are under 100% billed. A return with a non-zero total qualifies only if the note it returns against has already been billed in part or in full.",
+  "symbol:erpnext/controllers/queries.py#get_delivery_notes_to_be_received": "Finds internal-customer Delivery Notes representing the receiving company that still have items or product-bundle components pending receipt, for creating an inter-company Purchase Receipt. It bypasses Delivery Note read permission, gating instead on Purchase Receipt create permission and the company, warehouse and supplier limits from `get_allowed_on_purchase_receipt`.",
+  "symbol:erpnext/controllers/queries.py#get_batch_no": "Batch picker for an item with available quantities, combining `get_batches_from_stock_ledger_entries` and `get_batches_from_serial_and_batch_bundle` through `get_filterd_batches`, plus `get_empty_batches` when `is_inward`. It overrides `page_len` to 300, requires select permission on Batch, keeps only batches `get_list` permits, and inserts `batch_id` as the second column.",
+  "symbol:erpnext/controllers/queries.py#get_empty_batches": "Returns enabled batches of the item (name and `batch_qty`, newest first) not already in `filtered_batches`, so inward transactions can pick batches without current stock. It does not filter out expired batches.",
+  "symbol:erpnext/controllers/queries.py#get_filterd_batches": "Merges batch rows by batch name, summing the quantity in column 1 across warehouses and across both sources, and keeps only batches with a positive total.",
+  "symbol:erpnext/controllers/queries.py#get_batches_from_stock_ledger_entries": "Sums quantity per batch and warehouse from non-cancelled Stock Ledger Entries that carry `batch_no` directly, excluding disabled batches and, unless `include_expired_batches`, expired ones. The posting datetime cut-off applies only to non-inward transactions; rows include `MFG-`/`EXP-` date labels and the extra search fields.",
+  "symbol:erpnext/controllers/queries.py#get_batches_from_serial_and_batch_bundle": "Counterpart of `get_batches_from_stock_ledger_entries` for stock recorded through Serial and Batch Bundles: it sums Serial and Batch Entry quantities joined to non-cancelled ledger entries, with the same expiry, time, warehouse and text filters.",
+  "symbol:erpnext/controllers/queries.py#get_account_list": "Account search that normalises dict or list filters and runs them through `reportview.execute`, excluding group accounts unless the filters mention `is_group`.",
+  "symbol:erpnext/controllers/queries.py#get_blanket_orders": "Finds submitted, non-Closed Blanket Orders for the party, company and type that contain the item on an open row, optionally filtered by currency and validity date. With `quotation_to`, the party is first resolved by `get_existing_customer_name`; callers without read permission get the child-row filter resolved separately.",
+  "symbol:erpnext/controllers/queries.py#get_income_account": "Returns enabled leaf accounts that are Profit and Loss, or of type `Income Account` or `Temporary`, optionally by company and name text. Pagination arguments are ignored.",
+  "symbol:erpnext/controllers/queries.py#get_filtered_dimensions": "Searches values of an accounting dimension doctype, applying the Allow/Restrict list that `get_dimension_filter_map` holds for the (dimension, account) pair, plus leaf, enabled and company filters where the doctype has those fields. It ignores `start`/`page_len` and deduplicates through a set, so result order is not preserved.",
+  "symbol:erpnext/controllers/queries.py#get_expense_account": "Returns enabled leaf accounts that are Profit and Loss or of an expense-like type (including `Fixed Asset`, `Temporary`, `Asset Received But Not Billed`, `Capital Work in Progress`). Pagination arguments are ignored.",
+  "symbol:erpnext/controllers/queries.py#warehouse_query": "Warehouse picker that, for users who can read Bin, left-joins Bin to show actual quantity and sort by it; Bin filters sit on the join so warehouses without stock rows still appear. Searches the title field instead of `name` when Warehouse shows titles in links.",
+  "symbol:erpnext/controllers/queries.py#get_doctype_wise_filters": "Groups list-style filter rows by the doctype in their first element.",
+  "symbol:erpnext/controllers/queries.py#get_batch_numbers": "Simple search over enabled, unexpired batches by `batch_id` or name, optionally limited to `filters['item']`; unlike `get_batch_no` it does not consider stock quantity.",
+  "symbol:erpnext/controllers/queries.py#item_manufacturer_query": "Returns manufacturer and part number pairs from Item Manufacturer for one item, after checking read permission on that Item.",
+  "symbol:erpnext/controllers/queries.py#get_purchase_receipts": "Searches submitted Purchase Receipts, optionally only those containing `item_code`. Callers without read permission have parents resolved from the child table first, so select-only users can still filter by item.",
+  "symbol:erpnext/controllers/queries.py#get_purchase_invoices": "Searches submitted Purchase Invoices, optionally only those containing `item_code`, with the same select-only fallback as `get_purchase_receipts`.",
+  "symbol:erpnext/controllers/queries.py#get_doctypes_for_closing": "Lists the doctypes registered in the `period_closing_doctypes` hook, filtered by the search text.",
+  "symbol:erpnext/controllers/queries.py#get_tax_template": "Offers Item Tax Templates for an item: if the Item or its Item Group ancestry defines taxes, those valid for the date, tax category, company and net rate per `_get_item_tax_template`; otherwise all enabled templates of the company. It requires Item read permission, and appends group taxes in place onto the cached Item's `taxes` list when that list is non-empty.",
+  "symbol:erpnext/controllers/queries.py#get_fields": "Builds the column list for a link search from the given fields, the doctype's search fields and its title field (inserted second), deduplicated. It mutates the passed list.",
+  "symbol:erpnext/controllers/queries.py#get_payment_terms_for_references": "Returns the payment terms in one document's Payment Schedule, authorised by permission on that parent document. `reference` must be a plain string, and the parent type comes from `reference_doctype` or is looked up from the schedule rows.",
+  "symbol:erpnext/controllers/queries.py#get_filtered_child_rows": "Searches rows of a child table under one parent, labelled `#idx, item_code`, matching by prefix on index, item code or row name. It rejects non-child doctypes and non-string parents, reads the parent type from the rows, and checks permission on both the child table and the parent record.",
+  "symbol:erpnext/controllers/queries.py#get_item_uom_query": "UOM picker: if Stock Settings `allow_uom_with_conversion_rate_defined_in_item` is on, returns only the item's UOMs and factors from `get_allowed_uoms`; otherwise all enabled UOMs.",
+  "symbol:erpnext/controllers/queries.py#get_warehouse_address": "Returns enabled records of `doctype` (an address) linked to a warehouse through Dynamic Link, after checking read permission on that Warehouse."
+ },
+ "tags": {
+  "file:erpnext/controllers/queries.py": [
+   "link-search",
+   "queries",
+   "permissions",
+   "whitelisted-api"
+  ],
+  "symbol:erpnext/controllers/queries.py#item_query": [
+   "item",
+   "link-search"
+  ],
+  "symbol:erpnext/controllers/queries.py#get_batch_no": [
+   "batch",
+   "stock",
+   "link-search"
+  ],
+  "symbol:erpnext/controllers/queries.py#get_delivery_notes_to_be_received": [
+   "inter-company",
+   "permissions",
+   "delivery-note"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Batch picker search",
+   "summary": "`get_batch_no` gathers batch quantities from direct ledger entries and serial/batch bundles, merges them, and adds empty batches for inward transactions.",
+   "steps": [
+    "symbol:erpnext/controllers/queries.py#get_batch_no",
+    "symbol:erpnext/controllers/queries.py#get_batches_from_stock_ledger_entries",
+    "symbol:erpnext/controllers/queries.py#get_batches_from_serial_and_batch_bundle",
+    "symbol:erpnext/controllers/queries.py#get_filterd_batches",
+    "symbol:erpnext/controllers/queries.py#get_empty_batches"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,63 @@
+{
+ "summaries": {
+  "module:erpnext/stock/doctype/item_manufacturer": "Defines the Item Manufacturer DocType, which links an Item to a Manufacturer and that maker's part number. It refuses duplicate combinations and keeps the Item's `default_item_manufacturer` and `default_manufacturer_part_no` fields in step with the row marked as default. It also provides part-number lookups used by the buying form script and by `get_item_details`.",
+  "file:erpnext/stock/doctype/item_manufacturer/__init__.py": "Package marker that makes the `item_manufacturer` DocType folder importable as a Python module.",
+  "file:erpnext/stock/doctype/item_manufacturer/item_manufacturer.js": "Client-side form script stub for Item Manufacturer. It registers a form handler with only a commented-out `refresh`, so it adds no behaviour.",
+  "file:erpnext/stock/doctype/item_manufacturer/item_manufacturer.py": "Server controller for Item Manufacturer: duplicate validation, synchronisation of the default manufacturer and part number onto the Item, and part-number lookup. The lookup has a permission-checked whitelisted version and an unchecked internal one.",
+  "file:erpnext/stock/doctype/item_manufacturer/test_item_manufacturer.py": "Integration tests for duplicate refusal, Item default synchronisation on edit, move and delete, and the Item write and read permission checks.",
+  "symbol:erpnext/stock/doctype/item_manufacturer/item_manufacturer.py#ItemManufacturer": "Document controller for an item, manufacturer and part number record. `validate` checks for duplicates and manages the Item default, and `on_trash` clears that default when the deleted row is the default one.",
+  "symbol:erpnext/stock/doctype/item_manufacturer/item_manufacturer.py#ItemManufacturer.validate_duplicate_entry": "Throws if another record already has the same `item_code`, `manufacturer` and `manufacturer_part_no`. It excludes the current record by name, so the check also applies when editing.",
+  "symbol:erpnext/stock/doctype/item_manufacturer/item_manufacturer.py#ItemManufacturer.manage_default_item_manufacturer": "Clears the old Item default when a previously default row changes its default flag, item, manufacturer or part number. If the row is default, it calls `set_default` on `item_code` to unflag sibling rows and writes the manufacturer and part number to the Item.",
+  "symbol:erpnext/stock/doctype/item_manufacturer/item_manufacturer.py#ItemManufacturer.clear_item_default": "Blanks the Item's default manufacturer and part number, but only if both still match the given row. This avoids wiping a default that now points elsewhere.",
+  "symbol:erpnext/stock/doctype/item_manufacturer/item_manufacturer.py#ItemManufacturer.set_item_default": "Writes the default manufacturer and part number to an Item with `frappe.db.set_value`, bypassing the Item's save hooks. It first requires write permission on that Item, so saving or deleting a default row can raise `PermissionError`.",
+  "symbol:erpnext/stock/doctype/item_manufacturer/item_manufacturer.py#get_item_manufacturer_part_no": "Whitelisted endpoint that returns the part number for an item and manufacturer after checking permission on the Item. It is called from the buying controller script.",
+  "symbol:erpnext/stock/doctype/item_manufacturer/item_manufacturer.py#_get_item_manufacturer_part_no": "Internal lookup of `manufacturer_part_no` by item and manufacturer, with no permission check, used by the endpoint and by `get_item_details`. If several part numbers match, only one is returned and no preference is given to the default row.",
+  "symbol:erpnext/stock/doctype/item_manufacturer/test_item_manufacturer.py#TestItemManufacturer": "Test suite for the Item Manufacturer controller, covering default synchronisation, duplicate refusal and permissions.",
+  "symbol:erpnext/stock/doctype/item_manufacturer/test_item_manufacturer.py#TestItemManufacturer.setUp": "Creates a new stock item and makes sure the two test Manufacturer records exist.",
+  "symbol:erpnext/stock/doctype/item_manufacturer/test_item_manufacturer.py#TestItemManufacturer.make_row": "Helper that inserts an Item Manufacturer row for the test item, or for a given item, with an optional default flag.",
+  "symbol:erpnext/stock/doctype/item_manufacturer/test_item_manufacturer.py#TestItemManufacturer.get_item_default": "Helper that returns the Item's default manufacturer and part number as a tuple.",
+  "symbol:erpnext/stock/doctype/item_manufacturer/test_item_manufacturer.py#TestItemManufacturer.test_editing_row_into_duplicate_is_refused": "Checks that editing a row to duplicate another raises `ValidationError` and leaves the Item default unchanged.",
+  "symbol:erpnext/stock/doctype/item_manufacturer/test_item_manufacturer.py#TestItemManufacturer.test_editing_default_row_clears_old_item_default": "Checks that changing a default row's manufacturer and part number while unflagging it clears the Item default.",
+  "symbol:erpnext/stock/doctype/item_manufacturer/test_item_manufacturer.py#TestItemManufacturer.test_moving_default_row_clears_only_old_item_default": "Checks that moving a default row to another item as non-default clears the old item's default and keeps the destination's.",
+  "symbol:erpnext/stock/doctype/item_manufacturer/test_item_manufacturer.py#TestItemManufacturer.test_moving_row_as_default_updates_both_items": "Checks that moving a row that stays default clears the old item's default and sets the new item's.",
+  "symbol:erpnext/stock/doctype/item_manufacturer/test_item_manufacturer.py#TestItemManufacturer.test_deleting_default_row_clears_item_default": "Checks that deleting the default row clears the Item's default fields.",
+  "symbol:erpnext/stock/doctype/item_manufacturer/test_item_manufacturer.py#TestItemManufacturer.test_default_needs_item_write_permission": "Checks that a Stock User cannot insert a default row, which raises `PermissionError`, and that the Item default stays empty.",
+  "symbol:erpnext/stock/doctype/item_manufacturer/test_item_manufacturer.py#TestItemManufacturer.test_part_no_needs_item_read_permission": "Checks that the part-number endpoint refuses users with no role or only Desk User, and answers a Purchase User."
+ },
+ "notes": {
+  "module:erpnext/stock/doctype/item_manufacturer": "## Item Manufacturer\n\n- `item_manufacturer.py` holds all the behaviour; the `.js` file is an empty stub.\n- **Default sync:** a row with `is_default` is mirrored to `Item.default_item_manufacturer` and `Item.default_manufacturer_part_no`. Editing, moving or deleting it clears the old value only if the Item still matches that row.\n- **Permissions:** changing an Item default needs write access to the Item. The whitelisted `get_item_manufacturer_part_no` checks permission on the Item.\n- **Callers:** `public/js/controllers/buying.js` uses the whitelisted endpoint. `stock/get_item_details.py` uses `_get_item_manufacturer_part_no`, which does not check permission."
+ },
+ "tags": {
+  "module:erpnext/stock/doctype/item_manufacturer": [
+   "stock",
+   "item",
+   "manufacturer",
+   "doctype"
+  ],
+  "file:erpnext/stock/doctype/item_manufacturer/item_manufacturer.py": [
+   "controller",
+   "validation",
+   "permissions"
+  ],
+  "file:erpnext/stock/doctype/item_manufacturer/test_item_manufacturer.py": [
+   "tests",
+   "permissions"
+  ],
+  "symbol:erpnext/stock/doctype/item_manufacturer/item_manufacturer.py#get_item_manufacturer_part_no": [
+   "api",
+   "whitelisted"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Sync default manufacturer to Item",
+   "summary": "Saving an Item Manufacturer row checks for duplicates, clears an outdated Item default and writes the new one.",
+   "steps": [
+    "symbol:erpnext/stock/doctype/item_manufacturer/item_manufacturer.py#ItemManufacturer.validate_duplicate_entry",
+    "symbol:erpnext/stock/doctype/item_manufacturer/item_manufacturer.py#ItemManufacturer.manage_default_item_manufacturer",
+    "symbol:erpnext/stock/doctype/item_manufacturer/item_manufacturer.py#ItemManufacturer.clear_item_default",
+    "symbol:erpnext/stock/doctype/item_manufacturer/item_manufacturer.py#ItemManufacturer.set_item_default"
+   ]
+  }
+ ]
+}

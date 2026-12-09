@@ -1,0 +1,228 @@
+{
+  "id": "impact-get-party-account",
+  "mode": "enriched",
+  "run": 1,
+  "model": "claude-opus-5-5",
+  "wallMs": 28377,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask,mcp__neuroplex__impact\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"get_party_account\\\\b\",\"output_mode\":\"content\",\"path\":\"<workspace>\\\\erpnext-bench-2\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\accounts\\\\party.py\",\"offset\":465,\"limit\":30}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"erpnext.accounts.party.get_party_account\\\"|erpnext.accounts.party.get_party_account'\",\"output_mode\":\"content\",\"-A\":6,\"-n\":true,\"path\":\"<workspace>\\\\erpnext-bench-2\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"get_party_account\\\\(\\\\s*$\",\"output_mode\":\"content\",\"-A\":3,\"glob\":\"*.py\",\"path\":\"<workspace>\\\\erpnext-bench-2\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\accounts\\\\doctype\\\\payment_request\\\\payment_request.py\",\"offset\":1005,\"limit\":12}"
+    }
+  ],
+  "duration_api_ms": 24314,
+  "stop_reason": "end_turn",
+  "session_id": "2cbc5653-0399-4aee-9a0d-e6e4981c4927",
+  "total_cost_usd": 0.2110266,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 16022,
+    "cache_read_input_tokens": 139853,
+    "output_tokens": 2742,
+    "output_tokens_details": {
+      "thinking_tokens": 286
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 16022,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1617,
+        "cache_read_input_tokens": 41782,
+        "cache_creation_input_tokens": 460,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 460
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 2742,
+      "cacheReadInputTokens": 139853,
+      "cacheCreationInputTokens": 16022,
+      "webSearchRequests": 0,
+      "costUSD": 0.2110266,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 286,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 16022,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 7,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Here is every call site in the bench (erpnext plus the `banking` app). Each was found by grepping for the name, including calls that span several lines and the one that goes through a variable.\n\n**Definition:** `erpnext/accounts/party.py:488`\n```python\n@frappe.whitelist()\ndef get_party_account(party_type: str, party: str | None = None, company: str | None = None, include_advance: bool = False)\n```\nIt is whitelisted, so it is also a public HTTP endpoint: `GET /api/method/erpnext.accounts.party.get_party_account`. Browser callers pass keyword args by name. If you rename or remove a parameter, or make one required, those calls break. Python callers mostly pass `party_type, party, company` by position, so if you reorder those three, the Python calls break.\n\n## Browser / JavaScript (via the HTTP endpoint)\n| File | Args passed |\n|---|---|\n| `erpnext/public/js/controllers/transaction.js:1394` (shared controller for selling/buying transactions) | company, party_type, party |\n| `erpnext/accounts/doctype/purchase_invoice/purchase_invoice.js:756` | party_type=\"Supplier\", party, company |\n| `erpnext/accounts/doctype/payment_reconciliation/payment_reconciliation.js:201` | company, party_type, party, `include_advance: 1` |\n| `erpnext/accounts/doctype/process_payment_reconciliation/process_payment_reconciliation.js:127` | company, party_type, party, `include_advance: 1` |\n| `banking/src/components/features/BankReconciliation/BankEntryModalContent.tsx:432` (separate app) | party, party_type, company |\n| `banking/src/components/features/BankReconciliation/Rules/RuleForm.tsx:506` (separate app) | party, party_type, company |\n\nThe two reconciliation forms read the result as a list, because `include_advance` makes the function return a list rather than a single account. The other callers expect a single account string.\n\n## Python, production code\n- `accounts/party.py:475`, `set_account_and_due_date` (same module, positional)\n- `accounts/doctype/payment_entry/payment_entry.py`\n  - with `include_advance=True`: lines 375 and 2402\n  - positional only: lines 714, 2768, 2792, 2959, 3395\n- `accounts/doctype/journal_entry/journal_entry.py:1257`\n- `accounts/doctype/journal_entry/mapper.py:44`\n- `accounts/doctype/payment_order/payment_order.py:297`\n- `accounts/doctype/payment_request/payment_request.py:650`\n- `accounts/doctype/payment_request/payment_request.py:1011–1012` (indirect): it does `find_account = find_party_account if is_portal_payment else get_party_account` and then calls `find_account(party_type, party, ref_doc.company)`. A signature change would need to stay compatible with `find_party_account` here.\n- `accounts/doctype/sales_invoice/sales_invoice.py:740, 808` (sets `debit_to`)\n- `accounts/doctype/purchase_invoice/purchase_invoice.py:510, 537` (sets `credit_to`)\n- `accounts/doctype/pos_invoice/pos_invoice.py:806`\n- `accounts/doctype/bank_reconciliation_tool/bank_reconciliation_tool.py:370`\n- `accounts/services/advances.py:85` (uses `party=`, `company=`, `include_advance=True` as keywords), and lines 256–257\n- `accounts/report/utils.py:533` (`include_advance=True`)\n- `accounts/report/purchase_register/purchase_register.py:510, 542` (`include_advance=True`)\n- `accounts/report/sales_register/sales_register.py:565` (`include_advance=True`)\n- `selling/doctype/sales_order/mapper.py:539`\n- `buying/doctype/purchase_order/mapper.py:144`\n\n## Python tests\n- `accounts/test_party.py:42–60`\n- `setup/doctype/supplier_group/test_supplier_group.py:86, 91`\n- `accounts/doctype/payment_entry/test_payment_entry.py:2834`\n- `accounts/doctype/payment_reconciliation/test_payment_reconciliation.py:190, 2534`\n- `accounts/doctype/unreconcile_payment/test_unreconcile_payment.py:462` (4th argument `True` passed by position), and line 520\n- `controllers/tests/test_accounts_controller.py:200, 1922`\n\n**Not covered:** I didn't find any hook overrides (`override_whitelisted_methods`) or other string references to this method. Custom apps installed outside this bench, and any external API clients, could still call the endpoint.",
+  "ttft_ms": 1435,
+  "type": "result",
+  "duration_ms": 25282,
+  "uuid": "dc4cf11e-76f1-4884-be49-42bd4a0d3a1b",
+  "ttft_stream_ms": 1050,
+  "time_to_request_ms": 113,
+  "time_to_request_phases_ms": {
+    "other": 6,
+    "system_prompt": 13,
+    "resume_other": 0,
+    "process_user_input": 3,
+    "input_attachments": 17,
+    "input_hooks": 2,
+    "conversation_append": 1,
+    "tool_pool_refresh": 2,
+    "init_message": 20,
+    "init_frame_send": 3,
+    "engine_pickup": 1,
+    "loop_entry": 3,
+    "message_prep": 3,
+    "model_config_wait": 2,
+    "autocompact": 2,
+    "request_announcements": 6,
+    "query_setup": 0,
+    "model_gates": 1,
+    "tool_schema_build": 15,
+    "message_normalization": 2,
+    "client_creation": 4,
+    "request_build": 7
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 36,
+  "time_to_request_cpu_ms": 141,
+  "time_to_request_major_faults": 4852,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 9,
+    "cpu_ms": 31,
+    "major_faults": 673,
+    "setup_ms": 2,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 3,
+    "ambient_wait_ms": 9,
+    "render_ms": 1,
+    "producers": 42,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 6,
+    "placement_ms": 1,
+    "render_ms": 8,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 2,
+    "record_attempt_ms": 0,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 1,
+    "sent_build_surrogate_scan_ms": 0
+  },
+  "first_content_frame_ms": 1050,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-opus-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 2742,
+      "cacheReadInputTokens": 139853,
+      "cacheCreationInputTokens": 16022,
+      "webSearchRequests": 0,
+      "costUSD": 0.2110266,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 286,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 16022,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z",
+  "written_at": "2026-12-08T12:30:11.435Z"
+}

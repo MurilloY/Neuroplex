@@ -1,0 +1,55 @@
+{
+ "summaries": {
+  "module:erpnext/stock/doctype/serial_no": "The Serial No doctype: a record per individually tracked unit of a serial-tracked Item. Stock-managed fields (item, warehouse, status, etc.) are maintained by stock transactions and locked against manual edits. The module also holds serial-string parsing, auto-numbering, FIFO auto-fetch of available serials, and the warranty/AMC maintenance status job. Tests cover creation rules, inter-company transfers, and maintenance status updates.",
+  "file:erpnext/stock/doctype/serial_no/README.md": "Short description of the Serial No doctype: a unique number for one unit of an Item, used for warranty or recall tracking.",
+  "file:erpnext/stock/doctype/serial_no/__init__.py": "Empty package marker for the serial_no doctype module.",
+  "file:erpnext/stock/doctype/serial_no/serial_no.js": "Client script for the Serial No form. It sets up fetches from customer, supplier and item, and restricts item_code to stock items with serial numbers. It limits work_order to submitted documents, locks item_code on saved records, and adds a 'View Ledgers' button that opens the Serial No Ledger report.",
+  "file:erpnext/stock/doctype/serial_no/serial_no.py": "Server logic for the Serial No doctype. It has validation (no direct creation with a warehouse, stock-managed fields locked), maintenance status computation, and deletion protection. It also has helpers for parsing serial strings, generating series numbers, and auto-fetching available serials, plus whitelisted APIs and a unique constraint on the DB.",
+  "file:erpnext/stock/doctype/serial_no/test_serial_no.py": "Tests for Serial No. They cover direct-creation restrictions, field locking, status after stock reconciliation cancellation and purchase return, inter-company transfers, incoming rate, series naming, auto-fetch, and maintenance status updates.",
+  "symbol:erpnext/stock/doctype/serial_no/serial_no.py#SerialNoCannotCreateDirectError": "ValidationError raised when a new Serial No is created manually with a warehouse.",
+  "symbol:erpnext/stock/doctype/serial_no/serial_no.py#SerialNoCannotCannotChangeError": "ValidationError raised when a stock-managed field of a Serial No is edited manually.",
+  "symbol:erpnext/stock/doctype/serial_no/serial_no.py#SerialNoWarehouseError": "ValidationError subclass for serial/warehouse mismatches. It is not raised within this file.",
+  "symbol:erpnext/stock/doctype/serial_no/serial_no.py#STOCK_MANAGED_FIELDS": "Tuple of fields (item_code, warehouse, batch_no, status, company, customer, purchase_rate) that only stock transactions may change.",
+  "symbol:erpnext/stock/doctype/serial_no/serial_no.py#SerialNo": "Serial No document controller, extending StockController. The via_stock_ledger flag marks changes coming from stock transactions. It strips the name before naming, reports duplicates through SerialBatchIdentity, and validates warehouse and maintenance status.",
+  "symbol:erpnext/stock/doctype/serial_no/serial_no.py#SerialNo.validate": "Blocks creating a new Serial No with a warehouse unless it comes via the stock ledger. It then sets the maintenance status and validates the locked fields.",
+  "symbol:erpnext/stock/doctype/serial_no/serial_no.py#SerialNo.validate_warehouse": "For existing docs edited outside the stock ledger, throws if any STOCK_MANAGED_FIELDS value changed.",
+  "symbol:erpnext/stock/doctype/serial_no/serial_no.py#SerialNo.set_maintenance_status": "Sets maintenance_status from the warranty and AMC expiry dates compared with today. Later checks override earlier ones, so Under Warranty has top priority, then Under AMC. It clears the status when neither date is set.",
+  "symbol:erpnext/stock/doctype/serial_no/serial_no.py#SerialNo.on_trash": "Prevents deletion if the serial appears in any non-cancelled Stock Ledger Entry for the item. The comparison is case-insensitive.",
+  "symbol:erpnext/stock/doctype/serial_no/serial_no.py#get_available_serial_nos": "Generates qty new unique serial numbers from a naming series.",
+  "symbol:erpnext/stock/doctype/serial_no/serial_no.py#get_new_serial_number": "Generates a serial with make_autoname and regenerates until none exists yet for the item.",
+  "symbol:erpnext/stock/doctype/serial_no/serial_no.py#get_items_html": "Builds a collapsible HTML block listing the serial numbers for an item. The serials are not escaped.",
+  "symbol:erpnext/stock/doctype/serial_no/serial_no.py#get_serial_nos": "Parses a serial string, split on newlines and commas, into a stripped list. Lists pass through unchanged.",
+  "symbol:erpnext/stock/doctype/serial_no/serial_no.py#get_serial_nos_from_sle_list": "Queries Serial and Batch Entry for the given bundles. It returns a dict mapping each bundle to its list of serial numbers.",
+  "symbol:erpnext/stock/doctype/serial_no/serial_no.py#clean_serial_no_string": "Normalizes a serial string to newline-separated values and returns an empty string for empty input.",
+  "symbol:erpnext/stock/doctype/serial_no/serial_no.py#update_maintenance_status": "Scheduled job. It finds serials with a past warranty or AMC date whose status is not yet Out of Warranty or Out of AMC. It recomputes the status and saves it directly to the DB.",
+  "symbol:erpnext/stock/doctype/serial_no/serial_no.py#auto_fetch_serial_number": "Whitelisted API that returns serial numbers in an item's warehouse for auto-selection, oldest first. It checks permissions and supports exclusions, batch filters and an expiry date. For POS Invoice it also excludes serials reserved by POS. It returns names or raw numbers.",
+  "symbol:erpnext/stock/doctype/serial_no/serial_no.py#get_pos_reserved_serial_nos": "Whitelisted API returning serial numbers reserved in POS for an item in a given warehouse. It checks permissions first.",
+  "symbol:erpnext/stock/doctype/serial_no/serial_no.py#fetch_serial_numbers": "Query builder helper that selects Serial No names for an item and warehouse, ordered by creation. It excludes given names and filters by batch and batch expiry.",
+  "symbol:erpnext/stock/doctype/serial_no/serial_no.py#get_serial_nos_for_outward": "Delegates to the serial_batch_bundle availability module and returns the serial numbers available for outward movement.",
+  "symbol:erpnext/stock/doctype/serial_no/test_serial_no.py#TestSerialNo": "Test case class for the Serial No doctype.",
+  "symbol:erpnext/stock/doctype/serial_no/test_serial_no.py#TestSerialNo.test_cannot_create_direct": "Checks that creating a Serial No with a warehouse manually raises an error.",
+  "symbol:erpnext/stock/doctype/serial_no/test_serial_no.py#TestSerialNo.test_cancelled_stock_reconciliation_marks_serials_inactive": "Checks that cancelling a stock reconciliation marks its serials Inactive.",
+  "symbol:erpnext/stock/doctype/serial_no/test_serial_no.py#TestSerialNo.test_purchase_return_marks_serial_inactive": "Checks that a purchase return makes the returned serial Inactive.",
+  "symbol:erpnext/stock/doctype/serial_no/test_serial_no.py#TestSerialNo.test_stock_managed_fields_cannot_be_edited": "Checks that manually editing stock-managed fields raises an error.",
+  "symbol:erpnext/stock/doctype/serial_no/test_serial_no.py#TestSerialNo.test_inter_company_transfer": "Tests that serial numbers move correctly between companies on an inter-company transfer.",
+  "symbol:erpnext/stock/doctype/serial_no/test_serial_no.py#TestSerialNo.test_inter_company_transfer_intermediate_cancellation": "Tests serial state when an intermediate document in an inter-company transfer chain is cancelled.",
+  "symbol:erpnext/stock/doctype/serial_no/test_serial_no.py#TestSerialNo.test_inter_company_transfer_fallback_on_cancel": "Tests that the serial falls back to its prior state when an inter-company transfer is cancelled.",
+  "symbol:erpnext/stock/doctype/serial_no/test_serial_no.py#TestSerialNo.test_correct_serial_no_incoming_rate": "Tests that serials carry the correct incoming rate in valuation.",
+  "symbol:erpnext/stock/doctype/serial_no/test_serial_no.py#TestSerialNo.test_serial_no_series_with_fieldname": "Tests serial naming series that use a field name.",
+  "symbol:erpnext/stock/doctype/serial_no/test_serial_no.py#TestSerialNo.test_auto_fetch": "Tests auto_fetch_serial_number across batch, exclusion, expiry and reservation scenarios.",
+  "symbol:erpnext/stock/doctype/serial_no/test_serial_no.py#TestSerialNo.test_update_maintenance_status_expires_past_warranty": "Checks that update_maintenance_status moves serials past warranty to Out of Warranty.",
+  "symbol:erpnext/stock/doctype/serial_no/test_serial_no.py#TestSerialNo.test_update_maintenance_status_excludes_out_of_amc": "Checks that serials already Out of AMC are skipped by update_maintenance_status.",
+  "symbol:erpnext/stock/doctype/serial_no/test_serial_no.py#TestSerialNo.test_update_maintenance_status_includes_null_status": "Checks that serials with a null status are still processed by update_maintenance_status.",
+  "symbol:erpnext/stock/doctype/serial_no/test_serial_no.py#get_auto_serial_nos": "Test helper that returns auto-generated serial numbers."
+ },
+ "notes": {
+  "module:erpnext/stock/doctype/serial_no": "## Serial No\n\n- `serial_no.py` holds the controller and the helpers that other stock modules call, such as `get_serial_nos` and `clean_serial_no_string`.\n- Serial No records are written by the stock ledger and bundle code (`via_stock_ledger=True`). Manual edits to `STOCK_MANAGED_FIELDS` are rejected.\n- A unique constraint on the DB is added through `SerialBatchIdentity`.\n- `update_maintenance_status` is a scheduled job.\n- `serial_no.js` provides the form UI and a link to the Serial No Ledger report."
+ },
+ "tags": {
+  "module:erpnext/stock/doctype/serial_no": [
+   "stock",
+   "serial-no",
+   "doctype"
+  ]
+ }
+}

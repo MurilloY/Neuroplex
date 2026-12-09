@@ -1,0 +1,35 @@
+{
+ "summaries": {
+  "module:erpnext/stock/doctype/item_customer_detail": "Defines the `Item Customer Detail` child DocType, which records the codes that customers or customer groups use for an Item. Its rows live in the Item's `customer_items` table and are read to put the customer's own item code on selling transactions and Blanket Orders. The module holds only the schema and an empty controller, so the behaviour is implemented by its consumers.",
+  "file:erpnext/stock/doctype/item_customer_detail/README.md": "One-line description of the DocType: the item codes that Customers use for the parent Item.",
+  "file:erpnext/stock/doctype/item_customer_detail/__init__.py": "Package marker that makes the DocType folder importable as a Python module.",
+  "file:erpnext/stock/doctype/item_customer_detail/item_customer_detail.py": "Controller for the `Item Customer Detail` child table. It declares only the `ItemCustomerDetail` class, with no custom logic.",
+  "symbol:erpnext/stock/doctype/item_customer_detail/item_customer_detail.py#ItemCustomerDetail": "`Document` subclass for a row mapping a `customer_name` and/or `customer_group` to a required `ref_code`. It has only auto-generated type hints and no methods or validation."
+ },
+ "notes": {
+  "module:erpnext/stock/doctype/item_customer_detail": "## Item Customer Detail\n\nChild table (`istable`) of `Item`, exposed as `Item.customer_items`. The schema is in `item_customer_detail.json`.\n\n| Field | Type | Notes |\n|---|---|---|\n| `customer_name` | Link → Customer | optional, indexed |\n| `customer_group` | Link → Customer Group | optional |\n| `ref_code` | Data | required, indexed, in global search |\n\n### Where the behaviour lives\n- `Item.fill_customer_code` (`stock/doctype/item/item.py`) joins the unique `ref_code` values into `Item.customer_code`. The order is not stable because it uses a set.\n- `stock/doctype/item/item.js` fills `customer_group` from the selected Customer and shows a message when the group is changed on a row that has a customer.\n- `get_party_item_code` (`stock/get_item_details.py`) sets `customer_item_code` on selling transactions. An exact customer match wins; otherwise it falls back to the customer's group.\n- The group fallback inspects only the first row matching the group, and uses it only if that row has no `customer_name`. Since the form fills the group on customer rows, a customer row listed first can hide a later group-only row.\n- `BlanketOrder.get_customer_items_ref` (`manufacturing/doctype/blanket_order/blanket_order.py`) matches by `customer_name` only, with no group fallback."
+ },
+ "tags": {
+  "module:erpnext/stock/doctype/item_customer_detail": [
+   "stock",
+   "item",
+   "customer",
+   "child-table"
+  ],
+  "file:erpnext/stock/doctype/item_customer_detail/README.md": [
+   "docs"
+  ],
+  "file:erpnext/stock/doctype/item_customer_detail/__init__.py": [
+   "package"
+  ],
+  "file:erpnext/stock/doctype/item_customer_detail/item_customer_detail.py": [
+   "doctype",
+   "controller"
+  ],
+  "symbol:erpnext/stock/doctype/item_customer_detail/item_customer_detail.py#ItemCustomerDetail": [
+   "doctype",
+   "child-table",
+   "customer-item-code"
+  ]
+ }
+}

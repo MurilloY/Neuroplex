@@ -1,0 +1,248 @@
+{
+  "id": "flow-transfer-for-manufacture",
+  "mode": "guided",
+  "run": 1,
+  "model": "claude-opus-5-5",
+  "wallMs": 31791,
+  "toolCalls": [
+    {
+      "name": "ToolSearch",
+      "input": "{\"query\":\"select:mcp__neuroplex__ask,mcp__neuroplex__source\"}"
+    },
+    {
+      "name": "mcp__neuroplex__ask",
+      "input": "{\"question\":\"Stock Entry Material Transfer for Manufacture submit updates Work Order transferred qty material_transferred_for_manufacturing\"}"
+    },
+    {
+      "name": "mcp__neuroplex__source",
+      "input": "{\"id\":\"erpnext/manufacturing/doctype/work_order/services/status.py\",\"start\":240,\"end\":340}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def on_submit|def on_cancel|update_job_card_and_work_order|update_transferred_qty|def _validate_work_order\",\"path\":\"erpnext/stock/doctype/stock_entry/services/material_transfer.py\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"_QTY_PURPOSES|def get_transferred_or_manufactured_qty|transferred_qty|def update_status\",\"path\":\"erpnext/manufacturing/doctype/work_order\",\"output_mode\":\"content\",\"glob\":\"*.py\",\"head_limit\":60}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"_configure_purpose_class|def on_submit|purpose_class\\\\.|\\\\.on_submit\\\\(\\\\)\",\"path\":\"erpnext/stock/doctype/stock_entry/stock_entry.py\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\manufacturing\\\\doctype\\\\work_order\\\\services\\\\status.py\",\"offset\":20,\"limit\":130}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\manufacturing\\\\doctype\\\\work_order\\\\services\\\\required_items.py\",\"offset\":35,\"limit\":25}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\manufacturing\\\\doctype\\\\work_order\\\\services\\\\required_items.py\",\"offset\":185,\"limit\":30}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def get_transferred_or_manufactured_qty\",\"path\":\"erpnext/manufacturing/doctype/work_order\",\"output_mode\":\"content\",\"-A\":30}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def recompute_material_transferred_for_manufacturing\",\"path\":\"erpnext/manufacturing/doctype/work_order/services/required_items.py\",\"output_mode\":\"content\",\"-A\":25}"
+    }
+  ],
+  "duration_api_ms": 28057,
+  "stop_reason": "end_turn",
+  "session_id": "86a5e539-57f1-40a2-a9a8-121acd25efa6",
+  "total_cost_usd": 0.311972,
+  "usage": {
+    "input_tokens": 16,
+    "cache_creation_input_tokens": 24188,
+    "cache_read_input_tokens": 263820,
+    "output_tokens": 3282,
+    "output_tokens_details": {
+      "thinking_tokens": 104
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 24188,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1593,
+        "cache_read_input_tokens": 47481,
+        "cache_creation_input_tokens": 3568,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 3568
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 16,
+      "outputTokens": 3282,
+      "cacheReadInputTokens": 263820,
+      "cacheCreationInputTokens": 24188,
+      "webSearchRequests": 0,
+      "costUSD": 0.311972,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 104,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 24188,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 12,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "The Work Order is never sent a running total. After the Stock Entry is submitted, it recalculates its transferred quantities from scratch by querying all submitted Stock Entries linked to it.\n\n### 1. How the submit gets to the Work Order\n- `StockEntry.on_submit` (`erpnext/stock/doctype/stock_entry/stock_entry.py:531`) passes the work to a class picked by purpose (`_configure_purpose_class`, line 250), calling `self.purpose_cls(self).on_submit()`.\n- For this purpose the class is `MaterialTransferForManufactureStockEntry` (`erpnext/stock/doctype/stock_entry/services/material_transfer.py:310`). Its `on_submit` (line 638) and `on_cancel` (line 641) both call `update_job_card_and_work_order` (line 644), which:\n  - If the entry has a Job Card, calls `set_transferred_qty` and `set_transferred_qty_in_job_card_item` on it.\n  - If the entry has a `work_order`:\n    - Checks it with `_validate_work_order()`.\n    - If `fg_completed_qty` is set:\n      - On submit it calls `wo_doc.add_additional_items(...)`; on cancel it calls `remove_additional_items(...)`.\n      - It then calls `wo_doc.run_method(\"update_work_order_qty\")`.\n    - It always calls `wo_doc.run_method(\"update_status\")`.\n    - If the Work Order has no operations, it calls `set_actual_dates()`.\n\n### 2. Header totals: `StatusService.update_work_order_qty`\n`erpnext/manufacturing/doctype/work_order/services/status.py:250`\n- It loops over `_QTY_PURPOSES` (line 23). For this purpose there are two fields:\n  - `material_transferred_for_manufacturing` (regular transfers)\n  - `additional_transferred_qty` (entries with `is_additional_transfer_entry = 1`)\n- `_update_qty_for_purpose` (line 269) calls `get_transferred_or_manufactured_qty` (line 358). That runs `SUM(Stock Entry.fg_completed_qty)` over entries where:\n  - `work_order` is this Work Order\n  - `docstatus = 1`\n  - `purpose = 'Material Transfer for Manufacture'`\n  - `is_additional_transfer_entry` matches the field\n  - corrective Job Cards are left out\n- It checks the sum against `qty × (1 + allowance%)`. The allowance is `transfer_extra_materials_percentage`, or `overproduction_percentage_for_work_order` if that is empty. If the sum is over the limit it raises `StockOverProductionError`. Otherwise it saves the sum with `db_set(fieldname, qty)`.\n- This step is skipped when the Work Order has operations and `transfer_material_against == \"Job Card\"` (`_skip_transfer_purpose`, line 312). In that case the Job Card path sets the quantities.\n- It also updates the Sales Order and Production Plan quantities, and calls `validate_additional_transferred_qty` if there is any additional quantity.\n\n### 3. Item rows and recheck: `update_status` → `update_required_items`\n- `StatusService.update_status` (`status.py:112`) first calls `refresh_material_transferred_for_manufacturing()`. This covers pick-list transfers, where `fg_completed_qty` is 0. It then sets `status` and calls `doc.update_required_items()`.\n- `update_required_items` (`erpnext/manufacturing/doctype/work_order/services/required_items.py:38`) recalculates returned and consumed quantities. On a submitted Work Order it also calls `update_transferred_qty_for_required_items` (line 190), which:\n  - Adds up the submitted transfer rows by item, warehouse and operation, and spreads them over `required_items` (`distribute_transfers_over_rows`).\n  - Writes each row's `transferred_qty` with `db_set`.\n  - If `reserve_stock` is on, updates the Stock Reservation Entries (`WorkOrderStockReservation.update_qty_in_stock_reservation`).\n  - Calls `recompute_material_transferred_for_manufacturing` (line 222). This keeps the `SUM(fg_completed_qty)` value when that sum is non-zero and no transfer lacks a for-quantity. Otherwise (the pick-list case) it derives the header quantity from how much of each item has actually been transferred.\n  - Updates `reserved_qty_for_production` in the bins.\n\nCancelling an entry runs the same code. Because everything is recalculated from submitted entries, the cancelled entry simply drops out of the totals.",
+  "ttft_ms": 1124,
+  "type": "result",
+  "duration_ms": 28619,
+  "uuid": "c48f0955-29e2-4f43-a763-06cc91dde0a1",
+  "ttft_stream_ms": 788,
+  "time_to_request_ms": 131,
+  "time_to_request_phases_ms": {
+    "other": 7,
+    "system_prompt": 15,
+    "resume_other": 0,
+    "process_user_input": 4,
+    "input_attachments": 21,
+    "input_hooks": 2,
+    "conversation_append": 1,
+    "tool_pool_refresh": 2,
+    "init_message": 22,
+    "init_frame_send": 4,
+    "engine_pickup": 1,
+    "loop_entry": 4,
+    "message_prep": 4,
+    "model_config_wait": 1,
+    "autocompact": 2,
+    "request_announcements": 8,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 18,
+    "message_normalization": 3,
+    "client_creation": 3,
+    "request_build": 8
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 50,
+  "time_to_request_cpu_ms": 172,
+  "time_to_request_major_faults": 5027,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 12,
+    "cpu_ms": 31,
+    "major_faults": 754,
+    "setup_ms": 2,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 4,
+    "ambient_wait_ms": 12,
+    "render_ms": 1,
+    "producers": 42,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 6,
+    "placement_ms": 1,
+    "render_ms": 10,
+    "after_ms": 1,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 2,
+    "images_ms": 0,
+    "post_process_ms": 1,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 12,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 1,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 1,
+    "sent_build_ms": 2,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 1,
+    "sent_build_surrogate_scan_ms": 0
+  },
+  "first_content_frame_ms": 788,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-opus-5-5": {
+      "inputTokens": 16,
+      "outputTokens": 3282,
+      "cacheReadInputTokens": 263820,
+      "cacheCreationInputTokens": 24188,
+      "webSearchRequests": 0,
+      "costUSD": 0.311972,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 104,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 24188,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z",
+  "written_at": "2026-12-09T21:40:03.798Z"
+}

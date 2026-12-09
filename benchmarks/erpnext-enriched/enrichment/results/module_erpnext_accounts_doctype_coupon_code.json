@@ -1,0 +1,60 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/coupon_code": "Defines the Coupon Code DocType: promotional codes and gift cards, with validity dates and usage limits, usually linked to a coupon-based Pricing Rule. The module handles code generation and master-data validation. Redemption checks and usage counting live in `pricing_rule/utils.py` and are called by Quotation, Sales Order, Sales Invoice and POS Invoice. Its tests cover that end-to-end behaviour.",
+  "file:erpnext/accounts/doctype/coupon_code/__init__.py": "Package marker that makes the `coupon_code` DocType folder importable.",
+  "file:erpnext/accounts/doctype/coupon_code/coupon_code.js": "Desk form script for Coupon Code. It limits the `pricing_rule` field to enabled, coupon-code-based rules and, when a rule is set, adds an \"Add/Edit Coupon Conditions\" button that opens it.",
+  "file:erpnext/accounts/doctype/coupon_code/coupon_code.py": "Server controller for the Coupon Code DocType. It names the document, generates a code when none is given, and validates dates, the linked Pricing Rule and gift card constraints.",
+  "file:erpnext/accounts/doctype/coupon_code/test_coupon_code.py": "Integration tests for coupons across selling and POS documents: applying, replacing and removing discounts, gift card customer restrictions, validity and usage limits, and counting a use only once across orders, invoices and credit notes. It also builds the shared coupon test fixtures.",
+  "symbol:erpnext/accounts/doctype/coupon_code/coupon_code.py#CouponCode": "Document class for a coupon, of type Promotional or Gift Card, holding the code, pricing rule, customer, validity window, `maximum_use` and `used` counter. It only manages the record itself; redemption is handled elsewhere.",
+  "symbol:erpnext/accounts/doctype/coupon_code/coupon_code.py#CouponCode.autoname": "Uses the stripped `coupon_name` as the document name and fills `coupon_code` if empty. Promotional codes take up to 8 uppercased non-digit, non-space characters of the name, adding a random 6-character suffix if that is empty or already taken. Gift Card codes are a random 10-character hash.",
+  "symbol:erpnext/accounts/doctype/coupon_code/coupon_code.py#CouponCode.validate": "Checks that `valid_from` and `valid_upto` are in order and validates the pricing rule. For Gift Cards it forces `maximum_use` to 1 and requires a `customer`.",
+  "symbol:erpnext/accounts/doctype/coupon_code/coupon_code.py#CouponCode.validate_pricing_rule": "Rejects a disabled Pricing Rule, but only when `pricing_rule` or `from_external_ecomm_platform` changes, so existing coupons stay editable after their rule is disabled. Coupons from an external e-commerce platform skip the check.",
+  "symbol:erpnext/accounts/doctype/coupon_code/test_coupon_code.py#test_create_test_data": "Idempotently creates the fixtures: item `_Test Tesla Car` priced at 5000, a 30% coupon-based Pricing Rule, a Sales Partner and the single-use coupon `SAVE30`. Despite the `test_` prefix it is a setup helper, and it switches the session user to Administrator.",
+  "symbol:erpnext/accounts/doctype/coupon_code/test_coupon_code.py#TestCouponCode": "Test suite for coupon behaviour on the master record and on Quotation, Sales Order, Sales Invoice and POS Invoice. `setUp` creates the shared fixtures.",
+  "symbol:erpnext/accounts/doctype/coupon_code/test_coupon_code.py#TestCouponCode.test_multiple_coupons_for_one_pricing_rule": "Verifies that two coupons sharing one Pricing Rule each apply the discount and track their own `used` count.",
+  "symbol:erpnext/accounts/doctype/coupon_code/test_coupon_code.py#TestCouponCode.test_change_coupon_on_server_save": "Checks that changing or removing the coupon on a saved order recalculates rates, pricing rules and free items on server save. Replaced or removed coupons are not counted as used.",
+  "symbol:erpnext/accounts/doctype/coupon_code/test_coupon_code.py#TestCouponCode.test_replace_rate_coupon": "Checks that replacing a fixed-rate coupon restores the correct price through to invoice totals, GL and Payment Ledger entries and their cancellation. It also checks that Guest cannot call `apply_pricing_rule` and that a missing Item Price blocks removing the coupon.",
+  "symbol:erpnext/accounts/doctype/coupon_code/test_coupon_code.py#TestCouponCode.test_copied_order_uses_selected_coupon": "Verifies that a copied order is priced by the coupon selected on the copy, or none, leaving the original order unchanged.",
+  "symbol:erpnext/accounts/doctype/coupon_code/test_coupon_code.py#TestCouponCode.test_gift_card_customer": "Verifies that a Gift Card works only for its customer on Sales Order, Sales Invoice, POS Invoice and Quotation, including Lead or Prospect quotations resolved through the linked Customer.",
+  "symbol:erpnext/accounts/doctype/coupon_code/test_coupon_code.py#TestCouponCode.test_quotation_coupon_validity": "Checks that Quotations reject not-yet-valid, expired or exhausted coupons, and that submitting one does not consume a use.",
+  "symbol:erpnext/accounts/doctype/coupon_code/test_coupon_code.py#TestCouponCode.test_generated_coupon_codes_do_not_collide": "Verifies that two promotional coupons with the same name prefix get distinct auto-generated codes.",
+  "symbol:erpnext/accounts/doctype/coupon_code/test_coupon_code.py#TestCouponCode.test_disabled_pricing_rule_validation": "Checks that new or re-pointed coupons cannot use a disabled Pricing Rule, while existing coupons that already use it can still be saved.",
+  "symbol:erpnext/accounts/doctype/coupon_code/test_coupon_code.py#TestCouponCode.test_cannot_save_coupon_with_reversed_validity_dates": "Verifies that `valid_upto` earlier than `valid_from` raises `InvalidDates`.",
+  "symbol:erpnext/accounts/doctype/coupon_code/test_coupon_code.py#TestCouponCode.test_sales_order_with_coupon_code": "Checks that applying `SAVE30` to a Sales Order drops the rate from 5000 to 3500 and that submitting increments `used`.",
+  "symbol:erpnext/accounts/doctype/coupon_code/test_coupon_code.py#TestCouponCode.test_invoice_from_order_consumes_coupon_once": "Verifies that invoicing a coupon order does not count a second use, and that only cancelling the order releases it.",
+  "symbol:erpnext/accounts/doctype/coupon_code/test_coupon_code.py#TestCouponCode.test_partial_invoices_do_not_consume_coupon_again": "Verifies that several partial invoices from one order consume the coupon only once.",
+  "symbol:erpnext/accounts/doctype/coupon_code/test_coupon_code.py#TestCouponCode.test_new_invoice_items_cannot_reuse_exhausted_order_coupon": "Checks that adding an item not linked to the Sales Order makes the invoice fail the exhausted-coupon check.",
+  "symbol:erpnext/accounts/doctype/coupon_code/test_coupon_code.py#TestCouponCode.test_mismatched_order_detail_cannot_reuse_exhausted_coupon": "Checks that an invoice item whose `so_detail` belongs to a different order cannot reuse the exhausted coupon.",
+  "symbol:erpnext/accounts/doctype/coupon_code/test_coupon_code.py#TestCouponCode.test_mixed_orders_cannot_reuse_exhausted_coupon": "Checks that an invoice combining a coupon order with a non-coupon order is rejected when the coupon is exhausted.",
+  "symbol:erpnext/accounts/doctype/coupon_code/test_coupon_code.py#TestCouponCode.test_order_without_coupon_does_not_exempt_invoice": "Verifies that a coupon first added on the invoice is consumed by the invoice and released when it is cancelled.",
+  "symbol:erpnext/accounts/doctype/coupon_code/test_coupon_code.py#TestCouponCode.test_credit_note_does_not_consume_coupon_again": "Checks that a credit note keeps the coupon and discounted rate without changing `used`; only cancelling the original invoice releases the use.",
+  "symbol:erpnext/accounts/doctype/coupon_code/test_coupon_code.py#TestCouponCode.test_coupon_without_max_use": "Verifies that `maximum_use = 0` means unlimited use. It relies on `from_external_ecomm_platform` to create a coupon without a Pricing Rule.",
+  "symbol:erpnext/accounts/doctype/coupon_code/test_coupon_code.py#TestCouponCode.test_validate_coupon_code_rejections": "Checks that `validate_coupon_code` rejects future, expired and exhausted coupons and accepts a valid one.",
+  "symbol:erpnext/accounts/doctype/coupon_code/test_coupon_code.py#TestCouponCode.test_update_coupon_code_count_cancel_and_exhaust": "Verifies that `update_coupon_code_count` releases a use on cancel, counts up to `maximum_use` and rejects further use.",
+  "symbol:erpnext/accounts/doctype/coupon_code/test_coupon_code.py#TestCouponCode.make_coupon_order": "Helper that builds a Sales Order for the test item with a given quantity and coupon. It inserts and submits the order unless `do_not_save` is set."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/coupon_code": "## Coupon Code\n\n**Files**\n- `coupon_code.py`: naming, code generation and validation of the master record.\n- `coupon_code.js`: Pricing Rule filter and shortcut button.\n- `test_coupon_code.py`: fixtures and integration tests.\n\n**Where redemption happens**\n- `validate_coupon_code` and `update_coupon_code_count` are in `erpnext/accounts/doctype/pricing_rule/utils.py`.\n- Quotation validates the coupon but does not consume it.\n- Sales Order, Sales Invoice and POS Invoice validate it and update `used`.\n\n**Rules covered by the tests**\n- An invoice made from a coupon order, or a credit note, does not consume another use.\n- `maximum_use = 0` means unlimited.\n- Gift Cards require a customer, are single-use and work only for that customer."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/coupon_code": [
+   "coupon",
+   "discount",
+   "pricing",
+   "selling"
+  ],
+  "file:erpnext/accounts/doctype/coupon_code/coupon_code.py": [
+   "doctype",
+   "controller",
+   "validation"
+  ],
+  "file:erpnext/accounts/doctype/coupon_code/coupon_code.js": [
+   "form-script",
+   "ui"
+  ],
+  "file:erpnext/accounts/doctype/coupon_code/test_coupon_code.py": [
+   "tests",
+   "coupon"
+  ]
+ }
+}

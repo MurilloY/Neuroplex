@@ -1,0 +1,70 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/financial_ratios": "The Financial Ratios script report of ERPNext Accounts shows liquidity, solvency (including profitability) and turnover ratios per fiscal year for a company. The Python backend builds balances from the shared financial statements engine and classifies accounts by group account type, account category or ledger account type, so it also works on shipped charts of accounts whose groups are untyped. The JS file defines the filters and heading formatting, and the tests cover the classification and period rules.",
+  "file:erpnext/accounts/report/financial_ratios/__init__.py": "Package marker that makes the Financial Ratios report folder importable as a Python module.",
+  "file:erpnext/accounts/report/financial_ratios/financial_ratios.js": "Client-side definition of the Financial Ratios report: company and fiscal year range filters, plus hidden periodicity (Yearly) and period date filters. Its formatter bolds the three section heading rows and switches their numeric columns to Data type.",
+  "file:erpnext/accounts/report/financial_ratios/financial_ratios.py": "Server side of the Financial Ratios report. It loads Asset, Liability, Income and Expense balances per fiscal year, sorts accounts into ratio groups (current assets, fixed assets, direct income and so on), and computes liquidity, solvency and turnover ratios.",
+  "file:erpnext/accounts/report/financial_ratios/test_financial_ratios.py": "Integration tests for the Financial Ratios report that post journal entries on `_Test Company`. They check account grouping by type and category, per-year income (also after period closing), and average receivables in company currency.",
+  "symbol:erpnext/accounts/report/financial_ratios/financial_ratios.py#GroupLedgers": "Frozen dataclass describing how to find the accounts of a ratio group when no group account is typed with it. It holds the matching account categories, fallback account types and a `whole_root_if_none` flag.",
+  "symbol:erpnext/accounts/report/financial_ratios/financial_ratios.py#GroupLedgers.get_accounts": "Returns the names of the non-group accounts that match by inherited category or account type. If `whole_root_if_none` is set and no account in the company has one of the categories, it returns the root group(s) instead, so the whole root counts.",
+  "symbol:erpnext/accounts/report/financial_ratios/financial_ratios.py#GroupLedgers.has_category_accounts": "Checks in the database whether the company, taken from the first account in the dict, has any account with one of this group's categories. Returns False for an empty dict.",
+  "symbol:erpnext/accounts/report/financial_ratios/financial_ratios.py#GroupLedgers.matches": "Decides whether an account belongs to the group. An account category, when present, is decisive; `account_type` is used only when there is no category.",
+  "symbol:erpnext/accounts/report/financial_ratios/financial_ratios.py#GROUP_LEDGERS": "Mapping from ratio group (Current Asset, Fixed Asset, Current Liability, Direct Expense, Direct Income) to its `GroupLedgers` rule. Direct Income matches only the \"Revenue from Operations\" category and falls back to total income when the company has no account with that category.",
+  "symbol:erpnext/accounts/report/financial_ratios/financial_ratios.py#execute": "Report entry point: forces `filter_based_on` to Fiscal Year (mutating the filters), fills in missing period dates, builds the period list and returns the columns and ratio rows.",
+  "symbol:erpnext/accounts/report/financial_ratios/financial_ratios.py#setup_filters": "Fills missing `period_start_date` and `period_end_date` from the start of the from fiscal year and the end of the to fiscal year.",
+  "symbol:erpnext/accounts/report/financial_ratios/financial_ratios.py#get_columns": "Builds the \"Ratios\" label column plus one Float column per period, and also returns the list of period keys.",
+  "symbol:erpnext/accounts/report/financial_ratios/financial_ratios.py#get_ratios_data": "Aggregates per-year totals for each ratio group (including quick assets, COGS and direct expense) with `update_balances`, then appends the liquidity, solvency and turnover sections.",
+  "symbol:erpnext/accounts/report/financial_ratios/financial_ratios.py#get_gl_data": "Fetches statement rows through `financial_statements.get_data` and returns (assets, liabilities, income, expense). Assets and liabilities are cumulative balances, while income and expense are per period only and ignore closing entries, as in the Profit and Loss Statement.",
+  "symbol:erpnext/accounts/report/financial_ratios/financial_ratios.py#add_liquidity_ratios": "Appends the heading and the Current Ratio and Quick Ratio rows, both divided by current liabilities.",
+  "symbol:erpnext/accounts/report/financial_ratios/financial_ratios.py#add_solvency_ratios": "Appends Debt Equity, Gross Profit, Net Profit, Return on Asset and Return on Equity ratios. Equity is derived as total assets minus total liabilities, and profit as total income minus total expense.",
+  "symbol:erpnext/accounts/report/financial_ratios/financial_ratios.py#add_turnover_ratios": "Appends Fixed Asset, Debtor, Creditor and Inventory turnover rows, using average receivable, payable and stock balances. The payable average is negated because payables are credit balances; Creditor Turnover uses direct expense as numerator.",
+  "symbol:erpnext/accounts/report/financial_ratios/financial_ratios.py#update_balances": "Mutates the passed dicts for one year: the root total, the ratio group balance and, for Asset and Liability data, the sum of Bank, Cash and Receivable ledgers (quick assets). \"Cost of Goods Sold\" is a special case that sums every row with that `account_type` instead of using `get_group_accounts`.",
+  "symbol:erpnext/accounts/report/financial_ratios/financial_ratios.py#get_group_accounts": "Returns the accounts that make up a ratio group: the outermost groups typed with it, otherwise the accounts selected by its `GROUP_LEDGERS` rule.",
+  "symbol:erpnext/accounts/report/financial_ratios/financial_ratios.py#is_outermost_group_of_type": "True if the entry is a group of the given account type with no ancestor group of the same type, which avoids counting nested groups twice.",
+  "symbol:erpnext/accounts/report/financial_ratios/financial_ratios.py#get_account_categories": "Loads the `account_category` of the given accounts from the database and returns each account's effective category, inherited from the nearest parent when it has none.",
+  "symbol:erpnext/accounts/report/financial_ratios/financial_ratios.py#get_inherited_category": "Walks up `parent_account` links until it finds an account with a category, and returns that category or None.",
+  "symbol:erpnext/accounts/report/financial_ratios/financial_ratios.py#avg_ratio_balance": "For each period, averages the company-currency balance of an account type on the day before the period starts and on its last day, using `get_balance_on`.",
+  "symbol:erpnext/accounts/report/financial_ratios/financial_ratios.py#calculate_ratio": "Divides value by denominator at the given precision, returning 0 when the denominator is zero or empty.",
+  "symbol:erpnext/accounts/report/financial_ratios/test_financial_ratios.py#TestFinancialRatios": "Test suite for the Financial Ratios report on `_Test Company`, with helpers to post journal entries, create accounts and read group balances.",
+  "symbol:erpnext/accounts/report/financial_ratios/test_financial_ratios.py#TestFinancialRatios.test_fixed_asset_turnover_uses_net_fixed_assets": "Regression test that Fixed Asset Turnover divides net sales by net fixed assets, not total assets.",
+  "symbol:erpnext/accounts/report/financial_ratios/test_financial_ratios.py#TestFinancialRatios.test_ratios_on_standard_chart_without_group_account_types": "Checks that gross and net profit ratios are correct, and that current, quick, debtor and creditor ratios are non-zero, on a chart without typed groups.",
+  "symbol:erpnext/accounts/report/financial_ratios/test_financial_ratios.py#TestFinancialRatios.test_ledger_takes_category_of_its_parent_group": "Checks that a ledger without a category under Tax Assets is counted as a current asset through its parent's category.",
+  "symbol:erpnext/accounts/report/financial_ratios/test_financial_ratios.py#TestFinancialRatios.test_category_takes_precedence_over_account_type": "Checks that a Payable account categorised as Long-term Borrowings is not counted as a current liability.",
+  "symbol:erpnext/accounts/report/financial_ratios/test_financial_ratios.py#TestFinancialRatios.test_other_income_is_not_sales_in_a_year_without_sales": "Checks that interest income does not count as net sales when the company has a Revenue from Operations category.",
+  "symbol:erpnext/accounts/report/financial_ratios/test_financial_ratios.py#TestFinancialRatios.test_net_sales_are_total_income_without_revenue_category": "Checks that net sales fall back to total income when the company's Revenue from Operations category is cleared.",
+  "symbol:erpnext/accounts/report/financial_ratios/test_financial_ratios.py#TestFinancialRatios.test_fixed_asset_turnover_combines_groups_of_same_type": "Checks that separate Fixed Asset groups are summed and a nested one is not counted twice.",
+  "symbol:erpnext/accounts/report/financial_ratios/test_financial_ratios.py#TestFinancialRatios.test_direct_expense_combines_groups_of_same_type": "Checks that balances from two separate Direct Expense groups are added together.",
+  "symbol:erpnext/accounts/report/financial_ratios/test_financial_ratios.py#TestFinancialRatios.test_income_is_for_the_selected_year_only": "Checks that sales posted before the period start do not change the selected year's income.",
+  "symbol:erpnext/accounts/report/financial_ratios/test_financial_ratios.py#TestFinancialRatios.test_income_survives_closing_the_selected_year": "Checks that submitting a Period Closing Voucher does not zero the year's income.",
+  "symbol:erpnext/accounts/report/financial_ratios/test_financial_ratios.py#TestFinancialRatios.test_average_debtors_in_company_currency": "Checks that a USD receivable moves average debtors by its company-currency value (100 USD at 80 gives an average increase of 4000).",
+  "symbol:erpnext/accounts/report/financial_ratios/test_financial_ratios.py#TestFinancialRatios.get_period_list": "Test helper that builds the report's period list from the filters.",
+  "symbol:erpnext/accounts/report/financial_ratios/test_financial_ratios.py#TestFinancialRatios.get_total_income": "Test helper returning the Income root balance for the first period, taken from `get_gl_data`.",
+  "symbol:erpnext/accounts/report/financial_ratios/test_financial_ratios.py#TestFinancialRatios.get_group_balance": "Test helper that runs `update_balances` for one ratio group and root type and returns the current year's balance, or 0.",
+  "symbol:erpnext/accounts/report/financial_ratios/test_financial_ratios.py#TestFinancialRatios.get_report_filters": "Test helper building yearly report filters for the fiscal year that contains today.",
+  "symbol:erpnext/accounts/report/financial_ratios/test_financial_ratios.py#TestFinancialRatios.make_group_with_ledger": "Test helper that creates a typed group account and one ledger under it.",
+  "symbol:erpnext/accounts/report/financial_ratios/test_financial_ratios.py#TestFinancialRatios.make_journal_entry": "Test helper that inserts and submits a two-line Journal Entry, adding the party only on Receivable or Payable accounts."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/financial_ratios": "## Financial Ratios report\n\n**Flow:** `execute` → `setup_filters` → `get_period_list` → `get_columns` → `get_ratios_data` (`get_gl_data`, `update_balances`, then the three `add_*_ratios` functions).\n\n**Account grouping** (`get_group_accounts`):\n1. Outermost group accounts whose `account_type` is the ratio group.\n2. Otherwise the `GROUP_LEDGERS` rule: the account category (own or inherited) decides; `account_type` is used only without a category.\n3. Direct Income uses total income if the company has no \"Revenue from Operations\" account.\n\n**Exceptions to this grouping**\n- Cost of Goods Sold sums rows by `account_type`.\n- Quick assets are the Bank, Cash and Receivable ledgers.\n- Turnover averages come from `get_balance_on` by account type, not from the grouping above.\n\n**Period rules:** balance sheet figures are cumulative; income and expense cover each period only and ignore closing entries."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/financial_ratios": [
+   "accounting",
+   "report",
+   "financial-ratios"
+  ],
+  "file:erpnext/accounts/report/financial_ratios/financial_ratios.py": [
+   "report",
+   "backend",
+   "accounting"
+  ],
+  "file:erpnext/accounts/report/financial_ratios/financial_ratios.js": [
+   "report",
+   "frontend",
+   "filters"
+  ],
+  "file:erpnext/accounts/report/financial_ratios/test_financial_ratios.py": [
+   "tests"
+  ]
+ }
+}

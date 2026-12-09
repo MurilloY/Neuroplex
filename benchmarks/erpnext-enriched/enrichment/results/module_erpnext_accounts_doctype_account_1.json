@@ -1,0 +1,71 @@
+{
+ "summaries": {
+  "file:erpnext/accounts/doctype/account/README.md": "Short README stating that the Account DocType represents an accounting ledger or group in the chart of accounts.",
+  "file:erpnext/accounts/doctype/account/__init__.py": "Empty package marker for the Account doctype module.",
+  "file:erpnext/accounts/doctype/account/account.js": "Client script for the Account form. It toggles field visibility, including the freeze_account field when the server sets can_freeze_account. It adds custom buttons: convert group to ledger, convert ledger to group, merge account and update account name/number. Those buttons call the whitelisted server methods in account.py.",
+  "file:erpnext/accounts/doctype/account/account.py": "Server-side controller for the Account doctype, a nested-set tree (chart of accounts) per company. It validates hierarchy, root and report types, account numbers, currency, freezing, and group/ledger conversion. It propagates accounts to child companies, and handles renaming, numbering and merging of accounts. Merge and rename are guarded by an idle-system check on GL Entry.",
+  "file:erpnext/accounts/doctype/account/account_tree.js": "Tree-view settings for the Account doctype (frappe.treeview_settings['Account']). It has a company selector, node toolbar actions, and a create-account dialog. It also handles expanding the chart per company and adding or renaming accounts from the tree.",
+  "symbol:erpnext/accounts/doctype/account/account.py#RootNotEditable": "Exception raised when someone tries to edit a root account.",
+  "symbol:erpnext/accounts/doctype/account/account.py#BalanceMismatchError": "Exception class for balance mismatch errors.",
+  "symbol:erpnext/accounts/doctype/account/account.py#InvalidAccountMergeError": "Exception raised when two accounts cannot be merged, either because their properties differ or because the resulting balance would violate Balance Must Be.",
+  "symbol:erpnext/accounts/doctype/account/account.py#Account": "Account document class, a NestedSet with parent_account as its parent field. It contains all validation, child-company sync, group/ledger conversion and deletion rules for chart-of-accounts nodes.",
+  "symbol:erpnext/accounts/doctype/account/account.py#Account.on_update": "Calls the NestedSet on_update to maintain lft/rgt, unless the flag ignore_update_nsm is set. That flag lets bulk chart imports skip the rebuild.",
+  "symbol:erpnext/accounts/doctype/account/account.py#Account.is_allowed_to_set_frozen_value": "Returns True if the company has a role_allowed_for_frozen_entries and the current user holds that role. It controls who may change freeze_account.",
+  "symbol:erpnext/accounts/doctype/account/account.py#Account.autoname": "Sets the document name to 'number - name - company abbr', using get_autoname_with_number.",
+  "symbol:erpnext/accounts/doctype/account/account.py#Account.validate": "Orchestrates all validations in order: parent, parent/child type, root details, account number, disabled, group/ledger, root/report type, mandatory fields, frozen modifier, balance direction, currency, root-company sync, receivable/payable and stock type changes. It is skipped entirely when the allow_unverified_charts flag is set.",
+  "symbol:erpnext/accounts/doctype/account/account.py#Account.validate_parent_child_account_type": "Prevents a child from having the same account_type as its parent for types like Direct Income, Current Asset or Indirect Expense. Only the parent may have these types.",
+  "symbol:erpnext/accounts/doctype/account/account.py#Account.validate_parent": "Checks that the parent account exists, is not the account itself, is a group, and belongs to the same company.",
+  "symbol:erpnext/accounts/doctype/account/account.py#Account.set_root_and_report_type": "Inherits report_type and root_type from the parent. For groups, it cascades changed values to all descendants by lft/rgt with a bulk update. It defaults report_type from root_type (Balance Sheet or Profit and Loss).",
+  "symbol:erpnext/accounts/doctype/account/account.py#Account.validate_report_type_change": "Blocks a report type change when the account or its subtree has non-cancelled GL entries.",
+  "symbol:erpnext/accounts/doctype/account/account.py#Account.validate_receivable_payable_account_type": "When a Receivable or Payable account changes type and has GL entries, it shows a warning and adds a comment instead of blocking. The warning is that the Accounts Receivable/Payable reports would become incorrect.",
+  "symbol:erpnext/accounts/doctype/account/account.py#Account.validate_stock_account_type_change": "Blocks changing a Stock account's type if the warehouses mapped to it have non-cancelled Stock Ledger Entries.",
+  "symbol:erpnext/accounts/doctype/account/account.py#Account.stock_ledger_entry_exists": "Uses the warehouse-account map to find warehouses linked to this account. It returns True if any have non-cancelled Stock Ledger Entries.",
+  "symbol:erpnext/accounts/doctype/account/account.py#Account.validate_root_details": "Root accounts (with no parent) cannot be edited once saved, and a root must be a group.",
+  "symbol:erpnext/accounts/doctype/account/account.py#Account.validate_root_company_and_sync_account_to_children": "Enforces the company hierarchy. In a child company, the account must exist in the root company unless child creation is allowed. In a parent company, it creates or updates the matching account in descendant companies. It is skipped via ignore_root_company_validation flags.",
+  "symbol:erpnext/accounts/doctype/account/account.py#Account.validate_disabled": "When an account is being disabled, checks that it is not a company default account.",
+  "symbol:erpnext/accounts/doctype/account/account.py#Account.validate_group_or_ledger": "When is_group changes, enforces the rules. A group with GL entries cannot become a ledger, and a ledger with an account_type cannot become a group. A group with children cannot become a ledger, and default accounts cannot become groups.",
+  "symbol:erpnext/accounts/doctype/account/account.py#Account.validate_default_accounts_in_company": "Throws if this account is set in any company default account field (from get_company_default_account_fields). It is used when disabling an account or converting it to a group.",
+  "symbol:erpnext/accounts/doctype/account/account.py#Account.validate_frozen_accounts_modifier": "Throws if freeze_account changed and the user lacks the company's role_allowed_for_frozen_entries, unless the sync flag is set.",
+  "symbol:erpnext/accounts/doctype/account/account.py#Account.validate_balance_must_be_debit_or_credit": "For existing accounts, throws if the current balance contradicts the chosen 'Balance Must Be' (for example a debit balance with Credit required).",
+  "symbol:erpnext/accounts/doctype/account/account.py#Account.validate_account_currency": "Defaults account_currency to the company currency and records whether the currency was explicit. It blocks changing currency once GL entries exist in another currency.",
+  "symbol:erpnext/accounts/doctype/account/account.py#Account.validate_account_number": "Ensures the account number is unique within the company, optionally for a supplied number (used when renaming).",
+  "symbol:erpnext/accounts/doctype/account/account.py#Account.create_account_for_child_company": "For each descendant company, creates a copy of this account under the mapped parent account. If one already exists, it syncs account_type, freeze_account and balance_must_be. It throws if the child company's parent is missing or is a ledger.",
+  "symbol:erpnext/accounts/doctype/account/account.py#Account.convert_group_to_ledger": "Whitelisted method. Converts a group to a ledger if it has no children and no GL entries, then saves it.",
+  "symbol:erpnext/accounts/doctype/account/account.py#Account.convert_ledger_to_group": "Whitelisted method. Converts a ledger to a group if it has no GL entries and no account_type (unless exclude_account_type_check is set), then saves it.",
+  "symbol:erpnext/accounts/doctype/account/account.py#Account.validate_mandatory": "Requires root_type and report_type to be set.",
+  "symbol:erpnext/accounts/doctype/account/account.py#Account.on_trash": "Blocks deletion when GL entries exist, then runs the NestedSet on_trash (which checks for children).",
+  "symbol:erpnext/accounts/doctype/account/account.py#get_parent_account": "Whitelisted link-field search query. Returns group accounts of the given company that match the search text, to populate the Parent Account dropdown.",
+  "symbol:erpnext/accounts/doctype/account/account.py#has_ledger_entries_in_subtree": "Returns True if any non-cancelled GL Entry belongs to an account within the lft/rgt range, joining Account and GL Entry.",
+  "symbol:erpnext/accounts/doctype/account/account.py#get_account_currency": "Helper that returns an account's currency, falling back to its company's default currency, with per-request caching via local_cache.",
+  "symbol:erpnext/accounts/doctype/account/account.py#get_account_autoname": "Builds the account name 'number - name - abbr' (number optional) and validates that the company exists.",
+  "symbol:erpnext/accounts/doctype/account/account.py#update_account_number": "Whitelisted POST endpoint to change an account's name and number. It requires an idle system and write permission, and rejects renames of accounts that mirror a parent company's account. It renames the doc and syncs matching accounts in descendant companies. The from_descendant argument is deprecated and ignored.",
+  "symbol:erpnext/accounts/doctype/account/account.py#validate_rename_in_child_company": "Throws if the account also exists in an ancestor company, so renaming must go through the parent. This is skipped if the company allows account creation against the child company.",
+  "symbol:erpnext/accounts/doctype/account/account.py#update_child_company_account_number": "Applies a name/number change to a synced child-company account after a write-permission check. It does not run the ancestor-rename validation.",
+  "symbol:erpnext/accounts/doctype/account/account.py#set_account_name_and_number": "Strips and validates the new name and number, then writes them with db.set_value. It renames the document to the new autoname if it differs, and returns the new name.",
+  "symbol:erpnext/accounts/doctype/account/account.py#merge_account": "Whitelisted POST endpoint that merges the old account into the new one. It checks idle system, permissions, merge compatibility and balance. If the old group is an ancestor of the new account, it reparents the new one first. It then calls rename_doc with merge=1.",
+  "symbol:erpnext/accounts/doctype/account/account.py#validate_accounts_can_be_merged": "Requires the same is_group, root_type, company, currency and (for ledgers) account_type on both accounts. Otherwise it raises InvalidAccountMergeError.",
+  "symbol:erpnext/accounts/doctype/account/account.py#validate_balance_after_merge": "If the target has a Balance Must Be, it throws InvalidAccountMergeError when the combined balance would have the wrong sign.",
+  "symbol:erpnext/accounts/doctype/account/account.py#get_balance_after_merge": "Computes the balance after the merge. If one account is an ancestor of the other, it uses the ancestor's balance, because the subtree is already included. Otherwise it sums both balances.",
+  "symbol:erpnext/accounts/doctype/account/account.py#get_merge_properties": "Returns the tuple of properties compared when merging: is_group, root_type, company, currency, and account_type for ledgers only.",
+  "symbol:erpnext/accounts/doctype/account/account.py#get_root_company": "Whitelisted. Returns the topmost ancestor company as a one-element list, or an empty list if the company is already root.",
+  "symbol:erpnext/accounts/doctype/account/account.py#sync_update_account_number_in_child": "Finds same-named (and same-numbered) accounts in descendant companies and applies the new name and number to each.",
+  "symbol:erpnext/accounts/doctype/account/account.py#_ensure_idle_system": "Guard for rename and merge. It takes a lock on GL Entry (an exclusive table lock on Postgres, a for_update read on MariaDB) and throws if a GL entry was modified in the last 5 minutes. It is skipped in tests.",
+  "symbol:erpnext/accounts/doctype/account/account.py#get_company_default_account_fields": "Returns a map of Company default-account field names to their labels. It is used to stop accounts that serve as company defaults from being disabled or turned into groups."
+ },
+ "tags": {
+  "file:erpnext/accounts/doctype/account/account.py": [
+   "accounting",
+   "chart-of-accounts",
+   "nested-set",
+   "validation"
+  ],
+  "file:erpnext/accounts/doctype/account/account.js": [
+   "form",
+   "ui"
+  ],
+  "file:erpnext/accounts/doctype/account/account_tree.js": [
+   "tree-view",
+   "ui"
+  ]
+ }
+}

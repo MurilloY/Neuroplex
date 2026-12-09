@@ -1,0 +1,72 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/share_balance": "The \"Share Balance\" script report, which shows how many shares of each type a shareholder holds on a given date, with their average rate and amount. It rebuilds holdings from submitted Share Transfer records by netting received against sent share number ranges. The JS file defines the filters, the Python file computes the rows, and the test file covers the holding and valuation rules.",
+  "file:erpnext/accounts/report/share_balance/__init__.py": "Package marker for the Share Balance report module.",
+  "file:erpnext/accounts/report/share_balance/share_balance.js": "Client-side definition of the report filters: a mandatory `date` (default today) and an optional `shareholder` link. It offers no `company` filter, although the Python code honors one if passed.",
+  "file:erpnext/accounts/report/share_balance/share_balance.py": "Server-side logic of the Share Balance report. It reads submitted Share Transfers up to the selected date, works out which share number ranges are still held, values each at its last receipt rate and aggregates them by share type.",
+  "file:erpnext/accounts/report/share_balance/test_share_balance.py": "Integration tests for the report: filter validation, as-on-date and company scoping, average rate, transfers out, company (treasury) shareholder holdings, and independence from the order transfers are saved or submitted. It also provides helpers to create share types and transfers.",
+  "symbol:erpnext/accounts/report/share_balance/share_balance.py#execute": "Report entry point returning `(columns, data)`; it throws if `date` is missing and returns no rows without a `shareholder`. It merges the held blocks into one row per share type, summing shares and amount and recomputing the average rate.",
+  "symbol:erpnext/accounts/report/share_balance/share_balance.py#get_columns": "Returns the five column definitions: Shareholder, Share Type, No of Shares, Average Rate and Amount. The `filters` argument is unused.",
+  "symbol:erpnext/accounts/report/share_balance/share_balance.py#get_all_shares": "Returns the share blocks a shareholder holds on `date`, optionally limited to a company, each valued at the rate it was last received at. A nonexistent shareholder yields an empty list. Holdings come from receive/send counts per share number, not from the order of saving or submitting.",
+  "symbol:erpnext/accounts/report/share_balance/share_balance.py#get_transfers": "Queries submitted Share Transfers up to `date` that involve the holder, ordered by date and then creation. For a company shareholder it also includes all `Issue` and `Purchase` transfers of its company, even when the holder is not named on them.",
+  "symbol:erpnext/accounts/report/share_balance/share_balance.py#is_received": "Tells whether a transfer adds shares to the holder: the holder is `to_shareholder`, or the holder is the company shareholder and the transfer is an `Issue`. Every other fetched transfer is treated as sent.",
+  "symbol:erpnext/accounts/report/share_balance/share_balance.py#get_held_ranges": "Sweeps the transfer boundaries (+1 for received, -1 for sent) and returns `(share_type, from_no, to_no)` ranges with a positive net count. Ranges are split at every boundary, so adjacent ones are not merged.",
+  "symbol:erpnext/accounts/report/share_balance/share_balance.py#get_last_receipt": "Returns the latest received transfer, by the query's date and creation order, that fully covers a given range of one share type. Its rate is used to value that range.",
+  "symbol:erpnext/accounts/report/share_balance/share_balance.py#get_block": "Builds a holding block for a share number range, taking share type and rate from the receipt and computing `no_of_shares` and `amount` from the range itself.",
+  "symbol:erpnext/accounts/report/share_balance/test_share_balance.py#TestShareBalanceReport": "Test suite for the Share Balance report, built on `ERPNextTestSuite`, using a dedicated share type and the `_Test Company` shareholder \"Iron Man\".",
+  "symbol:erpnext/accounts/report/share_balance/test_share_balance.py#TestShareBalanceReport.test_no_shareholder_returns_empty_data": "Checks that without a `shareholder` filter the report returns its five columns and no rows.",
+  "symbol:erpnext/accounts/report/share_balance/test_share_balance.py#TestShareBalanceReport.test_missing_shareholder_returns_empty_data": "Checks that a nonexistent shareholder produces no rows instead of an error.",
+  "symbol:erpnext/accounts/report/share_balance/test_share_balance.py#TestShareBalanceReport.test_balance_after_issue": "Checks that one issue of 100 shares at rate 10 shows 100 shares, average rate 10 and amount 1000.",
+  "symbol:erpnext/accounts/report/share_balance/test_share_balance.py#TestShareBalanceReport.test_company_filter_scopes_transfers": "Checks that transfers booked under one company do not appear when filtering by another.",
+  "symbol:erpnext/accounts/report/share_balance/test_share_balance.py#TestShareBalanceReport.test_balance_increases_on_second_issue": "Checks that two issues of one share type are merged into one row with a weighted average rate (15).",
+  "symbol:erpnext/accounts/report/share_balance/test_share_balance.py#TestShareBalanceReport.test_balance_reduces_after_transfer_out": "Checks that a transfer lowers the sender's holding and raises the recipient's by the same shares.",
+  "symbol:erpnext/accounts/report/share_balance/test_share_balance.py#TestShareBalanceReport.test_as_on_date_before_issue_shows_no_holding": "Checks that a date earlier than the first issue shows no holding.",
+  "symbol:erpnext/accounts/report/share_balance/test_share_balance.py#TestShareBalanceReport.test_as_on_date_reflects_holding_up_to_that_date": "Checks that only transfers dated on or before the report date are counted.",
+  "symbol:erpnext/accounts/report/share_balance/test_share_balance.py#TestShareBalanceReport.test_company_shareholder_holds_issued_shares_until_bought_back": "Checks that the company shareholder holds issued shares and that a `Purchase` reduces them, keeping the issue rate rather than the buy-back rate.",
+  "symbol:erpnext/accounts/report/share_balance/test_share_balance.py#TestShareBalanceReport.test_shares_transferred_out_keep_their_received_rate": "Checks that the sender's remaining shares keep their received rate while the recipient is valued at the transfer rate.",
+  "symbol:erpnext/accounts/report/share_balance/test_share_balance.py#TestShareBalanceReport.test_backdated_transfer_out_reduces_the_holding": "Checks that a transfer out dated before the issue that supplied the shares still reduces the holding.",
+  "symbol:erpnext/accounts/report/share_balance/test_share_balance.py#TestShareBalanceReport.test_issue_updated_after_transfer_out_keeps_the_holding": "Checks that updating a submitted issue after a transfer out does not change the computed holding.",
+  "symbol:erpnext/accounts/report/share_balance/test_share_balance.py#TestShareBalanceReport.test_draft_submitted_after_its_shares_come_back_moves_them_out": "Checks that a draft transfer submitted after the same shares left and returned still moves them out of the holding.",
+  "symbol:erpnext/accounts/report/share_balance/test_share_balance.py#TestShareBalanceReport.test_company_shareholder_holds_issued_shares_less_buy_backs": "Checks the company shareholder's net holding across two share types after a partial buy-back of one of them.",
+  "symbol:erpnext/accounts/report/share_balance/test_share_balance.py#TestShareBalanceReport.get_row": "Helper that runs the report for a date and shareholder, asserts there is exactly one row for the test share type and returns it.",
+  "symbol:erpnext/accounts/report/share_balance/test_share_balance.py#create_share_type": "Creates the Share Type with the given title if it does not exist and returns the title.",
+  "symbol:erpnext/accounts/report/share_balance/test_share_balance.py#create_share_transfer": "Test helper that creates a Share Transfer with default company and accounts, then submits it, or only inserts it as a draft when `submit=False`. Returns the document."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/share_balance": "### Share Balance report\n\nFlow: `execute` → `get_all_shares` → `get_transfers` → `is_received` → `get_held_ranges` → `get_last_receipt` → `get_block`, then aggregation by share type.\n\n- A share number is held when it was received more often than it was sent, up to the report date.\n- Each held range is valued at the rate of its latest covering receipt, ordered by date and then creation.\n- The company shareholder (`is_company`) receives every `Issue` of its company; its `Purchase` buy-backs count as sent.\n- The UI exposes only `date` and `shareholder`; `company` is applied only when passed by a caller.\n- The report also has a `share_balance.json` definition in the same folder."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/share_balance": [
+   "report",
+   "shares",
+   "accounts"
+  ],
+  "file:erpnext/accounts/report/share_balance/share_balance.py": [
+   "report",
+   "shares"
+  ],
+  "file:erpnext/accounts/report/share_balance/share_balance.js": [
+   "report",
+   "filters",
+   "ui"
+  ],
+  "file:erpnext/accounts/report/share_balance/test_share_balance.py": [
+   "test"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Compute share balance",
+   "summary": "Rebuilds a shareholder's holdings on a date from submitted Share Transfers and aggregates them by share type.",
+   "steps": [
+    "symbol:erpnext/accounts/report/share_balance/share_balance.py#execute",
+    "symbol:erpnext/accounts/report/share_balance/share_balance.py#get_all_shares",
+    "symbol:erpnext/accounts/report/share_balance/share_balance.py#get_transfers",
+    "symbol:erpnext/accounts/report/share_balance/share_balance.py#is_received",
+    "symbol:erpnext/accounts/report/share_balance/share_balance.py#get_held_ranges",
+    "symbol:erpnext/accounts/report/share_balance/share_balance.py#get_last_receipt",
+    "symbol:erpnext/accounts/report/share_balance/share_balance.py#get_block"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,61 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/item_wise_purchase_register": "The \"Item-wise Purchase Register\" report: one row per item line of submitted Purchase Invoices, with supplier, accounting, purchase order and receipt references, per-tax columns and totals. It supports filtering and optional grouping by Supplier, Item Group, Item or Invoice. It reuses the tax, ordering and grouping logic of the item-wise sales register.",
+  "file:erpnext/accounts/report/item_wise_purchase_register/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/accounts/report/item_wise_purchase_register/item_wise_purchase_register.js": "Client-side definition of the report's filters (date range, item, item group, supplier, company, mode of payment, group by). Its formatter links each receipt separately when the Purchase Receipt cell lists several, and bolds total rows.",
+  "file:erpnext/accounts/report/item_wise_purchase_register/item_wise_purchase_register.py": "Server side of the report: builds the columns, queries submitted Purchase Invoice item lines, resolves purchase receipts and expense accounts, adds item-wise taxes and optionally groups the rows. Tax columns, ordering and grouping come from the item-wise sales register.",
+  "file:erpnext/accounts/report/item_wise_purchase_register/test_item_wise_purchase_register.py": "Integration tests for the report: basic row values, other charges in totals, item group hierarchy filtering, multiple receipts per order item and filtered percent of grand total.",
+  "symbol:erpnext/accounts/report/item_wise_purchase_register/item_wise_purchase_register.py#execute": "Report entry point. Validates the date range, then delegates to `_execute`.",
+  "symbol:erpnext/accounts/report/item_wise_purchase_register/item_wise_purchase_register.py#_execute": "Builds the report rows in company currency, with per-tax rate and amount, tax and other-charge totals, and grouped output when `group_by` is set; the last element of the returned tuple is 1 for grouped results. The expense account falls back from the unrealized profit/loss account to the line's expense account, then the company's Stock Received But Not Billed account.",
+  "symbol:erpnext/accounts/report/item_wise_purchase_register/item_wise_purchase_register.py#get_columns": "Returns the base column definitions, omitting item, item group or supplier columns according to the grouping, and appending any `additional_table_columns`. Adds \"% Of Grand Total\" when grouped; tax columns are not defined here but added later through `get_tax_accounts`.",
+  "symbol:erpnext/accounts/report/item_wise_purchase_register/item_wise_purchase_register.py#apply_conditions": "Adds the company, supplier, mode of payment, date range, item code and item group filters to the query builder query. The item group filter also includes all descendant groups.",
+  "symbol:erpnext/accounts/report/item_wise_purchase_register/item_wise_purchase_register.py#get_items": "Fetches item lines of submitted Purchase Invoices joined with Item, including any extra requested columns. It applies the report filters, the user's permission match conditions and group-dependent ordering; the supplier and company filters are applied twice (here and in `apply_conditions`).",
+  "symbol:erpnext/accounts/report/item_wise_purchase_register/item_wise_purchase_register.py#get_purchase_receipts_against_purchase_order": "Maps each Purchase Order Item in the invoice lines to the submitted Purchase Receipts that received it. Used to fill the receipt column when an invoice line has no direct receipt link.",
+  "symbol:erpnext/accounts/report/item_wise_purchase_register/test_item_wise_purchase_register.py#TestItemWisePurchaseRegister": "Test suite for the Item-wise Purchase Register, running `execute` against freshly created purchase documents for `_Test Company`.",
+  "symbol:erpnext/accounts/report/item_wise_purchase_register/test_item_wise_purchase_register.py#TestItemWisePurchaseRegister.setUp": "Sets the default test company, supplier and item used by the tests.",
+  "symbol:erpnext/accounts/report/item_wise_purchase_register/test_item_wise_purchase_register.py#TestItemWisePurchaseRegister.create_purchase_invoice": "Helper that saves a one-quantity, rate-100 Purchase Invoice without stock update and submits it unless `do_not_submit` is set.",
+  "symbol:erpnext/accounts/report/item_wise_purchase_register/test_item_wise_purchase_register.py#TestItemWisePurchaseRegister.test_basic_report_output": "Checks that a single submitted invoice yields exactly one row with the expected accounts, quantity, rate, totals and currency.",
+  "symbol:erpnext/accounts/report/item_wise_purchase_register/test_item_wise_purchase_register.py#TestItemWisePurchaseRegister.test_total_includes_other_charges": "Checks that VAT and shipping charges are split into `total_tax` and `total_other_charges`, and that the row total equals the invoice's base grand total.",
+  "symbol:erpnext/accounts/report/item_wise_purchase_register/test_item_wise_purchase_register.py#TestItemWisePurchaseRegister.test_item_group_filter_includes_child_groups": "Checks that filtering by a parent item group or the item's own group both return the invoice.",
+  "symbol:erpnext/accounts/report/item_wise_purchase_register/test_item_wise_purchase_register.py#TestItemWisePurchaseRegister.test_purchase_receipts_for_invoice_made_from_order": "Checks that an invoice made from a Purchase Order received in two parts lists both receipts in the receipt column.",
+  "symbol:erpnext/accounts/report/item_wise_purchase_register/test_item_wise_purchase_register.py#TestItemWisePurchaseRegister.test_grouped_percent_of_grand_total_follows_filters": "Checks that, grouped and filtered by one supplier, the grand total row shows 100%, so the percentage is relative to the filtered data."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/item_wise_purchase_register": "## Item-wise Purchase Register\n\n**Flow:** `execute` → `_execute` → `get_columns`, `get_items` (with `apply_conditions`), `get_tax_accounts`, `get_purchase_receipts_against_purchase_order`, then `get_grouped_data` if `group_by` is set.\n\n**Shared code:** `get_tax_accounts`, `apply_order_by_conditions` and `get_grouped_data` are imported from `item_wise_sales_register`, so changes there also affect this report.\n\n**Details**\n- Amounts are base values in company currency.\n- `rate` is `base_net_amount / stock_qty`, so it is per stock UOM; with zero quantity it equals the amount.\n- The Purchase Receipt cell can hold a comma-separated list; the JS formatter links each entry.\n- The Python `formatter` only calls the default formatter so the server can build the PDF."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/item_wise_purchase_register": [
+   "accounts",
+   "report",
+   "purchasing",
+   "tax"
+  ],
+  "file:erpnext/accounts/report/item_wise_purchase_register/item_wise_purchase_register.py": [
+   "report",
+   "query-builder",
+   "tax"
+  ],
+  "file:erpnext/accounts/report/item_wise_purchase_register/item_wise_purchase_register.js": [
+   "report",
+   "filters",
+   "ui"
+  ],
+  "file:erpnext/accounts/report/item_wise_purchase_register/test_item_wise_purchase_register.py": [
+   "test"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Run Item-wise Purchase Register",
+   "summary": "Validate filters, fetch purchase invoice lines, resolve purchase receipts and build the report rows.",
+   "steps": [
+    "symbol:erpnext/accounts/report/item_wise_purchase_register/item_wise_purchase_register.py#execute",
+    "symbol:erpnext/accounts/report/item_wise_purchase_register/item_wise_purchase_register.py#_execute",
+    "symbol:erpnext/accounts/report/item_wise_purchase_register/item_wise_purchase_register.py#get_columns",
+    "symbol:erpnext/accounts/report/item_wise_purchase_register/item_wise_purchase_register.py#get_items",
+    "symbol:erpnext/accounts/report/item_wise_purchase_register/item_wise_purchase_register.py#apply_conditions",
+    "symbol:erpnext/accounts/report/item_wise_purchase_register/item_wise_purchase_register.py#get_purchase_receipts_against_purchase_order"
+   ]
+  }
+ ]
+}

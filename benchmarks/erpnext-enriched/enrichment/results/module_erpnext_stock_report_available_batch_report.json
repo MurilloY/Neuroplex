@@ -1,0 +1,45 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/available_batch_report": "The \"Available Batch Report\" script report, which shows the balance quantity of each batch per item and warehouse as of a chosen date. The JS file defines the filters, the Python file totals both direct Stock Ledger Entry batch numbers and Serial and Batch Bundle entries, and the test file covers quantities, expiry filtering and the date cutoff.",
+  "file:erpnext/stock/report/available_batch_report/__init__.py": "Empty package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/stock/report/available_batch_report/available_batch_report.js": "Client-side definition of the report's filters: company, as-on date, item, warehouse, warehouse type, batch, include expired and show item name. It narrows the link pickers according to other filters, formats serial and batch numbers, and includes hidden columns in exports.",
+  "file:erpnext/stock/report/available_batch_report/available_batch_report.py": "Server side of the report: queries batch balances from the stock ledger and from Serial and Batch Bundles, merges them by item, warehouse and batch, and drops zero balances. It also applies the user filters and company restrictions and builds the columns.",
+  "file:erpnext/stock/report/available_batch_report/test_available_batch_report.py": "Integration tests for the report. They check the listed batch quantity (including the Postgres GROUP BY case), exclusion of batches expired before a past report date, and that stock issues posted after the report date are ignored.",
+  "symbol:erpnext/stock/report/available_batch_report/available_batch_report.py#execute": "Report entry point: gets the data and columns, then passes them through `prepare_serial_batch_report`, which turns the Batch link column into a readable number column plus a hidden ID column. Returns `(columns, data)`.",
+  "symbol:erpnext/stock/report/available_batch_report/available_batch_report.py#get_columns": "Builds the column definitions: item code, warehouse, batch, expiry date and balance qty, with an item name column added when `show_item_name` is set.",
+  "symbol:erpnext/stock/report/available_batch_report/available_batch_report.py#get_data": "Collects batch balances from the stock ledger, adds the Serial and Batch Bundle quantities to them, and returns the result as a filtered list of rows.",
+  "symbol:erpnext/stock/report/available_batch_report/available_batch_report.py#parse_batchwise_data": "Converts the dictionary keyed by `(item_code, warehouse, batch_no)` into a list, skipping rows whose balance is exactly zero. Negative balances are kept.",
+  "symbol:erpnext/stock/report/available_batch_report/available_batch_report.py#get_batchwise_data_from_stock_ledger": "Sums `actual_qty` of non-cancelled Stock Ledger Entries that carry a `batch_no` directly, grouped by batch, item and warehouse and joined to Batch for the expiry date. Returns a dictionary keyed by `(item_code, warehouse, batch_no)`.",
+  "symbol:erpnext/stock/report/available_batch_report/available_batch_report.py#get_batchwise_data_from_serial_batch_bundle": "Sums batch quantities from Serial and Batch Entry rows linked to submitted, non-cancelled Stock Ledger Entries through their bundle. It adds them into the passed dictionary (mutating it) and returns it, using the ledger entry's warehouse for grouping.",
+  "symbol:erpnext/stock/report/available_batch_report/available_batch_report.py#get_query_based_on_filters": "Applies the shared filters to both queries: company and allowed-company restrictions, item, batch, expiry, posting cutoff at the end of `to_date`, and warehouse (group warehouses expand to their leaves) or warehouse type. Expiry is judged against `to_date`, not today, and `warehouse_type` is ignored when a warehouse is given.",
+  "symbol:erpnext/stock/report/available_batch_report/test_available_batch_report.py#TestAvailableBatchReport": "Test suite for the Available Batch Report, built on `ERPNextTestSuite`.",
+  "symbol:erpnext/stock/report/available_batch_report/test_available_batch_report.py#TestAvailableBatchReport.test_report_runs_and_lists_batch_qty": "Receives 7 units of a batched item and checks that the report lists that batch with a balance of 7. It enables `show_item_name` to exercise the Postgres GROUP BY requirement for Batch columns.",
+  "symbol:erpnext/stock/report/available_batch_report/test_available_batch_report.py#TestAvailableBatchReport.make_batch_with_stock": "Test helper that inserts a Batch with an optional expiry date, receives 5 units of it into `_Test Warehouse - _TC` dated 10 days ago, and returns the batch name.",
+  "symbol:erpnext/stock/report/available_batch_report/test_available_batch_report.py#TestAvailableBatchReport.test_expired_batches_are_left_out_for_a_past_date": "Checks that, for a report dated yesterday, a batch that expired before that date is excluded and only the still-valid batch is listed.",
+  "symbol:erpnext/stock/report/available_batch_report/test_available_batch_report.py#TestAvailableBatchReport.test_batch_issued_after_today_is_listed_for_today": "Checks that an issue posted three days in the future does not reduce today's balance, so the batch still shows 5 units."
+ },
+ "notes": {
+  "module:erpnext/stock/report/available_batch_report": "## Available Batch Report\n\nBatch-wise stock balance as of a date.\n\n**Flow:** `execute` → `get_data` → `get_batchwise_data_from_stock_ledger` → `get_batchwise_data_from_serial_batch_bundle` → `parse_batchwise_data`, then `get_columns` and `prepare_serial_batch_report`.\n\n**Two sources of batch quantity**\n- `Stock Ledger Entry.batch_no` (direct batch field).\n- `Serial and Batch Entry` rows linked through `serial_and_batch_bundle`.\n\nBoth are keyed by `(item_code, warehouse, batch_no)` and added together.\n\n**Behaviour to know**\n- `to_date` is both the posting cutoff (end of day) and the expiry reference.\n- Batches without an expiry date are always included.\n- Zero balances are hidden; negative balances are shown.\n- Company restrictions come from `get_allowed_companies_condition`.\n- The GROUP BY includes `batch.name` for Postgres compatibility."
+ },
+ "tags": {
+  "module:erpnext/stock/report/available_batch_report": [
+   "stock",
+   "report",
+   "batch",
+   "inventory"
+  ],
+  "file:erpnext/stock/report/available_batch_report/available_batch_report.js": [
+   "report-filters",
+   "client"
+  ],
+  "file:erpnext/stock/report/available_batch_report/available_batch_report.py": [
+   "report",
+   "batch",
+   "query-builder"
+  ],
+  "file:erpnext/stock/report/available_batch_report/test_available_batch_report.py": [
+   "tests",
+   "batch"
+  ]
+ }
+}

@@ -208,8 +208,9 @@ Held-out results with Opus 5.5:
 - **Easier questions:** plain search is already at the ceiling. Neuroplex matches its accuracy, and is 16% faster and 18% cheaper.
 - **Harder questions:** these were written to defeat plain search. Neuroplex adds 3.6 pts of coverage and never runs out of turns, at a lower cost. The gain is consistent but not yet significant (p = 0.11).
 - **Build:** the brain builds in 184 s with no LLM tokens.
+- **AI enrichment:** we also enriched the stock and accounts modules with AI summaries ($80, 14,684 summaries). At first it made answers slightly worse (97% coverage against 99% with the scan alone), because summaries crowded the code out of `ask`. After the fix, a short check ties the scan on coverage with about 10% fewer turns and lower cost ([details](benchmarks/erpnext-enriched/RESULTS.md#what-we-did-about-it)). The free structural scan stays the default.
 
-Full results: [benchmarks/erpnext/RESULTS.md](benchmarks/erpnext/RESULTS.md) and [benchmarks/erpnext-hard/RESULTS.md](benchmarks/erpnext-hard/RESULTS.md).
+Full results: [benchmarks/erpnext/RESULTS.md](benchmarks/erpnext/RESULTS.md), [benchmarks/erpnext-hard/RESULTS.md](benchmarks/erpnext-hard/RESULTS.md) and [benchmarks/erpnext-enriched/RESULTS.md](benchmarks/erpnext-enriched/RESULTS.md).
 
 ## Explore your brain
 

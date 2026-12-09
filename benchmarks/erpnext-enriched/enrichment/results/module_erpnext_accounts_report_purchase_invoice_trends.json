@@ -1,0 +1,44 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/purchase_invoice_trends": "The \"Purchase Invoice Trends\" report, which shows purchased quantity and amount per period for a chosen dimension such as Item or Supplier. It is a thin wrapper: the Python entry point delegates columns and data to `erpnext.controllers.trends`, and the JS file reuses the shared purchase trends filters and adds a choice of date basis. A test suite covers period bucketing, grouping, the billing date fallback and item filtering.",
+  "file:erpnext/accounts/report/purchase_invoice_trends/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/accounts/report/purchase_invoice_trends/purchase_invoice_trends.js": "Registers the client-side filters of the \"Purchase Invoice Trends\" query report. It spreads `erpnext.purchase_trends_filters.filters` and adds `period_based_on` (Posting Date by default, or Billing Date).",
+  "file:erpnext/accounts/report/purchase_invoice_trends/purchase_invoice_trends.py": "Server-side entry point of the report. It passes the \"Purchase Invoice\" transaction type to the shared trends controller, which builds the columns and data.",
+  "file:erpnext/accounts/report/purchase_invoice_trends/test_purchase_invoice_trends.py": "Integration tests that submit real Purchase Invoices in fiscal year 2026 and check the report's output. Most compare values before and after creating invoices, so existing data does not affect the assertions.",
+  "symbol:erpnext/accounts/report/purchase_invoice_trends/purchase_invoice_trends.py#execute": "Report entry point: defaults `filters` to an empty dict, builds the conditions with `get_columns(filters, \"Purchase Invoice\")`, fetches rows with `get_data`, and returns `(columns, data)`.",
+  "symbol:erpnext/accounts/report/purchase_invoice_trends/test_purchase_invoice_trends.py#make_dated_purchase_invoice": "Creates and submits a Purchase Invoice for the test supplier, with an optional `bill_date` and item, and returns it. It creates the invoice as a draft first and sets `set_posting_time` so that the fixed posting date (2026-06-01) is kept.",
+  "symbol:erpnext/accounts/report/purchase_invoice_trends/test_purchase_invoice_trends.py#TestPurchaseInvoiceTrends": "Test suite for the Purchase Invoice Trends report, covering yearly, monthly and quarterly buckets, supplier-based and grouped views, the billing date basis and the item filter.",
+  "symbol:erpnext/accounts/report/purchase_invoice_trends/test_purchase_invoice_trends.py#TestPurchaseInvoiceTrends.run_report": "Runs `execute` with default filters (test company, 2026 fiscal year, Yearly, based on Item) plus any overrides. Returns column labels, normalized from both string and dict column definitions, and the data rows.",
+  "symbol:erpnext/accounts/report/purchase_invoice_trends/test_purchase_invoice_trends.py#TestPurchaseInvoiceTrends._cell": "Returns the numeric value of a row under the given column label. `flt` turns the `None` of empty period buckets into 0.",
+  "symbol:erpnext/accounts/report/purchase_invoice_trends/test_purchase_invoice_trends.py#TestPurchaseInvoiceTrends._find_row": "Returns the first data row whose first column equals `key`, or `None` if there is none.",
+  "symbol:erpnext/accounts/report/purchase_invoice_trends/test_purchase_invoice_trends.py#TestPurchaseInvoiceTrends.test_yearly_item_qty_and_amount": "Checks the yearly item-based columns, and that a new invoice raises both the fiscal year bucket and the totals by its quantity and amount.",
+  "symbol:erpnext/accounts/report/purchase_invoice_trends/test_purchase_invoice_trends.py#TestPurchaseInvoiceTrends.test_monthly_bucket": "Checks that an invoice posted on 2026-06-01 raises the June quantity and the total amount in the Monthly view.",
+  "symbol:erpnext/accounts/report/purchase_invoice_trends/test_purchase_invoice_trends.py#TestPurchaseInvoiceTrends.test_quarterly_bucket": "Checks that an invoice posted on 2026-06-01 raises the Apr-Jun quantity and amount in the Quarterly view.",
+  "symbol:erpnext/accounts/report/purchase_invoice_trends/test_purchase_invoice_trends.py#TestPurchaseInvoiceTrends.test_based_on_supplier": "Checks the supplier columns when `based_on` is Supplier, and that the supplier row's totals grow by the new invoice.",
+  "symbol:erpnext/accounts/report/purchase_invoice_trends/test_purchase_invoice_trends.py#TestPurchaseInvoiceTrends.test_group_by_item_under_supplier": "Checks that `group_by=\"Item\"` under Supplier adds an Item column and that the item's breakdown row grows by the new invoice. The breakdown row is told apart from the supplier row by its first column.",
+  "symbol:erpnext/accounts/report/purchase_invoice_trends/test_purchase_invoice_trends.py#TestPurchaseInvoiceTrends.test_billing_date_falls_back_to_posting_date": "With `period_based_on=\"bill_date\"`, checks that an invoice with a July bill date counts in July, while one without a bill date falls back to its June posting date.",
+  "symbol:erpnext/accounts/report/purchase_invoice_trends/test_purchase_invoice_trends.py#TestPurchaseInvoiceTrends.test_item_filter_restricts_rows": "Checks that filtering by `item_code` keeps the selected item and excludes another item that was also invoiced."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/purchase_invoice_trends": "## Purchase Invoice Trends\n\n- `purchase_invoice_trends.js` defines the filters: the shared `erpnext.purchase_trends_filters` plus `period_based_on`.\n- `purchase_invoice_trends.py` calls `get_columns` and `get_data` from `erpnext/controllers/trends.py`. The query and aggregation logic lives there, so changes to it can affect other trends reports.\n- With `period_based_on = bill_date`, the controller uses `COALESCE(bill_date, posting_date)`, so invoices without a bill date are still counted.\n- Empty period buckets come back as `None`, not 0."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/purchase_invoice_trends": [
+   "report",
+   "accounts",
+   "purchasing",
+   "trends"
+  ],
+  "file:erpnext/accounts/report/purchase_invoice_trends/purchase_invoice_trends.js": [
+   "report-filters",
+   "client"
+  ],
+  "file:erpnext/accounts/report/purchase_invoice_trends/purchase_invoice_trends.py": [
+   "report",
+   "entry-point"
+  ],
+  "file:erpnext/accounts/report/purchase_invoice_trends/test_purchase_invoice_trends.py": [
+   "test"
+  ]
+ }
+}

@@ -1,0 +1,72 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/pos_register": "The POS Register script report lists submitted point-of-sale sales from both POS Invoices and Sales Invoices made directly at the POS, with amounts in company currency. Users can filter and group by POS Profile, cashier, customer or payment method, with a subtotal row per group. The Python file builds the data, the JS file defines the filters and on-screen formatting, and the tests cover merging, grouping, change deduction and permissions.",
+  "file:erpnext/accounts/report/pos_register/__init__.py": "Package marker that makes the POS Register report folder importable as a Python module.",
+  "file:erpnext/accounts/report/pos_register/pos_register.js": "Client-side definition of the POS Register report: its filters (company, date range, POS Profile, cashier, customer, payment method, group by, returns) with grouping by POS Profile as the default. Its formatter bolds subtotal rows.",
+  "file:erpnext/accounts/report/pos_register/pos_register.py": "Server side of the POS Register report. It validates filters, fetches permitted POS Invoices and POS Sales Invoices, computes paid amounts net of change, and optionally groups rows with subtotals.",
+  "file:erpnext/accounts/report/pos_register/test_pos_register.py": "Integration tests for the POS Register report, with helpers that create POS invoices, a card Mode of Payment and a user restricted to one customer.",
+  "symbol:erpnext/accounts/report/pos_register/pos_register.py#execute": "Report entry point that returns columns and rows, or two empty lists when no filters are given. When grouping, it appends a subtotal and a blank row after each group and moves the grouped column to the first position.",
+  "symbol:erpnext/accounts/report/pos_register/pos_register.py#get_pos_entries": "Combines POS Invoice and Sales Invoice rows and sorts them by posting date, then by the group field. For payment method grouping, it keeps each invoice's grand total on only one of its rows.",
+  "symbol:erpnext/accounts/report/pos_register/pos_register.py#get_invoice_entries": "Queries submitted invoices of one doctype, respecting the user's permissions, and excludes non-POS and consolidated Sales Invoices. Paid amount is net of change; when grouping by payment method it returns one row per nonzero payment and deducts change from Cash-type payments.",
+  "symbol:erpnext/accounts/report/pos_register/pos_register.py#show_grand_total_once": "Mutates the entries in place, zeroing grand_total on every repeated row of the same invoice so that group totals do not count it twice. As a result, a later payment method group can show a grand total of 0.",
+  "symbol:erpnext/accounts/report/pos_register/pos_register.py#concat_mode_of_payments": "Sets each entry's mode_of_payment to a comma-separated list of the payment methods used on that invoice, using get_mode_of_payments from the Sales Register report.",
+  "symbol:erpnext/accounts/report/pos_register/pos_register.py#add_subtotal_row": "Appends to the data a bold subtotal row with the group's summed grand_total and paid_amount, followed by an empty spacer row.",
+  "symbol:erpnext/accounts/report/pos_register/pos_register.py#validate_filters": "Requires company and a valid from/to date range, and throws if the user filters by the same dimension used for grouping.",
+  "symbol:erpnext/accounts/report/pos_register/pos_register.py#get_conditions": "Builds query-builder conditions for company, date range and the optional filters. The payment method filter uses a subquery on Sales Invoice Payment, and is_return restricts results only when checked.",
+  "symbol:erpnext/accounts/report/pos_register/pos_register.py#get_group_by_field": "Maps the Group by label to its row field name (pos_profile, owner, customer or mode_of_payment), or returns an empty string when there is no grouping.",
+  "symbol:erpnext/accounts/report/pos_register/pos_register.py#get_columns": "Returns the report's column definitions. The invoice column is a Dynamic Link driven by invoice_type, and amounts use the company's default currency.",
+  "symbol:erpnext/accounts/report/pos_register/test_pos_register.py#TestPOSRegister": "Test suite for the POS Register report; setUp creates a POS Profile and the test card Mode of Payment.",
+  "symbol:erpnext/accounts/report/pos_register/test_pos_register.py#TestPOSRegister.test_report_executes": "Smoke test that the query-builder report runs and returns columns and a list, guarding the port from raw SQL for both MariaDB and Postgres.",
+  "symbol:erpnext/accounts/report/pos_register/test_pos_register.py#TestPOSRegister.test_sales_invoices_made_at_the_pos_are_listed": "Checks that a POS Sales Invoice is listed while a consolidated one is excluded.",
+  "symbol:erpnext/accounts/report/pos_register/test_pos_register.py#TestPOSRegister.test_payment_method_grouping_counts_each_grand_total_once": "Checks that split payments do not double-count grand totals in payment method subtotals and that change is deducted from Cash.",
+  "symbol:erpnext/accounts/report/pos_register/test_pos_register.py#TestPOSRegister.test_change_is_deducted_in_company_currency": "Checks, for a USD invoice with overpayment, that grand total and paid amount net of change are reported in company currency.",
+  "symbol:erpnext/accounts/report/pos_register/test_pos_register.py#TestPOSRegister.test_subtotals_include_only_permitted_invoices": "Checks that a user restricted to one customer sees only that customer's invoices, both in the rows and in the subtotals.",
+  "symbol:erpnext/accounts/report/pos_register/test_pos_register.py#TestPOSRegister.test_pos_invoices_are_listed_with_sales_invoices": "Checks that POS Invoices and POS Sales Invoices appear together, ungrouped and in payment method subtotals.",
+  "symbol:erpnext/accounts/report/pos_register/test_pos_register.py#TestPOSRegister.make_pos_invoice": "Creates and submits a POS Invoice with the given payments. As side effects it sets POS Settings to use POS Invoice, adds stock and creates a POS Opening Entry.",
+  "symbol:erpnext/accounts/report/pos_register/test_pos_register.py#TestPOSRegister.make_pos_sales_invoice": "Creates and submits a Sales Invoice flagged as POS, with the given payments and Cash as the change account.",
+  "symbol:erpnext/accounts/report/pos_register/test_pos_register.py#TestPOSRegister.run_report": "Runs the report for _Test Company, today and the test POS Profile, with keyword overrides, and returns only the data rows.",
+  "symbol:erpnext/accounts/report/pos_register/test_pos_register.py#make_card_mode_of_payment": "Creates the Bank-type Mode of Payment `_Test POS Register Card` if it does not exist.",
+  "symbol:erpnext/accounts/report/pos_register/test_pos_register.py#make_user_restricted_to_customer": "Creates, if needed, an Accounts User and adds a User Permission limiting it to the given customer; returns the user's id."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/pos_register": "## POS Register\n\n**Flow:** `execute` → `validate_filters` → `get_columns` → `get_pos_entries` (`get_invoice_entries` for each doctype) → `concat_mode_of_payments`, unless grouping by payment method → `add_subtotal_row` for each group.\n\n**Rules**\n- Only submitted invoices are listed. Sales Invoices must have `is_pos = 1` and `is_consolidated = 0`, because consolidated invoices would repeat POS Invoices already listed.\n- A doctype is skipped if the user lacks `select` permission on it, and rows are limited to the records the user is permitted to see.\n- Amounts use base (company currency) fields, and paid amount is net of change.\n- When grouping by payment method, each invoice's grand total appears on only one row, so per-method grand totals are not the sales value paid by that method.\n\n**Things to watch**\n- `validate_filters` compares `group_by` with translated labels (`_(\"Customer\")`), while `get_group_by_field` compares with the English values. In a translated UI, the conflicting-filter checks may not fire.\n- The Python `formatter` only calls the default formatter. Its docstring says it lets the server build the PDF, while on-screen bolding is done in the JS formatter."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/pos_register": [
+   "report",
+   "pos",
+   "accounts",
+   "sales"
+  ],
+  "file:erpnext/accounts/report/pos_register/pos_register.py": [
+   "report",
+   "query-builder",
+   "permissions"
+  ],
+  "file:erpnext/accounts/report/pos_register/pos_register.js": [
+   "report",
+   "filters",
+   "ui"
+  ],
+  "file:erpnext/accounts/report/pos_register/test_pos_register.py": [
+   "tests",
+   "pos"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Run POS Register report",
+   "summary": "Validates the filters, collects permitted POS sales from both invoice doctypes and returns them, optionally grouped with subtotals.",
+   "steps": [
+    "symbol:erpnext/accounts/report/pos_register/pos_register.py#execute",
+    "symbol:erpnext/accounts/report/pos_register/pos_register.py#validate_filters",
+    "symbol:erpnext/accounts/report/pos_register/pos_register.py#get_columns",
+    "symbol:erpnext/accounts/report/pos_register/pos_register.py#get_group_by_field",
+    "symbol:erpnext/accounts/report/pos_register/pos_register.py#get_pos_entries",
+    "symbol:erpnext/accounts/report/pos_register/pos_register.py#get_invoice_entries",
+    "symbol:erpnext/accounts/report/pos_register/pos_register.py#concat_mode_of_payments",
+    "symbol:erpnext/accounts/report/pos_register/pos_register.py#add_subtotal_row"
+   ]
+  }
+ ]
+}

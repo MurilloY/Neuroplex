@@ -1,0 +1,109 @@
+{
+ "summaries": {
+  "file:erpnext/controllers/tests/test_draft_links.py": "Tests `get_existing_drafts` in `erpnext/controllers/draft_links.py`, whose `DraftLinkFinder` searches draft documents of a target DocType for references to a source document. Covers child-table, dynamic and packing-slip links, plus the empty result for unknown DocTypes or missing permission.",
+  "file:erpnext/controllers/tests/test_item_close.py": "Tests row-level close and reopen (`update_closed_status` in `erpnext/controllers/item_close.py`) on Purchase Orders: effect on Bin `ordered_qty`, receiving and billing progress, parent status, downstream mapping and submission, amendment, and returns.",
+  "file:erpnext/controllers/tests/test_item_close_billing.py": "Tests row-level close on Purchase Receipts and Delivery Notes, where the main concern is billing: a closed row must not count as billed by itself, is left out of new invoices and cannot be billed. Also covers parent close and reopen, normalisation of the `closed` value, and return notes.",
+  "file:erpnext/controllers/tests/test_item_close_sales_order.py": "Tests row-level close on Sales Orders: release of Bin `reserved_qty`, delivery progress, parent close and reopen, exclusion from Delivery Note and Sales Invoice mapping, blocked delivery, and returns of goods already delivered.",
+  "file:erpnext/controllers/tests/test_item_close_update_items.py": "Tests how `update_child_qty_rate` (`erpnext/accounts/services/child_item_update.py`, the Update Items action) treats closed rows on a Purchase Order. A closed row omitted from the payload is not deleted, and changing it is rejected.",
+  "symbol:erpnext/controllers/tests/test_draft_links.py#TestDraftLinks": "Test suite for `get_existing_drafts`, covering the link shapes that `DraftLinkFinder` follows and the guards in `DraftLinkFinder.find` that return an empty list.",
+  "symbol:erpnext/controllers/tests/test_draft_links.py#TestDraftLinks.test_finds_draft_via_child_table_link": "Checks that a draft Delivery Note is found from its Sales Order through item-row links, and drops out once its `docstatus` is forced to 1 with `frappe.db.set_value`.",
+  "symbol:erpnext/controllers/tests/test_draft_links.py#TestDraftLinks.test_finds_draft_via_dynamic_link": "Checks that a draft Payment Entry is found from the Purchase Invoice it references through a Dynamic Link field.",
+  "symbol:erpnext/controllers/tests/test_draft_links.py#TestDraftLinks.test_finds_draft_via_parent_link": "Checks that a draft Packing Slip is found from the Delivery Note it was made from with `make_packing_slip`.",
+  "symbol:erpnext/controllers/tests/test_draft_links.py#TestDraftLinks.test_nonexistent_target_doctype_does_not_raise_for_non_admin": "Checks that an unknown target DocType returns `[]` for a non-Administrator. This guards the order in `DraftLinkFinder.find`: existence must be checked before `frappe.has_permission`, which would otherwise raise `DoesNotExistError`.",
+  "symbol:erpnext/controllers/tests/test_draft_links.py#TestDraftLinks.test_requires_permission_on_target_doctype": "Checks that a user with no roles gets an empty list even though a draft Delivery Note exists for the Sales Order.",
+  "symbol:erpnext/controllers/tests/test_item_close.py#TestPurchaseOrderItemClose": "Test suite for closing individual Purchase Order rows via `update_closed_status`, using a submitted order with two fresh stock items of qty 10 each. Closing writes off what is still pending on a row without undoing what was already received.",
+  "symbol:erpnext/controllers/tests/test_item_close.py#TestPurchaseOrderItemClose.make_purchase_order": "Creates and submits a two-row Purchase Order (`first_item` and `second_item`, qty 10 at rate 100).",
+  "symbol:erpnext/controllers/tests/test_item_close.py#TestPurchaseOrderItemClose.test_closing_row_releases_ordered_qty": "Checks that closing a row removes its quantity from Bin `ordered_qty` without affecting the other row, and that reopening restores it along with the \"To Receive and Bill\" status.",
+  "symbol:erpnext/controllers/tests/test_item_close.py#TestPurchaseOrderItemClose.test_closing_row_settles_receiving_percentage": "After one row is received, closing the other takes `per_received` from 50 to 100 and status to \"To Bill\", with nothing left to map into a new Purchase Receipt.",
+  "symbol:erpnext/controllers/tests/test_item_close.py#TestPurchaseOrderItemClose.test_closing_every_row_closes_the_order": "Checks that closing all rows sets the order to \"Closed\" (decided in `close_parent_if_fully_closed`) and releases both items' ordered quantity.",
+  "symbol:erpnext/controllers/tests/test_item_close.py#TestPurchaseOrderItemClose.test_parent_reopen_is_blocked_when_all_rows_are_closed": "Checks that `update_status(\"Submitted\")` raises when every row is closed, leaving status and row flags unchanged; the rule is in `validate_parent_reopen`.",
+  "symbol:erpnext/controllers/tests/test_item_close.py#TestPurchaseOrderItemClose.test_reopening_one_row_reopens_the_parent": "Checks that reopening one row of a fully closed order reopens the parent (`reopen_parent_if_closed`) while the other row stays closed with its ordered quantity still released.",
+  "symbol:erpnext/controllers/tests/test_item_close.py#TestPurchaseOrderItemClose.test_settled_row_cannot_be_closed": "Checks that a fully received and billed row cannot be closed; eligibility comes from the document's `is_item_closable`.",
+  "symbol:erpnext/controllers/tests/test_item_close.py#TestPurchaseOrderItemClose.test_received_but_unbilled_row_can_be_closed": "Checks that received but unbilled rows can still be closed: the order becomes \"Closed\", `per_received` stays 100 and `per_billed` stays 0.",
+  "symbol:erpnext/controllers/tests/test_item_close.py#TestPurchaseOrderItemClose.test_reopening_partly_closed_order_keeps_row_flags": "Checks that closing and reopening the whole order with `update_status` preserves each row's `closed` flag and matching ordered quantity.",
+  "symbol:erpnext/controllers/tests/test_item_close.py#TestPurchaseOrderItemClose.test_closed_row_is_not_mapped_to_purchase_receipt": "Checks that the Purchase Order to Purchase Receipt mapper skips closed rows.",
+  "symbol:erpnext/controllers/tests/test_item_close.py#TestPurchaseOrderItemClose.test_receiving_a_closed_row_is_blocked": "Checks that a receipt mapped before the row was closed can be saved but fails on submit; the guard is `validate_closed_source_items` in `status_updater.py`.",
+  "symbol:erpnext/controllers/tests/test_item_close.py#TestPurchaseOrderItemClose.test_closing_is_rejected_for_unsupported_doctype": "Checks that `update_closed_status` rejects a DocType not listed in `REOPEN_STATUS`, using Material Request.",
+  "symbol:erpnext/controllers/tests/test_item_close.py#TestPurchaseOrderItemClose.test_amending_clears_closed_rows": "Checks that an amendment starts with no closed rows even though Frappe copies `no_copy` fields when amending; `clear_closed_rows_on_amend` does the reset.",
+  "symbol:erpnext/controllers/tests/test_item_close.py#TestPurchaseOrderItemClose.test_received_goods_of_a_closed_row_can_be_billed_and_returned": "Checks that closing an already received row does not block invoicing its Purchase Receipt or returning goods, and that the order row's `returned_qty` still updates.",
+  "symbol:erpnext/controllers/tests/test_item_close_billing.py#TestPurchaseReceiptItemClose": "Test suite for closing individual Purchase Receipt rows, mainly their effect on `per_billed`, status and Purchase Invoice creation.",
+  "symbol:erpnext/controllers/tests/test_item_close_billing.py#TestPurchaseReceiptItemClose.make_purchase_receipt": "Creates and submits a Purchase Receipt with two stock item rows of qty 10 at rate 100.",
+  "symbol:erpnext/controllers/tests/test_item_close_billing.py#TestPurchaseReceiptItemClose.test_closing_a_row_does_not_inflate_billing_percentage": "Checks that closing one row of an unbilled receipt leaves `per_billed` at 0 and status \"To Bill\".",
+  "symbol:erpnext/controllers/tests/test_item_close_billing.py#TestPurchaseReceiptItemClose.test_closing_every_row_closes_the_receipt": "Checks that closing all rows sets the receipt to \"Closed\" without reporting anything as billed.",
+  "symbol:erpnext/controllers/tests/test_item_close_billing.py#TestPurchaseReceiptItemClose.test_closed_row_is_not_mapped_to_purchase_invoice": "Checks that the Purchase Receipt to Purchase Invoice mapper skips closed rows.",
+  "symbol:erpnext/controllers/tests/test_item_close_billing.py#TestPurchaseReceiptItemClose.test_billing_a_closed_row_is_blocked": "Checks that an invoice drafted before a receipt row was closed fails on submit.",
+  "symbol:erpnext/controllers/tests/test_item_close_billing.py#TestPurchaseReceiptItemClose.test_parent_reopen_is_blocked_when_all_rows_are_closed": "Checks that a receipt with every row closed cannot be reopened through `update_status(\"Submitted\")`.",
+  "symbol:erpnext/controllers/tests/test_item_close_billing.py#TestPurchaseReceiptItemClose.test_reopening_one_row_reopens_the_receipt": "Checks that reopening one row takes a fully closed receipt out of \"Closed\" with `per_billed` still 0.",
+  "symbol:erpnext/controllers/tests/test_item_close_billing.py#TestDeliveryNoteItemClose": "Test suite for closing individual Delivery Note rows, covering billing progress, Sales Invoice creation, input normalisation and return notes.",
+  "symbol:erpnext/controllers/tests/test_item_close_billing.py#TestDeliveryNoteItemClose.setUp": "Creates two stock items and receives 100 of each into the test warehouse so they can be delivered.",
+  "symbol:erpnext/controllers/tests/test_item_close_billing.py#TestDeliveryNoteItemClose.make_delivery_note": "Creates and submits a Delivery Note with both items, qty 10 at rate 100.",
+  "symbol:erpnext/controllers/tests/test_item_close_billing.py#TestDeliveryNoteItemClose.test_closing_a_row_does_not_inflate_billing_percentage": "Checks that closing one row of an unbilled note leaves `per_billed` at 0 and status \"To Bill\".",
+  "symbol:erpnext/controllers/tests/test_item_close_billing.py#TestDeliveryNoteItemClose.test_closing_every_row_closes_the_note": "Checks that closing all rows sets the note to \"Closed\" while `per_billed` and `per_returned` stay 0.",
+  "symbol:erpnext/controllers/tests/test_item_close_billing.py#TestDeliveryNoteItemClose.test_closed_row_is_not_mapped_to_sales_invoice": "Checks that the Delivery Note to Sales Invoice mapper skips closed rows.",
+  "symbol:erpnext/controllers/tests/test_item_close_billing.py#TestDeliveryNoteItemClose.test_billing_a_closed_row_is_blocked": "Checks that a Sales Invoice mapped before the row was closed fails on submit.",
+  "symbol:erpnext/controllers/tests/test_item_close_billing.py#TestDeliveryNoteItemClose.test_noncanonical_closed_value_is_normalised": "Checks that `update_closed_status` stores a truthy value such as 2 as 1, so it cannot slip past the submission guard that matches `closed = 1` exactly.",
+  "symbol:erpnext/controllers/tests/test_item_close_billing.py#TestDeliveryNoteItemClose.test_unbilled_return_row_can_be_closed": "Checks that a return note row with a negative amount is still reported closable by `is_item_closable` and can be closed.",
+  "symbol:erpnext/controllers/tests/test_item_close_billing.py#TestDeliveryNoteItemClose.test_closing_a_return_row_leaves_the_original_untouched": "Checks that closing a row on a return note does not change the original note's `returned_qty`, `closed` flags or `per_returned`.",
+  "symbol:erpnext/controllers/tests/test_item_close_billing.py#TestDeliveryNoteItemClose.test_closing_the_unbilled_row_completes_the_note": "With one of two rows billed, closing the other takes `per_billed` from 50 to 100 and the note to \"Completed\".",
+  "symbol:erpnext/controllers/tests/test_item_close_sales_order.py#TestSalesOrderItemClose": "Test suite for closing individual Sales Order rows via `update_closed_status`, covering stock reservation, delivery progress, parent status, downstream documents and returns.",
+  "symbol:erpnext/controllers/tests/test_item_close_sales_order.py#TestSalesOrderItemClose.setUp": "Creates two stock items and receives 100 of each into the test warehouse.",
+  "symbol:erpnext/controllers/tests/test_item_close_sales_order.py#TestSalesOrderItemClose.make_sales_order": "Creates and submits a two-row Sales Order, qty 10 at rate 100 for each item.",
+  "symbol:erpnext/controllers/tests/test_item_close_sales_order.py#TestSalesOrderItemClose.test_closing_row_releases_reserved_qty": "Checks that closing a row removes its quantity from Bin `reserved_qty` and leaves the other row's reservation in place.",
+  "symbol:erpnext/controllers/tests/test_item_close_sales_order.py#TestSalesOrderItemClose.test_closing_row_settles_delivery_percentage": "With one row delivered, closing the other takes `per_delivered` from 50 to 100 and `delivery_status` to \"Fully Delivered\".",
+  "symbol:erpnext/controllers/tests/test_item_close_sales_order.py#TestSalesOrderItemClose.test_closing_every_row_closes_the_order": "Checks that closing all rows sets the order to \"Closed\" and releases all reserved quantity.",
+  "symbol:erpnext/controllers/tests/test_item_close_sales_order.py#TestSalesOrderItemClose.test_reopening_one_row_reopens_the_parent": "Checks that reopening one row reopens the order and restores only that row's reservation.",
+  "symbol:erpnext/controllers/tests/test_item_close_sales_order.py#TestSalesOrderItemClose.test_parent_reopen_is_blocked_when_all_rows_are_closed": "Checks that a fully closed order cannot be reopened with `update_status(\"Draft\")`, the Sales Order reopen value in `REOPEN_STATUS`.",
+  "symbol:erpnext/controllers/tests/test_item_close_sales_order.py#TestSalesOrderItemClose.test_closed_row_is_not_mapped_to_delivery_note": "Checks that the Sales Order to Delivery Note mapper skips closed rows.",
+  "symbol:erpnext/controllers/tests/test_item_close_sales_order.py#TestSalesOrderItemClose.test_closed_row_is_not_mapped_to_sales_invoice": "Checks that the Sales Order to Sales Invoice mapper skips closed rows.",
+  "symbol:erpnext/controllers/tests/test_item_close_sales_order.py#TestSalesOrderItemClose.test_delivering_a_closed_row_is_blocked": "Checks that a Delivery Note mapped before the row was closed fails on submit.",
+  "symbol:erpnext/controllers/tests/test_item_close_sales_order.py#TestSalesOrderItemClose.test_settled_row_cannot_be_closed": "Checks that a fully delivered and billed Sales Order row cannot be closed.",
+  "symbol:erpnext/controllers/tests/test_item_close_sales_order.py#TestSalesOrderItemClose.test_delivered_goods_of_a_closed_row_can_be_returned": "Checks that after a partially delivered row is closed, the delivered goods can still be returned and the order row's `returned_qty` updates.",
+  "symbol:erpnext/controllers/tests/test_item_close_update_items.py#TestUpdateItemsWithClosedRows": "Test suite ensuring the whitelisted `update_child_qty_rate` call neither deletes nor modifies closed Purchase Order rows, independently of the UI dialog hiding them.",
+  "symbol:erpnext/controllers/tests/test_item_close_update_items.py#TestUpdateItemsWithClosedRows.make_purchase_order": "Creates and submits a two-row Purchase Order and then closes the second row.",
+  "symbol:erpnext/controllers/tests/test_item_close_update_items.py#TestUpdateItemsWithClosedRows.as_payload": "Serialises rows into the JSON payload `update_child_qty_rate` expects. Keyword overrides are keyed by row name and replace only `qty`.",
+  "symbol:erpnext/controllers/tests/test_item_close_update_items.py#TestUpdateItemsWithClosedRows.test_payload_without_the_closed_row_does_not_delete_it": "Checks that updating the open row with a payload that omits the closed one keeps the closed row; the exemption is in `validate_and_delete_children`.",
+  "symbol:erpnext/controllers/tests/test_item_close_update_items.py#TestUpdateItemsWithClosedRows.test_closed_row_cannot_be_changed_through_the_api": "Checks that resubmitting a closed row unchanged is accepted, but changing its quantity raises `ValidationError` and leaves it as it was."
+ },
+ "tags": {
+  "file:erpnext/controllers/tests/test_draft_links.py": [
+   "test",
+   "draft-links",
+   "permissions"
+  ],
+  "file:erpnext/controllers/tests/test_item_close.py": [
+   "test",
+   "item-close",
+   "purchase-order"
+  ],
+  "file:erpnext/controllers/tests/test_item_close_billing.py": [
+   "test",
+   "item-close",
+   "billing",
+   "purchase-receipt",
+   "delivery-note"
+  ],
+  "file:erpnext/controllers/tests/test_item_close_sales_order.py": [
+   "test",
+   "item-close",
+   "sales-order"
+  ],
+  "file:erpnext/controllers/tests/test_item_close_update_items.py": [
+   "test",
+   "item-close",
+   "update-items"
+  ]
+ },
+ "concepts": [
+  {
+   "name": "Row-level item close",
+   "summary": "Individual rows of a submitted transaction can be closed to write off what is still pending, and reopened later. The core rules are in `erpnext/controllers/item_close.py` (`REOPEN_STATUS`, `SETTLED_BY_CLOSE`, `update_closed_status`, `validate_parent_reopen`, `clear_closed_rows_on_amend`), with eligibility in `is_item_closable` and the downstream submission guard in `validate_closed_source_items`.",
+   "members": [
+    "file:erpnext/controllers/tests/test_item_close.py",
+    "file:erpnext/controllers/tests/test_item_close_billing.py",
+    "file:erpnext/controllers/tests/test_item_close_sales_order.py",
+    "file:erpnext/controllers/tests/test_item_close_update_items.py",
+    "erpnext/controllers/item_close.py"
+   ]
+  }
+ ]
+}

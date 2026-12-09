@@ -1,0 +1,42 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/services": "Service layer for accounts-related logic extracted from controllers and doctypes. It holds helpers that sales/purchase documents, journal entries, payment entries, POS invoices and templates call. In this part, `taxes.py` is the tax service: a doc-bound `TaxService` class for operations that change a document, plus stateless validators and whitelisted tax-master lookups.",
+  "file:erpnext/accounts/services/taxes.py": "Tax helpers for transactions. `TaxService` wraps a document and populates, validates and summarizes its tax rows. Free functions validate tax master doctypes, charge types, account heads, cost centers, inclusive-tax rules and conversion rates. Others fetch default or template taxes through permission-checked whitelisted endpoints, set item tax templates, and merge taxes between documents.",
+  "symbol:erpnext/accounts/services/taxes.py#TaxService": "Wraps a transaction document (`self.doc`). It sets taxes from the master template or from item tax templates, validates the tax account's company and the template's enabled state, and provides tax-amount helpers that account for discount accounting.",
+  "symbol:erpnext/accounts/services/taxes.py#TaxService.set_taxes": "Does nothing if the doc has no `taxes` table. On a new doc, or when the POS profile changed, and when taxes are empty, it fills `taxes_and_charges` with the company's default template and appends that template's rows.",
+  "symbol:erpnext/accounts/services/taxes.py#TaxService.is_pos_profile_changed": "Returns True if this is a POS Sales Invoice whose `pos_profile` differs from the saved value in the database. Otherwise it implicitly returns None, which is falsy.",
+  "symbol:erpnext/accounts/services/taxes.py#TaxService.set_taxes_and_charges": "Automatically adds taxes to a doc. It skips Material Requests, docs that already have taxes, POS docs, and docs with `flags.dont_auto_add_taxes`. Otherwise, depending on Accounts Settings, it appends rows from the taxes template and/or from item tax templates.",
+  "symbol:erpnext/accounts/services/taxes.py#TaxService.append_taxes_from_master": "If the doc has `taxes_and_charges`, it extends `taxes` with the rows of that template. It works out the master doctype from the field options when none is passed.",
+  "symbol:erpnext/accounts/services/taxes.py#TaxService.append_taxes_from_item_tax_template": "If the Accounts Settings flag is on, it reads each item's `item_tax_rate` JSON. For every account head that has no tax row yet, it adds an 'On Net Total' row with rate 0, marked `set_by_item_tax_template`.",
+  "symbol:erpnext/accounts/services/taxes.py#TaxService.get_tax_row": "Returns the first tax row with the given `account_head`, or None if there is none.",
+  "symbol:erpnext/accounts/services/taxes.py#TaxService.validate_enabled_taxes_and_charges": "Throws if the selected taxes and charges template is disabled.",
+  "symbol:erpnext/accounts/services/taxes.py#TaxService.validate_tax_account_company": "Throws if a tax row's account head belongs to a company other than the doc's company.",
+  "symbol:erpnext/accounts/services/taxes.py#TaxService.get_tax_map": "Returns a dict from account head to the total `tax_amount` across the doc's tax rows.",
+  "symbol:erpnext/accounts/services/taxes.py#TaxService.get_amount_and_base_amount": "Returns an item's (amount, base_amount) from net amounts. With discount accounting enabled and an additional discount account set, it adds the item's distributed discount. If no item has a distributed discount, it returns the gross `amount` and `base_amount` instead. It caches that check in a private attribute on the doc.",
+  "symbol:erpnext/accounts/services/taxes.py#TaxService.get_tax_amounts": "Returns (amount, base_amount) for a tax row, using the after-discount values by default. When discount accounting applies to the Grand Total, it uses the undiscounted `tax_amount` and `base_tax_amount`.",
+  "symbol:erpnext/accounts/services/taxes.py#validate_tax_master": "Security guard that only lets the two tax template doctypes through, and throws PermissionError for anything else. If a master name is given, it also blocks templates that belong to companies outside the user's company restriction. It does not check permission on the template itself.",
+  "symbol:erpnext/accounts/services/taxes.py#get_tax_rate": "Whitelisted endpoint. After a select or read permission check on the Account, it returns the account's `tax_rate` and `account_name`.",
+  "symbol:erpnext/accounts/services/taxes.py#get_default_taxes_and_charges": "Whitelisted wrapper around `_get_default_taxes_and_charges`. It requires select permission on the returned default template.",
+  "symbol:erpnext/accounts/services/taxes.py#_get_default_taxes_and_charges": "Returns the company's default template name and its tax rows. It returns {} without a company. It returns None when the given template already belongs to that company, so the caller keeps the template it has.",
+  "symbol:erpnext/accounts/services/taxes.py#get_taxes_and_charges": "Whitelisted endpoint that returns a template's tax rows. It requires select permission on the template when a name is given.",
+  "symbol:erpnext/accounts/services/taxes.py#_get_taxes_and_charges": "Loads a tax template and returns its tax rows as dicts, with the standard and child-table fields removed so they can be appended to another doc. It validates the master doctype and company first, and returns None when no name is given.",
+  "symbol:erpnext/accounts/services/taxes.py#validate_conversion_rate": "Throws if the conversion rate is falsy. The message points to a missing Currency Exchange record between the currency and the company's currency.",
+  "symbol:erpnext/accounts/services/taxes.py#validate_taxes_and_charges": "Validates a tax row's charge type against `row_id`. Row references are only allowed for the 'previous row' types, must not point to the first row, and must refer to an earlier row. It clears the rate when the charge type is 'Actual'.",
+  "symbol:erpnext/accounts/services/taxes.py#validate_account_head": "Throws if the account is in a different company or is a group account.",
+  "symbol:erpnext/accounts/services/taxes.py#validate_cost_center": "Throws if the tax row's cost center belongs to a company other than the doc's. It does nothing when no cost center is set.",
+  "symbol:erpnext/accounts/services/taxes.py#validate_inclusive_tax": "Validates rows marked 'included in print rate'. 'Actual' charges and Valuation category charges cannot be inclusive, and 'previous row' charge types require the rows they refer to to be inclusive as well.",
+  "symbol:erpnext/accounts/services/taxes.py#validate_deduct_with_valuation_category": "Throws for any tax row that has category Valuation and Deduct, unless its account head is in the allowed set.",
+  "symbol:erpnext/accounts/services/taxes.py#set_balance_in_account_currency": "Fills the GL dict's `account_currency` and its debit and credit in account currency, converting with the conversion rate when the account currency differs from the company currency. It throws if the rate is missing and the currencies differ.",
+  "symbol:erpnext/accounts/services/taxes.py#set_child_tax_template_and_map": "Finds the item tax template for an item, first from the item's own taxes and then from its item group, using the parent's tax category, company and transaction date. It sets `item_tax_template` and a JSON `item_tax_rate` on the child item.",
+  "symbol:erpnext/accounts/services/taxes.py#add_taxes_from_tax_template": "When the Accounts Settings flag is on, it parses the child item's `item_tax_rate` JSON. For each applicable account head not yet in the parent's taxes, it appends an 'On Net Total' row, and it db-inserts the row if requested. Purchase Orders also get the Total category and 'Add' add/deduct values.",
+  "symbol:erpnext/accounts/services/taxes.py#merge_taxes": "Merges the taxes of a source doc into a target doc. Rows with the same account head and cost center are summed. Other rows are copied as fixed 'Actual' rows with recomputation disabled. It also rebuilds `_item_wise_tax_details` on the target by mapping source item and tax rows to the target's rows."
+ },
+ "tags": {
+  "file:erpnext/accounts/services/taxes.py": [
+   "tax",
+   "accounts",
+   "validation",
+   "service"
+  ]
+ }
+}

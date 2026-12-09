@@ -1,0 +1,106 @@
+{
+ "summaries": {
+  "module:erpnext/stock/doctype/purchase_receipt/services": "Service layer extracted from the Purchase Receipt doctype. It holds billing-status tracking and PR↔PI billed-amount allocation, GL entry composition, provisional accounting for non-stock items, and stock reservation on submit. Purchase Invoice, Purchase Order and the patches reuse its helpers, so Purchase Receipt owns the shared buying billing logic.",
+  "file:erpnext/stock/doctype/purchase_receipt/services/__init__.py": "Empty package marker for the Purchase Receipt services package.",
+  "file:erpnext/stock/doctype/purchase_receipt/services/billing_status.py": "Computes and persists billed amounts (`billed_amt`) and `per_billed` on Purchase Receipts. It allocates Purchase Invoice amounts, whether billed directly against receipt rows or against the Purchase Order, to receipt rows in FIFO order. It supports amount-based and qty-based (invoice-rate landed cost) billing percentages, and it computes the amount difference with the invoice and triggers incoming-rate repostings. Purchase Invoice imports its module-level helpers.",
+  "file:erpnext/stock/doctype/purchase_receipt/services/gl_composer.py": "GL composer for Purchase Receipt, built on `BaseStockGLComposer`. It makes the per-item entries (stock/asset inward, Stock Received But Not Billed, provisional accounting, landed cost, subcontracting, divisional loss), the valuation tax entries, the purchase-expense entries and the regional adjustments. It then runs `process_gl_map` on the result.",
+  "file:erpnext/stock/doctype/purchase_receipt/services/provisional_accounting.py": "Provisional accounting for non-stock (service) items received via Purchase Receipt. The service class validates the provisional expense account and posts the provisional/expense GL pair. Module functions work out how much of the provisional booking a Purchase Invoice must reverse or restore. They replay receipt rows against GL balances, prior invoices and returns, and allocate invoiced qty to receipt rows oldest first.",
+  "file:erpnext/stock/doctype/purchase_receipt/services/reservation.py": "Reserves received stock on Purchase Receipt submit. It creates Stock Reservation Entries for linked Sales Orders and delegates to the Production Plan service for production-plan reservations.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/billing_status.py#BillingStatusService": "Service wrapper around a Purchase Receipt doc that refreshes its billing status.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/billing_status.py#BillingStatusService.update_billing_status": "Sets `billed_amt` on rows that link directly to a Purchase Invoice item. Rows with only a PO item are reallocated through `update_billed_amount_based_on_po`. Then it refreshes `per_billed` for this receipt and any other receipts touched.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/billing_status.py#update_billed_amount_based_on_po": "Recomputes `billed_amt` for all receipt rows against the given PO items. It writes only rows whose value changed, using `db_set` on the in-memory doc where possible and `frappe.db.set_value` otherwise. Returns the names of the receipts it updated.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/billing_status.py#get_billed_amounts": "Computes the billed amount for each receipt row. It starts from amounts billed directly against the receipt, then distributes PO-level invoice amounts across receipts FIFO. It mutates the PO billed map so later receipts do not reuse the same amount.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/billing_status.py#set_qty_and_amount_net_of_returns": "Adds `net_qty` and `net_amount` to receipt rows after subtracting returned qty. Returns are skipped when rejected qty is billable in the Purchase Invoice.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/billing_status.py#get_purchase_receipts_against_po_details": "Query for submitted, non-return receipt rows linked to the given PO items, ordered by posting datetime, name and idx.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/billing_status.py#get_billed_amount_against_pr": "Sums submitted Purchase Invoice item amounts per `pr_detail`, which is the billing made directly against receipt rows.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/billing_status.py#get_billed_amount_against_po": "Sums billed amount and qty per `po_detail` on submitted invoices that are not tied to a receipt row and do not update stock.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/billing_status.py#update_billing_percentage": "Calculates `per_billed` for a receipt, by qty when invoice-rate landed cost is on and by amount otherwise. It saves the value and refreshes status. It can skip the write on a refresh when nothing changed, and can optionally trigger incoming-rate adjustment when the amount difference with the invoice moved.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/billing_status.py#get_receipt_billing_data": "Fetches the invoiced qty/amount split and returned qty for a set of receipt rows in one pass, so they can be shared.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/billing_status.py#get_percent_billed_by_amount": "Amount-based billing percentage, net of returns and including rejected value when billable. It throws if a row exceeds the over-billing allowance and the user lacks the permitted role.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/billing_status.py#is_billed_by_qty": "Returns whether the Buying Settings flag for invoice-rate landed cost is on, which means billing is measured by qty.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/billing_status.py#get_percent_billed_by_qty": "Qty-based billing percentage built from billable qty per row and the invoiced qty.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/billing_status.py#get_qty_based_percent_billed": "Averages each row's invoiced/billable ratio, capped at 1. It weights rows by value, or by qty when no row has a rate.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/billing_status.py#get_billable_qty_by_row": "Qty left to bill per row. If every row is fully returned, it falls back to the received qty.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/billing_status.py#get_billable_qty": "Billable qty of a row: qty plus rejected qty when rejected qty is billable, otherwise qty minus returned qty.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/billing_status.py#get_invoiced_qty": "Invoiced qty per receipt row from the billing data. Rows created from a Purchase Invoice item count as fully invoiced.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/billing_status.py#get_invoiced_qty_and_amount": "Invoiced qty and base amount per receipt row. It combines direct receipt billing with each row's share of the PO-level invoices.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/billing_status.py#get_po_invoice_share": "Splits PO-level invoices across the PO's receipt rows, oldest invoice to oldest receipt, after subtracting what is already billed directly.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/billing_status.py#take_from_invoices": "Takes the pending qty from the oldest invoices first, each at its own rate. It mutates the invoice entries and returns the qty and amount taken.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/billing_status.py#get_po_invoices": "Returns the net qty and base amount of each PO-level invoice row, oldest first. Debit notes net against the row they return, and notes that do not update receipt billing are excluded.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/billing_status.py#get_open_invoices": "Applies debit notes that have no invoice row of their own to the newest invoices first, then returns the invoices with qty remaining.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/billing_status.py#keep_value_of_emptied_invoices": "Returns the invoices with qty remaining. Any value left on rows returned in full at another rate is added to the newest remaining row.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/billing_status.py#get_invoiced_qty_against_po_items": "Invoiced qty per Purchase Order Item in the PO's UOM, excluding returns that do not update the order.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/billing_status.py#set_amount_difference_with_purchase_invoice": "Stores each row's `amount_difference_with_purchase_invoice` as invoiced unit rate times qty minus the row's `base_net_amount`. Returns True if any row changed.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/billing_status.py#get_billed_qty_amount_against_purchase_receipt": "Sums billed qty and base net amount per `pr_detail` over submitted invoices. Returns count only if they update receipt billing.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/billing_status.py#adjust_incoming_rate_for_pr": "Revalues the receipt's incoming rate. It updates the valuation rate, saves the rows, enables SLE rate recalculation, reposts future SLE/GLE, and cascades to a linked Subcontracting Receipt.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/billing_status.py#adjust_incoming_rate_for_scr": "Recomputes the Subcontracting Receipt's items, saves them and reposts SLE/GLE so finished goods carry the amount difference.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/billing_status.py#get_item_wise_returned_qty": "Returns the absolute returned qty per original receipt row from submitted return receipts. It skips rows returned from the rejected warehouse.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/gl_composer.py#PurchaseReceiptGLComposer": "Purchase Receipt GL composer. It has its own per-item logic rather than the base stock loop, covering provisional accounting, fixed assets, landed cost vouchers, subcontracting, rejected material and divisional loss.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/gl_composer.py#PurchaseReceiptGLComposer.compose": "Builds the full GL entry list from item entries, tax entries, purchase-expense entries and regional adjustments. It finishes with `process_gl_map`, which merges and rounds the entries.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/gl_composer.py#PurchaseReceiptGLComposer._make_item_gl_entries": "Large method that creates the per-item entries. These cover warehouse/asset debits, credits to Stock Received But Not Billed, provisional-account entries, landed cost and rejected material, and divisional loss, including Standard Cost price variance. It uses nested helper closures and throws when required accounts are missing.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/gl_composer.py#PurchaseReceiptGLComposer.is_rejected_material_valued": "True when rejected material carries stock value. That is the case on an internal transfer or when Buying Settings sets a valuation rate for rejected materials.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/gl_composer.py#PurchaseReceiptGLComposer.has_booked_rejected_material": "True when the row has rejected qty that is valued and has its own stock entry. It is False when the rejected material stays in the in-transit warehouse.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/gl_composer.py#PurchaseReceiptGLComposer.get_divisional_loss_account": "Picks the account that absorbs the gap between the document value and the value booked to stock. It is the Purchase Price Variance account for Standard Cost items and the default expense account (or the row's expense account on a return) otherwise.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/gl_composer.py#PurchaseReceiptGLComposer._make_tax_gl_entries": "Credits the valuation tax accounts with the negative expense, which is the item tax amount capitalized into stock. It splits the amount proportionally across tax rows and gives the last row the remainder. It throws if a valuation tax row has no cost center.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/gl_composer.py#get_rows_at_invoice_rate": "Returns the names of receipt rows whose net rate equals the linked Purchase Invoice item's rate. A return row follows its original receipt row.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/provisional_accounting.py#ProvisionalAccountingService": "Service for provisional accounting of non-stock items on a Purchase Receipt.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/provisional_accounting.py#ProvisionalAccountingService.validate_provisional_expense_account": "If the company enables provisional accounting for non-stock items, it fills in the company's default provisional account on each row that lacks one.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/provisional_accounting.py#ProvisionalAccountingService.add_provisional_gl_entry": "Adds a credit to the provisional account and a debit to the expense account. For `reverse` it negates the amounts and uses the original receipt row's expense account.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/provisional_accounting.py#get_order_billing_provisional_reversals": "For a Purchase Invoice billed against PO items without a receipt, works out which receipt rows' provisional bookings to reverse, and by how much. It scales by a factor derived from the posted provision, and restores the amount for returns. Returns a map of invoice item to (row, qty*factor) pairs.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/provisional_accounting.py#get_posted_to_replayed_factors": "Per PO detail, ratios of what was actually posted (open and reversed) to what a replay at current rates would give.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/provisional_accounting.py#get_restore_factor": "Factor for restoring provision when an invoice row is returned. It prorates the original invoice row's reversal by the returned share, or falls back to the generic reversed factor.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/provisional_accounting.py#get_ratio": "Safe ratio of posted to replayed amount. Returns 0 when either side is non-positive.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/provisional_accounting.py#get_posted_provision": "Reads GL balances on the provisional accounts to find what was booked and reversed per PO detail. It includes receipt returns and other invoices, and subtracts the current invoice's own reversals.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/provisional_accounting.py#get_own_receipt_row_reversals": "For a submitted invoice, the amount it already reversed on receipt rows (min of invoice qty and row qty times unit amount), by PO detail.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/provisional_accounting.py#get_receipt_return_rows": "Maps submitted return receipt rows to the PO detail of the original receipt rows they return.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/provisional_accounting.py#get_other_invoice_rows": "Finds submitted invoice rows other than the current invoice that bill the receipt rows or their PO details. It tags them with their PO detail.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/provisional_accounting.py#get_provisional_balances": "Sums credit minus debit per voucher detail on the provisional accounts, over non-cancelled GL entries from other vouchers.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/provisional_accounting.py#get_provisional_receipt_rows": "Fetches submitted non-return receipt rows for the PO details, oldest first. It defaults each row's provisional account to the company default and keeps only rows that have provisional GL entries.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/provisional_accounting.py#group_rows_with_provisional_entries": "Keeps only rows that have a non-cancelled provisional GL entry from a Purchase Receipt. It groups them by purchase order item.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/provisional_accounting.py#get_unreversed_receipt_qty": "Computes the qty on each receipt row still not reversed. It starts from received qty plus returns minus invoiced qty, then applies order-level billing oldest first. It sets `kept_qty` on the rows as a side effect.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/provisional_accounting.py#get_returned_receipt_qty": "Sums the qty returned per original receipt row from submitted return receipts.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/provisional_accounting.py#get_invoiced_qty": "Sums submitted Purchase Invoice qty grouped by the given field. When an invoice is passed, it counts only order-level rows (no `pr_detail`) from other invoices.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/provisional_accounting.py#allocate_receipt_rows": "Allocates qty to receipt rows oldest first, limited to each row's unreversed qty. It decrements `unreversed_qty` and returns (row, qty) pairs.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/provisional_accounting.py#release_receipt_rows": "The opposite of allocation. It gives back qty to receipt rows newest first, up to what was reversed, and returns negative-qty allocations.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/reservation.py#PurchaseReceiptStockReservation": "Reserves stock when a Purchase Receipt is submitted. `reserve_stock` runs the Sales Order reservation and then the Production Plan reservation.",
+  "symbol:erpnext/stock/doctype/purchase_receipt/services/reservation.py#PurchaseReceiptStockReservation.reserve_stock_for_sales_order": "Does nothing for returns or when stock reservation, or auto-reserve on purchase, is disabled in Stock Settings. Otherwise it reloads the doc to get the Serial and Batch Bundle, groups rows linked to a Sales Order by order, and creates Stock Reservation Entries through `SalesOrderStockReservation`. For a future-dated receipt it only shows a message and creates nothing."
+ },
+ "notes": {
+  "module:erpnext/stock/doctype/purchase_receipt/services": "## Purchase Receipt services\n\nThe Purchase Receipt controller delegates to four collaborators:\n- **billing_status**: `BillingStatusService` plus the module-level helpers. They allocate Purchase Invoice amounts, direct or via the PO, to receipt rows FIFO, compute `per_billed` (by amount, or by qty when invoice-rate landed cost is on), and adjust the incoming rate when the invoice rate differs. Purchase Invoice and Purchase Order import these helpers.\n- **gl_composer**: `PurchaseReceiptGLComposer` builds the receipt's GL entries (stock, SRBNB, provisional, landed cost, valuation tax, divisional loss).\n- **provisional_accounting**: validates and posts provisional entries for non-stock items. Its functions compute how much provision a Purchase Invoice reverses, by replaying receipt rows against GL balances.\n- **reservation**: reserves received stock for Sales Orders and Production Plans on submit."
+ },
+ "tags": {
+  "module:erpnext/stock/doctype/purchase_receipt/services": [
+   "purchase-receipt",
+   "services",
+   "accounting"
+  ],
+  "file:erpnext/stock/doctype/purchase_receipt/services/billing_status.py": [
+   "billing",
+   "purchase-invoice",
+   "allocation"
+  ],
+  "file:erpnext/stock/doctype/purchase_receipt/services/gl_composer.py": [
+   "general-ledger",
+   "stock"
+  ],
+  "file:erpnext/stock/doctype/purchase_receipt/services/provisional_accounting.py": [
+   "provisional-accounting",
+   "general-ledger"
+  ],
+  "file:erpnext/stock/doctype/purchase_receipt/services/reservation.py": [
+   "stock-reservation"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Update receipt billing status",
+   "summary": "After a Purchase Invoice changes, the receipt's billed amounts are reallocated and its billing percentage is refreshed.",
+   "steps": [
+    "symbol:erpnext/stock/doctype/purchase_receipt/services/billing_status.py#BillingStatusService.update_billing_status",
+    "symbol:erpnext/stock/doctype/purchase_receipt/services/billing_status.py#update_billed_amount_based_on_po",
+    "symbol:erpnext/stock/doctype/purchase_receipt/services/billing_status.py#get_billed_amounts",
+    "symbol:erpnext/stock/doctype/purchase_receipt/services/billing_status.py#update_billing_percentage"
+   ]
+  }
+ ]
+}

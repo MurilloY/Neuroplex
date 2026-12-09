@@ -1,0 +1,52 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/budget": "The Budget doctype defines spending limits per account against a cost center or project over a fiscal-year range. It has annual and accumulated-monthly limits, with actions of Ignore, Warn or Stop, for actual expenses, Material Requests, Purchase Orders and cumulative expense. Budgets are checked by the accounting and buying controllers, the project costing code and the budget variance report. The budget controller (part 1) enforces the limits. test_budget.py covers that behaviour end to end with journal entries, MRs and POs, and also tests distribution, revision and validation.",
+  "file:erpnext/accounts/doctype/budget/test_budget.py": "Integration tests for the Budget doctype and its controller. They cover enforcement of the annual and monthly limits (Ignore, Warn or Stop) on Journal Entry, Material Request and Purchase Order, in both the new and legacy budget controllers. They also cover cost-center hierarchy and allocation, projects, cumulative expense, UOM and currency conversion, fiscal-year validation, distribution, revision and duplicate checks. The file also holds the helpers that build budgets and commitments.",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#TestBudget": "ERPNextTestSuite test case holding all budget behaviour tests. Each test builds a budget, posts documents and asserts BudgetError or ValidationError where a limit or rule is violated.",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#TestBudget.setUp": "Turns off the legacy budget controller and sets the default company, fiscal year, account and cost center used by the tests.",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#TestBudget.test_monthly_budget_crossed_ignore": "With the monthly action set to Ignore, a 40000 Journal Entry above the monthly limit still submits and creates GL entries.",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#TestBudget.test_monthly_budget_crossed_stop1": "With the monthly action set to Stop, a Journal Entry that exceeds the accumulated monthly limit by 1 raises BudgetError on submit (cost center budget).",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#TestBudget.test_exception_approver_role": "A Stop-blocked Journal Entry submits once the company's exception_budget_approver_role is set to a role the user has. The test then resets the role.",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#TestBudget.test_monthly_budget_crossed_for_mr": "A Material Request whose rate exceeds the accumulated monthly limit raises BudgetError on submit when the MR action is Stop.",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#TestBudget.test_monthly_budget_crossed_for_po": "A Purchase Order whose rate exceeds the accumulated monthly limit raises BudgetError on submit when the PO action is Stop.",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#TestBudget.test_budget_includes_other_items": "For PO and MR, under both the new and legacy controllers, each of two items is under the 1000 budget but together they exceed it. The second item's submit raises BudgetError, and it succeeds once the combined commitment equals the budget exactly. Uses subTests.",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#TestBudget.test_budget_skips_closed_and_over_ordered_rows": "Checks that closed PO rows and fully ordered MR rows (ordered_qty above qty) are not counted as commitments. An open commitment still fits the budget, and a new request that exceeds it raises BudgetError.",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#TestBudget.test_budget_counts_requested_amount_in_purchase_uom": "A request in Box UOM with conversion factor 10 is counted at its real amount (80). A further 300 stays within budget, under both controllers.",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#TestBudget.test_budget_allows_request_equal_to_budget_with_fractional_uom": "A request of 1.25 Box at 800, with a fractional conversion factor (0.4536), exactly equals the budget and must be allowed. This guards against rounding errors in the stored stock qty, under both controllers.",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#TestBudget.test_monthly_budget_crossed_for_po_in_foreign_currency_legacy_controller": "Runs the foreign-currency PO budget check with the legacy budget controller enabled, then restores the setting.",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#TestBudget.assert_foreign_currency_po_budget_crossed": "Shared helper. A USD PO stays under the limit in its own currency but exceeds the accumulated budget after conversion at rate 80, so BudgetError is expected on submit.",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#TestBudget.test_monthly_budget_crossed_stop2": "The same monthly Stop check as stop1, but for a Project budget. A Journal Entry carrying the project raises BudgetError.",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#TestBudget.test_yearly_budget_crossed_stop1": "A 250000 Journal Entry exceeds the annual limit of a cost center budget and raises BudgetError on submit.",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#TestBudget.test_yearly_budget_crossed_stop2": "A 250000 Journal Entry exceeds the annual limit of a Project budget and raises BudgetError on submit.",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#TestBudget.test_monthly_budget_on_cancellation1": "Two Journal Entries are posted at fiscal year end. With the monthly action set to Stop, cancelling one raises BudgetError, so the budget is also checked on cancellation (cost center).",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#TestBudget.test_monthly_budget_on_cancellation2": "The same cancellation check as cancellation1, for a Project budget.",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#TestBudget.test_monthly_budget_against_group_cost_center": "A budget on the group cost center (_Test Company - _TC) also limits spending booked on a child cost center. Exceeding it raises BudgetError.",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#TestBudget.test_monthly_budget_against_parent_group_cost_center": "Creates a leaf cost center under the group and budgets it. Exceeding the monthly limit on the leaf raises BudgetError.",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#TestBudget.test_monthly_budget_against_main_cost_center": "With a Cost Center Allocation that splits a main cost center 60/40 across two sub cost centers, a large Journal Entry on the main cost center is checked against its budget and raises BudgetError.",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#TestBudget.test_action_for_cumulative_limit": "With applicable_on_cumulative_expense, a PO is blocked when the cumulative monthly action is Stop and allowed when it is set back to Ignore. Prior actual expense counts toward the limit.",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#TestBudget.test_fiscal_year_validation": "Saving a budget whose from_fiscal_year is later than its to_fiscal_year raises ValidationError.",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#TestBudget.test_evenly_distribute_budget": "A 120000 budget with distribute_equally splits into monthly distribution rows of 10000 each, summing to the total.",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#TestBudget.test_create_revised_budget": "revise_budget creates a new budget with the same budget_against and amount, and cancels the original (docstatus 2).",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#TestBudget.test_revision_preserves_distribution": "A revised budget keeps non-empty distribution rows whose amounts sum to the budget amount.",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#TestBudget.test_manual_budget_amount_total": "With manual distribution, custom monthly rows (10000, 15000, 5000) that sum to the budget amount save successfully.",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#TestBudget.test_fiscal_year_company_mismatch": "A fiscal year that is linked only to another company raises ValidationError when saved on a budget for _Test Company.",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#TestBudget.test_manual_distribution_total_equals_budget_amount": "If the manual distribution rows (2000 each) do not total the budget amount (12000), saving raises ValidationError.",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#TestBudget.test_duplicate_budget_validation": "Inserting a second budget for the same cost center, account and fiscal year raises ValidationError.",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#set_total_expense_zero": "Test helper. It reads existing actual expense for the cost center or project via get_actual_expense. If there is any, it posts a reversing negative Journal Entry so the tests start from zero spend.",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#make_budget_for_new_cost_center": "Creates a cost center and a submitted 1000 budget on it. PO and MR are applicable with Stop on the annual limit and Ignore on the monthly limit. Returns the cost center name.",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#make_purchase_commitment": "Creates a non-stock item and then inserts and submits a Purchase Order or Material Request for it on a cost center, with the given rate, qty, UOM and conversion factor. Returns the document. Submit may raise BudgetError.",
+  "symbol:erpnext/accounts/doctype/budget/test_budget.py#make_budget": "Factory used across tests (and other modules). It deletes or cancels existing budgets for the same cost center or project and account. It then builds a Budget (default 200000, monthly, with equal distribution by default) with options for MR, PO and cumulative-expense actions, optionally inserting and submitting it."
+ },
+ "tags": {
+  "file:erpnext/accounts/doctype/budget/test_budget.py": [
+   "tests",
+   "budget",
+   "accounts"
+  ],
+  "module:erpnext/accounts/doctype/budget": [
+   "budget",
+   "accounts",
+   "doctype"
+  ]
+ }
+}

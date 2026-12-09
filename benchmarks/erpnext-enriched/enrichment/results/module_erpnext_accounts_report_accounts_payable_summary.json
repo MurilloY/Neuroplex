@@ -1,0 +1,45 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/accounts_payable_summary": "The \"Accounts Payable Summary\" report: one row per payable party with advance, invoiced, paid, debit note, outstanding and ageing buckets. It holds no calculation logic of its own, and runs `AccountsReceivableSummary` from the receivable summary module with `account_type=\"Payable\"`. The module adds the client-side filter UI and tests that lock down the supplier-side output.",
+  "file:erpnext/accounts/report/accounts_payable_summary/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/accounts/report/accounts_payable_summary/accounts_payable_summary.js": "Client definition of the \"Accounts Payable Summary\" query report: filters for company, report date, ageing, dimensions, party, supplier group and optional GL balance, plus a button that opens the detailed \"Accounts Payable\" report. `get_party_type_options` fills the Party Type choices asynchronously with party types whose `account_type` is Payable, and the system default ageing range replaces the built-in one on load.",
+  "file:erpnext/accounts/report/accounts_payable_summary/accounts_payable_summary.py": "Server entry point of the report. It configures the shared `AccountsReceivableSummary` class for the payable side, with supplier naming taken from Buying Settings.",
+  "file:erpnext/accounts/report/accounts_payable_summary/test_accounts_payable_summary.py": "Integration tests for the payable summary using real Purchase Invoices, Payment Entries and Journal Entries. They cover advances, partial and full payment, ageing buckets, GL balance and future payment columns, cost center filtering and Journal Entry allocations.",
+  "symbol:erpnext/accounts/report/accounts_payable_summary/accounts_payable_summary.py#execute": "Report entry point: runs `AccountsReceivableSummary(filters)` with `account_type=\"Payable\"` and `naming_by` set to Buying Settings `supp_master_name`. Returns `(columns, data)`.",
+  "symbol:erpnext/accounts/report/accounts_payable_summary/test_accounts_payable_summary.py#TestAccountsPayableSummary": "Test suite that locks the supplier-side output of the summary, which is a thin wrapper over the receivable summary logic.",
+  "symbol:erpnext/accounts/report/accounts_payable_summary/test_accounts_payable_summary.py#TestAccountsPayableSummary.setUp": "Switches to Administrator, disables diff truncation and sets the test company (`_Test Company`) and supplier (`_Test Supplier`).",
+  "symbol:erpnext/accounts/report/accounts_payable_summary/test_accounts_payable_summary.py#TestAccountsPayableSummary._filters": "Builds the base report filters and applies keyword overrides. It passes `supplier` and `posting_date`, although the report logic appears to read `party` and `report_date` instead, so those two keys likely do not restrict the results.",
+  "symbol:erpnext/accounts/report/accounts_payable_summary/test_accounts_payable_summary.py#TestAccountsPayableSummary._make_invoice": "Creates and submits a one-item Purchase Invoice for the test supplier, dated today, with a configurable rate (default 200) and due date.",
+  "symbol:erpnext/accounts/report/accounts_payable_summary/test_accounts_payable_summary.py#TestAccountsPayableSummary._make_journal_entry": "Submits a two-line Journal Entry that credits the supplier on `Creditors - _TC` against an offset account; a negative amount debits the supplier. Extra keyword arguments go on the supplier line, for example to reference another voucher.",
+  "symbol:erpnext/accounts/report/accounts_payable_summary/test_accounts_payable_summary.py#TestAccountsPayableSummary._expected_row": "Builds the expected summary row for a single unpaid 200 invoice, including the supplier group and invoice currency, with overrides for each scenario.",
+  "symbol:erpnext/accounts/report/accounts_payable_summary/test_accounts_payable_summary.py#TestAccountsPayableSummary.test_01_payable_summary_output": "Checks the full row after an invoice, then after an unallocated advance of 50, then after an allocated payment of 125. The advance is reported separately from `paid` and still reduces outstanding.",
+  "symbol:erpnext/accounts/report/accounts_payable_summary/test_accounts_payable_summary.py#TestAccountsPayableSummary.test_02_gl_balance_and_future_payment_columns": "With Naming Series supplier naming, checks that `party_name`, `gl_balance`/`diff` and `remaining_balance` appear when applicable. It also checks that a fully paid supplier drops out of the report.",
+  "symbol:erpnext/accounts/report/accounts_payable_summary/test_accounts_payable_summary.py#TestAccountsPayableSummary.test_03_not_yet_due_in_range0": "Checks that an invoice due in 20 days, aged by Due Date, falls in `range0` and is not counted in `total_due`.",
+  "symbol:erpnext/accounts/report/accounts_payable_summary/test_accounts_payable_summary.py#TestAccountsPayableSummary.test_04_gl_balance_ignores_customer_of_same_name": "Regression test: a Sales Invoice for a Customer with the same name as the supplier must not affect the supplier's GL balance or difference.",
+  "symbol:erpnext/accounts/report/accounts_payable_summary/test_accounts_payable_summary.py#TestAccountsPayableSummary.test_05_advance_follows_cost_center_filter": "Checks that, with a cost center filter, only advances from that cost center are counted, giving a negative outstanding.",
+  "symbol:erpnext/accounts/report/accounts_payable_summary/test_accounts_payable_summary.py#TestAccountsPayableSummary.test_06_payment_against_journal_entry_is_not_advance": "Checks that a payment allocated against a Journal Entry debt counts as `paid`, and only the unallocated debit counts as `advance`."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/accounts_payable_summary": "## Accounts Payable Summary\n\n**Flow:** `accounts_payable_summary.js` (filters) → `execute` → `AccountsReceivableSummary.run` → detail rows from `ReceivablePayableReport`, aggregated per party.\n\n**Behavior inherited from the receivable summary:**\n- Parties whose outstanding rounds to zero are omitted.\n- `advance` is the unallocated credit on non-invoice vouchers and is subtracted from `paid`.\n- `show_gl_balance` adds `gl_balance` and `diff`, computed as credit minus debit on payable accounts.\n- `party_name` appears only when `supp_master_name` is `Naming Series`.\n\nChanges to the calculations belong in `accounts_receivable_summary` (or `accounts_receivable`) and affect both the payable and receivable reports."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/accounts_payable_summary": [
+   "accounts",
+   "report",
+   "payables",
+   "ageing"
+  ],
+  "file:erpnext/accounts/report/accounts_payable_summary/accounts_payable_summary.js": [
+   "report-filters",
+   "client"
+  ],
+  "file:erpnext/accounts/report/accounts_payable_summary/accounts_payable_summary.py": [
+   "report",
+   "entry-point"
+  ],
+  "file:erpnext/accounts/report/accounts_payable_summary/test_accounts_payable_summary.py": [
+   "test",
+   "payables"
+  ]
+ }
+}

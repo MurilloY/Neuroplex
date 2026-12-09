@@ -1,0 +1,235 @@
+{
+  "id": "locate-over-delivery",
+  "mode": "baseline",
+  "run": 2,
+  "model": "claude-opus-5-5",
+  "wallMs": 34351,
+  "toolCalls": [
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"def (validate_qty|check_overflow_with_allowance|limits_crossed_error|get_allowance_for|update_prevdoc_status|update_qty)|over_delivery_receipt_allowance|role_allowed_to_over\",\"path\":\"erpnext/controllers/status_updater.py\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"status_updater|def validate_with_previous_doc|update_prevdoc_status\\\\(|validate_qty\\\\(\",\"path\":\"erpnext/stock/doctype\",\"glob\":\"{delivery_note,purchase_receipt}/*.py\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\controllers\\\\status_updater.py\",\"offset\":355,\"limit\":280}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\controllers\\\\status_updater.py\",\"offset\":982,\"limit\":70}"
+    },
+    {
+      "name": "Grep",
+      "input": "{\"pattern\":\"self\\\\.status_updater =|\\\"overflow_type\\\"|update_prevdoc_status\\\\(\\\\)|validate_qty\\\\(\\\\)|\\\"target_dt\\\": \\\"(Sales|Purchase) Order Item\\\"\",\"path\":\"erpnext\",\"glob\":\"{**/delivery_note.py,**/purchase_receipt.py,**/status_updater.py}\",\"output_mode\":\"content\"}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\stock\\\\doctype\\\\delivery_note\\\\delivery_note.py\",\"offset\":160,\"limit\":85}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\stock\\\\doctype\\\\purchase_receipt\\\\purchase_receipt.py\",\"offset\":160,\"limit\":100}"
+    },
+    {
+      "name": "Read",
+      "input": "{\"file_path\":\"<workspace>\\\\erpnext-bench-2\\\\erpnext\\\\controllers\\\\status_updater.py\",\"offset\":219,\"limit\":10}"
+    }
+  ],
+  "duration_api_ms": 27687,
+  "stop_reason": "end_turn",
+  "session_id": "8f839d30-d310-4689-bee5-e3065f9f1abd",
+  "total_cost_usd": 0.243116,
+  "usage": {
+    "input_tokens": 12,
+    "cache_creation_input_tokens": 17184,
+    "cache_read_input_tokens": 228080,
+    "output_tokens": 2999,
+    "output_tokens_details": {
+      "thinking_tokens": 157
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 17184,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1592,
+        "cache_read_input_tokens": 45915,
+        "cache_creation_input_tokens": 279,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 279
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 12,
+      "outputTokens": 2999,
+      "cacheReadInputTokens": 228080,
+      "cacheCreationInputTokens": 17184,
+      "webSearchRequests": 0,
+      "costUSD": 0.243116,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 157,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 17184,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 9,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "The check is in the shared `StatusUpdater` controller, `erpnext/controllers/status_updater.py`. It is not in the Delivery Note or Purchase Receipt classes themselves. Each document only says which source rows to compare against, and the controller does the check when the document is submitted or cancelled.\n\n## 1. What each document checks against\nBoth classes fill in `self.status_updater` in their `__init__`:\n\n- **Delivery Note** (`erpnext/stock/doctype/delivery_note/delivery_note.py:163`):\n  - **Sales Order Item:** `delivered_qty` is compared with `qty`, with `\"overflow_type\": \"delivery\"`. Tolerance applies.\n  - **Sales Invoice Item:** `delivered_qty` is compared with `qty`, with `\"no_allowance\": 1`. No tolerance at all.\n  - **Pick List Item:** `delivered_qty` is compared with `picked_qty`.\n- **Purchase Receipt** (`erpnext/stock/doctype/purchase_receipt/purchase_receipt.py:163`):\n  - **Purchase Order Item:** `received_qty` is compared with `qty`, with `\"overflow_type\": \"receipt\"`.\n  - **Purchase Invoice Item, Delivery Note Item, Packed Item:** also compared on received quantity.\n  - **Material Request Item:** has `\"validate_overflow\": False`, so it is never checked.\n\n`on_submit` and `on_cancel` call `self.update_prevdoc_status()` (`delivery_note.py:555,590`, `purchase_receipt.py:385,407`). Purchase Receipt overrides it at `:234` to add the return rows first.\n\n## 2. Where the check happens (`status_updater.py`)\n- **`update_prevdoc_status()` (line 219):** runs `update_qty()` to write the new delivered/received quantities onto the source rows, then `validate_qty()`.\n- **`validate_qty()` (line 355):** for each entry in the list:\n  - It rejects a negative quantity on a normal document and a positive quantity on a return.\n  - It collects the child rows that link to the source.\n  - `fetch_items_with_pending_qty()` (line 499) re-reads the source rows where `target_field > target_ref_field`, i.e. rows now delivered or received beyond the ordered quantity.\n  - For quantity checks it only includes stock items, active Product Bundles, and subcontracted Purchase Order rows (those with an `fg_item`). Non-stock items are never limited.\n  - If the entry has `no_allowance`, any excess over 0.01 raises an error. Otherwise it calls `check_overflow_with_allowance()`.\n- **`check_overflow_with_allowance()` (line 550):**\n  - It works out the excess as a percentage: `(target − ref) / ref × 100`.\n  - If that is more than the allowance plus 0.01, it sets `max_allowed` and `reduce_by`.\n  - If the user does **not** have the bypass role, it calls `limits_crossed_error()` (line 596). That throws *\"This document is over limit by … Are you making another Delivery Note against the same Sales Order?\"*.\n  - If the user has the role, `warn_about_bypassing_with_role()` only shows a warning.\n\n## 3. Where the tolerances come from\n`get_allowance_for()` (line 982) reads the allowance for each item and caches it:\n\n1. **Item level:** the `over_delivery_receipt_allowance` field on the **Item** (for amounts, `over_billing_allowance`).\n2. **Global fallback,** used if the item's value is empty or 0: **Stock Settings → `over_delivery_receipt_allowance`**. For amounts the fallback is **Accounts Settings → `over_billing_allowance`**.\n   - An entry can point to a different settings field or doctype through the `global_allowance_field`, `global_allowance_doctype` and `item_allowance_field` keys. For example, the error message for Material Requests mentions an \"Over Order Allowance\" in Buying Settings. The Delivery Note and Purchase Receipt entries don't set these keys, so they use the defaults above.\n3. **Role bypass:**\n   - **Stock Settings → `role_allowed_to_over_deliver_receive`** for quantity overflows of type delivery or receipt.\n   - **Accounts Settings → `role_allowed_to_over_bill`** for amount overflows.\n\nTwo exceptions in `limits_crossed_error()`: it silently skips **amount** overflows on a Delivery Note for an internal customer and on a Purchase Receipt for an internal supplier.",
+  "ttft_ms": 2446,
+  "type": "result",
+  "duration_ms": 32751,
+  "uuid": "103eabdf-8962-49ca-add7-3e754b260e4f",
+  "ttft_stream_ms": 1090,
+  "time_to_request_ms": 431,
+  "time_to_request_phases_ms": {
+    "other": 11,
+    "system_prompt": 100,
+    "resume_other": 0,
+    "process_user_input": 5,
+    "input_attachments": 40,
+    "input_hooks": 4,
+    "conversation_append": 1,
+    "tool_pool_refresh": 6,
+    "init_message": 99,
+    "init_frame_send": 7,
+    "engine_pickup": 1,
+    "loop_entry": 4,
+    "message_prep": 1,
+    "model_config_wait": 2,
+    "autocompact": 2,
+    "request_announcements": 90,
+    "query_setup": 1,
+    "model_gates": 0,
+    "tool_schema_build": 34,
+    "message_normalization": 5,
+    "client_creation": 6,
+    "request_build": 12
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 171,
+  "time_to_request_cpu_ms": 719,
+  "time_to_request_major_faults": 9735,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 12,
+    "cpu_ms": 46,
+    "major_faults": 842,
+    "setup_ms": 2,
+    "prompt_producers_ms": 1,
+    "ambient_start_ms": 20,
+    "ambient_wait_ms": 11,
+    "render_ms": 3,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 1,
+    "waits_ms": 1,
+    "placement_ms": 1,
+    "render_ms": 31,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 14,
+    "new_schemas": 14
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 3,
+    "images_ms": 0,
+    "post_process_ms": 1,
+    "after_ms": 0,
+    "other_ms": 1,
+    "messages": 11,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 2,
+    "headers_ms": 1,
+    "cache_break_record_ms": 2,
+    "plans_ms": 2,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 4,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 1,
+    "sent_build_surrogate_scan_ms": 1
+  },
+  "first_content_frame_ms": 1090,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+    "claude-opus-5-5": {
+      "inputTokens": 12,
+      "outputTokens": 2999,
+      "cacheReadInputTokens": 228080,
+      "cacheCreationInputTokens": 17184,
+      "webSearchRequests": 0,
+      "costUSD": 0.243116,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 157,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 17184,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "credential_expires_at": "2026-12-19T02:12:53.615Z"
+}

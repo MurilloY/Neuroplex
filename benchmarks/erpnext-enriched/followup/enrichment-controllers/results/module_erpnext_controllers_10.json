@@ -1,0 +1,158 @@
+{
+ "summaries": {
+  "file:erpnext/controllers/stock_controller.py": "Defines `StockController`, the `AccountsController` subclass that is the base for documents that move stock, covering validation, stock and GL posting, return quantities, billing percentage and subcontracting reservation usage; much of the work is delegated to services under `erpnext/stock/services`. Module-level functions provide ledger previews, quality inspection creation, future-SLE detection, Repost Item Valuation creation, transfer bundle copying and inventory account lookup.",
+  "symbol:erpnext/controllers/stock_controller.py#STOCK_WAREHOUSE_FIELDS": "Row-level warehouse fieldnames that `StockController.get_item_warehouses` reads from each row of the `STOCK_ITEM_TABLES` child tables to find the item-warehouse pairs whose bins must be locked.",
+  "symbol:erpnext/controllers/stock_controller.py#PARENT_WAREHOUSE_FIELDS": "Header-level warehouse fieldnames that `StockController.get_item_warehouses` pairs with every item row, in addition to the row's own `STOCK_WAREHOUSE_FIELDS`.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController": "Base controller for stock-affecting transactions, adding stock validations, SLE/GL posting, bin locking and reposting on top of `AccountsController`. Subclass hooks such as `posts_stock_ledger_entry` and `is_stock_receipt` adjust how return quantities are computed.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.validate": "Runs the parent validation, then serial/batch bundle checks, quality inspection (skipped for returns), customer-provided item flags, conversion factor and stock UOM rate fixes, internal transfer validation and putaway capacity. The conversion factor reset must precede `set_rate_of_stock_uom`, which divides by it.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.reset_conversion_factor": "Forces `conversion_factor` to 1.0 on item rows whose `uom` equals `stock_uom`, showing an alert for each row it changes.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.check_zero_rate": "Called from `on_update`: for a hard-coded list of doctypes, shows a non-blocking toast when a stock item has a zero valuation or incoming rate without `allow_zero_valuation_rate`.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.validate_items_exist": "Throws if any `item_code` in the items table has no Item record.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.get_item_wise_inventory_account_map": "Merges the item-to-inventory-account maps of the `items`, `packed_items`, `supplied_items` and `stock_items` tables, using the module function of the same name.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.first_sle_creation": "Property returning the `creation` timestamp of this voucher's earliest non-cancelled Stock Ledger Entry, if any.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.get_inventory_account_dict": "Resolves the inventory account for a row: keyed by item (preferring `rm_item_code`) when `use_item_inventory_account` is on, throwing if none is set; otherwise keyed by the row's or header's `warehouse_field`. A warehouse missing from the map is looked up and cached into it only when `raise_error` is true.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.get_inventory_account_map": "Returns the item-wise or warehouse-wise inventory account map, depending on the Company setting `enable_item_wise_inventory_account`.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.make_gl_entries": "Reverses GL entries on cancelled documents, and on submit builds them (unless passed in) and posts them. Posting requires perpetual inventory with stock or packed items, provisional accounting for non-stock items, or a fixed-asset row; only Purchase Receipt receives `via_landed_cost_voucher`.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.make_bundle_using_old_serial_batch_fields": "Delegates to `SerialBatchBundleService` to create Serial and Batch Bundles from rows' legacy serial/batch fields.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.make_bundle_for_sales_purchase_return": "Delegates to `SerialBatchBundleService` to create the serial/batch bundles for sales or purchase return rows.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.set_use_serial_batch_fields": "Delegates to `SerialBatchBundleService.set_use_serial_batch_fields`.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.get_gl_entries": "Default GL entry builder for stock vouchers, delegating to `BaseStockGLComposer.compose`; `make_gl_entries` calls it.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.get_items_and_warehouses": "Delegates to `StockLedgerService` to return the item codes and warehouses involved in the voucher.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.get_stock_ledger_details": "Delegates to `StockLedgerService.get_stock_ledger_details` for the voucher's stock ledger data.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.delete_auto_created_batches": "Delegates to `SerialBatchBundleService` to remove batches that this voucher auto-created.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.set_serial_and_batch_bundle": "Delegates to `SerialBatchBundleService.set_serial_and_batch_bundle` for one child table or the default, optionally skipping validation.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.make_package_for_transfer": "Delegates to `SerialBatchBundleService` to build a bundle for the other side of a transfer from an existing one, with options to include another bundle or exclude serial nos and batch quantities.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.get_return_stock_qty": "Stock qty a return row moves in a warehouse, signed like its qty and capped by what its original row still has left to return, to avoid UOM rounding drift. On cancel it reads the posted SLE qty instead, and it falls back to `get_stock_qty` when there is no original movement.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.take_from_row_left_to_return": "Takes a return row's stock qty out of the `left` tracker (mutating it), capped at the remainder, and takes the whole remainder once the cumulative unrounded qty shows the original row is fully returned.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.get_row_left_to_return": "Computes how much of the original row's posted stock is not yet returned, accounting for other submitted returns and earlier rows of this one; returns None if there is no reference row or it moved no stock. For outgoing originals all used warehouses count, and returns without `update_stock` are ignored.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.get_posted_return_qty": "Reads the qty this return row's Stock Ledger Entry actually moved in the warehouse, using `get_stock_qty_sign` to pick the side and sign.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.get_sl_entries": "Delegates to `StockLedgerService.get_sl_entries` to build the SLE dict for a row, with overrides from `args`.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.get_item_account_wise_lcv_entries": "Returns this document's Landed Cost Voucher charges broken down by item and account.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.make_sl_entries": "Posts Stock Ledger Entries through `StockLedgerService.make_sl_entries`, optionally allowing negative stock.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.make_gl_entries_on_cancel": "Cancels linked exchange gain/loss journals (except during reposting) and reverses GL via `make_gl_entries` if the voucher has any GL Entry.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.validate_warehouse": "Checks that every item row's `warehouse`, `target_warehouse` and `from_warehouse` is enabled and belongs to the document's company.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.update_billing_percentage": "Updates `per_billed` through `_update_percent_field`, by amount by default. Delivery Note uses `get_delivery_note_billing_percentage`, and Purchase Order uses a qty-based figure from `StatusService` when `is_billed_by_qty()`.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.get_delivery_note_billing_percentage": "Per row, takes the larger of amount-billed and invoiced-qty-based billing, net of returns, so a rate drop does not leave a note under-billed. Closed rows are excluded unless all are closed, zero-amount notes are billed by qty, and fully returned notes keep the original amount basis.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.get_invoiced_qty_map": "Maps Delivery Note rows to invoiced qty: invoices of the rows or their Sales Order lines, full qty for rows delivered against a Sales Invoice (`si_detail`), minus return qty already settled on the original's invoice.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.validate_inspection": "Delegates Quality Inspection enforcement to `QualityInspectionService.validate_inspection`.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.update_blanket_order": "Recomputes ordered qty, under a row lock, on Blanket Orders referenced by item rows plus `extra_blanket_orders`, in sorted order.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.validate_customer_provided_item": "Sets `allow_zero_valuation_rate` on rows whose Item is customer provided.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.set_rate_of_stock_uom": "For selected buying and selling doctypes, sets each row's `stock_uom_rate` to `rate / conversion_factor`.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.run_before_save_methods": "On submit or cancel of a stock-updating document, locks the affected bins (`lock_bins`) before the normal before-save hooks run.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.has_stock_update": "Whether the document moves stock: always false for POS Invoice, otherwise true unless the doctype has an `update_stock` field that is unchecked.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.get_item_warehouses": "Returns the set of (item_code, warehouse) pairs the document might touch, crossing each row of `STOCK_ITEM_TABLES` with its row and header warehouse fields; used for bin locking.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.repost_future_sle_and_gle": "Delegates to `StockLedgerService` to repost later stock and GL entries affected by this voucher, such as a backdated one.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.update_project_consumed_material_cost": "Refreshes consumed material cost on every Project referenced by the header or item rows.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.add_gl_entry": "Method wrapper around `add_gl_entry` in `erpnext/accounts/services/base_gl_composer`, appending a GL entry dict to `gl_entries`.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.update_stock_reservation_entries": "Updates Stock Reservation Entries used by subcontracting vouchers: delivery, send-to-subcontractor (if the order reserves stock), components return and non-return Subcontracting Receipt. The inner `get_data_map` decides the target field (`delivered_qty`, `transferred_qty`, `consumed_qty`) and matching rules; submit allocates serial/batch-based reservations first, while cancel hands off to `rebuild_reservation_usage`.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.rebuild_reservation_usage": "On cancel, zeroes the affected reservations, replays all historical usage in order, then gives back only this voucher's shares and saves the results. This keeps later usage allocated where it landed at submit time.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.set_own_serial_batch_usage": "Overrides this voucher's usage records with serial/batch data read from its own rows, because the ledger cancel unlinks its bundles.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.set_cancelled_serial_batch_usage": "Fills serial/batch data for other, earlier-cancelled vouchers from their cancelled outward Serial and Batch Entry rows.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.get_reservation_usage": "Returns the history of voucher rows that used the given reservation keys: receipt consumption merged with component returns by submit time for receipts and returns, otherwise Stock Entry usage.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.get_stock_entry_usage": "Usage rows from Stock Entries of the same purpose and subcontracting (or inward) order, keyed by the order detail row.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.get_receipt_consumption": "Usage rows from non-return Subcontracting Receipt supplied items, keyed by (subcontracting order, raw material, supplier warehouse).",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.get_components_return_usage": "Usage rows from return Material Transfer Stock Entries, keyed by (order, item, source warehouse). Returns submitted before the `reserved_components_return_cutoff` default are ignored because they never touched reservations.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.get_usage_query": "Builds the shared query for usage rows of submitted and cancelled vouchers joined to their bundle entries, with submit/cancel times from `get_ledger_entry_times` and the reservation `field` each row counts on.",
+  "symbol:erpnext/controllers/stock_controller.py#StockController.check_for_on_hold_or_closed_status": "Throws `InvalidStatusError` listing every referenced document (via `ref_fieldname` on items) that is Closed or On Hold; rows with `exclude_if_field` set are skipped.",
+  "symbol:erpnext/controllers/stock_controller.py#show_accounting_ledger_preview": "Whitelisted endpoint that returns the GL entries a document would produce, after permission checks, then rolls back the transaction.",
+  "symbol:erpnext/controllers/stock_controller.py#show_payment_ledger_preview": "Whitelisted endpoint that returns the Payment Ledger entries a document would produce, then rolls back the transaction.",
+  "symbol:erpnext/controllers/stock_controller.py#show_stock_ledger_preview": "Whitelisted endpoint that returns the Stock Ledger entries a document would produce (running `before_sl_preview`), then rolls back the transaction.",
+  "symbol:erpnext/controllers/stock_controller.py#repost_required_for_queue": "Returns true when a voucher consumes the same item-warehouse more than once and any of its consuming SLEs has a non-empty `stock_queue` (FIFO/LIFO), so a background repost is needed.",
+  "symbol:erpnext/controllers/stock_controller.py#check_item_quality_inspection": "Whitelisted filter returning the rows eligible for Quality Inspection, based on the Item flag named in `INSPECTION_FIELDNAME_MAP`. All rows pass for Stock Entry, or for submitted documents when Stock Settings allows inspection after the transaction.",
+  "symbol:erpnext/controllers/stock_controller.py#make_quality_inspections": "Whitelisted POST endpoint that saves a draft Quality Inspection per given row and returns their names, rejecting a sample size larger than the row qty.",
+  "symbol:erpnext/controllers/stock_controller.py#get_first_serial_id": "Returns the Serial No record name of the first serial number on a row, resolved per item through `SerialBatchIdentity`, or None.",
+  "symbol:erpnext/controllers/stock_controller.py#is_reposting_pending": "Checks whether any submitted Repost Item Valuation is still Queued or In Progress.",
+  "symbol:erpnext/controllers/stock_controller.py#future_sle_exists": "Tells whether later Stock Ledger Entries exist for the voucher's item-warehouse pairs, which means a repost is needed; same-timestamp entries are ordered by creation. Results are cached in `frappe.local.future_sle`, except with `for_update`, which bypasses the cache and does a locking read on MariaDB to catch concurrent submits.",
+  "symbol:erpnext/controllers/stock_controller.py#validate_future_sle_not_exists": "Cache shortcut for `future_sle_exists`: returns True when the cache already shows no future SLE for the voucher or the item-warehouse pair, otherwise a falsy value. It does not decide anything when `sl_entries` are passed.",
+  "symbol:erpnext/controllers/stock_controller.py#get_cached_data": "Initialises the voucher's `frappe.local.future_sle` bucket and returns whether the item-warehouse pair is cached, or the whole bucket when no `item_code` is given.",
+  "symbol:erpnext/controllers/stock_controller.py#get_voucher_sle_creation": "Returns the creation time of the voucher's first SLE, including cancelled ones.",
+  "symbol:erpnext/controllers/stock_controller.py#get_sle_entries_against_voucher": "Fetches the item and warehouse of all SLEs of a voucher, oldest first.",
+  "symbol:erpnext/controllers/stock_controller.py#get_conditions_to_validate_future_sle": "Builds one query condition per warehouse (warehouse plus its set of items) for the future-SLE search.",
+  "symbol:erpnext/controllers/stock_controller.py#create_repost_item_valuation_entry": "Creates and submits a Repost Item Valuation from `args`, bypassing permissions and link checks; `based_on` defaults to Transaction when there is a `voucher_no`, else Item and Warehouse.",
+  "symbol:erpnext/controllers/stock_controller.py#create_item_wise_repost_entries": "Submits one Item and Warehouse Repost Item Valuation per distinct pair in a voucher. Standard Cost items are skipped unless a later Stock Reconciliation makes a repost necessary.",
+  "symbol:erpnext/controllers/stock_controller.py#create_accounting_repost_entry": "Submits a transaction-based Repost Item Valuation with `repost_only_accounting_ledgers` set, to rebuild only the accounting ledgers of a voucher.",
+  "symbol:erpnext/controllers/stock_controller.py#make_bundle_for_material_transfer": "Copies a Serial and Batch Bundle into a new one for another warehouse and direction (Inward by default), optionally merging or excluding entries and adjusting quantities. It saves or submits the copy with validation and permissions bypassed and returns its name.",
+  "symbol:erpnext/controllers/stock_controller.py#remove_batch_qty": "Subtracts given per-batch quantities from a bundle's entries and drops those that are used up.",
+  "symbol:erpnext/controllers/stock_controller.py#get_ledger_entry_times": "Returns subqueries for a voucher row's `submitted_at` (earliest SLE creation) and, if cancelled, `cancelled_at` (latest SLE creation).",
+  "symbol:erpnext/controllers/stock_controller.py#group_reservation_usage": "Collapses usage query rows into one usage record per voucher row, grouped by reservation key, gathering serial nos and batch quantities and preserving order.",
+  "symbol:erpnext/controllers/stock_controller.py#add_serial_batch_to_usage": "Adds a serial number and/or absolute batch qty to a usage record.",
+  "symbol:erpnext/controllers/stock_controller.py#replay_reservation_usage": "Replays submit (take) and earlier cancel (give back) events in time order against reservation docs in memory, and returns the usage records of the voucher being cancelled.",
+  "symbol:erpnext/controllers/stock_controller.py#take_reservation_usage": "Allocates a usage across reservations created before it (limited to the matching `voucher_detail_no` for returns), recording each share on the usage so it can be reversed.",
+  "symbol:erpnext/controllers/stock_controller.py#take_reservation_share": "Works out how much of a usage one reservation can absorb, by open qty or by matching serial/batch entries, and deducts it from the usage without changing the reservation.",
+  "symbol:erpnext/controllers/stock_controller.py#apply_reservation_share": "Adds or, with `sign=-1`, reverses a share on a reservation's entry `delivered_qty` and its usage field, in memory only.",
+  "symbol:erpnext/controllers/stock_controller.py#get_reservation_open_qty": "Reserved qty minus delivered, transferred and consumed qty.",
+  "symbol:erpnext/controllers/stock_controller.py#get_item_wise_inventory_account_map": "Maps each row's item (preferring `rm_item_code`) to its `default_inventory_account` and currency, falling back from Item defaults to Item Group, then Brand. Items with none are left out."
+ },
+ "notes": {
+  "file:erpnext/controllers/stock_controller.py": "### Where the logic lives\n- Serial/batch bundles: `SerialBatchBundleService`, `SerialBatchValidationService`\n- SLE posting and reposting: `StockLedgerService`\n- Stock GL entries: `BaseStockGLComposer`\n- Quality inspection: `QualityInspectionService`, `INSPECTION_FIELDNAME_MAP`\n\n### Logic kept in this file\n- Return qty capping: `get_return_stock_qty` → `get_row_left_to_return` → `take_from_row_left_to_return`\n- Reservation usage: `update_stock_reservation_entries`; cancel replays history via `rebuild_reservation_usage` and `replay_reservation_usage`\n- Repost detection: `future_sle_exists`, `repost_required_for_queue`\n\nQuality inspection and batch expiry exceptions are re-exported from `erpnext.exceptions` for backward compatibility."
+ },
+ "tags": {
+  "file:erpnext/controllers/stock_controller.py": [
+   "stock",
+   "controller",
+   "ledger",
+   "accounting",
+   "reposting",
+   "subcontracting"
+  ],
+  "symbol:erpnext/controllers/stock_controller.py#StockController": [
+   "stock",
+   "base-class"
+  ],
+  "symbol:erpnext/controllers/stock_controller.py#StockController.update_stock_reservation_entries": [
+   "stock-reservation",
+   "subcontracting"
+  ],
+  "symbol:erpnext/controllers/stock_controller.py#future_sle_exists": [
+   "reposting",
+   "concurrency",
+   "cache"
+  ],
+  "symbol:erpnext/controllers/stock_controller.py#StockController.get_row_left_to_return": [
+   "returns",
+   "rounding"
+  ]
+ },
+ "concepts": [
+  {
+   "name": "Stock reservation usage replay",
+   "summary": "On cancelling a subcontracting voucher, reservation consumption is reconstructed by replaying every submit and cancel in time order, then removing only the cancelled voucher's share.",
+   "members": [
+    "symbol:erpnext/controllers/stock_controller.py#StockController.rebuild_reservation_usage",
+    "symbol:erpnext/controllers/stock_controller.py#StockController.get_reservation_usage",
+    "symbol:erpnext/controllers/stock_controller.py#group_reservation_usage",
+    "symbol:erpnext/controllers/stock_controller.py#replay_reservation_usage",
+    "symbol:erpnext/controllers/stock_controller.py#take_reservation_usage",
+    "symbol:erpnext/controllers/stock_controller.py#take_reservation_share",
+    "symbol:erpnext/controllers/stock_controller.py#apply_reservation_share"
+   ]
+  },
+  {
+   "name": "Stock reposting",
+   "summary": "Detecting when later ledger entries must be recalculated and queuing Repost Item Valuation records to do it.",
+   "members": [
+    "symbol:erpnext/controllers/stock_controller.py#future_sle_exists",
+    "symbol:erpnext/controllers/stock_controller.py#repost_required_for_queue",
+    "symbol:erpnext/controllers/stock_controller.py#create_repost_item_valuation_entry",
+    "symbol:erpnext/controllers/stock_controller.py#create_item_wise_repost_entries",
+    "symbol:erpnext/controllers/stock_controller.py#create_accounting_repost_entry",
+    "symbol:erpnext/controllers/stock_controller.py#StockController.repost_future_sle_and_gle"
+   ]
+  }
+ ],
+ "flows": [
+  {
+   "name": "Cancel a voucher that used reserved stock",
+   "summary": "Rebuilds Stock Reservation Entry quantities from usage history when a subcontracting voucher is cancelled.",
+   "steps": [
+    "symbol:erpnext/controllers/stock_controller.py#StockController.update_stock_reservation_entries",
+    "symbol:erpnext/controllers/stock_controller.py#StockController.rebuild_reservation_usage",
+    "symbol:erpnext/controllers/stock_controller.py#StockController.get_reservation_usage",
+    "symbol:erpnext/controllers/stock_controller.py#group_reservation_usage",
+    "symbol:erpnext/controllers/stock_controller.py#StockController.set_own_serial_batch_usage",
+    "symbol:erpnext/controllers/stock_controller.py#StockController.set_cancelled_serial_batch_usage",
+    "symbol:erpnext/controllers/stock_controller.py#replay_reservation_usage"
+   ]
+  }
+ ]
+}

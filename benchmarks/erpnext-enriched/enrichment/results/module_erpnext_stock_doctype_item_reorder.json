@@ -1,0 +1,35 @@
+{
+ "summaries": {
+  "module:erpnext/stock/doctype/item_reorder": "Defines the `Item Reorder` child DocType, the per-warehouse reorder rules held in an Item's `reorder_levels` table. Each row sets the warehouse to request for, an optional warehouse (group) whose projected quantity is checked, the reorder level and quantity, and the Material Request type. The module holds only the schema and an empty controller; validation lives in `Item`, and automatic reordering lives in `erpnext/stock/reorder_item.py`.",
+  "file:erpnext/stock/doctype/item_reorder/README.md": "One-line description of the DocType: warehouse-wise reorder level for the parent Item.",
+  "file:erpnext/stock/doctype/item_reorder/__init__.py": "Package marker that makes the `item_reorder` DocType folder importable as a Python module.",
+  "file:erpnext/stock/doctype/item_reorder/item_reorder.py": "Controller for the `Item Reorder` child table. It declares the `ItemReorder` document class with auto-generated field types and no custom logic.",
+  "symbol:erpnext/stock/doctype/item_reorder/item_reorder.py#ItemReorder": "`Document` subclass for one reorder rule row of an Item: `warehouse`, `warehouse_group`, `warehouse_reorder_level`, `warehouse_reorder_qty` and `material_request_type`. It has no methods; the rows are validated by `Item.validate_warehouse_for_reorder` and read by the auto-reorder job."
+ },
+ "notes": {
+  "module:erpnext/stock/doctype/item_reorder": "## Item Reorder\nChild table of `Item` (field `reorder_levels`). The schema is in `item_reorder.json`, and `item_reorder.py` has no logic.\n\n**Fields**\n- `warehouse` (\"Request for\", required): warehouse the Material Request is raised for.\n- `warehouse_group` (\"Check Availability in Warehouse\"): where projected quantity is checked.\n- `warehouse_reorder_level`, `warehouse_reorder_qty`: non-negative floats.\n- `material_request_type` (required): Purchase, Transfer, Material Issue or Manufacture.\n\n**Validation** (`Item.validate_warehouse_for_reorder`)\n- An empty `warehouse_group` is filled with `warehouse`.\n- Each (`warehouse`, `material_request_type`) pair must be unique.\n- A reorder level requires a reorder quantity.\n- `warehouse` must be among the child warehouses of `warehouse_group`. The check is skipped for saved rows whose pair is unchanged.\n\n**Consumption** (`erpnext/stock/reorder_item.py`)\n- Runs only when `Stock Settings.auto_indent` is enabled.\n- Creates Material Requests when projected quantity is at or below the level. The quantity is increased if needed to cover the shortfall.\n- Variants with no rows of their own inherit the template's rows.\n- Disabled warehouses are skipped.\n\n**Other users:** the Stock Projected Qty report reads these rows, and `company.py` deletes or clears them for a company's warehouses."
+ },
+ "tags": {
+  "module:erpnext/stock/doctype/item_reorder": [
+   "stock",
+   "reorder",
+   "child-table",
+   "material-request"
+  ],
+  "file:erpnext/stock/doctype/item_reorder/README.md": [
+   "docs"
+  ],
+  "file:erpnext/stock/doctype/item_reorder/__init__.py": [
+   "package-marker"
+  ],
+  "file:erpnext/stock/doctype/item_reorder/item_reorder.py": [
+   "doctype",
+   "controller"
+  ],
+  "symbol:erpnext/stock/doctype/item_reorder/item_reorder.py#ItemReorder": [
+   "doctype",
+   "child-table",
+   "reorder"
+  ]
+ }
+}

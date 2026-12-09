@@ -1,0 +1,59 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/cost_center": "The Cost Center doctype: a per-company hierarchical (nested set) master used to tag accounting entries for cost tracking and budgeting. It holds the server controller (naming, validation, group/ledger conversion, rename handling), the form and tree UI scripts, a dashboard link config, and tests. Many transactions, budgets, allocations and reports depend on it.",
+  "file:erpnext/accounts/doctype/cost_center/README.md": "Short readme describing the Cost Center master as a tree.",
+  "file:erpnext/accounts/doctype/cost_center/__init__.py": "Empty package marker for the cost_center doctype module.",
+  "file:erpnext/accounts/doctype/cost_center/cost_center.js": "Form script for Cost Center. It filters the parent to group nodes of the same company, and locks name, company and is_group on saved docs. It adds buttons for Convert to Group/Non-Group, Chart of Cost Centers and Budget. A dialog calls erpnext.accounts.utils.update_cost_center to rename or renumber, with optional merge.",
+  "file:erpnext/accounts/doctype/cost_center/cost_center.py": "Server controller for Cost Center, a NestedSet keyed on parent_cost_center. It builds the name as 'number - name - abbr', validates the tree and group/ledger changes against GL entries and allocations, and handles rename and merge. It also adds an lft/rgt index.",
+  "file:erpnext/accounts/doctype/cost_center/cost_center_dashboard.py": "Dashboard config for the Cost Center form. It links the Budget Variance Report and General Ledger by the cost_center field.",
+  "file:erpnext/accounts/doctype/cost_center/cost_center_tree.js": "Tree view settings for Cost Center, filtered by company. Node labels show the name and the number as a badge. Nodes are loaded and added through erpnext.accounts.utils.get_children and add_cc. Toolbar actions convert nodes between group and ledger through a shared erpnext.accounts.convert_tree_node helper. Buttons link to the Chart of Accounts and to Budget lists and reports.",
+  "file:erpnext/accounts/doctype/cost_center/test_cost_center.py": "Tests for Cost Center autoname, creation under a ledger node, save restrictions, and rename/renumber behavior. It also defines the create_cost_center helper that other test suites use.",
+  "symbol:erpnext/accounts/doctype/cost_center/cost_center.py#CostCenter": "NestedSet controller for the Cost Center doctype, with nsm_parent_field set to parent_cost_center. It enforces company consistency, a single root per company, and safe group/ledger conversions, and it customizes renaming.",
+  "symbol:erpnext/accounts/doctype/cost_center/cost_center.py#CostCenter.autoname": "Sets name through get_autoname_with_number from the number, name and company. The result is '[number - ]name - abbr', and it raises if the company has no abbreviation.",
+  "symbol:erpnext/accounts/doctype/cost_center/cost_center.py#CostCenter.validate": "Runs validate_changes, validate_mandatory and validate_parent_cost_center in order.",
+  "symbol:erpnext/accounts/doctype/cost_center/cost_center.py#CostCenter.validate_changes": "On existing docs it compares against the previous version. It blocks changing the company, and when is_group changes it runs the ledger-to-group or group-to-ledger validation.",
+  "symbol:erpnext/accounts/doctype/cost_center/cost_center.py#CostCenter.validate_mandatory": "Requires a parent unless the cost center is the company root, where the name equals the company. The root must not have a parent.",
+  "symbol:erpnext/accounts/doctype/cost_center/cost_center.py#CostCenter.validate_parent_cost_center": "Checks that the parent exists, is a group, and belongs to the same company. Otherwise it throws.",
+  "symbol:erpnext/accounts/doctype/cost_center/cost_center.py#CostCenter.convert_group_to_ledger": "Whitelisted method that sets is_group to 0 and saves, which runs the validations. It returns 1 and is used by the form and tree buttons.",
+  "symbol:erpnext/accounts/doctype/cost_center/cost_center.py#CostCenter.convert_ledger_to_group": "Whitelisted method that sets is_group to 1 and saves, which runs the validations. It returns 1.",
+  "symbol:erpnext/accounts/doctype/cost_center/cost_center.py#CostCenter.validate_group_to_ledger": "Blocks converting a group to a ledger if it has non-cancelled children or existing GL entries.",
+  "symbol:erpnext/accounts/doctype/cost_center/cost_center.py#CostCenter.validate_ledger_to_group": "Blocks converting a ledger to a group if it is the main cost center of a submitted allocation or part of one, or if it has GL entries.",
+  "symbol:erpnext/accounts/doctype/cost_center/cost_center.py#CostCenter.check_if_child_exists": "Returns the names of child cost centers that are not cancelled (docstatus is not 2).",
+  "symbol:erpnext/accounts/doctype/cost_center/cost_center.py#CostCenter.if_allocation_exists_against_cost_center": "Looks for a submitted Cost Center Allocation whose main_cost_center is this cost center.",
+  "symbol:erpnext/accounts/doctype/cost_center/cost_center.py#CostCenter.check_if_part_of_cost_center_allocation": "Looks for a submitted Cost Center Allocation Percentage row that references this cost center.",
+  "symbol:erpnext/accounts/doctype/cost_center/cost_center.py#CostCenter.before_rename": "Adds the company abbreviation to the new name, then calls the NestedSet before_rename with the is_group check. For non-merge renames it prefixes the cost center number. It returns the final name.",
+  "symbol:erpnext/accounts/doctype/cost_center/cost_center.py#CostCenter.after_rename": "After a non-merge rename it derives cost_center_name from the new docname, stripping the abbreviation and the number prefix. If the derived name differs from the stored one, it updates cost_center_name with db_set.",
+  "symbol:erpnext/accounts/doctype/cost_center/cost_center.py#get_name_with_number": "Prefixes the name with 'number - ' unless the number is empty or the name already starts with that prefix.",
+  "symbol:erpnext/accounts/doctype/cost_center/cost_center_dashboard.py#get_data": "Returns the dashboard config. It uses fieldname cost_center and links the Budget Variance Report and General Ledger reports.",
+  "symbol:erpnext/accounts/doctype/cost_center/test_cost_center.py#TestCostCenter": "ERPNextTestSuite test case covering Cost Center naming, validation restrictions, and renaming.",
+  "symbol:erpnext/accounts/doctype/cost_center/test_cost_center.py#TestCostCenter.test_autoname_requires_company_abbreviation": "Checks that autoname raises when the company is missing or has no abbreviation. Otherwise it produces the names with and without a number.",
+  "symbol:erpnext/accounts/doctype/cost_center/test_cost_center.py#TestCostCenter.test_cost_center_creation_against_child_node": "Checks that saving a cost center under a non-group parent raises ValidationError.",
+  "symbol:erpnext/accounts/doctype/cost_center/test_cost_center.py#TestCostCenter.test_cost_center_save_restrictions": "Checks the group/ledger conversion rules, which block conversion with children, GL entries or allocations. It also checks that company and parent company cannot be changed.",
+  "symbol:erpnext/accounts/doctype/cost_center/test_cost_center.py#TestCostCenter.test_rename_preserves_numeric_names_and_explicit_numbers": "Checks that update_cost_center and rename_doc keep numeric-looking names and explicit numbers, and that a duplicate number is rejected.",
+  "symbol:erpnext/accounts/doctype/cost_center/test_cost_center.py#create_cost_center": "Test helper that creates a cost center with a name, company (default _Test Company) and parent (default the company root group) if it does not exist yet."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/cost_center": "## Cost Center\n\nTree-structured (NestedSet) master per company; the root cost center is named after the company.\n\n- `cost_center.py`: naming `[number - ]name - abbr`, validation (same-company group parent, root rules), group/ledger conversion guarded by GL entries, children and Cost Center Allocation, and rename/merge handling.\n- `cost_center.js`: form UI with convert buttons and a rename/renumber dialog that calls `erpnext.accounts.utils.update_cost_center`.\n- `cost_center_tree.js`: tree view that uses `erpnext.accounts.utils.get_children` and `add_cc`.\n- `cost_center_dashboard.py`: links reports.\n- `test_cost_center.py`: tests plus the `create_cost_center` helper."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/cost_center": [
+   "accounting",
+   "doctype",
+   "tree",
+   "master-data"
+  ],
+  "file:erpnext/accounts/doctype/cost_center/cost_center.py": [
+   "controller",
+   "nestedset"
+  ],
+  "file:erpnext/accounts/doctype/cost_center/cost_center.js": [
+   "form-ui"
+  ],
+  "file:erpnext/accounts/doctype/cost_center/cost_center_tree.js": [
+   "tree-view"
+  ],
+  "file:erpnext/accounts/doctype/cost_center/test_cost_center.py": [
+   "tests"
+  ]
+ }
+}

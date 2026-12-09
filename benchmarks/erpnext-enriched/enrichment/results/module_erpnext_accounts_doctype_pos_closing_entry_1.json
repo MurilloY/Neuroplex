@@ -1,0 +1,46 @@
+{
+ "summaries": {
+  "file:erpnext/accounts/doctype/pos_closing_entry/__init__.py": "Empty package marker for the POS Closing Entry doctype.",
+  "file:erpnext/accounts/doctype/pos_closing_entry/pos_closing_entry.js": "Client script for the POS Closing Entry form. It filters the opening entry to open ones and, when one is chosen, loads the session's invoices, payments and taxes from the server. It builds the payment reconciliation and computes differences. On a Failed entry it shows a Retry button and error headline, and it reloads the form on the `closing_process_complete` realtime event.",
+  "file:erpnext/accounts/doctype/pos_closing_entry/pos_closing_entry.py": "Server logic for the POS Closing Entry doctype, which closes a cashier's POS session. It validates the opening entry, the invoice mode (POS Invoice or Sales Invoice) and the invoices, then consolidates them on submit and unconsolidates them on cancel. It also has whitelisted helpers that query a session's invoices, payments (net of change) and taxes, and a factory that builds a closing entry from an opening entry.",
+  "file:erpnext/accounts/doctype/pos_closing_entry/pos_closing_entry_list.js": "List view settings for POS Closing Entry. They set the status indicator colours: Draft red, Submitted blue, Queued orange, Failed red, Cancelled red.",
+  "symbol:erpnext/accounts/doctype/pos_closing_entry/pos_closing_entry.js#refresh_payments": "Merges the payments returned by the server into the form's payment_reconciliation rows. A row with a matching mode_of_payment gets its expected amount increased and its closing amount set equal to it, so the difference is zero. Otherwise a new row is added with opening amount 0.",
+  "symbol:erpnext/accounts/doctype/pos_closing_entry/pos_closing_entry.py#POSClosingEntry": "Controller (a StatusUpdater subclass) for POS Closing Entry. It validates the session's invoices, consolidates them into merge logs on submit, reverses that on cancel, and supports retrying a failed background closing.",
+  "symbol:erpnext/accounts/doctype/pos_closing_entry/pos_closing_entry.py#POSClosingEntry.validate": "Runs the validation sequence: defaults the posting date and time, reads the invoice type from POS Settings, checks the opening entry is open, then validates the invoice mode.",
+  "symbol:erpnext/accounts/doctype/pos_closing_entry/pos_closing_entry.py#POSClosingEntry.set_posting_date_and_time": "Defaults posting_date to today and posting_time to now when they are empty.",
+  "symbol:erpnext/accounts/doctype/pos_closing_entry/pos_closing_entry.py#POSClosingEntry.validate_invoice_mode": "Validates invoices according to the POS Settings invoice_type. In POS Invoice mode it checks the POS invoice rows for duplicates and validity. In Sales Invoice mode it throws if any POS invoice rows exist. It always validates the Sales Invoice rows too.",
+  "symbol:erpnext/accounts/doctype/pos_closing_entry/pos_closing_entry.py#POSClosingEntry.validate_duplicate_pos_invoices": "Throws a list of errors if the same POS Invoice appears on more than one row, naming the rows.",
+  "symbol:erpnext/accounts/doctype/pos_closing_entry/pos_closing_entry.py#POSClosingEntry.validate_pos_invoices": "Checks each POS Invoice row. The invoice must not be already consolidated, must be submitted, must have the same POS profile, and must be owned by the closing user. Failures are collected per row and thrown together.",
+  "symbol:erpnext/accounts/doctype/pos_closing_entry/pos_closing_entry.py#POSClosingEntry.validate_duplicate_sales_invoices": "Throws a list of errors if the same Sales Invoice appears on more than one row.",
+  "symbol:erpnext/accounts/doctype/pos_closing_entry/pos_closing_entry.py#POSClosingEntry.validate_sales_invoices": "Checks each Sales Invoice row. It must not already have a pos_closing_entry, must be a POS invoice created using POS, must be submitted, must have the same POS profile, and must be owned by the closing user. Errors are collected per row and thrown together.",
+  "symbol:erpnext/accounts/doctype/pos_closing_entry/pos_closing_entry.py#POSClosingEntry.validate_session_invoices_are_included": "Called before submit and on retry. It fetches the session's still-open invoices up to now and throws if any are missing from this closing entry, listing the first 10. This stops a closing entry that was drafted earlier from skipping invoices created since.",
+  "symbol:erpnext/accounts/doctype/pos_closing_entry/pos_closing_entry.py#POSClosingEntry.on_submit": "Consolidates the POS invoices via consolidate_pos_invoices. It then publishes a realtime 'Closed' event to the opening entry's cashier and stamps the closing entry name on the linked Sales Invoices.",
+  "symbol:erpnext/accounts/doctype/pos_closing_entry/pos_closing_entry.py#POSClosingEntry.on_cancel": "Unconsolidates the POS invoices through the merge logs and clears pos_closing_entry on the linked Sales Invoices.",
+  "symbol:erpnext/accounts/doctype/pos_closing_entry/pos_closing_entry.py#POSClosingEntry.retry": "Whitelisted POST method that retries a Failed closing entry. It reloads from the database and throws unless the entry is submitted or cancelled with status Failed. For a cancelled entry it checks cancel permission and re-runs unconsolidation. For a submitted one it checks submit permission, re-validates that all session invoices are included and re-runs consolidation.",
+  "symbol:erpnext/accounts/doctype/pos_closing_entry/pos_closing_entry.py#POSClosingEntry.update_opening_entry": "Sets or clears pos_closing_entry on the linked POS Opening Entry, then recomputes its status and saves it. No call to it appears in this file.",
+  "symbol:erpnext/accounts/doctype/pos_closing_entry/pos_closing_entry.py#POSClosingEntry.update_sales_invoices_closing_entry": "Writes this closing entry's name, or None when cancelling, into the pos_closing_entry field of each linked Sales Invoice. It uses direct db set_value calls.",
+  "symbol:erpnext/accounts/doctype/pos_closing_entry/pos_closing_entry.py#POSClosingEntry.check_pce_is_cancellable": "Blocks cancellation while any POS Opening Entry for the same POS profile is still Open.",
+  "symbol:erpnext/accounts/doctype/pos_closing_entry/pos_closing_entry.py#get_cashiers": "Whitelisted link-field search that returns the users of a POS Profile, given as filters['parent']. It returns nothing if the profile is missing and checks select or read permission on the profile first.",
+  "symbol:erpnext/accounts/doctype/pos_closing_entry/pos_closing_entry.py#get_invoices": "Whitelisted function used by the form. After permission checks it returns the session's invoices together with aggregated payments and taxes for a start/end window, POS profile and user.",
+  "symbol:erpnext/accounts/doctype/pos_closing_entry/pos_closing_entry.py#get_session_invoices": "Returns the unclosed submitted POS invoices for a session, ordered by timestamp. It always includes Sales Invoices and adds POS Invoices when POS Settings uses POS Invoice mode.",
+  "symbol:erpnext/accounts/doctype/pos_closing_entry/pos_closing_entry.py#get_payments": "Totals payments per mode of payment across the given invoices. For invoices with a change amount it subtracts the change from the most suitable payment row, so cash is not overstated.",
+  "symbol:erpnext/accounts/doctype/pos_closing_entry/pos_closing_entry.py#get_payment_rows_by_invoice": "Queries Sales Invoice Payment rows for the given invoice names, for both Sales Invoice and POS Invoice parents. It returns them grouped by (parenttype, parent) and ordered by idx.",
+  "symbol:erpnext/accounts/doctype/pos_closing_entry/pos_closing_entry.py#get_change_payment_row": "Picks the payment row that the change was paid from. It prefers a Cash row on the change account, then any row on that account, then any Cash row.",
+  "symbol:erpnext/accounts/doctype/pos_closing_entry/pos_closing_entry.py#get_taxes": "Sums tax_amount_after_discount_amount per account_head over the Sales Taxes and Charges rows of the given invoices. It returns an empty list when there are none.",
+  "symbol:erpnext/accounts/doctype/pos_closing_entry/pos_closing_entry.py#make_closing_entry_from_opening": "Builds an unsaved POS Closing Entry from a POS Opening Entry. It takes the opening entry's profile, user and period, fetches the session's invoices, payments and taxes, fills the invoice, payment and tax tables, and accumulates the totals. Opening amounts are set to 0 here.",
+  "symbol:erpnext/accounts/doctype/pos_closing_entry/pos_closing_entry.py#build_invoice_query": "Builds a query-builder query for submitted POS invoices of one doctype that fall within the owner, profile and time window. POS Invoices must be unconsolidated. Sales Invoices must have is_created_using_pos set and no pos_closing_entry. It selects totals, change fields, a combined timestamp and a constant doctype column."
+ },
+ "tags": {
+  "file:erpnext/accounts/doctype/pos_closing_entry/pos_closing_entry.py": [
+   "pos",
+   "closing",
+   "validation",
+   "consolidation"
+  ],
+  "file:erpnext/accounts/doctype/pos_closing_entry/pos_closing_entry.js": [
+   "pos",
+   "form",
+   "client"
+  ]
+ }
+}

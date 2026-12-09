@@ -1,0 +1,49 @@
+{
+ "summaries": {
+  "file:erpnext/stock/tests/test_valuation.py": "Unit tests for the FIFO and LIFO stock valuation classes (`FIFOValuation`, `LIFOValuation`, `round_off_if_near_zero`) in `erpnext.stock.valuation`. They cover queue/stack mechanics, negative stock, rate matching at database precision, and rounding. Hypothesis property tests and an integration test against real Stock Ledger Entries are included.",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestFIFOValuation": "Test suite for `FIFOValuation`. It checks adding and removing stock, merging bins of equal rate, negative stock handling, rate-specific removal, and precision rounding. It also has Hypothesis property tests that check quantity and value invariants. `setUp` starts an empty queue, and two helpers assert total qty and total value.",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestFIFOValuation.test_simple_removal": "Adds 1 unit, removes 1, and asserts the total quantity is 0.",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestFIFOValuation.test_merge_new_stock": "Adding stock twice at the same rate merges it into one bin, `[[2, 10]]`.",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestFIFOValuation.test_adding_negative_stock_keeps_rate": "Adding stock to a negative bin that stays negative keeps the old rate (`[[-5,100]]` plus 1 gives `[[-4,100]]`).",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestFIFOValuation.test_adding_negative_stock_updates_rate": "Adding enough stock to turn a negative bin positive replaces its rate with the incoming rate (`[[-5,100]]` plus 6 at 10 gives `[[1,10]]`).",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestFIFOValuation.test_negative_stock": "Removing from an empty queue creates a negative bin at the given rate. A later removal without a rate reuses that rate. Adding stock back to zero leaves total qty and total value at 0.",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestFIFOValuation.test_removing_specified_rate": "`remove_stock` with an explicit rate takes from the bin with that rate first, not the oldest bin.",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestFIFOValuation.test_removing_rate_at_database_precision": "For each of three System Settings rounding methods, a requested rate of 1.000976563 matches the bin with rate 1025/1024. This shows rate matching happens at database precision (9 decimals). The queue state is checked after removal.",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestFIFOValuation.test_removing_rate_keeps_ninth_decimal_distinct": "Rates that differ only in the ninth decimal (0.7636 vs 0.763600001) are not treated as the same. Removing at 0.7636 falls back to the oldest bin.",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestFIFOValuation.test_purchase_return_matches_rate_at_database_precision": "With `is_return_purchase_entry=True`, the requested rate 0.7636 matches the bin at 286.35/375 after rounding to database precision.",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestFIFOValuation.test_remove_multiple_bins": "Removing 4 units without a rate consumes bins oldest-first, spanning several bins, and leaves only `[[5, 20]]`.",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestFIFOValuation.test_remove_multiple_bins_with_rate": "Removing 3 units at rate 20 consumes the bins at rate 20 across bins and leaves the rate-10 bin and the final rate-20 bin.",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestFIFOValuation.test_queue_with_unknown_rate": "Checks total value for four bins. It then removes 3 units asking for rate 1, and the remaining queue is `[[1, 4]]`.",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestFIFOValuation.test_rounding_off": "Removing 1 - 1e-9 from a queue holding 1 leaves a total of 0, so a near-zero remainder is rounded away.",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestFIFOValuation.test_rounding_off_near_zero": "Unit test of `round_off_if_near_zero`. Values such as ±1e-8 become 0, and 0 and ±1 are unchanged.",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestFIFOValuation.test_totals": "Runs a sequence of adds and removes as a smoke test. It has no assertions, so it only checks that nothing raises.",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestFIFOValuation.test_fifo_qty_hypothesis": "Hypothesis property test. Random in/out quantities are applied to a FIFO queue, negative stock allowed. It checks that each removal consumes exactly the requested quantity and that the queue total matches the running total.",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestFIFOValuation.test_fifo_qty_value_nonneg_hypothesis": "Hypothesis test with no negative stock allowed. It checks that the queue's total quantity and total value both track the running totals, using the consumed bins to compute the value removed.",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestFIFOValuation.test_fifo_qty_value_nonneg_hypothesis_with_outgoing_rate": "Same as the non-negative property test, but every removal passes a random outgoing rate. It verifies the quantity and value invariants still hold with rate-targeted consumption.",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestLIFOValuation": "Test suite for `LIFOValuation`, a stack. It covers merging, negative stock rate behaviour, LIFO consumption order, rate matching only for purchase returns, and going negative. It also has Hypothesis property tests. `setUp` creates an empty stack.",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestLIFOValuation.test_merge_new_stock": "Adding at the same rate twice merges into `[[2, 10]]`.",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestLIFOValuation.test_simple_removal": "Adding then removing the same quantity leaves a total of 0.",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestLIFOValuation.test_adding_negative_stock_keeps_rate": "Adding stock to a negative bin that stays negative keeps the old rate.",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestLIFOValuation.test_adding_negative_stock_updates_rate": "Adding stock that makes a negative bin positive takes the new incoming rate.",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestLIFOValuation.test_rounding_off": "Removing 1 - 1e-9 from a stack holding 1 leaves a total of 0 after near-zero rounding.",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestLIFOValuation.test_lifo_consumption": "Removing 15 units from bins of 10@10 and 10@20 takes the newest bin first, returning `[[10,20],[5,10]]`.",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestLIFOValuation.test_lifo_rate_matching_only_for_purchase_returns": "Without the purchase-return flag, `outgoing_rate` is ignored and consumption follows plain LIFO order. With `is_return_purchase_entry=True`, the bin matching the rate is consumed.",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestLIFOValuation.test_lifo_purchase_return_matches_rate_at_database_precision": "A purchase return at rate 33.333333333 matches the bin whose rate is 100/3, because matching happens at database precision.",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestLIFOValuation.test_lifo_consumption_going_negative": "Removing 25 from 20 units consumes both bins, newest first. The shortfall is taken at the last consumed rate, leaving a total of -5.",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestLIFOValuation.test_lifo_consumption_multiple": "A sequence of interleaved adds and removes shows LIFO consumption order over several steps, with partially consumed bins.",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestLIFOValuation.test_lifo_qty_hypothesis": "Hypothesis property test. Random in/out movements on a LIFO stack, negative stock allowed. Each removal consumes exactly the requested quantity and the total matches the running total.",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestLIFOValuation.test_lifo_qty_value_nonneg_hypothesis": "Hypothesis test with no negative stock. It checks that the stack's total quantity and total value track the running totals.",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestLIFOValuationSLE": "Integration test that creates real Stock Entries for an item with LIFO valuation. It checks that the `stock_queue` stored on each Stock Ledger Entry matches expected LIFO state and agrees with `qty_after_transaction` and `stock_value`. `setUp` creates the LIFO item.",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestLIFOValuationSLE.assertStockQueue": "Loads the Stock Ledger Entry of a Stock Entry and parses its JSON `stock_queue`. It recomputes total qty and value with `LIFOValuation` and compares them to the SLE's `qty_after_transaction` and `stock_value`. If the quantity is positive, it also compares the queue to the expected one.",
+  "symbol:erpnext/stock/tests/test_valuation.py#TestLIFOValuationSLE.test_lifo_values": "Runs a series of receipts and issues through Stock Entries. After each one it asserts the stored LIFO stock queue, covering partial consumption of bins, emptying the stock, and restocking."
+ },
+ "tags": {
+  "file:erpnext/stock/tests/test_valuation.py": [
+   "tests",
+   "valuation",
+   "fifo",
+   "lifo",
+   "hypothesis"
+  ]
+ }
+}

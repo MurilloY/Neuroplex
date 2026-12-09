@@ -1,0 +1,63 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/bisect_accounting_statements": "A debugging tool for accountants and administrators that narrows down which dates make the Profit and Loss Statement and Balance Sheet disagree. It splits a date range into a binary tree of `Bisect Nodes` records down to single days. The user then walks the tree from a single-doctype form, comparing both report summaries for each sub-period, which are cached on each visited child or parent node.",
+  "file:erpnext/accounts/doctype/bisect_accounting_statements/__init__.py": "Package marker that makes the Bisect Accounting Statements doctype folder importable. It is listed as a module file and is expected to hold no logic of its own.",
+  "file:erpnext/accounts/doctype/bisect_accounting_statements/bisect_accounting_statements.js": "Form script that adds the Bisect Left, Bisect Right, Up and Build Tree buttons, each calling the matching server method with a freeze message. It also draws a calendar heatmap of the full date range that highlights the period currently being bisected, and refreshes it after every action.",
+  "file:erpnext/accounts/doctype/bisect_accounting_statements/bisect_accounting_statements.py": "Server controller of the Bisect Accounting Statements single doctype. It builds the `Bisect Nodes` tree over a date range, handles navigation through it, and computes and caches the P&L and Balance Sheet summaries and their difference.",
+  "file:erpnext/accounts/doctype/bisect_accounting_statements/test_bisect_accounting_statements.py": "Tests for rejecting a reversed date range, restoring cached summaries from a node, and checking that both BFS and DFS partition a range into contiguous single-day leaves.",
+  "symbol:erpnext/accounts/doctype/bisect_accounting_statements/bisect_accounting_statements.py#BisectAccountingStatements": "Single-doctype controller that holds the company, date range, algorithm, current node and current summaries. It lets the user bisect the range to locate where the P&L and Balance Sheet figures diverge.",
+  "symbol:erpnext/accounts/doctype/bisect_accounting_statements/bisect_accounting_statements.py#BisectAccountingStatements.validate_dates": "Throws a validation error if `from_date` is later than `to_date`, comparing dates only. It runs through `validate` on save; `build_tree` does not call it before generating nodes.",
+  "symbol:erpnext/accounts/doctype/bisect_accounting_statements/bisect_accounting_statements.py#BisectAccountingStatements.bfs": "Inserts a root `Bisect Nodes` record for the given datetimes, then splits periods in half level by level with a queue until each leaf spans less than one day. Each child stores its parent in `root`, and each parent is saved with `left_child` and `right_child`.",
+  "symbol:erpnext/accounts/doctype/bisect_accounting_statements/bisect_accounting_statements.py#BisectAccountingStatements.dfs": "Builds the same binary partition tree as `bfs`, but uses a stack, so only the order of node creation differs. The splitting code is duplicated from `bfs`.",
+  "symbol:erpnext/accounts/doctype/bisect_accounting_statements/bisect_accounting_statements.py#BisectAccountingStatements.build_tree": "Whitelisted POST method that deletes all `Bisect Nodes`, rebuilds the tree with BFS or DFS, makes the root the current node, computes its summaries and saves. The root's summaries are not written to its node, and the date order is not checked before the tree is built, so a reversed range may never finish splitting.",
+  "symbol:erpnext/accounts/doctype/bisect_accounting_statements/bisect_accounting_statements.py#BisectAccountingStatements.get_report_summary": "Runs the Profit and Loss Statement and Balance Sheet script reports for the company and current period with Yearly periodicity. It takes element 5 of each result as the summary and sets `difference` to their absolute difference.",
+  "symbol:erpnext/accounts/doctype/bisect_accounting_statements/bisect_accounting_statements.py#BisectAccountingStatements.update_node": "Caches the current P&L summary, Balance Sheet summary and difference on the current `Bisect Nodes` record and marks it `generated`.",
+  "symbol:erpnext/accounts/doctype/bisect_accounting_statements/bisect_accounting_statements.py#BisectAccountingStatements.fetch_summary_info_from_current_node": "Loads the cached P&L and Balance Sheet summaries from the current node into the form and recomputes `difference` from them.",
+  "symbol:erpnext/accounts/doctype/bisect_accounting_statements/bisect_accounting_statements.py#BisectAccountingStatements.fetch_or_calculate": "Uses the current node's cached summaries if it is marked `generated`; otherwise runs the reports and caches the result on the node.",
+  "symbol:erpnext/accounts/doctype/bisect_accounting_statements/bisect_accounting_statements.py#BisectAccountingStatements.bisect_left": "Whitelisted POST method that moves to the left child (the earlier half of the period), loads or computes its summaries and saves. It shows a message if there is no left child.",
+  "symbol:erpnext/accounts/doctype/bisect_accounting_statements/bisect_accounting_statements.py#BisectAccountingStatements.bisect_right": "Whitelisted POST method that moves to the right child (the later half of the period), loads or computes its summaries and saves. It shows a message if there is no right child.",
+  "symbol:erpnext/accounts/doctype/bisect_accounting_statements/bisect_accounting_statements.py#BisectAccountingStatements.move_up": "Whitelisted POST method that moves to the parent node (stored in the `root` field), loads or computes its summaries and saves. It shows \"Reached Root\" when there is no parent.",
+  "symbol:erpnext/accounts/doctype/bisect_accounting_statements/test_bisect_accounting_statements.py#TestBisectAccountingStatements": "Test suite for the bisect tool, covering date validation, summary caching and tree partitioning. Its setup runs as Administrator and clears all `Bisect Nodes`.",
+  "symbol:erpnext/accounts/doctype/bisect_accounting_statements/test_bisect_accounting_statements.py#TestBisectAccountingStatements._leaf_days": "Helper that fetches nodes without a left child, asserts each covers a single day, and returns their dates sorted.",
+  "symbol:erpnext/accounts/doctype/bisect_accounting_statements/test_bisect_accounting_statements.py#TestBisectAccountingStatements.test_validate_dates_rejects_reversed_range": "Checks that `validate` raises `ValidationError` when `from_date` is after `to_date`.",
+  "symbol:erpnext/accounts/doctype/bisect_accounting_statements/test_bisect_accounting_statements.py#TestBisectAccountingStatements.test_cached_node_preserves_statement_summaries": "Writes summaries to a node with `update_node`, zeroes them on the document, and checks that `fetch_or_calculate` restores the cached values.",
+  "symbol:erpnext/accounts/doctype/bisect_accounting_statements/test_bisect_accounting_statements.py#TestBisectAccountingStatements.test_bfs_partitions_range_into_single_days": "Checks that `bfs` over 1 to 8 January 2026 yields exactly eight contiguous single-day leaves.",
+  "symbol:erpnext/accounts/doctype/bisect_accounting_statements/test_bisect_accounting_statements.py#TestBisectAccountingStatements.test_dfs_produces_the_same_partition_as_bfs": "Checks that `dfs` yields the same eight single-day leaves as expected from `bfs` for the same range."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/bisect_accounting_statements": "## Bisect Accounting Statements\n\nFinds the period in which the Profit and Loss Statement and Balance Sheet diverge.\n\n**How it works**\n1. **Build Tree** (`build_tree`) clears `Bisect Nodes` and splits the range with `bfs` or `dfs`.\n2. **Bisect Left / Right / Up** move `current_node` through the tree.\n3. `fetch_or_calculate` reuses a node's cached summaries or runs both reports.\n4. The `.js` form script redraws a heatmap showing the current sub-period.\n\n**Things to know**\n- It is a single doctype with permissions only for the Administrator role.\n- Tree data lives in the sibling `Bisect Nodes` doctype, and every rebuild deletes all of it.\n- Cached summaries are not refreshed if ledger data changes; rebuild the tree to recompute.\n- `build_tree` does not call `validate_dates` before splitting the range."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/bisect_accounting_statements": [
+   "accounting",
+   "debugging",
+   "bisection",
+   "reports"
+  ],
+  "file:erpnext/accounts/doctype/bisect_accounting_statements/bisect_accounting_statements.py": [
+   "doctype",
+   "controller",
+   "binary-tree"
+  ],
+  "file:erpnext/accounts/doctype/bisect_accounting_statements/bisect_accounting_statements.js": [
+   "form-script",
+   "heatmap"
+  ],
+  "file:erpnext/accounts/doctype/bisect_accounting_statements/test_bisect_accounting_statements.py": [
+   "tests"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Bisect accounting statements",
+   "summary": "Build the date tree, then descend into a half and load or compute its report summaries.",
+   "steps": [
+    "symbol:erpnext/accounts/doctype/bisect_accounting_statements/bisect_accounting_statements.py#BisectAccountingStatements.build_tree",
+    "symbol:erpnext/accounts/doctype/bisect_accounting_statements/bisect_accounting_statements.py#BisectAccountingStatements.bisect_left",
+    "symbol:erpnext/accounts/doctype/bisect_accounting_statements/bisect_accounting_statements.py#BisectAccountingStatements.fetch_or_calculate",
+    "symbol:erpnext/accounts/doctype/bisect_accounting_statements/bisect_accounting_statements.py#BisectAccountingStatements.get_report_summary",
+    "symbol:erpnext/accounts/doctype/bisect_accounting_statements/bisect_accounting_statements.py#BisectAccountingStatements.update_node"
+   ]
+  }
+ ]
+}

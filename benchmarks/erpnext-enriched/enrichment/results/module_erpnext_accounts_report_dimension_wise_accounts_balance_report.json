@@ -1,0 +1,69 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/dimension_wise_accounts_balance_report": "Script report \"Dimension-wise Accounts Balance Report\": shows the company's account tree with one balance column (debit - credit) per value of a chosen accounting dimension (Cost Center, Project or a custom Accounting Dimension), plus a total. The Python backend reads GL Entry and reuses the tree helpers of financial_statements and the filter validation of trial_balance. The JS file defines the filters and tree view, and the tests cover rollup, user permissions, finance book, period closing and the fiscal year requirement.",
+  "file:erpnext/accounts/report/dimension_wise_accounts_balance_report/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/accounts/report/dimension_wise_accounts_balance_report/dimension_wise_accounts_balance_report.js": "Client definition of the report: filters (company, fiscal year, date range, finance book, dimension) and tree display by parent_account using the financial statements formatter. Changing the fiscal year resets the dates, and get_accounting_dimension_options appends custom Accounting Dimensions to the Select options asynchronously.",
+  "file:erpnext/accounts/report/dimension_wise_accounts_balance_report/dimension_wise_accounts_balance_report.py": "Report backend: validates filters, lists the permitted values of the selected dimension, aggregates GL Entry amounts per account and dimension value, rolls them up the account tree and builds columns and rows. It sums only entries posted within the date range, so no separate opening balance is carried in from earlier dates.",
+  "file:erpnext/accounts/report/dimension_wise_accounts_balance_report/test_dimension_wise_accounts_balance_report.py": "Integration tests for the report using Cost Center as the dimension, with helpers to create cost centers, a restricted user and a finance book.",
+  "symbol:erpnext/accounts/report/dimension_wise_accounts_balance_report/dimension_wise_accounts_balance_report.py#execute": "Report entry point: runs trial_balance's validate_filters (which requires a fiscal year and fills or clamps the dates in place), then returns columns and data. Returns two empty lists if there are no dimension values available to the user.",
+  "symbol:erpnext/accounts/report/dimension_wise_accounts_balance_report/dimension_wise_accounts_balance_report.py#get_data": "Loads the company's accounts, collects GL entries per dimension value, accumulates them into parent accounts and returns rows with zero-value rows filtered out. Returns None if the company has no accounts.",
+  "symbol:erpnext/accounts/report/dimension_wise_accounts_balance_report/dimension_wise_accounts_balance_report.py#set_gl_entries_by_account": "Queries non-cancelled GL Entry rows in the date range for the listed dimension values, with permissions enforced, and groups them by account into the dict passed in. It excludes Period Closing Voucher entries and keeps only entries with a blank finance book or the selected one.",
+  "symbol:erpnext/accounts/report/dimension_wise_accounts_balance_report/dimension_wise_accounts_balance_report.py#format_gl_entries": "Adds each entry's debit - credit to its account dict, mutating it under the key frappe.scrub(dimension value). Raises an error if an entry's account is not in the account map.",
+  "symbol:erpnext/accounts/report/dimension_wise_accounts_balance_report/dimension_wise_accounts_balance_report.py#prepare_data": "Turns accounts into report rows with indent, currency, one value per dimension rounded to 3 decimals, total and has_value. Values below the currency's zero cutoff stay in their column but are left out of total.",
+  "symbol:erpnext/accounts/report/dimension_wise_accounts_balance_report/dimension_wise_accounts_balance_report.py#accumulate_values_into_parents": "Walks the accounts in reverse tree order and adds each child's per-dimension values into its parent, in place.",
+  "symbol:erpnext/accounts/report/dimension_wise_accounts_balance_report/dimension_wise_accounts_balance_report.py#get_dimensions": "Returns the names of the selected dimension doctype's records, filtered by company when the doctype has that field. It uses frappe.get_list, so user permissions limit which columns appear.",
+  "symbol:erpnext/accounts/report/dimension_wise_accounts_balance_report/dimension_wise_accounts_balance_report.py#get_columns": "Builds the column definitions: Account, a hidden Currency, one currency column per dimension value and a Total.",
+  "symbol:erpnext/accounts/report/dimension_wise_accounts_balance_report/test_dimension_wise_accounts_balance_report.py#TestDimensionWiseAccountsBalance": "ERPNextTestSuite test case checking the report's per-dimension balances, parent rollup, permission restriction, finance book and period closing handling, and filter validation.",
+  "symbol:erpnext/accounts/report/dimension_wise_accounts_balance_report/test_dimension_wise_accounts_balance_report.py#TestDimensionWiseAccountsBalance.setUp": "Sets the user to Administrator and defines the test company and the expense and cash accounts.",
+  "symbol:erpnext/accounts/report/dimension_wise_accounts_balance_report/test_dimension_wise_accounts_balance_report.py#TestDimensionWiseAccountsBalance._make_cost_center": "Creates a leaf Cost Center under the test company if it does not exist and returns its full name.",
+  "symbol:erpnext/accounts/report/dimension_wise_accounts_balance_report/test_dimension_wise_accounts_balance_report.py#TestDimensionWiseAccountsBalance._filters": "Builds default report filters (company, Cost Center dimension, current fiscal year) with optional overrides.",
+  "symbol:erpnext/accounts/report/dimension_wise_accounts_balance_report/test_dimension_wise_accounts_balance_report.py#TestDimensionWiseAccountsBalance.test_dimension_column_and_rollup": "Posts a journal entry and checks that it appears as debit - credit in its cost center column and rolls up into the parent accounts.",
+  "symbol:erpnext/accounts/report/dimension_wise_accounts_balance_report/test_dimension_wise_accounts_balance_report.py#TestDimensionWiseAccountsBalance.test_user_sees_only_permitted_dimension_values": "Checks that a user restricted to one cost center gets no column for others and a total covering only the permitted one.",
+  "symbol:erpnext/accounts/report/dimension_wise_accounts_balance_report/test_dimension_wise_accounts_balance_report.py#TestDimensionWiseAccountsBalance.test_finance_book_filter": "Checks that an entry tagged with a finance book is counted only when that finance book is selected.",
+  "symbol:erpnext/accounts/report/dimension_wise_accounts_balance_report/test_dimension_wise_accounts_balance_report.py#TestDimensionWiseAccountsBalance.test_period_closing_entries_are_excluded": "Checks that Period Closing Voucher GL entries are ignored, simulating one by overwriting voucher_type on a journal entry's GL rows.",
+  "symbol:erpnext/accounts/report/dimension_wise_accounts_balance_report/test_dimension_wise_accounts_balance_report.py#TestDimensionWiseAccountsBalance.test_requires_fiscal_year": "Checks that running the report without a fiscal year raises ValidationError.",
+  "symbol:erpnext/accounts/report/dimension_wise_accounts_balance_report/test_dimension_wise_accounts_balance_report.py#make_user_restricted_to_cost_center": "Creates (if needed) a test Accounts User, adds a Cost Center user permission for it and returns the user id.",
+  "symbol:erpnext/accounts/report/dimension_wise_accounts_balance_report/test_dimension_wise_accounts_balance_report.py#make_finance_book": "Creates the named Finance Book if it does not exist and returns the name."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/dimension_wise_accounts_balance_report": "## Dimension-wise Accounts Balance Report\n\n**Pipeline** (`execute`):\n1. `validate_filters` (from `trial_balance`)\n2. `get_dimensions`: one column per permitted dimension value\n3. `set_gl_entries_by_account` → `format_gl_entries`\n4. `accumulate_values_into_parents` → `prepare_data` → `filter_out_zero_value_rows`\n\n**Behaviour to know**\n- Amounts are `debit - credit` for entries within the date range only.\n- Period Closing Voucher entries are excluded.\n- Entries with a blank finance book are always included.\n- Permissions apply to the dimension list (`get_list`) and the GL query (`ignore_permissions=False`). The account list uses `get_all`.\n- GL entries with no value for the selected dimension are not counted.\n- Column fieldnames are `frappe.scrub(<dimension value>)`."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/dimension_wise_accounts_balance_report": [
+   "accounting",
+   "report",
+   "accounting-dimension",
+   "general-ledger"
+  ],
+  "file:erpnext/accounts/report/dimension_wise_accounts_balance_report/dimension_wise_accounts_balance_report.py": [
+   "report",
+   "backend",
+   "gl-entry"
+  ],
+  "file:erpnext/accounts/report/dimension_wise_accounts_balance_report/dimension_wise_accounts_balance_report.js": [
+   "report",
+   "frontend",
+   "filters"
+  ],
+  "file:erpnext/accounts/report/dimension_wise_accounts_balance_report/test_dimension_wise_accounts_balance_report.py": [
+   "test",
+   "permissions"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Run Dimension-wise Accounts Balance Report",
+   "summary": "Validates filters, determines dimension columns, aggregates GL entries by account and dimension, and rolls them up the account tree.",
+   "steps": [
+    "symbol:erpnext/accounts/report/dimension_wise_accounts_balance_report/dimension_wise_accounts_balance_report.py#execute",
+    "symbol:erpnext/accounts/report/dimension_wise_accounts_balance_report/dimension_wise_accounts_balance_report.py#get_dimensions",
+    "symbol:erpnext/accounts/report/dimension_wise_accounts_balance_report/dimension_wise_accounts_balance_report.py#get_columns",
+    "symbol:erpnext/accounts/report/dimension_wise_accounts_balance_report/dimension_wise_accounts_balance_report.py#get_data",
+    "symbol:erpnext/accounts/report/dimension_wise_accounts_balance_report/dimension_wise_accounts_balance_report.py#set_gl_entries_by_account",
+    "symbol:erpnext/accounts/report/dimension_wise_accounts_balance_report/dimension_wise_accounts_balance_report.py#format_gl_entries",
+    "symbol:erpnext/accounts/report/dimension_wise_accounts_balance_report/dimension_wise_accounts_balance_report.py#accumulate_values_into_parents",
+    "symbol:erpnext/accounts/report/dimension_wise_accounts_balance_report/dimension_wise_accounts_balance_report.py#prepare_data"
+   ]
+  }
+ ]
+}

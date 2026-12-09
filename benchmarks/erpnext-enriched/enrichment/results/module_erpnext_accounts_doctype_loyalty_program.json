@@ -1,0 +1,83 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/loyalty_program": "Defines the Loyalty Program DocType: a company's rules for earning and redeeming customer points, with single or multiple spend tiers. Its Python controller validates the tiers and provides the shared lookups for point balance, current tier, conversion factor and redemption checks, used by modules such as Sales Invoice and POS Invoice. Balances are aggregated from Loyalty Point Entry records; the module also holds the form script, dashboard links and integration tests.",
+  "file:erpnext/accounts/doctype/loyalty_program/__init__.py": "Package marker that makes the Loyalty Program DocType folder importable.",
+  "file:erpnext/accounts/doctype/loyalty_program/loyalty_program.js": "Desk form script for Loyalty Program: renders the help notes, filters `expense_account` to the company's non-group expense accounts and keeps accounting dimensions in sync. On load it sets `company` to the user's default, and on refresh it throws if a Single Tier Program has more than one collection rule.",
+  "file:erpnext/accounts/doctype/loyalty_program/loyalty_program.py": "Server controller for Loyalty Program and the core loyalty-points API. It validates tier rules, totals points and spend from Loyalty Point Entry, resolves the customer's tier and validates redemptions on sales documents.",
+  "file:erpnext/accounts/doctype/loyalty_program/loyalty_program_dashboard.py": "Dashboard configuration that links a Loyalty Program to the Sales Invoices and Customers that reference it.",
+  "file:erpnext/accounts/doctype/loyalty_program/test_loyalty_program.py": "Integration tests for earning, redeeming, cancelling, returning, tier selection and non-expiring points through Sales Invoices. Also defines helpers that build test invoices and compute the expected points.",
+  "symbol:erpnext/accounts/doctype/loyalty_program/loyalty_program.py#LoyaltyProgram": "Document class for a loyalty program: validity dates, company, tier `collection_rules`, `conversion_factor`, expiry duration and redemption accounting defaults. Its `validate` only checks the lowest tier.",
+  "symbol:erpnext/accounts/doctype/loyalty_program/loyalty_program.py#LoyaltyProgram.validate_lowest_tier": "Throws if the tier with the smallest `min_spent` does not start at 0, so every enrolled customer falls into a tier immediately. A program with no rules passes.",
+  "symbol:erpnext/accounts/doctype/loyalty_program/loyalty_program.py#get_loyalty_details": "Sums `loyalty_points` and `purchase_amount` (as `total_spent`) from Loyalty Point Entry for a customer and program, up to `expiry_date` (default today), optionally filtered by company. Expired entries are excluded unless `include_expired_entry` is set; returns zeros when there are no rows.",
+  "symbol:erpnext/accounts/doctype/loyalty_program/loyalty_program.py#get_loyalty_program_details_with_points": "Whitelisted, Customer-permission-checked lookup that returns program fields, point balance, total spent and the tier and `collection_factor` reached, counting `current_transaction_amount`. Although `loyalty_program` is optional in the signature, the function loads the document from the argument itself rather than the resolved value, so callers effectively need to pass it.",
+  "symbol:erpnext/accounts/doctype/loyalty_program/loyalty_program.py#get_loyalty_program_details": "Whitelisted, Customer-permission-checked lookup of a program's fields, falling back to the customer's enrolled program. If the customer has none, it throws, or with `silent` returns `{\"loyalty_programs\": None}`; it computes no points.",
+  "symbol:erpnext/accounts/doctype/loyalty_program/loyalty_program.py#get_redeemption_factor": "Whitelisted getter for a program's `conversion_factor` (currency value per point), resolving the program from the customer if not given. Requires Sales Invoice or POS Invoice permission and throws if no program is found.",
+  "symbol:erpnext/accounts/doctype/loyalty_program/loyalty_program.py#validate_loyalty_points": "Checks a redemption on a sales document: program company matches, points are non-negative and within balance, and their value does not exceed the document total. It sets `loyalty_amount` (and on Sales Invoice the program, redemption account and cost center) on `ref_doc`; for a Sales Order it returns the amount.",
+  "symbol:erpnext/accounts/doctype/loyalty_program/loyalty_program_dashboard.py#get_data": "Returns the dashboard config listing Sales Invoice and Customer as records linked through the `loyalty_program` field.",
+  "symbol:erpnext/accounts/doctype/loyalty_program/test_loyalty_program.py#TestLoyaltyProgram": "Test suite for loyalty point behaviour across the Sales Invoice lifecycle and tier resolution.",
+  "symbol:erpnext/accounts/doctype/loyalty_program/test_loyalty_program.py#TestLoyaltyProgram.test_loyalty_points_earned_single_tier": "Checks points and tier on a single-tier invoice, then redeems them and verifies the negative redemption entry and the new earning entry.",
+  "symbol:erpnext/accounts/doctype/loyalty_program/test_loyalty_program.py#TestLoyaltyProgram.test_loyalty_points_earned_multiple_tier": "Runs the earn-and-redeem scenario with a multi-tier program and checks that the entry's tier matches the customer's.",
+  "symbol:erpnext/accounts/doctype/loyalty_program/test_loyalty_program.py#TestLoyaltyProgram.test_cancel_sales_invoice": "Verifies that cancelling a Sales Invoice removes its Loyalty Point Entry.",
+  "symbol:erpnext/accounts/doctype/loyalty_program/test_loyalty_program.py#TestLoyaltyProgram.test_sales_invoice_return": "Verifies that a partial return reduces the points earned on the original invoice.",
+  "symbol:erpnext/accounts/doctype/loyalty_program/test_loyalty_program.py#TestLoyaltyProgram.test_loyalty_points_for_dashboard": "Checks that each company row from the Customer dashboard info has loyalty points. It passes trivially if no rows are returned.",
+  "symbol:erpnext/accounts/doctype/loyalty_program/test_loyalty_program.py#TestLoyaltyProgram.test_tier_selection": "Patches `get_loyalty_details` to vary `total_spent` and checks that Bronze, Silver or Gold is chosen from spend plus the current transaction amount.",
+  "symbol:erpnext/accounts/doctype/loyalty_program/test_loyalty_program.py#TestLoyaltyProgram.test_points_never_expire_when_expiry_duration_is_zero": "Verifies that with `expiry_duration` 0, a backdated invoice's points stay in the balance and get expiry date 9999-12-31.",
+  "symbol:erpnext/accounts/doctype/loyalty_program/test_loyalty_program.py#get_points_earned": "Test helper that computes expected points from the invoice total minus redeemed amount and returns, divided by the tier's `collection_factor`. It would raise on an unbound variable if the posting date fell outside the program's validity.",
+  "symbol:erpnext/accounts/doctype/loyalty_program/test_loyalty_program.py#create_sales_invoice_record": "Test helper that builds an unsaved Sales Invoice for \"Test Loyalty Customer\" with one \"Loyal Item\" line at rate 10000 and the given quantity."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/loyalty_program": "## Loyalty Program\n\n- **Configuration:** `LoyaltyProgram` holds the tiers (`collection_rules`, from `loyalty_program_collection`), `conversion_factor`, expiry and redemption accounts.\n- **Balance:** `get_loyalty_details` aggregates Loyalty Point Entry rows. This module reads the entries but does not create them.\n- **Tier:** `get_loyalty_program_details_with_points` picks the highest tier whose `min_spent` is covered by past spend plus the current transaction.\n- **Redemption:** `validate_loyalty_points` checks a sales document and fills its loyalty fields.\n\n### Watch out\n- `get_loyalty_program_details_with_points` needs an explicit `loyalty_program`, despite the optional signature.\n- The single-tier, one-rule restriction is enforced only in the form script; server `validate` checks only that the lowest tier starts at 0."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/loyalty_program": [
+   "loyalty",
+   "accounts",
+   "doctype",
+   "sales"
+  ],
+  "file:erpnext/accounts/doctype/loyalty_program/loyalty_program.py": [
+   "controller",
+   "loyalty",
+   "api"
+  ],
+  "file:erpnext/accounts/doctype/loyalty_program/loyalty_program.js": [
+   "form",
+   "ui"
+  ],
+  "file:erpnext/accounts/doctype/loyalty_program/loyalty_program_dashboard.py": [
+   "dashboard"
+  ],
+  "file:erpnext/accounts/doctype/loyalty_program/test_loyalty_program.py": [
+   "tests",
+   "loyalty"
+  ],
+  "symbol:erpnext/accounts/doctype/loyalty_program/loyalty_program.py#validate_loyalty_points": [
+   "validation",
+   "redemption"
+  ]
+ },
+ "concepts": [
+  {
+   "name": "Loyalty Points",
+   "summary": "Customers earn points from invoiced spend according to their tier and redeem them against later sales at the program's conversion factor.",
+   "members": [
+    "module:erpnext/accounts/doctype/loyalty_program",
+    "symbol:erpnext/accounts/doctype/loyalty_program/loyalty_program.py#get_loyalty_details",
+    "symbol:erpnext/accounts/doctype/loyalty_program/loyalty_program.py#get_loyalty_program_details_with_points",
+    "symbol:erpnext/accounts/doctype/loyalty_program/loyalty_program.py#validate_loyalty_points"
+   ]
+  }
+ ],
+ "flows": [
+  {
+   "name": "Validate loyalty point redemption",
+   "summary": "A sales document's redemption is checked against the customer's program, balance, tier and document total.",
+   "steps": [
+    "symbol:erpnext/accounts/doctype/loyalty_program/loyalty_program.py#validate_loyalty_points",
+    "symbol:erpnext/accounts/doctype/loyalty_program/loyalty_program.py#get_loyalty_program_details_with_points",
+    "symbol:erpnext/accounts/doctype/loyalty_program/loyalty_program.py#get_loyalty_program_details",
+    "symbol:erpnext/accounts/doctype/loyalty_program/loyalty_program.py#get_loyalty_details"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,74 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/consolidated_trial_balance": "The Consolidated Trial Balance script report, which merges the trial balances of several companies under the same root company into one account tree. It reuses the single-company Trial Balance and financial statement helpers, translates mixed-currency companies into a reporting currency, and balances the result with a Foreign Currency Translation Reserve row. It has a Python backend, a JS filter definition and integration tests.",
+  "file:erpnext/accounts/report/consolidated_trial_balance/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/accounts/report/consolidated_trial_balance/consolidated_trial_balance.js": "Client-side definition of the report: its filters (multi-select company, fiscal year and dates, finance book, presentation currency and display toggles) and tree rendering by `account` and `parent_account`. Changing the fiscal year resets the from and to dates.",
+  "file:erpnext/accounts/report/consolidated_trial_balance/consolidated_trial_balance.py": "Server side of the report. It validates and expands the selected companies, builds a trial balance per company, merges the rows by account name, adds the translation reserve and total rows, and optionally relabels or converts the result to a presentation currency.",
+  "file:erpnext/accounts/report/consolidated_trial_balance/test_consolidated_trial_balance.py": "Integration tests for the report, covering group expansion, same and different currency consolidation, Company read permissions and closing-rate translation of balance sheet openings. It also holds helpers that create journal entries and USD to INR exchange rates.",
+  "symbol:erpnext/accounts/report/consolidated_trial_balance/consolidated_trial_balance.py#execute": "Report entry point called by Frappe: validates the filters (which also rewrites `filters.company`) and returns the columns and consolidated data rows.",
+  "symbol:erpnext/accounts/report/consolidated_trial_balance/consolidated_trial_balance.py#validate_companies": "Expands group companies, checks Company read permission on each, and requires all of them to belong to the same root company's subtree. It replaces `filters.company` in place with the expanded list in tree order, and does nothing if no company is given.",
+  "symbol:erpnext/accounts/report/consolidated_trial_balance/consolidated_trial_balance.py#expand_group_companies": "Replaces each selected company with the list from `get_subsidiary_companies`, so a group stands for the companies under it, and removes duplicates.",
+  "symbol:erpnext/accounts/report/consolidated_trial_balance/consolidated_trial_balance.py#sort_companies": "Reorders `filters.company` in place by the Company tree position (`lft`), so parents are processed before their children.",
+  "symbol:erpnext/accounts/report/consolidated_trial_balance/consolidated_trial_balance.py#get_data": "Builds and merges each company's trial balance, applies net-value and group-account display options, then adds the total row and the translation reserve and applies any presentation currency. Returns an empty list when no company is selected.",
+  "symbol:erpnext/accounts/report/consolidated_trial_balance/consolidated_trial_balance.py#get_company_wise_tb_data": "Computes one company's trial balance rows from its accounts, opening balances and GL entries, rolled up into parent accounts with zero rows filtered out. It throws if no exchange rate to the reporting currency exists at `to_date` (capped at today), and restates balance sheet openings at that closing rate.",
+  "symbol:erpnext/accounts/report/consolidated_trial_balance/consolidated_trial_balance.py#prepare_companywise_tb_data": "Turns computed account objects into report row dicts, rounding values to 3 decimals and setting `has_value` against the currency's zero cutoff. The displayed `account_name` is prefixed with the account number when there is one.",
+  "symbol:erpnext/accounts/report/consolidated_trial_balance/consolidated_trial_balance.py#calculate_foreign_currency_translation_reserve": "Inserts a synthetic Foreign Currency Translation Reserve row that offsets the debit/credit difference in the totals, under the Equity root (or Liability if there is no Equity). It mutates both `data` and `total_row`, and adds the row even when the difference is zero.",
+  "symbol:erpnext/accounts/report/consolidated_trial_balance/consolidated_trial_balance.py#get_fctr_root_row_index": "Returns the index of the first Equity row, falling back to the first Liability row, or -1 if neither exists. Its docstring wrongly says it also returns `root_type` and `parent_account`.",
+  "symbol:erpnext/accounts/report/consolidated_trial_balance/consolidated_trial_balance.py#consolidate_trial_balance_data": "Merges one company's rows into the accumulated result: the first company's rows are copied as the base, and later rows go through `consolidate_gle_data`.",
+  "symbol:erpnext/accounts/report/consolidated_trial_balance/consolidated_trial_balance.py#get_reporting_currency": "Returns `(currency, ignore_reporting_currency)`. If all companies share a default currency it returns that currency and True; otherwise it returns the first company's `reporting_currency` and False.",
+  "symbol:erpnext/accounts/report/consolidated_trial_balance/consolidated_trial_balance.py#consolidate_gle_data": "Adds a row's amounts to the existing row with the same `account_name`. An unmatched row is inserted under the parent with the matching name, or appended at root level; accounts are matched by name, not by ID.",
+  "symbol:erpnext/accounts/report/consolidated_trial_balance/consolidated_trial_balance.py#update_to_presentation_currency": "Relabels every row with the presentation currency, in place. It multiplies amounts by the rate at `to_date` only when `ignore_reporting_currency` is False, and does nothing if the two currencies are the same.",
+  "symbol:erpnext/accounts/report/consolidated_trial_balance/consolidated_trial_balance.py#get_columns": "Defines the report columns: account, hidden name, number and currency fields, and debit/credit pairs for opening, period and closing amounts.",
+  "symbol:erpnext/accounts/report/consolidated_trial_balance/test_consolidated_trial_balance.py#ForeignCurrencyTranslationReserveNotFoundError": "Test-only `ValidationError` subclass raised when the expected translation reserve row is missing from the report.",
+  "symbol:erpnext/accounts/report/consolidated_trial_balance/test_consolidated_trial_balance.py#TestConsolidatedTrialBalance": "Integration test suite for the report, using the Indian parent group company with its Indian and US subsidiaries.",
+  "symbol:erpnext/accounts/report/consolidated_trial_balance/test_consolidated_trial_balance.py#TestConsolidatedTrialBalance.setUp": "Posts one journal entry in each of the three test companies and records the current fiscal year.",
+  "symbol:erpnext/accounts/report/consolidated_trial_balance/test_consolidated_trial_balance.py#TestConsolidatedTrialBalance.test_single_company_report": "Checks that a single company's report balances, with a closing credit of 50000.",
+  "symbol:erpnext/accounts/report/consolidated_trial_balance/test_consolidated_trial_balance.py#TestConsolidatedTrialBalance.test_group_company_includes_its_subsidiaries": "Checks that selecting a group company includes its subsidiaries, and that also selecting a subsidiary does not count it twice.",
+  "symbol:erpnext/accounts/report/consolidated_trial_balance/test_consolidated_trial_balance.py#TestConsolidatedTrialBalance.test_child_company_report_with_same_default_currency_as_parent_company": "Checks that consolidating a parent and child with the same currency gives equal closing debit and credit.",
+  "symbol:erpnext/accounts/report/consolidated_trial_balance/test_consolidated_trial_balance.py#TestConsolidatedTrialBalance.test_child_company_with_different_default_currency_from_parent_company": "Checks that mixed-currency consolidation includes the translation reserve row, balances, and totals the USD amounts converted to INR.",
+  "symbol:erpnext/accounts/report/consolidated_trial_balance/test_consolidated_trial_balance.py#TestConsolidatedTrialBalance.test_company_needs_read_permission": "Checks that a user restricted to the group company without its descendants gets `PermissionError`, both for a subsidiary and for the group itself.",
+  "symbol:erpnext/accounts/report/consolidated_trial_balance/test_consolidated_trial_balance.py#TestConsolidatedTrialBalance.test_opening_balance_sheet_amounts_translated_at_closing_rate": "Checks that balance sheet amounts are translated at the closing rate, with the difference in the reserve, whether the year-start entry falls in the opening balance or in the period.",
+  "symbol:erpnext/accounts/report/consolidated_trial_balance/test_consolidated_trial_balance.py#create_journal_entry": "Test helper that saves and submits a two-line journal entry. A positive amount debits `acc1` and credits `acc2`, and a negative amount reverses this.",
+  "symbol:erpnext/accounts/report/consolidated_trial_balance/test_consolidated_trial_balance.py#set_usd_rate": "Test helper that replaces the USD to INR `Currency Exchange` record for a date with the given rate."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/consolidated_trial_balance": "## Consolidated Trial Balance\n\n**Pipeline** (`consolidated_trial_balance.py`):\n1. `validate_companies`: expand groups, check permissions and the common root, sort by tree order.\n2. `get_reporting_currency`: use the shared default currency, or the first company's reporting currency if they differ.\n3. For each company, `get_company_wise_tb_data`, then merge with `consolidate_trial_balance_data`.\n4. Apply net values and group hiding, compute totals, add the Foreign Currency Translation Reserve, then apply the presentation currency.\n\n**Things to know**\n- Accounts from different companies are merged by displayed `account_name` (number and name), not by document ID.\n- Balance sheet openings use the closing rate, and the resulting imbalance goes to the reserve row.\n- The Consolidated Financial Statement report refers to this reserve treatment, and its tests call this report's `execute`."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/consolidated_trial_balance": [
+   "accounting",
+   "report",
+   "consolidation",
+   "multi-currency"
+  ],
+  "file:erpnext/accounts/report/consolidated_trial_balance/consolidated_trial_balance.py": [
+   "report",
+   "trial-balance",
+   "consolidation"
+  ],
+  "file:erpnext/accounts/report/consolidated_trial_balance/consolidated_trial_balance.js": [
+   "ui",
+   "filters",
+   "report"
+  ],
+  "file:erpnext/accounts/report/consolidated_trial_balance/test_consolidated_trial_balance.py": [
+   "tests"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Generate Consolidated Trial Balance",
+   "summary": "Validate the companies, build and merge each company's trial balance, then balance it with the translation reserve.",
+   "steps": [
+    "symbol:erpnext/accounts/report/consolidated_trial_balance/consolidated_trial_balance.py#execute",
+    "symbol:erpnext/accounts/report/consolidated_trial_balance/consolidated_trial_balance.py#validate_companies",
+    "symbol:erpnext/accounts/report/consolidated_trial_balance/consolidated_trial_balance.py#get_data",
+    "symbol:erpnext/accounts/report/consolidated_trial_balance/consolidated_trial_balance.py#get_reporting_currency",
+    "symbol:erpnext/accounts/report/consolidated_trial_balance/consolidated_trial_balance.py#get_company_wise_tb_data",
+    "symbol:erpnext/accounts/report/consolidated_trial_balance/consolidated_trial_balance.py#consolidate_trial_balance_data",
+    "symbol:erpnext/accounts/report/consolidated_trial_balance/consolidated_trial_balance.py#calculate_foreign_currency_translation_reserve",
+    "symbol:erpnext/accounts/report/consolidated_trial_balance/consolidated_trial_balance.py#update_to_presentation_currency"
+   ]
+  }
+ ]
+}

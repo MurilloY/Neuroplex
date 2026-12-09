@@ -1,0 +1,60 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/share_transfer": "Implements the Share Transfer DocType, which records a company issuing shares, buying them back, or moving them between shareholders. Submitting or cancelling a transfer rewrites the numbered share ranges in the `share_balance` table of the affected Shareholder records, including the company's own shareholder record. The form script can also prepare a Journal Entry for the money side, since the server controller posts no ledger entries itself.",
+  "file:erpnext/accounts/doctype/share_transfer/__init__.py": "Package marker that makes the Share Transfer DocType folder importable.",
+  "file:erpnext/accounts/doctype/share_transfer/share_transfer.js": "Form script for Share Transfer. It hides company shareholders from the party fields, filters accounts by company and default currency, computes `amount`, toggles whether `asset_account` is required, and offers a \"Create Journal Entry\" button on submitted documents that have both accounts.",
+  "file:erpnext/accounts/doctype/share_transfer/share_transfer.py": "Server controller for Share Transfer. It validates Issue, Purchase and Transfer documents, maintains each Shareholder's share number ranges on submit and cancel, and exposes `make_jv_entry` to the form.",
+  "file:erpnext/accounts/doctype/share_transfer/test_share_transfer.py": "Tests for Share Transfer. They cover the submit and cancel lifecycle, fractional rates, overlapping share ranges, Shareholder protection after buyback, and the field-consistency rules in `basic_validations`.",
+  "symbol:erpnext/accounts/doctype/share_transfer/share_transfer.py#ShareDontExists": "`ValidationError` subclass raised when the selling shareholder does not hold the whole requested share range.",
+  "symbol:erpnext/accounts/doctype/share_transfer/share_transfer.py#ShareTransfer": "Document controller for a share Issue, Purchase (buyback) or Transfer. The register it maintains is the `share_balance` child table on Shareholder records.",
+  "symbol:erpnext/accounts/doctype/share_transfer/share_transfer.py#ShareTransfer.on_submit": "Applies the transfer to the share register. Issue adds the range to both the company shareholder (marked `Issued`) and the recipient, Purchase removes it from both the seller and the company, and Transfer moves it from seller to buyer.",
+  "symbol:erpnext/accounts/doctype/share_transfer/share_transfer.py#ShareTransfer.on_cancel": "Reverses `on_submit` by removing added ranges or appending removed ones back to the Shareholder records. Rows restored for a cancelled Purchase do not get `is_company` or `current_state` set again on the company record, and split ranges are not merged back.",
+  "symbol:erpnext/accounts/doctype/share_transfer/share_transfer.py#ShareTransfer.validate": "Ensures the company shareholder exists, then runs the field and folio checks. An Issue is rejected with `DuplicateEntryError` if any part of the range already exists on the company record; other types raise `ShareDontExists` unless the seller's holding covers the range.",
+  "symbol:erpnext/accounts/doctype/share_transfer/share_transfer.py#ShareTransfer.basic_validations": "Checks required parties and accounts per transfer type, that buyer and seller differ, that `no_of_shares` matches the number range, and that `amount` equals rate times shares, filling it in when blank. It also clears the unused party and may assign folio numbers; the Purchase branch calls `autoname_folio` on the just-cleared `to_shareholder`, which looks like a bug.",
+  "symbol:erpnext/accounts/doctype/share_transfer/share_transfer.py#ShareTransfer.share_exists": "Reports how the document's range sits in a shareholder's holdings of the same share type: `Complete`, `Partial` or `Outside`. It decides on the first overlapping row, so a range spread across two adjacent rows counts as `Partial`.",
+  "symbol:erpnext/accounts/doctype/share_transfer/share_transfer.py#ShareTransfer.folio_no_validation": "Checks that each party belongs to the document's company and that its folio number matches the one on the document. If a Shareholder has no folio number yet, it writes the document's value to it and saves, a side effect during validation.",
+  "symbol:erpnext/accounts/doctype/share_transfer/share_transfer.py#ShareTransfer.autoname_folio": "Generates a new folio number from the `FN.#####` series, saves it on the given shareholder (or the company shareholder when `is_company` is true) and returns it. It overwrites any existing folio number.",
+  "symbol:erpnext/accounts/doctype/share_transfer/share_transfer.py#ShareTransfer.remove_shares": "Removes the document's share range from a shareholder's `share_balance`, trimming or splitting rows that overlap it, then saves the record with the `from_share_transfer` flag.",
+  "symbol:erpnext/accounts/doctype/share_transfer/share_transfer.py#ShareTransfer.return_share_balance_entry": "Builds the row dict for a range left over after a split. It keeps the original row's `rate` but computes `amount` with the current transfer's rate, so the two can disagree.",
+  "symbol:erpnext/accounts/doctype/share_transfer/share_transfer.py#ShareTransfer.get_shareholder_doc": "Loads and returns the Shareholder document with the given name.",
+  "symbol:erpnext/accounts/doctype/share_transfer/share_transfer.py#ShareTransfer.get_company_shareholder": "Returns the Shareholder record flagged `is_company` for the document's company, creating and inserting it if none exists.",
+  "symbol:erpnext/accounts/doctype/share_transfer/share_transfer.py#make_jv_entry": "Whitelisted function that builds a two-line Journal Entry dated today, debiting `account` and crediting `payment_account` with the given parties. It returns the unsaved document as a dict for the user to review.",
+  "symbol:erpnext/accounts/doctype/share_transfer/test_share_transfer.py#TestShareTransfer": "Integration tests that submit real Share Transfers and check the resulting Shareholder records and errors.",
+  "symbol:erpnext/accounts/doctype/share_transfer/test_share_transfer.py#TestShareTransfer.setUp": "Submits an Issue, three Transfers and a Purchase to build a known share register for `_Test Company`.",
+  "symbol:erpnext/accounts/doctype/share_transfer/test_share_transfer.py#TestShareTransfer.test_fractional_rate_submission_after_reload": "Checks that fractional rates keep a correctly rounded `amount` through insert, reload, save, submit and cancel.",
+  "symbol:erpnext/accounts/doctype/share_transfer/test_share_transfer.py#TestShareTransfer.test_issue_rejects_overlapping_share_ranges": "Checks that an Issue overlapping already issued numbers in any way raises `DuplicateEntryError` and leaves holdings unchanged, while adjacent ranges are accepted.",
+  "symbol:erpnext/accounts/doctype/share_transfer/test_share_transfer.py#TestShareTransfer.test_shareholders_stay_protected_after_buyback": "After buying back all shares, checks that an Accounts User still cannot change a Shareholder's company or `is_company`, or delete it, but can edit its title. It also checks that cancelling the last Purchase restores the range.",
+  "symbol:erpnext/accounts/doctype/share_transfer/test_share_transfer.py#TestShareTransfer.test_invalid_share_transfer": "Checks that transferring or buying back shares the seller does not fully hold raises `ShareDontExists`.",
+  "symbol:erpnext/accounts/doctype/share_transfer/test_share_transfer.py#TestShareTransferValidation": "Tests `basic_validations` directly on unsaved documents, so no Shareholder fixtures are needed.",
+  "symbol:erpnext/accounts/doctype/share_transfer/test_share_transfer.py#TestShareTransferValidation.make_transfer": "Builds an unsaved, internally consistent Transfer document with optional field overrides. It presets `to_folio_no` to skip folio auto-naming.",
+  "symbol:erpnext/accounts/doctype/share_transfer/test_share_transfer.py#TestShareTransferValidation.test_share_count_must_match_the_number_range": "Checks that a share count that differs from the size of the number range is rejected.",
+  "symbol:erpnext/accounts/doctype/share_transfer/test_share_transfer.py#TestShareTransferValidation.test_amount_is_derived_when_left_blank": "Checks that a zero `amount` is replaced by rate times number of shares."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/share_transfer": "## Share Transfer\n\n| Type | On submit | On cancel |\n|---|---|---|\n| Issue | Add range to company shareholder and recipient | Remove from both |\n| Purchase | Remove range from seller and company shareholder | Append back to both |\n| Transfer | Move range from seller to buyer | Move it back |\n\n**How the files fit together**\n- `share_transfer.py` holds validation and register updates. It saves Shareholder documents with `flags.from_share_transfer = True`.\n- `share_transfer.js` handles form filters and amount calculation, and calls `make_jv_entry` to open an unsaved Journal Entry.\n- `test_share_transfer.py` covers both the register behaviour and the standalone field checks.\n\n**Things to watch**\n- `validate` can write to Shareholder records (creating the company shareholder, assigning folio numbers).\n- Rows left after a split compute `amount` from the current transfer's rate, not the row's own rate."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/share_transfer": [
+   "accounts",
+   "shares",
+   "shareholder",
+   "doctype"
+  ],
+  "file:erpnext/accounts/doctype/share_transfer/share_transfer.py": [
+   "controller",
+   "share-register",
+   "validation"
+  ],
+  "file:erpnext/accounts/doctype/share_transfer/share_transfer.js": [
+   "form-script",
+   "journal-entry"
+  ],
+  "file:erpnext/accounts/doctype/share_transfer/test_share_transfer.py": [
+   "tests"
+  ],
+  "symbol:erpnext/accounts/doctype/share_transfer/share_transfer.py#make_jv_entry": [
+   "whitelisted",
+   "journal-entry"
+  ]
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "summaries": {
+  "module:erpnext/stock/doctype/stock_ledger_entry": "Defines the Stock Ledger Entry DocType, the internal record of every stock movement by item and warehouse and the key table for inventory reports. Its controller validates each row on insert (posting datetime, warehouse, batch expiry, fiscal year, back-dating and freeze rules, inventory dimension balances, serial and batch bundles), refuses individual cancellation and maintains the table's indexes. The test suite exercises valuation, ordering and reposting behaviour across the stock engine, and the `patches` submodule ensures the indexes exist on migrated sites."
+ },
+ "notes": {
+  "module:erpnext/stock/doctype/stock_ledger_entry": "## Stock Ledger Entry\n\n**Files**\n- `stock_ledger_entry.json`: DocType schema.\n- `stock_ledger_entry.py`: the `StockLedgerEntry` controller, `on_doctype_update` (indexes), `check_stock_frozen_date` and the module's validation exceptions.\n- `stock_ledger_entry.js`: only hides the form's secondary button.\n- `test_stock_ledger_entry.py`: tests for FIFO, LIFO, Moving Average and batch-wise valuation, back-dated entries, same-timestamp ordering, precision, negative stock and reposting.\n- `patches/ensure_sle_indexes.py`: migration patch that reuses `on_doctype_update`.\n\n**Lifecycle**\n- `autoname` assigns a temporary hash name for fast insertion; entries are renamed later by a scheduled job unless the DocType autoname is `hash`.\n- `validate` sets `posting_datetime` and runs the checks, including `validate_no_later_adjustment_entry`.\n- `on_submit` checks the stock freeze date, then processes the serial and batch bundle through `SerialBatchBundle` (skipped for landed cost vouchers) and validates it against the Item. Adjustment entries without a bundle return early.\n- `on_cancel` always throws: cancel the source voucher instead.\n\n**Things to watch**\n- Back-dating is restricted only when `role_allowed_to_create_edit_back_dated_transactions` is set in Stock Settings.\n- Inventory dimension negative stock is checked both at the posting time and against future entries. The future check can be deferred with `flags.defer_future_dimension_check`.\n- Outgoing serial numbers must carry the same inventory dimensions as their last inward entry.\n- The tests expect ledger order to be `(posting_datetime, creation)`.\n- On Postgres an extra partial index, `sle_active_posting`, serves all-item date-range reports."
+ },
+ "tags": {
+  "module:erpnext/stock/doctype/stock_ledger_entry": [
+   "stock",
+   "ledger",
+   "valuation",
+   "inventory",
+   "doctype"
+  ]
+ }
+}

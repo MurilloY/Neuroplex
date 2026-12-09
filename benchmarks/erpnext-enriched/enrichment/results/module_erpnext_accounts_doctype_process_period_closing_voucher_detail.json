@@ -1,0 +1,29 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/process_period_closing_voucher_detail": "Defines the `Process Period Closing Voucher Detail` child DocType, the per-date work unit of background period closing. Each row holds a processing date, report type, status and the aggregated GL balances (JSON) for that day. The parent `process_period_closing_voucher` module creates the rows, queues and updates them, and consolidates their results into closing ledger entries.",
+  "file:erpnext/accounts/doctype/process_period_closing_voucher_detail/__init__.py": "Package marker that makes the DocType folder importable as a Python module.",
+  "file:erpnext/accounts/doctype/process_period_closing_voucher_detail/process_period_closing_voucher_detail.py": "Controller for the `Process Period Closing Voucher Detail` child table. It declares the document class and adds a composite database index for the parent module's row-picking queries.",
+  "symbol:erpnext/accounts/doctype/process_period_closing_voucher_detail/process_period_closing_voucher_detail.py#ProcessPeriodClosingVoucherDetail": "Child-table document with `processing_date`, `report_type` (Profit and Loss or Balance Sheet), `status` (Queued, Running, Paused, Completed, Cancelled) and `closing_balance` (JSON). It has no behavior of its own: the parent module's functions drive the status changes and write the balances.",
+  "symbol:erpnext/accounts/doctype/process_period_closing_voucher_detail/process_period_closing_voucher_detail.py#on_doctype_update": "Frappe schema-update hook that adds an index on `parent`, `status`, `parentfield`, `idx` and `processing_date`. It supports the queries that filter by parent and `Queued` status, order by `parentfield`, `idx` and date, and lock rows with `FOR UPDATE SKIP LOCKED`."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/process_period_closing_voucher_detail": "## Process Period Closing Voucher Detail\n\nChild table (`istable`) used twice by `Process Period Closing Voucher`:\n\n- `normal_balances`: two rows per day of the closing period, one `Profit and Loss` and one `Balance Sheet`. These sum non-opening GL entries.\n- `z_opening_balances`: `Balance Sheet` rows, filled only for the first Period Closing Voucher. They sum GL entries with `is_opening = \"Yes\"`.\n\n### Row lifecycle\n1. Rows are created as `Queued`.\n2. The parent locks queued rows, marks them `Running` and enqueues `process_individual_date` (up to 4 at the start, then one per finished job).\n3. The job stores the grouped GL sums in `closing_balance` and marks the row `Completed`.\n4. Pause, resume and cancel change row statuses in bulk.\n5. When every row is `Completed`, `summarize_and_post_ledger_entries` consolidates the JSON and posts the closing entries.\n\nThe `z_` prefix makes opening rows sort after normal rows, because queued rows are ordered by `parentfield` first."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/process_period_closing_voucher_detail": [
+   "accounting",
+   "period-closing",
+   "child-table",
+   "background-jobs"
+  ],
+  "file:erpnext/accounts/doctype/process_period_closing_voucher_detail/process_period_closing_voucher_detail.py": [
+   "doctype",
+   "child-table",
+   "db-index"
+  ],
+  "symbol:erpnext/accounts/doctype/process_period_closing_voucher_detail/process_period_closing_voucher_detail.py#on_doctype_update": [
+   "db-index",
+   "performance"
+  ]
+ }
+}

@@ -1,0 +1,45 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/inactive_sales_items": "Script report \"Inactive Sales Items\", which lists, per territory, the stock items that have not sold within the last N days or have no recorded sale. It reads submitted Sales Orders or Sales Invoices, applies company restrictions to both transactions and items, and rolls child territory sales up into parent territories. The Python file builds the data, the JS file defines the filters, and the tests cover date arithmetic, tree filters, returns, item templates and Auditor access.",
+  "file:erpnext/accounts/report/inactive_sales_items/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/accounts/report/inactive_sales_items/inactive_sales_items.js": "Client-side filter definitions for the report: Territory (required in the UI), Item (templates hidden), Item Group, Based On (Sales Order or Sales Invoice) and an inactivity threshold of 30, 60 or 90 days.",
+  "file:erpnext/accounts/report/inactive_sales_items/inactive_sales_items.py": "Server side of the report. It crosses eligible items with territories, finds the most recent submitted sale of each item within each territory subtree, and returns the pairs that are inactive.",
+  "file:erpnext/accounts/report/inactive_sales_items/test_inactive_sales_items.py": "Integration tests for the report, covering day counting, both source doctypes, territory and item group hierarchies, credit notes, item templates and running as an Auditor.",
+  "symbol:erpnext/accounts/report/inactive_sales_items/inactive_sales_items.py#execute": "Report entry point: returns the column definitions and the data rows for the given filters. Although `filters` defaults to None, `based_on` and `days` must be supplied.",
+  "symbol:erpnext/accounts/report/inactive_sales_items/inactive_sales_items.py#get_columns": "Returns the static column definitions: territory, item group, item, item name, customer, last order date, quantity and days since last order.",
+  "symbol:erpnext/accounts/report/inactive_sales_items/inactive_sales_items.py#get_data": "Builds one row per territory and item, skipping items whose latest sale in the territory or its descendants is at most `days` old. Items with no sale are still listed, with the customer, date, quantity and day count left empty.",
+  "symbol:erpnext/accounts/report/inactive_sales_items/inactive_sales_items.py#get_sales_details": "Queries submitted Sales Order or Sales Invoice lines, excluding invoice returns and applying allowed-company restrictions, and returns the latest line keyed by (item_code, territory). It rejects other `based_on` values, counts days from `nowdate()` rather than the database date, and the quantity is that of a single line, not a total.",
+  "symbol:erpnext/accounts/report/inactive_sales_items/inactive_sales_items.py#get_territories": "Returns the selected territory, or every territory when no filter is given. A selected group territory yields a single entry; `get_data` handles its descendants.",
+  "symbol:erpnext/accounts/report/inactive_sales_items/inactive_sales_items.py#get_items": "Returns enabled stock items that are not templates, filtered optionally by item or by item group including its child groups, and limited by company-based master restrictions.",
+  "symbol:erpnext/accounts/report/inactive_sales_items/test_inactive_sales_items.py#TestInactiveSalesItems": "Test suite for the Inactive Sales Items report, built on `ERPNextTestSuite`, with a `run_report` helper that defaults to Sales Invoice and 30 days.",
+  "symbol:erpnext/accounts/report/inactive_sales_items/test_inactive_sales_items.py#TestInactiveSalesItems.test_days_since_last_order_is_computed": "Submits a Sales Order dated 120 days ago and checks that the item appears with an integer day count of at least 30, exercising the date arithmetic across databases.",
+  "symbol:erpnext/accounts/report/inactive_sales_items/test_inactive_sales_items.py#TestInactiveSalesItems.test_group_territory_includes_sales_of_child_territories": "Checks that an item with a recent invoice in a child territory is not reported as inactive for \"All Territories\".",
+  "symbol:erpnext/accounts/report/inactive_sales_items/test_inactive_sales_items.py#TestInactiveSalesItems.test_auditor_can_run_report_for_group_territory": "Creates a user with only the Auditor role and checks that they can run the report for a group territory and see an unsold item.",
+  "symbol:erpnext/accounts/report/inactive_sales_items/test_inactive_sales_items.py#TestInactiveSalesItems.test_item_group_includes_child_groups": "Checks that filtering by \"All Item Groups\" includes items that belong to a child item group.",
+  "symbol:erpnext/accounts/report/inactive_sales_items/test_inactive_sales_items.py#TestInactiveSalesItems.test_credit_note_is_not_an_order": "Checks that a recent credit note does not reset inactivity: the last order date remains that of the original invoice.",
+  "symbol:erpnext/accounts/report/inactive_sales_items/test_inactive_sales_items.py#TestInactiveSalesItems.test_item_templates_are_excluded": "Checks that an item template (`has_variants`) produces no report rows."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/inactive_sales_items": "## Inactive Sales Items\n\n**Flow:** `execute` → `get_columns` + `get_data`, where `get_data` combines `get_items`, `get_territories` and `get_sales_details`, and `get_last_sale` picks the most recent sale across a territory subtree.\n\n**Behavior to keep in mind**\n- A row is dropped when `days_since_last_order <= days`. Items with no sale are always listed.\n- Only enabled, non-template stock items are considered.\n- Sales Invoice returns are ignored.\n- Customer, date and quantity come from one latest sale line, not an aggregate.\n- Output size is up to territories × items, and all matching sales lines are loaded into memory with no date limit.\n- `territory` is required only by the UI; `execute` without it covers every territory."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/inactive_sales_items": [
+   "report",
+   "sales",
+   "inventory",
+   "territory"
+  ],
+  "file:erpnext/accounts/report/inactive_sales_items/inactive_sales_items.py": [
+   "report",
+   "query-builder",
+   "company-restriction"
+  ],
+  "file:erpnext/accounts/report/inactive_sales_items/inactive_sales_items.js": [
+   "report-filters",
+   "ui"
+  ],
+  "file:erpnext/accounts/report/inactive_sales_items/test_inactive_sales_items.py": [
+   "tests"
+  ]
+ }
+}

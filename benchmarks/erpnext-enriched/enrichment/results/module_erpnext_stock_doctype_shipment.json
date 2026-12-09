@@ -1,0 +1,102 @@
+{
+ "summaries": {
+  "module:erpnext/stock/doctype/shipment": "The Shipment DocType records the dispatch of goods or documents between a Company, Customer or Supplier, with pickup details, parcels and linked Delivery Notes. `shipment.py` enforces the rules and exposes lookup endpoints, `shipment.js` and `shipment_list.js` drive the form and list UI, and `test_shipment.py` covers validation, permissions and creation from a Delivery Note.",
+  "file:erpnext/stock/doctype/shipment/__init__.py": "Package marker that makes the Shipment DocType folder importable as a Python module.",
+  "file:erpnext/stock/doctype/shipment/shipment.js": "Form script for Shipment: filters addresses, contacts and Delivery Notes by party, auto-fills address and contact details when parties change, and adds parcel rows from a Shipment Parcel Template. It also does client-side checks for duplicate Delivery Notes, past pickup dates and missing contact information.",
+  "file:erpnext/stock/doctype/shipment/shipment.py": "Server controller for Shipment: validates parcels, pickup time, parties and linked Delivery Notes, computes value of goods and total weight, and maintains status. It also provides whitelisted, permission-checked lookups for a party's address and contact and for a user's contact details.",
+  "file:erpnext/stock/doctype/shipment/shipment_list.js": "List view settings for Shipment: fetches `status` and shows a green indicator for `Booked` shipments. Other statuses get no custom indicator here.",
+  "file:erpnext/stock/doctype/shipment/test_shipment.py": "Integration tests for Shipment covering creation from Delivery Notes, row, parcel and party validation, `get_company_contact` permissions and total weight. It includes helpers that create or reuse test customers, addresses, contacts, items and stock.",
+  "symbol:erpnext/stock/doctype/shipment/shipment.py#Shipment": "Document controller for a shipment with `shipment_parcel` and `shipment_delivery_note` child tables. It validates on save and moves `status` through Draft, Submitted and Cancelled; this class never sets Booked or Completed.",
+  "symbol:erpnext/stock/doctype/shipment/shipment.py#Shipment.validate": "Runs the weight, pickup time, party and Delivery Note checks, then recalculates `value_of_goods` and `total_weight`. Sets `status` to Draft while `docstatus` is 0.",
+  "symbol:erpnext/stock/doctype/shipment/shipment.py#Shipment.on_submit": "Requires at least one parcel and a positive `value_of_goods`, then writes `status` = Submitted with `db_set`.",
+  "symbol:erpnext/stock/doctype/shipment/shipment.py#Shipment.validate_weight": "Rejects parcels with weight of zero or less, count below 1, or negative length, width or height. Despite its name, it checks more than weight.",
+  "symbol:erpnext/stock/doctype/shipment/shipment.py#Shipment.validate_pickup_time": "Requires `pickup_to` to be later than `pickup_from`, and rejects a past `pickup_date` only when the document is new or the date changed. It also runs on updates after submit.",
+  "symbol:erpnext/stock/doctype/shipment/shipment.py#Shipment.validate_parties": "For both pickup and delivery, requires the party matching the selected type, clears the other party fields, and copies the party into `pickup` or `delivery_to`. Checks address and contact links when the document is new or those details changed.",
+  "symbol:erpnext/stock/doctype/shipment/shipment.py#Shipment.has_party_details_changed": "Returns True if the company, customer, supplier, address or contact field of the given side (`pickup` or `delivery`) has changed.",
+  "symbol:erpnext/stock/doctype/shipment/shipment.py#Shipment.validate_party_links": "Throws if the chosen Address or Contact for a side has no Dynamic Link to the selected party. Empty fields are skipped.",
+  "symbol:erpnext/stock/doctype/shipment/shipment.py#Shipment.validate_delivery_notes": "Rejects a Delivery Note listed more than once and validates each row with `validate_delivery_note_row`.",
+  "symbol:erpnext/stock/doctype/shipment/shipment.py#Shipment.validate_delivery_note_row": "Requires a submitted Delivery Note, a matching customer for Customer deliveries, and no other submitted Shipment holding it, locking rows when submitting. Overwrites `row.grand_total` with the note's `base_grand_total`, so user-entered values are discarded.",
+  "symbol:erpnext/stock/doctype/shipment/shipment.py#Shipment.set_value_of_goods": "Sets `value_of_goods` to the sum of the Delivery Note rows' `grand_total`. If the sum is zero, the existing (possibly manual) value is kept.",
+  "symbol:erpnext/stock/doctype/shipment/shipment.py#is_linked_to_party": "Returns whether an Address or Contact has a Dynamic Link to the given party.",
+  "symbol:erpnext/stock/doctype/shipment/shipment.py#get_other_shipment": "Returns the name of another submitted Shipment containing the Delivery Note, or None, optionally with `FOR UPDATE`. Draft shipments do not count.",
+  "symbol:erpnext/stock/doctype/shipment/shipment.py#get_address_name": "Whitelisted lookup of a party's shipping address, after checking `select` permission on that party.",
+  "symbol:erpnext/stock/doctype/shipment/shipment.py#get_contact_name": "Whitelisted lookup of a party's default contact, after checking `select` permission on that party.",
+  "symbol:erpnext/stock/doctype/shipment/shipment.py#get_company_contact": "Whitelisted lookup of a User's name, email and phone numbers, using `mobile_no` when `phone` is empty. It requires Shipment write permission rather than User read access, and assumes the user exists.",
+  "symbol:erpnext/stock/doctype/shipment/test_shipment.py#TestShipment": "Integration test suite for the Shipment DocType and its Delivery Note mapper.",
+  "symbol:erpnext/stock/doctype/shipment/test_shipment.py#TestShipment.test_shipment_from_delivery_note": "Checks that `make_shipment` maps the Delivery Note and its value, even after a Shipment for that note has already been submitted.",
+  "symbol:erpnext/stock/doctype/shipment/test_shipment.py#TestShipment.test_shipment_from_multi_item_delivery_note": "Checks that a Delivery Note with several items produces a single Shipment row carrying the note's `base_grand_total`.",
+  "symbol:erpnext/stock/doctype/shipment/test_shipment.py#TestShipment.test_delivery_note_rows_are_validated": "Checks that row totals are overwritten from the Delivery Note, and that duplicate, already shipped and draft notes are rejected.",
+  "symbol:erpnext/stock/doctype/shipment/test_shipment.py#TestShipment.test_company_contact_needs_shipment_access": "Checks that `get_company_contact` denies a user without Shipment access and does not return unrelated User fields such as `gender`.",
+  "symbol:erpnext/stock/doctype/shipment/test_shipment.py#TestShipment.test_company_contact_for_user_without_user_read_access": "Checks that a Stock Manager can fetch their own contact details through `get_company_contact`.",
+  "symbol:erpnext/stock/doctype/shipment/test_shipment.py#TestShipment.test_return_delivery_note_cannot_be_shipped": "Checks that `make_shipment` raises a validation error for a sales return Delivery Note.",
+  "symbol:erpnext/stock/doctype/shipment/test_shipment.py#TestShipment.test_parcel_count_and_dimensions_are_validated": "Checks that zero or negative parcel counts and negative dimensions are rejected on insert.",
+  "symbol:erpnext/stock/doctype/shipment/test_shipment.py#TestShipment.test_parties_addresses_and_contacts_are_validated": "Checks rejection of a missing party, an unrelated address and a past pickup date (also after submit), and that `pickup` and `delivery_to` are filled.",
+  "symbol:erpnext/stock/doctype/shipment/test_shipment.py#TestShipment.test_get_total_weight": "Checks that total weight is the sum of weight times count across parcels.",
+  "symbol:erpnext/stock/doctype/shipment/test_shipment.py#create_test_delivery_note": "Adds stock through a Material Receipt and builds a Delivery Note for the test customer and item. Inserts it unless `do_not_insert` is set; it never submits it.",
+  "symbol:erpnext/stock/doctype/shipment/test_shipment.py#create_test_shipment": "Builds a company-to-customer Shipment with one parcel and the given Delivery Notes, inserting it unless `do_not_insert` is set. A list of notes must be passed despite the `None` default.",
+  "symbol:erpnext/stock/doctype/shipment/test_shipment.py#get_shipment_customer_contact": "Gets or creates the fixed test contact \"Customer Shipment Testing\". The `customer_name` argument is overwritten and effectively ignored.",
+  "symbol:erpnext/stock/doctype/shipment/test_shipment.py#get_shipment_customer_address": "Gets or creates the test shipping address linked to the given customer.",
+  "symbol:erpnext/stock/doctype/shipment/test_shipment.py#get_shipment_customer": "Gets or creates the \"Shipment Customer\" test record.",
+  "symbol:erpnext/stock/doctype/shipment/test_shipment.py#get_shipment_company_address": "Gets or creates the test shipping address linked to the given company.",
+  "symbol:erpnext/stock/doctype/shipment/test_shipment.py#get_shipment_item": "Gets or creates the \"Testing Shipment item\" test Item.",
+  "symbol:erpnext/stock/doctype/shipment/test_shipment.py#create_shipment_address": "Inserts a Shipping Address in Germany, optionally with a Dynamic Link to a party.",
+  "symbol:erpnext/stock/doctype/shipment/test_shipment.py#create_customer_contact": "Inserts a Contact with email and phone, linked to the test shipment customer.",
+  "symbol:erpnext/stock/doctype/shipment/test_shipment.py#create_shipment_customer": "Inserts a test Customer with the given name.",
+  "symbol:erpnext/stock/doctype/shipment/test_shipment.py#create_material_receipt": "Creates and submits a Material Receipt adding 5 units of the item to `Stores - _TC`.",
+  "symbol:erpnext/stock/doctype/shipment/test_shipment.py#create_shipment_item": "Inserts a test Item with a standard rate of 50 and a default warehouse for the company."
+ },
+ "notes": {
+  "module:erpnext/stock/doctype/shipment": "## Shipment\n\n**Flow:** a Shipment is entered in the form or mapped from a Delivery Note (`delivery_note/mapper.py#make_shipment`). `shipment.js` fills party address and contact through the whitelisted functions in `shipment.py`; `validate` then enforces the rules on the server.\n\n**Rules**\n- Each side needs the party that matches its type, and its address and contact must be linked to that party.\n- A Delivery Note must be submitted and cannot be in another submitted Shipment.\n- Submitting needs at least one parcel and a positive value of goods.\n\n**Watch out**\n- The form filters Delivery Notes by `delivery_company` as the customer for Company deliveries, while the server checks the customer only for Customer deliveries.\n- The form's `grand_total` handler adds to `value_of_goods` and rounds it; the server recalculates it on save when the row totals are non-zero."
+ },
+ "tags": {
+  "module:erpnext/stock/doctype/shipment": [
+   "stock",
+   "shipping",
+   "logistics",
+   "doctype"
+  ],
+  "file:erpnext/stock/doctype/shipment/shipment.py": [
+   "controller",
+   "validation",
+   "api"
+  ],
+  "file:erpnext/stock/doctype/shipment/shipment.js": [
+   "form",
+   "ui"
+  ],
+  "file:erpnext/stock/doctype/shipment/shipment_list.js": [
+   "list-view",
+   "ui"
+  ],
+  "file:erpnext/stock/doctype/shipment/test_shipment.py": [
+   "tests"
+  ],
+  "symbol:erpnext/stock/doctype/shipment/shipment.py#get_company_contact": [
+   "whitelisted",
+   "permissions"
+  ],
+  "symbol:erpnext/stock/doctype/shipment/shipment.py#get_address_name": [
+   "whitelisted",
+   "permissions"
+  ],
+  "symbol:erpnext/stock/doctype/shipment/shipment.py#get_contact_name": [
+   "whitelisted",
+   "permissions"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Validate a Shipment on save",
+   "summary": "The server checks parcels, pickup time, parties and Delivery Notes, then recalculates the value of goods.",
+   "steps": [
+    "symbol:erpnext/stock/doctype/shipment/shipment.py#Shipment.validate",
+    "symbol:erpnext/stock/doctype/shipment/shipment.py#Shipment.validate_weight",
+    "symbol:erpnext/stock/doctype/shipment/shipment.py#Shipment.validate_pickup_time",
+    "symbol:erpnext/stock/doctype/shipment/shipment.py#Shipment.validate_parties",
+    "symbol:erpnext/stock/doctype/shipment/shipment.py#Shipment.validate_delivery_notes",
+    "symbol:erpnext/stock/doctype/shipment/shipment.py#Shipment.validate_delivery_note_row",
+    "symbol:erpnext/stock/doctype/shipment/shipment.py#Shipment.set_value_of_goods"
+   ]
+  }
+ ]
+}

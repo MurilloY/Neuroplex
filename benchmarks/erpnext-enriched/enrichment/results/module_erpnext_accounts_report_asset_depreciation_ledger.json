@@ -1,0 +1,50 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/asset_depreciation_ledger": "The \"Asset Depreciation Ledger\" script report lists each depreciation GL Entry booked against an Asset in a period, with running accumulated depreciation and the value after depreciation. The JS file declares the filters, the Python file builds the rows from GL Entry, Asset and Asset Repair data, and the test file checks finance books, reversals, value adjustments, repairs, scrapping and cost center filtering.",
+  "file:erpnext/accounts/report/asset_depreciation_ledger/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/accounts/report/asset_depreciation_ledger/asset_depreciation_ledger.js": "Client-side definition of the report's filters: company and date range (required), asset, asset category, multi-select cost center, finance book and \"Include Default FB Assets\" (on by default).",
+  "file:erpnext/accounts/report/asset_depreciation_ledger/asset_depreciation_ledger.py": "Server side of the report: reads depreciation GL Entries for the selected filters and finance book, and computes opening and accumulated depreciation and the value after depreciation for each entry. The value includes fixed asset account movements such as revaluations and capitalised repairs.",
+  "file:erpnext/accounts/report/asset_depreciation_ledger/test_asset_depreciation_ledger.py": "Integration tests for the report, covering finance book isolation, depreciation reversal, revaluation, repair stock consumption, scrap-date adjustments and the cost center filter. It also holds the helpers that create a depreciating asset and fetch its report rows.",
+  "symbol:erpnext/accounts/report/asset_depreciation_ledger/asset_depreciation_ledger.py#execute": "Report entry point: validates the date range and returns the columns from `get_columns` and the rows from `get_data`.",
+  "symbol:erpnext/accounts/report/asset_depreciation_ledger/asset_depreciation_ledger.py#get_data": "Builds one row per non-cancelled GL Entry on a Depreciation account against an Asset, ordered by asset and date, with amount = debit minus credit, so reversals are negative. Running accumulated depreciation starts from the asset's opening figure plus anything booked before `from_date`, and each row's `opening_accumulated_depreciation` is the balance just before that entry.",
+  "symbol:erpnext/accounts/report/asset_depreciation_ledger/asset_depreciation_ledger.py#get_finance_book_filters": "Returns the `or_filters` that select GL Entries with no finance book plus those of the chosen book, or of the company default when \"Include Default FB Assets\" is on. It throws if that option is on and a different finance book is selected.",
+  "symbol:erpnext/accounts/report/asset_depreciation_ledger/asset_depreciation_ledger.py#get_depreciation_before_from_date": "Returns net depreciation per asset booked before `from_date`. It reuses the main query's filters, with the date range replaced, and the same finance book filters.",
+  "symbol:erpnext/accounts/report/asset_depreciation_ledger/asset_depreciation_ledger.py#get_cost_adjustments": "Collects, per asset, the Fixed Asset account movements up to `to_date`: entries against the asset plus repair stock entries. Only the asset's scrap Journal Entry is excluded (by voucher number), so other adjustments dated on the scrap day still count.",
+  "symbol:erpnext/accounts/report/asset_depreciation_ledger/asset_depreciation_ledger.py#get_repair_stock_entries": "Finds capitalised stock consumption from submitted Asset Repairs, which is posted against the Stock Entry rather than the asset. It rewrites each entry's `against_voucher` to the repaired asset so it can be grouped with the other adjustments.",
+  "symbol:erpnext/accounts/report/asset_depreciation_ledger/asset_depreciation_ledger.py#get_fixed_asset_entries": "Shared GL Entry query returning `against_voucher`, `voucher_no`, `posting_date` and `amount` (debit minus credit) for the given filters and finance book `or_filters`.",
+  "symbol:erpnext/accounts/report/asset_depreciation_ledger/asset_depreciation_ledger.py#get_assets_details": "Loads the Asset fields used by the report (purchase amount, opening depreciation, category, status, cost center, scrap Journal Entry and others) and returns them keyed by asset name.",
+  "symbol:erpnext/accounts/report/asset_depreciation_ledger/asset_depreciation_ledger.py#get_columns": "Returns the report's column definitions, from asset identity and depreciation amounts to the depreciation Journal Entry, category, cost center, status and purchase date.",
+  "symbol:erpnext/accounts/report/asset_depreciation_ledger/test_asset_depreciation_ledger.py#TestAssetDepreciationLedger": "Test suite for the Asset Depreciation Ledger report, built on `ERPNextTestSuite`.",
+  "symbol:erpnext/accounts/report/asset_depreciation_ledger/test_asset_depreciation_ledger.py#TestAssetDepreciationLedger.test_report_executes": "Smoke test that the report query runs and returns columns, guarding the port from raw SQL for both MariaDB and Postgres.",
+  "symbol:erpnext/accounts/report/asset_depreciation_ledger/test_asset_depreciation_ledger.py#TestAssetDepreciationLedger.test_accumulated_depreciation_is_of_the_selected_finance_book": "Checks that an asset with two finance books reports accumulated depreciation only for the selected one, including amounts booked before `from_date`.",
+  "symbol:erpnext/accounts/report/asset_depreciation_ledger/test_asset_depreciation_ledger.py#TestAssetDepreciationLedger.test_reversal_is_deducted_from_accumulated_depreciation": "Scraps and then restores an asset, and checks that the reversal appears as a negative amount that reduces accumulated depreciation and restores the value.",
+  "symbol:erpnext/accounts/report/asset_depreciation_ledger/test_asset_depreciation_ledger.py#TestAssetDepreciationLedger.test_value_after_depreciation_includes_revaluation": "Checks that an Asset Value Adjustment changes the value after depreciation only for rows dated after it.",
+  "symbol:erpnext/accounts/report/asset_depreciation_ledger/test_asset_depreciation_ledger.py#TestAssetDepreciationLedger.test_value_after_depreciation_includes_repair_stock": "Checks that a capitalised Asset Repair adds both its invoiced cost and its consumed stock to the asset's value.",
+  "symbol:erpnext/accounts/report/asset_depreciation_ledger/test_asset_depreciation_ledger.py#TestAssetDepreciationLedger.test_revaluation_on_scrap_date_is_included": "Checks that a revaluation posted on the scrap date still counts, since only the scrap entry itself is excluded.",
+  "symbol:erpnext/accounts/report/asset_depreciation_ledger/test_asset_depreciation_ledger.py#TestAssetDepreciationLedger.test_cost_center_filter": "Checks that filtering by cost center reports only the assets assigned to that cost center.",
+  "symbol:erpnext/accounts/report/asset_depreciation_ledger/test_asset_depreciation_ledger.py#create_depreciating_asset": "Test helper that creates and submits an asset with 10 depreciations starting 2020-12-31, optionally overriding its cost center."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/asset_depreciation_ledger": "## Asset Depreciation Ledger\n\n**Flow:** `execute` → `get_data` → finance book filters → depreciation GL Entries → asset details, prior depreciation and cost adjustments → rows.\n\n**Calculation**\n- Accumulated = asset opening depreciation + net depreciation before `from_date` + running entries in the period.\n- Value after depreciation = `net_purchase_amount` + Fixed Asset account adjustments up to the row date − accumulated.\n\n**Points to watch**\n- The asset category and cost center filters are resolved from submitted `Asset` records, not from the GL Entry.\n- Entries without a finance book are always included.\n- Repair stock consumption is posted against the Stock Entry, so it is fetched separately through `Asset Repair`.\n- The scrap Journal Entry is excluded from cost adjustments."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/asset_depreciation_ledger": [
+   "report",
+   "assets",
+   "depreciation",
+   "accounting"
+  ],
+  "file:erpnext/accounts/report/asset_depreciation_ledger/asset_depreciation_ledger.py": [
+   "report",
+   "gl-entry",
+   "depreciation"
+  ],
+  "file:erpnext/accounts/report/asset_depreciation_ledger/asset_depreciation_ledger.js": [
+   "report-filters",
+   "ui"
+  ],
+  "file:erpnext/accounts/report/asset_depreciation_ledger/test_asset_depreciation_ledger.py": [
+   "tests"
+  ]
+ }
+}

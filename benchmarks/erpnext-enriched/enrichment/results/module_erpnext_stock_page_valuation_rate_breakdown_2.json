@@ -1,0 +1,44 @@
+{
+ "summaries": {
+  "file:erpnext/stock/page/valuation_rate_breakdown/serial_batch.py": "Serial and batch side of the Valuation Rate Breakdown page. It replays Serial and Batch Entry history, merged with data from the `legacy` helper, to split ledger entries and held stock into serial or batch parts with their rates, and to explain gaps between the ledger stock value and the sum of those parts.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/serial_batch.py#set_serial_batch_details": "Sets `entry.parts` on each ledger entry in place, using a `SerialBook` or `BatchBook` according to `item.valued_by`, optionally narrowed to a `focus` serial or batch. It then adds serial labels (serial items only) and flags parts whose source voucher is a return; it does nothing if `rows` is empty.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/serial_batch.py#get_stock_summary": "Returns `stock_parts` and `stock_gap` for the stock held at the `anchor` ledger entry. Serial items are grouped by rate and carry traced mismatches as possible gap causes; batch items are listed per batch and have no mismatch causes.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/serial_batch.py#make_serial_book": "Builds a `SerialBook` by replaying the history of the focused serial, or of all serials touched by the window `rows`, up to the last row. Earlier movements establish each serial's incoming rate, but only entries inside the window produce parts.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/serial_batch.py#make_batch_book": "Builds a `BatchBook` for the window: it computes each batch's opening qty and value strictly before the first row (`inclusive=False`), then replays the window lines in order.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/serial_batch.py#get_window_lines": "Combines bundle lines and `legacy.window_lines` for the window, sorted by the ledger entry's position in `rows` and then by line `idx`.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/serial_batch.py#get_bundle_lines": "Fetches the submitted, non-cancelled Serial and Batch Entry lines of the rows' bundles, and annotates each with its ledger entry name, voucher and posting date.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/serial_batch.py#get_window_serial_history": "Returns the history of every serial moved within the window, including legacy serials. When bundle serials exceed `SERIAL_NO_QUERY_BATCH_SIZE`, it passes a subquery to `serial_history_query` instead of a list of names, then adds legacy lines and re-sorts.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/serial_batch.py#get_serial_history": "Returns all bundle and legacy movements of the given serials in a warehouse up to `last_row`, querying in chunks and sorting by posting datetime, creation and `idx`.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/serial_batch.py#serial_history_query": "Builds the query joining Serial and Batch Entry to non-cancelled Stock Ledger Entry for the given serials (a list or subquery), cut off at `last_row`. Ties on posting datetime are resolved by ledger entry creation.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/serial_batch.py#get_entry_totals": "Aggregates qty, value and movement count per `field` (`serial_no` or `batch_no`) up to a ledger row, merging bundle and legacy totals. Without `names`, near-zero groups are dropped by a HAVING clause applied to each query separately, before the merge; an empty `names` returns `{}`.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/serial_batch.py#totals_queries": "Returns two base queries for totals: entries with an earlier posting datetime, and entries at the same datetime joined to the ledger to compare creation, inclusive or exclusive of the row. The split avoids the join for all earlier history.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/serial_batch.py#add_to_total": "Accumulates one partial aggregate (qty, value, moves) into the `totals` dict under its key, ignoring empty keys.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/serial_batch.py#get_serial_summary": "Returns the held serials with their rates, plus rate mismatches. Serials with a single movement are taken straight from the totals; only re-moved serials, and up to `TRACED_SERIALS` departed serials that left value behind, are replayed through a `SerialBook`.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/serial_batch.py#group_serials": "Groups held serials by rate rounded to 2 decimals into summary parts, sorted by quantity descending.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/serial_batch.py#SerialBook": "In-memory replay of serial movements that tracks each held serial's incoming rate and source row, the grouped parts per ledger entry, and outgoing movements whose rate differs from the incoming rate.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/serial_batch.py#SerialBook.add": "Applies one movement: incoming stores the serial's rate, outgoing releases it and records a mismatch if the rates differ (legacy rows take the source rate instead). Rows in the window that match the focus are added to that entry's parts with the before qty and value.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/serial_batch.py#SerialBook.add_mismatch": "Records, per ledger entry, the serials that left at a rate different from their incoming one and accumulates the value gap. `expected` and `actual` keep the first mismatching serial's rates.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/serial_batch.py#add_serial_to_group": "Places an outgoing or incoming serial into a group keyed by rate, source voucher and source rate, attaching the source voucher details when known, and returns the group.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/serial_batch.py#add_serial": "Adds qty and value to a group and keeps at most `SERIALS_SHOWN` serial names, counting the rest in `more`.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/serial_batch.py#BatchBook": "Replays batch movements over opening balances to produce, per ledger entry, each batch's movement with its qty and value before and after.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/serial_batch.py#BatchBook.add": "Applies one batch line to the running balance, recording a part only if it matches the focus; the balance is updated either way.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/serial_batch.py#BatchBook.add_part": "Creates or accumulates the part for a ledger entry and batch, capturing the balance before the first line and the batch's label and `own_rate` flag.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/serial_batch.py#BatchBook.entry_parts": "Returns the batch parts of a ledger entry after filling in `rate`, `qty_after` and `value_after`.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/serial_batch.py#get_batch_parts": "Lists the stock held per batch at a ledger row, sorted by quantity. Batches without their own valuation rate are collapsed into a single `shared` part placed last.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/serial_batch.py#uses_shared_batch_rate": "True when the valuation method is Moving Average and Stock Settings has `do_not_use_batchwise_valuation` enabled.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/serial_batch.py#get_batch_valuation": "Classifies an item's batch valuation as `own`, `shared` or `mixed`, from the setting and the `use_batchwise_valuation` flags of its batches. An item with no batches is reported as `own` unless the shared setting applies.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/serial_batch.py#get_batches": "Returns each batch's `batch_id` and `own_rate` flag; the Moving Average shared-rate setting forces `own_rate` to False.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/serial_batch.py#get_stock_gap": "Compares the ledger `stock_value` with the sum of part values and returns None below `ROUNDING_GAP`. Otherwise it reports the gap, the largest `MISMATCHES_SHOWN` causes, the count of the others and the total explained by all mismatches.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/serial_batch.py#set_serial_labels": "Sets `serial_labels` on each group in place by looking up the `serial_no` field of the Serial No records, falling back to the record name.",
+  "symbol:erpnext/stock/page/valuation_rate_breakdown/serial_batch.py#set_source_returns": "Sets `source_is_return` on each part by checking `is_return` on source vouchers whose doctype is in `RETURN_DOCTYPES`."
+ },
+ "tags": {
+  "file:erpnext/stock/page/valuation_rate_breakdown/serial_batch.py": [
+   "stock",
+   "valuation",
+   "serial-no",
+   "batch",
+   "report"
+  ]
+ }
+}

@@ -1,0 +1,77 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/bank_transaction_rule": "Bank Transaction Rule doctype. It lets users define prioritized, per-company rules that classify unreconciled bank transactions as Bank Entry, Payment Entry or Transfer. Rules match on transaction type, amount range and description conditions. The module validates rule configuration, evaluates rules against transactions in a background or scheduled job, and records the matched rule on each Bank Transaction.",
+  "file:erpnext/accounts/doctype/bank_transaction_rule/__init__.py": "Empty package marker for the Bank Transaction Rule doctype.",
+  "file:erpnext/accounts/doctype/bank_transaction_rule/bank_transaction_rule.js": "Client script for the Bank Transaction Rule form. It filters the account link by the rule's company and shows an intro message that points users to the Banking module to set up the rule.",
+  "file:erpnext/accounts/doctype/bank_transaction_rule/bank_transaction_rule.py": "Server logic for the doctype. It has the BankTransactionRule controller (priority assignment, validation, priority re-sequencing on delete, rule evaluation, safe regex matching with a timeout). It also has the formula validator and the whitelisted, deduplicated background job that applies rules to unreconciled Bank Transactions.",
+  "file:erpnext/accounts/doctype/bank_transaction_rule/test_bank_transaction_rule.py": "Tests for Bank Transaction Rule. They cover evaluate_rule behaviour (company, type, amount, description checks, regex timeout), the validate() error cases including amount formulas, and deduplication of run_rule_evaluation.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/bank_transaction_rule.py#validate_amount_formula": "Validates a debit/credit formula for Multiple Accounts rows. A plain number is accepted. Otherwise the formula must use only the whitelisted tokens (transaction_amount, numbers, + - * / % ^, parentheses), must not contain ** or //, and must have balanced parentheses. It is then smoke-tested with frappe.safe_eval, with ^ translated to **. It throws on anything invalid. The token set has to stay in sync with the frontend expr-eval.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/bank_transaction_rule.py#BankTransactionRule": "Document controller for Bank Transaction Rule. It holds the matching criteria (company, transaction_type, min/max amount, description_rules) and the classification target (classify_as, party, account or accounts). It also holds a per-company priority that decides which rule wins.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/bank_transaction_rule.py#BankTransactionRule.before_insert": "If no priority is set, assigns one more than the highest existing priority in the same company, or 1 if there are none.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/bank_transaction_rule.py#BankTransactionRule.validate": "Checks that min_amount is not greater than max_amount. Payment Entry rules require party type, party and account. Bank Entry rules require an account (Single Account) or an accounts table (Multiple Accounts), and in the table the last row must have no debit or credit, while the other rows' formulas are validated. It also compiles Regex description rules and checks that the account companies match the rule's company.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/bank_transaction_rule.py#BankTransactionRule.on_trash": "Before deletion, clears matched_transaction_rule on every Bank Transaction that referenced this rule.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/bank_transaction_rule.py#BankTransactionRule.after_delete": "Renumbers the remaining rules of the same company to a contiguous 1..n priority sequence, keeping their order.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/bank_transaction_rule.py#BankTransactionRule.evaluate_rule": "Returns True if the rule matches a transaction. Company must match, the withdrawal/deposit type must fit, and the amount must be within min/max. Then any one description condition (Contains, Starts With, Ends With, Regex, all case-insensitive) is enough to match. A rule with no description conditions never matches, because it falls through to False.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/bank_transaction_rule.py#BankTransactionRule.matches_description_regex": "Runs a case-insensitive regex search on the transaction description using the `regex` library with a 0.1s timeout. On timeout it logs an error and returns False, which guards against catastrophic backtracking.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/bank_transaction_rule.py#scheduler_run_rule_evaluation": "Scheduler entry point. It runs _run_rule_evaluation without forcing only if the Accounts Settings flag automatically_run_rules_on_unreconciled_transactions is enabled.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/bank_transaction_rule.py#run_rule_evaluation": "Whitelisted POST endpoint that requires write permission on Bank Transaction. It enqueues the evaluation job with a fixed job_id (suffixed _forced when forcing) and deduplicate=True, so at most one job per mode is queued or running.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/bank_transaction_rule.py#_run_rule_evaluation": "Loads all rules by priority and all submitted, Unreconciled Bank Transactions. Without force it takes only those with is_rule_evaluated=0. For each transaction the first matching rule wins. It then sets is_rule_evaluated=1 and matched_transaction_rule (or None) with db.set_value.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/test_bank_transaction_rule.py#TestBankTransactionRule": "Test case for Bank Transaction Rule, using ERPNextTestSuite and AccountsTestMixin. It tests rule evaluation and validation without saving transactions.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/test_bank_transaction_rule.py#TestBankTransactionRule.setUp": "Sets company, bank and account names, deletes any existing HDFC Bank, and creates a fresh bank account.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/test_bank_transaction_rule.py#TestBankTransactionRule.create_bank_account": "Creates the HDFC Bank and a company Bank Account linked to the HDFC - _TC account, and stores its name.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/test_bank_transaction_rule.py#TestBankTransactionRule._make_transaction": "Builds an unsaved Bank Transaction with the given company, withdrawal, deposit and description.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/test_bank_transaction_rule.py#TestBankTransactionRule.test_evaluate_rule_company_mismatch": "A rule does not match a transaction from a different company.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/test_bank_transaction_rule.py#TestBankTransactionRule.test_evaluate_rule_withdrawal_type": "A Withdrawal rule matches only transactions that have a withdrawal.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/test_bank_transaction_rule.py#TestBankTransactionRule.test_evaluate_rule_deposit_type": "A Deposit rule matches only transactions that have a deposit.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/test_bank_transaction_rule.py#TestBankTransactionRule.test_evaluate_rule_min_max_amount": "Amounts outside the min/max bounds fail the rule, and amounts inside them pass.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/test_bank_transaction_rule.py#TestBankTransactionRule.test_evaluate_rule_description_contains": "Tests the Contains description check, which is case-insensitive.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/test_bank_transaction_rule.py#TestBankTransactionRule.test_evaluate_rule_description_starts_with": "Tests the Starts With description check.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/test_bank_transaction_rule.py#TestBankTransactionRule.test_evaluate_rule_description_ends_with": "Tests the Ends With description check.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/test_bank_transaction_rule.py#TestBankTransactionRule.test_evaluate_rule_description_regex": "Tests the Regex description check, matching and non-matching cases.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/test_bank_transaction_rule.py#TestBankTransactionRule.test_evaluate_rule_description_regex_timeout_is_no_match": "Patches the regex search to raise TimeoutError and checks that the rule does not match (treated as no match).",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/test_bank_transaction_rule.py#TestBankTransactionRule.test_evaluate_rule_composite_fails_on_description": "A rule whose type and amount conditions pass still fails when its description condition does not match.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/test_bank_transaction_rule.py#TestBankTransactionRule.test_evaluate_rule_empty_description_rules_returns_false": "A rule with no description conditions evaluates to False.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/test_bank_transaction_rule.py#TestBankTransactionRule.test_validate_min_amount_greater_than_max": "validate raises when min_amount is greater than max_amount.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/test_bank_transaction_rule.py#TestBankTransactionRule.test_validate_payment_entry_requires_party_type": "A Payment Entry rule without a party type fails validation.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/test_bank_transaction_rule.py#TestBankTransactionRule.test_validate_payment_entry_requires_party": "A Payment Entry rule without a party fails validation.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/test_bank_transaction_rule.py#TestBankTransactionRule.test_validate_payment_entry_requires_account": "A Payment Entry rule without an account fails validation.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/test_bank_transaction_rule.py#TestBankTransactionRule.test_validate_bank_entry_single_requires_account": "A Single Account Bank Entry rule without an account fails validation.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/test_bank_transaction_rule.py#TestBankTransactionRule.test_validate_bank_entry_multiple_requires_accounts": "A Multiple Accounts Bank Entry rule without accounts rows fails validation.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/test_bank_transaction_rule.py#TestBankTransactionRule.test_validate_bank_entry_multiple_last_row_must_not_have_debit_or_credit": "In a Multiple Accounts rule, the last accounts row must not carry a debit or credit.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/test_bank_transaction_rule.py#TestBankTransactionRule.test_validate_invalid_regex": "An invalid regex in a description rule fails validation.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/test_bank_transaction_rule.py#TestBankTransactionRule._multiple_accounts_rule": "Helper that builds a Multiple Accounts Bank Entry rule with the given account rows.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/test_bank_transaction_rule.py#TestBankTransactionRule.test_validate_bank_entry_multiple_valid_amount_formulas": "Valid debit/credit formulas, such as plain numbers and expressions using transaction_amount, pass validation.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/test_bank_transaction_rule.py#TestBankTransactionRule.test_validate_bank_entry_multiple_invalid_amount_formulas": "Invalid formulas, such as unknown tokens, ** or //, unbalanced parentheses and non-numeric results, are rejected with a validation error.",
+  "symbol:erpnext/accounts/doctype/bank_transaction_rule/test_bank_transaction_rule.py#TestBankTransactionRule.test_run_rule_evaluation_is_deduplicated": "Checks that run_rule_evaluation enqueues its job with a fixed job_id and deduplicate=True, using a separate id for forced runs."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/bank_transaction_rule": "## Bank Transaction Rule\n\nPer-company, priority-ordered rules for auto-classifying bank transactions.\n\n- **Rule definition**: `bank_transaction_rule.py` validates the configuration. It checks the amount range, party/account requirements per `classify_as`, company consistency, regex validity, and the `debit`/`credit` formulas of Multiple Accounts rows. The last row's amount is computed, so it must be empty. Formulas go through `validate_amount_formula`, which must stay in sync with the frontend expr-eval.\n- **Evaluation**: `_run_rule_evaluation` walks the unreconciled, submitted Bank Transactions. The first rule in priority order that matches sets `matched_transaction_rule`, and `is_rule_evaluated` is set to 1. It is triggered by the scheduler, if enabled in Accounts Settings, or by the whitelisted `run_rule_evaluation` endpoint, which enqueues a deduplicated job.\n- **Safety**: regex matching uses the `regex` library with a 0.1s timeout. A timeout is logged and counts as no match.\n- **Lifecycle**: new rules get the next priority, and deleting a rule clears its references on transactions and renumbers the remaining priorities.\n- The JS form script only filters accounts by company and links to the Banking page."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/bank_transaction_rule": [
+   "banking",
+   "doctype",
+   "rules",
+   "reconciliation"
+  ],
+  "file:erpnext/accounts/doctype/bank_transaction_rule/bank_transaction_rule.py": [
+   "controller",
+   "rules-engine"
+  ],
+  "file:erpnext/accounts/doctype/bank_transaction_rule/test_bank_transaction_rule.py": [
+   "tests"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Run bank transaction rule evaluation",
+   "summary": "Rules are applied to unreconciled bank transactions in priority order.",
+   "steps": [
+    "symbol:erpnext/accounts/doctype/bank_transaction_rule/bank_transaction_rule.py#run_rule_evaluation",
+    "symbol:erpnext/accounts/doctype/bank_transaction_rule/bank_transaction_rule.py#_run_rule_evaluation",
+    "symbol:erpnext/accounts/doctype/bank_transaction_rule/bank_transaction_rule.py#BankTransactionRule.evaluate_rule",
+    "symbol:erpnext/accounts/doctype/bank_transaction_rule/bank_transaction_rule.py#BankTransactionRule.matches_description_regex"
+   ]
+  }
+ ]
+}

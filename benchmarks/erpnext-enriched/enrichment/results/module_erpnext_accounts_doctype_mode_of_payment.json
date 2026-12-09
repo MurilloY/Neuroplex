@@ -1,0 +1,37 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/mode_of_payment": "The Mode of Payment master doctype (Cash, Bank, General or Phone). Each mode holds per-company default accounts. The controller validates those accounts and blocks disabling a mode that a POS Profile still uses. It also exports `validate_enabled_mode_of_payment`, which Payment Entry, Payment Request and Sales Invoice call to reject disabled modes. The JS file filters the account picker, and the tests cover validation, permissions and disabled-mode behaviour.",
+  "file:erpnext/accounts/doctype/mode_of_payment/README.md": "One-line README describing the doctype as the master for modes of payment.",
+  "file:erpnext/accounts/doctype/mode_of_payment/__init__.py": "Empty package marker for the doctype module.",
+  "file:erpnext/accounts/doctype/mode_of_payment/mode_of_payment.js": "Client script for the Mode of Payment form. In `setup` it sets a query on the `default_account` field of the `accounts` child table. The query offers only non-group, enabled accounts of type Bank, Cash or Receivable that belong to the row's company. This mirrors the server-side validation.",
+  "file:erpnext/accounts/doctype/mode_of_payment/mode_of_payment.py": "Server controller for Mode of Payment. It validates the per-company default accounts: no repeated company, account belongs to the row's company, account is a ledger of type Bank, Cash or Receivable, and account is not disabled. It stops a mode from being disabled while a POS Profile still lists it. It also exposes `validate_enabled_mode_of_payment`, which other doctypes call to reject disabled modes.",
+  "file:erpnext/accounts/doctype/mode_of_payment/test_mode_of_payment.py": "Tests for Mode of Payment, built on ERPNextTestSuite. They cover account validation, repeated companies, a wrong-company account, and a disabled mode on Payment Entry, Payment Request and POS Sales Invoice. They also cover the POS Profile block on disabling, and the permission needed to look up default accounts. The file also defines the helper `set_default_account_for_mode_of_payment`, which other tests import.",
+  "symbol:erpnext/accounts/doctype/mode_of_payment/mode_of_payment.py#ModeofPayment": "Document controller for Mode of Payment. Fields: `mode_of_payment`, `type`, `enabled` and the `accounts` child table (Mode of Payment Account). It runs three validations on save.",
+  "symbol:erpnext/accounts/doctype/mode_of_payment/mode_of_payment.py#ModeofPayment.validate": "Runs `validate_accounts`, `validate_repeating_companies` and `validate_pos_mode_of_payment`, in that order.",
+  "symbol:erpnext/accounts/doctype/mode_of_payment/mode_of_payment.py#ModeofPayment.validate_repeating_companies": "Throws if the same company appears in more than one row of the `accounts` table.",
+  "symbol:erpnext/accounts/doctype/mode_of_payment/mode_of_payment.py#ModeofPayment.validate_accounts": "Fetches each row's default account (cached) and throws if the account is missing or belongs to another company. It also throws if the account is a group, is not of type Bank, Cash or Receivable, or is disabled.",
+  "symbol:erpnext/accounts/doctype/mode_of_payment/mode_of_payment.py#ModeofPayment.validate_pos_mode_of_payment": "When the mode is disabled, queries POS Payment Method rows under POS Profiles that use it. It throws, listing those profiles, if any exist.",
+  "symbol:erpnext/accounts/doctype/mode_of_payment/test_mode_of_payment.py#TestModeofPayment": "Test suite for Mode of Payment validation, the disabled-mode checks on dependent transactions, and permissions.",
+  "symbol:erpnext/accounts/doctype/mode_of_payment/test_mode_of_payment.py#TestModeofPayment.make_mop": "Builds an unsaved Mode of Payment with a random name, type General and the given enabled flag. Each (company, account) pair becomes a row in `accounts`.",
+  "symbol:erpnext/accounts/doctype/mode_of_payment/test_mode_of_payment.py#TestModeofPayment.test_valid_mode_of_payment_saves": "Checks that Bank, Cash and Receivable ledger accounts are accepted and the mode inserts.",
+  "symbol:erpnext/accounts/doctype/mode_of_payment/test_mode_of_payment.py#TestModeofPayment.test_invalid_default_accounts_are_rejected": "Checks that group accounts, non-cash/bank/receivable account types and disabled accounts are each rejected with the expected message.",
+  "symbol:erpnext/accounts/doctype/mode_of_payment/test_mode_of_payment.py#TestModeofPayment.test_disabled_mode_cannot_be_used_on_transactions": "A disabled mode blocks submitting a Payment Entry, inserting a Payment Request and inserting a POS Sales Invoice. Re-enabling it lets the Payment Entry submit. Cancelling a submitted Payment Entry still works after the mode is disabled.",
+  "symbol:erpnext/accounts/doctype/mode_of_payment/test_mode_of_payment.py#TestModeofPayment.test_account_of_wrong_company_throws": "An account from `_Test Company 1` used in a row for `_Test Company` raises a ValidationError.",
+  "symbol:erpnext/accounts/doctype/mode_of_payment/test_mode_of_payment.py#TestModeofPayment.test_disabling_mode_referenced_by_pos_profile_is_blocked": "Disabling \"Cash\" while a POS Profile references it is rejected, and the stored `enabled` value stays 1.",
+  "symbol:erpnext/accounts/doctype/mode_of_payment/test_mode_of_payment.py#TestModeofPayment.test_disabling_unreferenced_mode_succeeds": "A mode that no POS Profile references can be created with `enabled` set to 0.",
+  "symbol:erpnext/accounts/doctype/mode_of_payment/test_mode_of_payment.py#TestModeofPayment.test_default_account_lookup_needs_mode_of_payment_access": "Desk User and Auditor get a PermissionError from the default-account lookups `get_bank_cash_account` and `get_default_bank_cash_account`, because they cannot read the mode of payment. Sales User gets the Cash account back.",
+  "symbol:erpnext/accounts/doctype/mode_of_payment/test_mode_of_payment.py#TestModeofPayment.make_user": "Creates a User with the given email and optional role, with no welcome email, and returns its name.",
+  "symbol:erpnext/accounts/doctype/mode_of_payment/test_mode_of_payment.py#set_default_account_for_mode_of_payment": "Test helper. It reloads the mode, then updates the default account for the company if a row exists. Otherwise it appends a row and saves. The update path writes with `frappe.db.set_value`, which skips validation."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/mode_of_payment": "# Mode of Payment\n\nMaster doctype for payment methods. Each mode maps to a default ledger account per company, through the `Mode of Payment Account` child table.\n\n- **Controller** (`mode_of_payment.py`): validates that each account belongs to the row's company, is a non-group, enabled Bank/Cash/Receivable account, and appears only once per company. Disabling a mode that a POS Profile still uses is blocked. `validate_enabled_mode_of_payment` is a shared guard used by Payment Entry, Payment Request and Sales Invoice.\n- **Client** (`mode_of_payment.js`): filters the account picker with the same rules.\n- **Tests**: cover validation, disabled-mode behaviour on transactions and permissions. They also provide the `set_default_account_for_mode_of_payment` helper."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/mode_of_payment": [
+   "doctype",
+   "accounts",
+   "payments",
+   "master-data"
+  ]
+ }
+}

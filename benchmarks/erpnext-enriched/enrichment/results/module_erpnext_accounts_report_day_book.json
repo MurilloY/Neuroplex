@@ -1,0 +1,39 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/day_book": "Implements the Day Book report, a chronological list of a company's vouchers over a date range, built from non-cancelled GL Entry records. Each voucher is shown as one row represented by its main ledger leg, with optional expandable child rows for its ledger lines. The Python file queries and shapes the data, the JS file defines the filters and tree display, and the test covers the behaviour using a Sales Invoice and its Payment Entry.",
+  "file:erpnext/accounts/report/day_book/__init__.py": "Package marker that makes the `day_book` report folder importable as a Python module.",
+  "file:erpnext/accounts/report/day_book/day_book.js": "Client-side definition of the \"Day Book\" query report. It declares the filters (company and date range, defaulting to today, plus voucher type, Detailed and Show Remarks) and renders rows as a tree keyed by `voucher` and `parent_voucher`, with `initial_depth` 1.",
+  "file:erpnext/accounts/report/day_book/day_book.py": "Server side of the Day Book report: validates filters, aggregates GL Entry rows into legs per voucher, account and party, and returns the columns and one summary row per voucher, plus ledger lines when `detailed` is set.",
+  "file:erpnext/accounts/report/day_book/test_day_book.py": "Integration test for the Day Book report. It creates a Sales Invoice and a Payment Entry, then checks the voucher rows, the balance of the invoice's detail lines and the voucher type filter.",
+  "symbol:erpnext/accounts/report/day_book/day_book.py#execute": "Report entry point: normalizes `filters` into a `frappe._dict`, validates them and returns the tuple of columns and data rows.",
+  "symbol:erpnext/accounts/report/day_book/day_book.py#validate_filters": "Throws if `company` is missing, then checks `from_date` and `to_date` with the shared `validate_date_range` report utility.",
+  "symbol:erpnext/accounts/report/day_book/day_book.py#get_data": "Groups ledger legs by voucher, computes each leg's net balance and a label (party name, party ID or account), and emits one parent row per voucher, plus indented child rows for non-zero legs when `filters.detailed` is set. The parent row's debit or credit is the main leg's net amount, not the voucher's total debits.",
+  "symbol:erpnext/accounts/report/day_book/day_book.py#get_main_leg": "Picks the leg that represents a voucher: the largest absolute balance among legs with a party, otherwise among debit-balance legs, otherwise among all legs.",
+  "symbol:erpnext/accounts/report/day_book/day_book.py#get_legs": "Queries non-cancelled GL Entry rows for the company and date range, summed by voucher, account and party, and ordered by posting date and creation time. It keeps only entries with a blank finance book or the company's default one, optionally filters by voucher type, and applies the user's GL Entry permission match conditions.",
+  "symbol:erpnext/accounts/report/day_book/day_book.py#get_columns": "Returns the column definitions (Date, Particulars, Voucher Type, Voucher No, Debit, Credit), adding Remarks only when `show_remarks` is set. The `account` value present on detail rows has no column of its own.",
+  "symbol:erpnext/accounts/report/day_book/test_day_book.py#TestDayBook": "`ERPNextTestSuite` test case covering the Day Book report's `execute` function.",
+  "symbol:erpnext/accounts/report/day_book/test_day_book.py#TestDayBook.test_one_row_per_voucher_with_ledger_lines": "Verifies that the invoice row shows the customer name and grand total as debit, the payment row shows the paid amount as credit, the invoice's detail lines balance, and filtering by \"Payment Entry\" returns only that voucher type."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/day_book": "## Day Book report\n\n**Flow:** `execute` → `validate_filters` → `get_columns` and `get_data` → `get_legs`, then `get_main_leg` per voucher.\n\n- **Source:** `GL Entry`, excluding cancelled entries and limited to blank or company-default finance books.\n- **Legs:** debits and credits are summed per voucher, account and party, then netted.\n- **Voucher row:** shows only the main leg (party legs take priority), so its amount may differ from the voucher total, for example in a multi-party Journal Entry.\n- **Detailed mode:** adds child rows for non-zero legs, linked through `parent_voucher`.\n- **Reuse:** party names come from `get_party_name_map` in the General Ledger report."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/day_book": [
+   "accounting",
+   "report",
+   "ledger"
+  ],
+  "file:erpnext/accounts/report/day_book/day_book.py": [
+   "report",
+   "gl-entry"
+  ],
+  "file:erpnext/accounts/report/day_book/day_book.js": [
+   "report",
+   "filters",
+   "ui"
+  ],
+  "file:erpnext/accounts/report/day_book/test_day_book.py": [
+   "test"
+  ]
+ }
+}

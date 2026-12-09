@@ -1,0 +1,86 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/purchase_register": "The \"Purchase Register\" script report of ERPNext Accounts. It lists submitted Purchase Invoices with dynamic expense, unrealized profit/loss and tax account columns, plus totals, payable movements and outstanding amounts in company currency. An optional ledger view for one supplier adds Payment Entries, Journal Entries, an opening row and a running balance. It consists of the client-side filter definition, the Python query and aggregation logic, and integration tests.",
+  "file:erpnext/accounts/report/purchase_register/__init__.py": "Package marker that makes the `purchase_register` report folder importable as a Python module.",
+  "file:erpnext/accounts/report/purchase_register/purchase_register.js": "Client-side definition of the report's filters: dates, supplier, supplier group, company, mode of payment, cost center, warehouse, item group and \"Show Ledger View\" (`include_payments`). It also adds the accounting dimension filters through `erpnext.utils.add_dimensions`.",
+  "file:erpnext/accounts/report/purchase_register/purchase_register.py": "Server side of the Purchase Register report. It queries the invoices (and, in ledger view, payments and journals), builds account columns from the data found, and assembles each row with expense, tax, payable debit/credit and outstanding values.",
+  "file:erpnext/accounts/report/purchase_register/test_purchase_register.py": "Integration tests for the Purchase Register: filter semantics (blank, multiple, tree groups), column ordering, tax netting, currency conversion, ledger view, internal transfers and permissions. It also holds the helpers that create the test invoices and payments.",
+  "symbol:erpnext/accounts/report/purchase_register/purchase_register.py#execute": "Report entry point called by Frappe. It validates the date range and delegates to `_execute`.",
+  "symbol:erpnext/accounts/report/purchase_register/purchase_register.py#_execute": "Builds the report's columns and rows, optionally with `additional_table_columns`. With `include_payments` it requires a supplier, adds payment and journal vouchers, an opening row and a running balance. It returns early with a \"No record found\" message when there is nothing to show.",
+  "symbol:erpnext/accounts/report/purchase_register/purchase_register.py#get_outstanding_in_company_currency": "Returns the invoice's outstanding amount in company currency. Because outstanding is stored in the party account currency, it multiplies by `conversion_rate` only when that currency differs from the company's.",
+  "symbol:erpnext/accounts/report/purchase_register/purchase_register.py#get_payable_credit": "Returns the amount the invoice credits to its payable account, using the rounded total when there is a rounding adjustment, as the GL entry does. Internal transfers within the same company return 0.",
+  "symbol:erpnext/accounts/report/purchase_register/purchase_register.py#get_in_invoice_payable_debit": "Returns the amount the invoice itself settles against its payable: the write-off amount, plus the paid amount when `is_paid` is set.",
+  "symbol:erpnext/accounts/report/purchase_register/purchase_register.py#get_columns": "Assembles the column list, which differs between the register view and the ledger view (debit, credit and balance instead of invoice details and totals). It returns the columns together with the expense, tax and unrealized profit/loss account lists, in that order.",
+  "symbol:erpnext/accounts/report/purchase_register/purchase_register.py#get_account_columns": "Finds the expense, tax and unrealized profit/loss accounts used by the listed vouchers and creates one Currency column for each. Expense and unrealized accounts are sorted with `casefold` so the order matches on MariaDB and Postgres; accounts that are already expense accounts get no separate tax column.",
+  "symbol:erpnext/accounts/report/purchase_register/purchase_register.py#get_invoices": "Queries submitted Purchase Invoices, newest first, applying supplier, supplier group (read from the Supplier master, including child groups), mode of payment, common report conditions and the user's match conditions. In ledger view it also restricts `credit_to` to the supplier's party and advance accounts.",
+  "symbol:erpnext/accounts/report/purchase_register/purchase_register.py#get_conditions": "Adds the mode of payment condition to the query, supporting multiple and blank values through `get_dimension_filter_condition`.",
+  "symbol:erpnext/accounts/report/purchase_register/purchase_register.py#get_payments": "Fetches the supplier's Payment Entries and Journal Entries on its payable and advance accounts, for the ledger view.",
+  "symbol:erpnext/accounts/report/purchase_register/purchase_register.py#get_invoice_expense_map": "Sums `base_net_amount` of invoice items into a map of invoice to expense account to amount.",
+  "symbol:erpnext/accounts/report/purchase_register/purchase_register.py#get_internal_invoice_map": "For same-company internal supplier invoices, maps (invoice, unrealized profit/loss account) to the invoice's `base_net_total`.",
+  "symbol:erpnext/accounts/report/purchase_register/purchase_register.py#get_invoice_tax_map": "Sums Purchase Invoice tax rows per invoice and account, netting Add against Deduct and ignoring valuation-only rows; in ledger view it adds advance taxes. Tax on an account that is also an expense account is merged into the expense map, which is modified in place; that branch assumes the voucher already has an expense map entry.",
+  "symbol:erpnext/accounts/report/purchase_register/purchase_register.py#get_invoice_po_pr_map": "Collects the Purchase Orders, Purchase Receipts and projects linked to each invoice's items, looking up receipts by `po_detail` when the item has none (one query per such item). Only the first receipt list found for an invoice is kept, because it uses `setdefault` without appending.",
+  "symbol:erpnext/accounts/report/purchase_register/purchase_register.py#get_account_details": "Maps each invoice's `credit_to` account to its parent account. No caller was found in the `erpnext` Python code, so it appears to be unused.",
+  "symbol:erpnext/accounts/report/purchase_register/test_purchase_register.py#TestPurchaseRegister": "Integration test suite (`ERPNextTestSuite`) that runs the report's `execute` against real documents.",
+  "symbol:erpnext/accounts/report/purchase_register/test_purchase_register.py#TestPurchaseRegister.test_blank_and_multiple_payment_method_filters": "Checks that the mode of payment filter accepts single, list and JSON values and the blank-value marker, matching both NULL and empty strings.",
+  "symbol:erpnext/accounts/report/purchase_register/test_purchase_register.py#TestPurchaseRegister.test_blank_and_multiple_supplier_filters": "Checks the supplier filter with empty, single, multiple, JSON and blank-marker selections.",
+  "symbol:erpnext/accounts/report/purchase_register/test_purchase_register.py#TestPurchaseRegister.test_blank_and_multiple_tree_filters": "Checks the warehouse and item group filters with blank values, parent nodes and combinations of them.",
+  "symbol:erpnext/accounts/report/purchase_register/test_purchase_register.py#TestPurchaseRegister.test_blank_supplier_group_filter": "Checks that the supplier group filter can select suppliers with no group, alone or combined with the root group.",
+  "symbol:erpnext/accounts/report/purchase_register/test_purchase_register.py#TestPurchaseRegister.test_purchase_register": "Basic check of voucher, payable account, net total, tax and grand total for one invoice.",
+  "symbol:erpnext/accounts/report/purchase_register/test_purchase_register.py#TestPurchaseRegister.test_expense_account_columns_sorted_case_insensitively": "Ensures the dynamic expense account columns are ordered case-insensitively on every database engine.",
+  "symbol:erpnext/accounts/report/purchase_register/test_purchase_register.py#TestPurchaseRegister.test_add_and_deduct_rows_on_one_account_are_netted": "Regression test: Add and Deduct tax rows on the same account must report their net value.",
+  "symbol:erpnext/accounts/report/purchase_register/test_purchase_register.py#TestPurchaseRegister.test_purchase_register_ignores_tax_rows_from_other_doctype": "Ensures tax rows of a Purchase Receipt with the same name as an invoice, in the shared child table, are not counted.",
+  "symbol:erpnext/accounts/report/purchase_register/test_purchase_register.py#TestPurchaseRegister.test_purchase_currency_conversion": "Checks that outstanding amounts are converted to company currency only when the payable account is in a foreign currency.",
+  "symbol:erpnext/accounts/report/purchase_register/test_purchase_register.py#TestPurchaseRegister.test_purchase_register_ledger_view": "Checks the ledger view's Payment Entry row, including debit, credit and running balance.",
+  "symbol:erpnext/accounts/report/purchase_register/test_purchase_register.py#TestPurchaseRegister.test_ledger_view_shows_journal_credit_to_the_supplier_as_credit": "Ensures a Journal Entry crediting the supplier appears in the credit column of the ledger view.",
+  "symbol:erpnext/accounts/report/purchase_register/test_purchase_register.py#TestPurchaseRegister.test_write_off_settles_the_payable_of_paid_and_unpaid_invoices": "Checks that the debit includes the write-off amount, plus the paid amount for paid invoices.",
+  "symbol:erpnext/accounts/report/purchase_register/test_purchase_register.py#TestPurchaseRegister.test_paid_rounded_invoice_leaves_nothing_owed": "Ensures a fully paid invoice with a rounded total shows equal debit and credit.",
+  "symbol:erpnext/accounts/report/purchase_register/test_purchase_register.py#TestPurchaseRegister.test_ledger_view_needs_access_to_the_supplier": "Ensures a user restricted to another supplier gets a `PermissionError` in the ledger view.",
+  "symbol:erpnext/accounts/report/purchase_register/test_purchase_register.py#TestPurchaseRegister.test_internal_transfer_invoice_columns": "Checks that internal transfer invoices show zero expense and get an unrealized profit/loss column.",
+  "symbol:erpnext/accounts/report/purchase_register/test_purchase_register.py#TestPurchaseRegister.test_ledger_view_shows_nothing_payable_for_internal_transfer_invoices": "Ensures a same-company inter-company purchase invoice has zero debit and credit in the ledger view.",
+  "symbol:erpnext/accounts/report/purchase_register/test_purchase_register.py#TestPurchaseRegister.test_group_filters_include_children": "Checks that filtering by a parent cost center, item group or supplier group includes descendants.",
+  "symbol:erpnext/accounts/report/purchase_register/test_purchase_register.py#TestPurchaseRegister.test_group_filters_need_no_access_to_the_tree": "Ensures an Auditor user can filter by a group without having access to the group tree doctype.",
+  "symbol:erpnext/accounts/report/purchase_register/test_purchase_register.py#TestPurchaseRegister.test_supplier_group_filter_uses_supplier_master": "Ensures the supplier group filter reads the Supplier master, so invoices with a blank `supplier_group` are still found.",
+  "symbol:erpnext/accounts/report/purchase_register/test_purchase_register.py#make_purchase_invoice": "Test helper that creates the needed GST account, warehouse and cost center, then builds, overrides with `values` and submits a taxed Purchase Invoice for `_Test Company 6`.",
+  "symbol:erpnext/accounts/report/purchase_register/test_purchase_register.py#create_purchase_invoice_with_taxes": "Test helper that returns an unsaved Purchase Invoice with one item at `rate` and a fixed tax of 100 on `GST - _TC6`.",
+  "symbol:erpnext/accounts/report/purchase_register/test_purchase_register.py#make_payment_entry": "Test helper that, as Administrator, submits a 600 Payment Entry to `_Test Supplier` for `_Test Company 6`."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/purchase_register": "## Purchase Register\n\n**Flow:** `execute` → `_execute` → `get_invoices` (+ `get_payments` in ledger view) → `get_columns` → expense, internal, tax and PO/PR maps → rows.\n\n**Two views**\n- Register (default): invoice details, account breakdown, grand total, rounded total and outstanding amount.\n- Ledger (`include_payments`, requires a supplier): opening row, debit, credit and running balance, including Payment and Journal Entries.\n\n**Rules to keep**\n- Same-company internal transfers show no expense amounts and no payable credit.\n- Payable credit and debit mirror the invoice's GL entries (rounding, write-off, `is_paid`).\n- The supplier group filter reads the Supplier master, not the invoice field.\n- Account columns are dynamic; their fieldnames come from `frappe.scrub(account)`.\n\nShared query helpers live in `erpnext.accounts.report.utils`. `_execute` accepts `additional_table_columns` as an extension point."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/purchase_register": [
+   "report",
+   "accounts",
+   "purchasing",
+   "ledger"
+  ],
+  "file:erpnext/accounts/report/purchase_register/purchase_register.py": [
+   "report",
+   "query",
+   "taxes"
+  ],
+  "file:erpnext/accounts/report/purchase_register/purchase_register.js": [
+   "ui",
+   "filters"
+  ],
+  "file:erpnext/accounts/report/purchase_register/test_purchase_register.py": [
+   "tests"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Generate Purchase Register",
+   "summary": "Validates filters, fetches invoices, builds dynamic account columns and aggregates expense, tax and link data into report rows.",
+   "steps": [
+    "symbol:erpnext/accounts/report/purchase_register/purchase_register.py#execute",
+    "symbol:erpnext/accounts/report/purchase_register/purchase_register.py#_execute",
+    "symbol:erpnext/accounts/report/purchase_register/purchase_register.py#get_invoices",
+    "symbol:erpnext/accounts/report/purchase_register/purchase_register.py#get_columns",
+    "symbol:erpnext/accounts/report/purchase_register/purchase_register.py#get_invoice_expense_map",
+    "symbol:erpnext/accounts/report/purchase_register/purchase_register.py#get_internal_invoice_map",
+    "symbol:erpnext/accounts/report/purchase_register/purchase_register.py#get_invoice_tax_map",
+    "symbol:erpnext/accounts/report/purchase_register/purchase_register.py#get_invoice_po_pr_map"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,156 @@
+{
+ "summaries": {
+  "file:erpnext/controllers/draft_links.py": "Finds draft documents of a target DocType that already link back to a source document, through Link or Dynamic Link fields on the parent or its child tables. Exposed to clients as `get_existing_drafts`, with the search logic in `DraftLinkFinder`.",
+  "file:erpnext/controllers/item_close.py": "Row-level close and reopen for transaction items, writing off what is still pending on individual rows and keeping the parent's status in step. `REOPEN_STATUS` decides which doctypes support it, `SETTLED_BY_CLOSE` which progress percentages treat closed rows as settled, and `update_closed_status` is the whitelisted entry point.",
+  "file:erpnext/controllers/item_variant.py": "Item Variant logic: finding and creating variants from a template (by attributes or by manufacturer), validating attribute values, and copying template fields (chosen by `Variant Field` records plus mandatory fields). It also generates variant item codes from attribute abbreviations and propagates renamed attribute values and abbreviations to existing variants. `Item Variant Settings` flags (`allow_rename_attribute_value`, `allow_different_uom`) change the validation and copy rules.",
+  "file:erpnext/controllers/ledger_preview.py": "Dry-run GL, Stock Ledger and Payment Ledger previews for unsubmitted vouchers: each one posts in memory inside a `ledger_preview` savepoint, reads and masks the entries, formats them for a datatable and rolls back. `STOCK_LEDGER_PREVIEW_DOCTYPES` or the document's `update_stock` flag decides whether stock is posted; the whitelisted `show_*_preview` entry points live in `stock_controller`.",
+  "file:erpnext/controllers/linked_company_permission.py": "Permission hooks that apply Company User Permissions to doctypes with no Company link of their own, deriving the company from the documents they link to. `COMPANY_LINKS` lists the covered doctypes and their links; `get_permission_query_conditions` filters list queries and `has_permission` checks single documents.",
+  "file:erpnext/controllers/mapper.py": "Shared helper for the document mappers behind \"Get Items From\", which reports what has already been mapped into the unsaved target document so the same source rows are not added twice.",
+  "file:erpnext/controllers/print_settings.py": "Assigns the Jinja print templates and print flags used when transaction documents print their item and tax tables, including compact item printing when `compact_item_print` is enabled.",
+  "symbol:erpnext/controllers/draft_links.py#DraftLinkFinder": "Finds drafts (`docstatus` 0) of `target_doctype` that reference a given source document. It discovers the candidate Link and Dynamic Link fields from the metadata of the target and its child tables, so no per-doctype mapping is needed.",
+  "symbol:erpnext/controllers/draft_links.py#DraftLinkFinder.find": "Returns the sorted, de-duplicated names of matching drafts, running one `frappe.get_list` query per candidate link field. Returns an empty list, without raising, if the target DocType does not exist or the user lacks permission on it.",
+  "symbol:erpnext/controllers/draft_links.py#DraftLinkFinder._link_filters": "Yields one filter set per candidate field across the target meta and its child-table metas, built by `_link_field_filters` (Link fields pointing at the source doctype) and `_dynamic_link_field_filters` (every Dynamic Link field).",
+  "symbol:erpnext/controllers/draft_links.py#get_existing_drafts": "Whitelisted endpoint returning the names of draft documents of `target_doctype` that link to the given source document, via `DraftLinkFinder.find`.",
+  "symbol:erpnext/controllers/item_close.py#REOPEN_STATUS": "Maps each doctype whose rows can be closed (Purchase Order, Sales Order, Delivery Note, Purchase Receipt, Blanket Order) to the status passed to `update_status` when reopening it. The exact value matters for Sales Order, which re-checks the credit limit only on \"Draft\".",
+  "symbol:erpnext/controllers/item_close.py#closed_rows_settle": "Tells whether closed rows count as fully settled for a progress field: the field must be in `SETTLED_BY_CLOSE`, the parent in `REOPEN_STATUS`, and the item doctype must have a `closed` field. Return percentages are deliberately excluded.",
+  "symbol:erpnext/controllers/item_close.py#update_closed_status": "Whitelisted action that closes or reopens selected rows of a submitted document (requires submit permission), refusing to close rows for which `doc.is_item_closable` is false. It runs the doctype hooks `validate_item_close` and `on_item_close_status_change`, validates against and updates Blanket Orders for Sales/Purchase Orders, then closes or reopens the parent as needed.",
+  "symbol:erpnext/controllers/item_close.py#close_parent_if_fully_closed": "Sets the parent document to \"Closed\" through `update_status` once every item row is closed.",
+  "symbol:erpnext/controllers/item_close.py#reopen_parent_if_closed": "Reopens a \"Closed\" parent using its `REOPEN_STATUS` value after a row is reopened, because a closed parent suppresses all of its rows.",
+  "symbol:erpnext/controllers/item_close.py#is_bundle_of_closed_row": "Returns whether a Packed Item belongs to a closed row, by reading `closed` from the `<parenttype> Item` row named in `parent_detail_docname`.",
+  "symbol:erpnext/controllers/item_close.py#clear_closed_rows_on_amend": "Resets `closed` on all rows of a new amended document of a closable doctype, since Frappe copies `no_copy` fields on amend and would otherwise carry the write-off over.",
+  "symbol:erpnext/controllers/item_close.py#validate_parent_reopen": "Throws if someone tries to reopen a parent whose rows are all closed, directing them to \"Reopen Items\" instead.",
+  "symbol:erpnext/controllers/item_variant.py#ItemVariantExistsError": "Validation error type for an Item Variant that duplicates an existing one.",
+  "symbol:erpnext/controllers/item_variant.py#InvalidItemAttributeValueError": "Validation error raised for attribute values that are not allowed: non-numeric, out of range or off-increment, unknown, or an edit to a value already in use.",
+  "symbol:erpnext/controllers/item_variant.py#ItemTemplateCannotHaveStock": "Validation error type for stock being recorded against a template Item.",
+  "symbol:erpnext/controllers/item_variant.py#get_variant": "Whitelisted (POST) lookup of the variant of a template that exactly matches the given attributes, via `find_variant`. For manufacturer-based templates called with a `manufacturer`, it goes to `make_variant_based_on_manufacturer` instead, which may create and save a new Item and returns the document rather than a name.",
+  "symbol:erpnext/controllers/item_variant.py#make_variant_based_on_manufacturer": "Returns the existing variant for a manufacturer and part number, or creates and saves one named `<template> - <manufacturer>[ - <part no>]` with mandatory checks ignored. Also creates the `Item Manufacturer` record, ignoring permissions.",
+  "symbol:erpnext/controllers/item_variant.py#get_manufacturer_variant": "Queries `Item Manufacturer` joined to `Item` for a variant of the template with the given manufacturer and part number, treating a null and an empty part number as equal.",
+  "symbol:erpnext/controllers/item_variant.py#validate_item_variant_attributes": "Validates each non-empty attribute value of a variant: numeric attributes through `validate_is_incremental`, others against the allowed list through `validate_item_attribute_value`. Uses the item's own attribute rows when `args` is not given.",
+  "symbol:erpnext/controllers/item_variant.py#validate_is_incremental": "Checks that a numeric attribute value is a number, lies within `from_range` to `to_range` and falls on an `increment` step (with precision-aware rounding), raising `InvalidItemAttributeValueError` otherwise. A zero increment is rejected.",
+  "symbol:erpnext/controllers/item_variant.py#get_attribute_value_renames": "Compares an Item Attribute with its pre-save state, matching child rows by name, and returns `{old value: new value}` for renamed values. Empty for numeric attributes.",
+  "symbol:erpnext/controllers/item_variant.py#update_variant_attribute_values": "Bulk-updates `Item Variant Attribute` rows of variant Items (not templates) with renamed attribute values using one CASE update, then clears the `frappe.flags.attribute_values` cache.",
+  "symbol:erpnext/controllers/item_variant.py#get_attribute_abbr_renames": "Returns `{current attribute value: old abbreviation}` for Item Attribute rows whose abbreviation changed in this save. Empty for numeric attributes.",
+  "symbol:erpnext/controllers/item_variant.py#update_variant_item_codes_for_abbr_renames": "Finds every Item using an attribute value whose abbreviation changed and calls `rename_variant_item_code` on each, passing the old abbreviations.",
+  "symbol:erpnext/controllers/item_variant.py#rename_variant_item_code": "Regenerates a variant's item code from its template and current abbreviations and renames the Item if it differs, also overwriting `item_name`. When `old_abbrs` is given, variants whose code does not match the old auto-generated pattern are left alone, preserving custom codes.",
+  "symbol:erpnext/controllers/item_variant.py#validate_item_attribute_value": "Throws if an attribute value is not in the allowed list. With `from_variant` true, `allow_rename_attribute_value` in Item Variant Settings skips the check; with it false, the call reports that an in-use value cannot be edited or removed.",
+  "symbol:erpnext/controllers/item_variant.py#get_attribute_values": "Returns all allowed values per attribute (keyed by lowercased attribute name) and the numeric range definitions of the item's template, both cached in `frappe.flags`.",
+  "symbol:erpnext/controllers/item_variant.py#find_variant": "Narrows candidates with `get_item_codes_by_attributes`, then returns the first whose attribute count and every attribute/value pair match exactly, optionally excluding `variant_item_code`. Attribute names are compared in translated form.",
+  "symbol:erpnext/controllers/item_variant.py#create_variant": "Whitelisted builder of an unsaved variant Item from a template and chosen attribute values: it copies template fields with `copy_attributes_to_variant` and generates the code with `make_variant_item_code`. Requires Item create permission and read access to the template.",
+  "symbol:erpnext/controllers/item_variant.py#enqueue_multiple_variant_creation": "Whitelisted bulk creation of every attribute-value combination: runs inline below 10 combinations, otherwise enqueues `create_multiple_variants` and returns \"queued\". It rejects 600 or more, although the error message says 500.",
+  "symbol:erpnext/controllers/item_variant.py#create_multiple_variants": "Creates and saves a variant for each attribute combination that `get_variant` does not already find, returning the number created.",
+  "symbol:erpnext/controllers/item_variant.py#generate_keyed_value_combinations": "Expands `{attribute: [values]}` into the Cartesian product as a list of `{attribute: value}` dicts, ignoring attributes with no values.",
+  "symbol:erpnext/controllers/item_variant.py#copy_attributes_to_variant": "Copies template fields that are mandatory or listed in `Variant Field` (plus `variant_based_on`) to the variant, minus the exclusions from `get_fields_excluded_from_variant_copy`, then sets `variant_of` and the description.",
+  "symbol:erpnext/controllers/item_variant.py#get_fields_excluded_from_variant_copy": "Lists fields never copied from template to variant, such as codes, names, opening stock and valuation rate. Adds manufacturer fields for manufacturer-based templates, and UOM fields for existing variants when `allow_different_uom` is enabled.",
+  "symbol:erpnext/controllers/item_variant.py#copy_field_to_variant": "Copies one field value from template to variant if it differs; child tables are replaced with deep-copied rows whose names are cleared.",
+  "symbol:erpnext/controllers/item_variant.py#set_variant_description": "If `description` is a copied variant field and the template is attribute-based, sets the variant description to the template's plus one line per attribute. Otherwise it only defaults a missing description to empty when `description` is not a copied field.",
+  "symbol:erpnext/controllers/item_variant.py#make_variant_item_code": "Sets the variant's `item_code` and `item_name` to the template's code and name suffixed with the attribute abbreviations. Does nothing if an item code already exists.",
+  "symbol:erpnext/controllers/item_variant.py#get_variant_abbreviations": "Returns the code suffix part for each attribute: an override from `abbr_overrides` if present, the raw value for numeric attributes, otherwise the configured abbreviation. Attributes with no match are skipped.",
+  "symbol:erpnext/controllers/item_variant.py#get_attribute_abbreviation": "Queries `Item Attribute` joined to `Item Attribute Value` for the `numeric_values` flag and abbreviation of one attribute row, casting the value to string for Postgres compatibility.",
+  "symbol:erpnext/controllers/item_variant.py#create_variant_doc_for_quick_entry": "Whitelisted endpoint for quick entry: returns the existing variant's name if one matches, otherwise an unsaved, validated variant as a dict. Manufacturer-based templates go through `get_variant`, which saves the variant.",
+  "symbol:erpnext/controllers/ledger_preview.py#get_accounting_ledger_preview": "Dry-runs GL posting for a document inside a savepoint and returns datatable columns and rows of the resulting GL Entries, with masked fields applied. Always rolls back.",
+  "symbol:erpnext/controllers/ledger_preview.py#get_payment_ledger_preview": "Dry-runs GL posting, from which Payment Ledger Entries are written, and returns them as masked datatable columns and rows using the `PaymentLedger` report's column definitions, then rolls back.",
+  "symbol:erpnext/controllers/ledger_preview.py#get_stock_ledger_preview": "Dry-runs stock posting (serial/batch bundles, then `update_stock_ledger`) and returns the resulting Stock Ledger Entries as datatable columns and rows before rolling back. Returns empty lists unless the document has `update_stock` or is in `STOCK_LEDGER_PREVIEW_DOCTYPES`.",
+  "symbol:erpnext/controllers/ledger_preview.py#get_sl_entries_for_preview": "Fetches the voucher's Stock Ledger Entries and derives `in_qty`, `out_qty` and, for outgoing rows only, `in_out_rate`.",
+  "symbol:erpnext/controllers/ledger_preview.py#get_pl_entries_for_preview": "Fetches the voucher's Payment Ledger Entries ordered by creation.",
+  "symbol:erpnext/controllers/ledger_preview.py#make_gl_entries_for_preview": "Marks the in-memory document as submitted, posts stock first when applicable, then calls `make_gl_entries`. It writes to the database, so callers must wrap it in a savepoint and roll back.",
+  "symbol:erpnext/controllers/ledger_preview.py#make_serial_and_batch_bundles_for_preview": "Creates the serial/batch bundles that submit would create, for `items` plus `packed_items` (or `supplied_items` on Subcontracting Receipt), including return bundles for all tables except `supplied_items`.",
+  "symbol:erpnext/controllers/ledger_preview.py#get_columns": "Converts report column definitions into read-only datatable columns, keeping only visible requested fields, setting the currency on Currency columns and showing masked fields as Data. Column order follows the report definition, not the requested field list.",
+  "symbol:erpnext/controllers/ledger_preview.py#get_data": "Turns entry dicts into row lists in the given field order, replacing any falsy value (including 0) with an empty string.",
+  "symbol:erpnext/controllers/linked_company_permission.py#CompanyLink": "NamedTuple describing a link through which a record gets its company: the field name, the linked doctype and, for Dynamic Links, the field holding the doctype.",
+  "symbol:erpnext/controllers/linked_company_permission.py#COMPANY_LINKS": "Registry of doctypes without a Company field (e.g. Activity Cost, Bank Guarantee, Packing Slip, Project Update) mapped to the `CompanyLink`s that determine their company. Add an entry here to cover another doctype.",
+  "symbol:erpnext/controllers/linked_company_permission.py#get_permission_query_conditions": "List-query hook that excludes records linked to a document of a company the user is not allowed to see, requiring every link in `COMPANY_LINKS` to pass. Returns None when the doctype is not covered or the user has no company restriction.",
+  "symbol:erpnext/controllers/linked_company_permission.py#has_permission": "Document-level hook that denies access if any linked document belongs to a company outside `get_allowed_companies`. Links to documents without a company are allowed.",
+  "symbol:erpnext/controllers/linked_company_permission.py#get_linked_documents": "Yields `(doctype, name)` for each populated company link on the document. For write, submit or cancel on existing records it also checks the stored values, so a user cannot take over another company's record by repointing its links.",
+  "symbol:erpnext/controllers/linked_company_permission.py#get_link_criterion": "Builds the query condition for one link: pass if the field is empty, points to a document that is not of another company, or (for Dynamic Links) refers to a different doctype.",
+  "symbol:erpnext/controllers/mapper.py#get_qty_already_mapped": "Returns `{source row id: qty}` summed from the items of the unsaved `target_doc`, keyed by `ref_field` (e.g. `dn_detail`, `so_detail`), because pending-qty queries only see submitted documents. Rows with zero qty still appear, so callers can deduplicate on presence.",
+  "symbol:erpnext/controllers/print_settings.py#set_print_templates_for_item_table": "Sets `doc.print_templates`, `doc.child_print_templates` and `compact_item_fields` for item tables. When `settings.compact_item_print` is on, it also adds the compact description template and registers `format_columns`.",
+  "symbol:erpnext/controllers/print_settings.py#set_print_templates_for_taxes": "Adds the totals template and the inclusive-tax flag, plus the custom taxes template unless `doc.should_show_taxes_as_table_in_print()`. Expects `doc.print_templates` to be initialised already.",
+  "symbol:erpnext/controllers/print_settings.py#format_columns": "Removes from the printed columns those folded into the compact item cell: the compact fields plus `image`, `item_code` and `item_name`."
+ },
+ "tags": {
+  "file:erpnext/controllers/draft_links.py": [
+   "drafts",
+   "links",
+   "api"
+  ],
+  "file:erpnext/controllers/item_close.py": [
+   "close",
+   "reopen",
+   "status"
+  ],
+  "file:erpnext/controllers/item_variant.py": [
+   "item-variant",
+   "attributes",
+   "naming"
+  ],
+  "file:erpnext/controllers/ledger_preview.py": [
+   "preview",
+   "ledger",
+   "dry-run"
+  ],
+  "file:erpnext/controllers/linked_company_permission.py": [
+   "permissions",
+   "company",
+   "security"
+  ],
+  "file:erpnext/controllers/mapper.py": [
+   "mapping",
+   "deduplication"
+  ],
+  "file:erpnext/controllers/print_settings.py": [
+   "printing",
+   "templates"
+  ]
+ },
+ "concepts": [
+  {
+   "name": "Row-level item closing",
+   "summary": "Individual transaction rows can be closed to write off pending quantity; closed rows count as settled for progress percentages and the parent's status follows its rows.",
+   "members": [
+    "file:erpnext/controllers/item_close.py"
+   ]
+  },
+  {
+   "name": "Item Variants",
+   "summary": "Variants are derived from a template Item by attributes or manufacturer, with item codes built from attribute abbreviations.",
+   "members": [
+    "file:erpnext/controllers/item_variant.py"
+   ]
+  }
+ ],
+ "flows": [
+  {
+   "name": "Close or reopen transaction rows",
+   "summary": "Selected rows are validated and flagged, dependent figures recalculated, and the parent closed or reopened to match.",
+   "steps": [
+    "symbol:erpnext/controllers/item_close.py#update_closed_status",
+    "symbol:erpnext/controllers/item_close.py#close_parent_if_fully_closed",
+    "symbol:erpnext/controllers/item_close.py#reopen_parent_if_closed"
+   ]
+  },
+  {
+   "name": "Bulk variant creation",
+   "summary": "Attribute selections are expanded into combinations and each missing variant is built and saved, in the background for 10 or more.",
+   "steps": [
+    "symbol:erpnext/controllers/item_variant.py#enqueue_multiple_variant_creation",
+    "symbol:erpnext/controllers/item_variant.py#create_multiple_variants",
+    "symbol:erpnext/controllers/item_variant.py#generate_keyed_value_combinations",
+    "symbol:erpnext/controllers/item_variant.py#get_variant",
+    "symbol:erpnext/controllers/item_variant.py#create_variant",
+    "symbol:erpnext/controllers/item_variant.py#copy_attributes_to_variant",
+    "symbol:erpnext/controllers/item_variant.py#make_variant_item_code"
+   ]
+  },
+  {
+   "name": "Accounting ledger preview",
+   "summary": "The voucher is posted in memory inside a savepoint, its GL entries are read and formatted, and everything is rolled back.",
+   "steps": [
+    "symbol:erpnext/controllers/ledger_preview.py#get_accounting_ledger_preview",
+    "symbol:erpnext/controllers/ledger_preview.py#make_gl_entries_for_preview",
+    "symbol:erpnext/controllers/ledger_preview.py#make_serial_and_batch_bundles_for_preview",
+    "symbol:erpnext/controllers/ledger_preview.py#get_columns",
+    "symbol:erpnext/controllers/ledger_preview.py#get_data"
+   ]
+  }
+ ]
+}

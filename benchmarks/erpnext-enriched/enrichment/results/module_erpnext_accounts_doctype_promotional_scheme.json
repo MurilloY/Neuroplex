@@ -1,0 +1,100 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/promotional_scheme": "Implements the Promotional Scheme DocType, a single place to define tiered price and free-item promotions for selling or buying. On save it generates and synchronizes one Pricing Rule per discount slab (and per 'Applicable For' value), so transactions apply the promotion through the Pricing Rule engine. It also validates slab overlaps and protects Pricing Rules that other records already reference.",
+  "file:erpnext/accounts/doctype/promotional_scheme/__init__.py": "Package marker that makes the Promotional Scheme DocType folder importable as a Python module.",
+  "file:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.js": "Desk form script for Promotional Scheme. It filters slab price lists by selling, buying and currency, limits 'Applicable For' options to the selling or buying side, makes selling and buying mutually exclusive in the UI, and requires the item, item group or brand table matching 'Apply On'.",
+  "file:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py": "Server controller for Promotional Scheme. It validates the scheme and its slabs, creates, updates, disables or deletes the derived Pricing Rules, and maps scheme and slab fields onto them.",
+  "file:erpnext/accounts/doctype/promotional_scheme/promotional_scheme_dashboard.py": "Configures the Promotional Scheme form dashboard to show the linked Pricing Rules.",
+  "file:erpnext/accounts/doctype/promotional_scheme/test_promotional_scheme.py": "Integration tests for Pricing Rule generation and cleanup, 'Applicable For' changes, recursion restrictions and slab overlap rules. Also provides helpers that build test schemes.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#pricing_rule_fields": "Scheme-level field names copied from the Promotional Scheme onto every generated Pricing Rule, covering applicability, validity, party, company and currency.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#other_fields": "Slab fields copied to Pricing Rules for both price and product slabs, such as quantity and amount ranges, priority and warehouse. `min_amount` and `max_amount` are renamed to `min_amt` and `max_amt` by `set_args`.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#price_discount_fields": "Price-slab-only fields (rate, discount amount or percentage, price list and related options) copied onto Pricing Rules.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#product_discount_fields": "Product-slab-only fields (free item, quantity, rate, recursion and rounding) copied onto Pricing Rules.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#TransactionExists": "ValidationError subclass raised when changing 'Applicable For' would invalidate Pricing Rules already used in transactions.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#PromotionalScheme": "Document controller for a promotion made of price and product discount slabs. Its hooks keep the derived Pricing Rules in sync on save and delete them when the scheme is trashed.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#PromotionalScheme.validate": "Requires selling or buying and at least one slab, then checks 'Applicable For', slab overlaps, stale Pricing Rules and mixed-condition recursion. It can delete Pricing Rules as a side effect through `validate_pricing_rules`.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#PromotionalScheme.validate_applicable_for": "Throws if 'Applicable For' is set but its corresponding table (customer, supplier, territory and so on) is empty.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#PromotionalScheme.validate_overlapping_slabs": "Compares every pair of enabled price and product slabs and throws if two conflict. It is skipped for disabled schemes and for 'Apply On' = Transaction.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#PromotionalScheme.validate_pricing_rules": "For existing schemes, deletes Pricing Rules that no longer match the 'Applicable For' type or values and reports them. It raises `TransactionExists` instead if any is referenced by a draft or submitted transaction.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#PromotionalScheme.get_invalid_pricing_rules": "Returns names of this scheme's Pricing Rules whose 'Applicable For' type or party value no longer matches the scheme. When the scheme has none, any rule that still has one is invalid.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#PromotionalScheme.on_update": "Re-runs `validate`, removes rules of deleted slabs, then creates or updates Pricing Rules from the current slabs.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#PromotionalScheme.remove_pricing_rules_of_deleted_slabs": "Handles Pricing Rules whose slab row no longer exists: unreferenced ones are deleted, while referenced ones are kept and disabled. Already disabled referenced rules are left untouched.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#PromotionalScheme.validate_mixed_with_recursion": "Rejects recursive product discount slabs when 'Mixed Conditions' is enabled, which the system does not support.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#PromotionalScheme.update_pricing_rules": "Takes the existing Pricing Rules, builds the desired documents with `get_pricing_rules`, runs their validation, then inserts new ones or saves existing ones with user messages. Only the slab ids in the intermediate `rules` map are used.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#are_slabs_conflicting": "Returns whether two slabs have the same priority, are not both multi-rule, can share a warehouse and price list, and overlap in both quantity and amount ranges.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#are_warehouses_distinct": "True only when both warehouses are set and their nested-set ranges are disjoint. A blank warehouse or a parent group counts as overlapping.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#are_price_lists_distinct": "Decides whether price list restrictions keep two slabs apart: two different named lists always do. A blank and a named list do only when both slabs are 'Discount Percentage' (the default when unset, as on product slabs).",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#raise_for_transaction_exists": "Throws `TransactionExists`, telling the user to disable the scheme and create a new one to change 'Applicable For'.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#get_linked_pricing_rules": "Returns the set of Pricing Rule names referenced by any Link field, including custom links and Single DocTypes, and skips links on missing DocTypes. The set may also contain unrelated or empty values from Single fields.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#get_pricing_rules": "Builds the unsaved or loaded Pricing Rule documents for both price and product slab tables of a scheme.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#_get_pricing_rules": "For one slab table, prepares one Pricing Rule per slab, or per slab and 'Applicable For' value. It reuses the existing rule when the slab already has one.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#get_pricing_rule_docname": "Finds the existing Pricing Rule for a slab row, optionally narrowed to one 'Applicable For' value. Returns an empty string if there is none.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#prepare_pricing_rule": "Loads or creates a Pricing Rule, titles it with the scheme name, sets the specific party value and fills it through `set_args`. It does not save the document.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#set_args": "Copies scheme and slab values onto a Pricing Rule, links it to the scheme and slab, sets Price or Product type and rebuilds the item, item group or brand rows. The rule is disabled if either the slab or the scheme is disabled.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#get_args_for_pricing_rule": "Collects the scheme-level Pricing Rule values, turning the active 'Applicable For' table into a list of party names.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme_dashboard.py#get_data": "Returns dashboard configuration that links Pricing Rules to the scheme through the `promotional_scheme` field.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/test_promotional_scheme.py#TestPromotionalScheme": "ERPNext test suite for Promotional Scheme behaviour. `setUp` deletes any leftover `_Test Scheme`.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/test_promotional_scheme.py#TestPromotionalScheme.test_promotional_scheme": "Creates, updates and deletes a customer-specific scheme and checks that its Pricing Rules are removed on deletion. Most intermediate checks use `assertTrue(value, expected)`, so they test only truthiness.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/test_promotional_scheme.py#TestPromotionalScheme.test_promotional_scheme_without_applicable_for": "Checks that a scheme without 'Applicable For' produces a Pricing Rule and that deleting the scheme removes it.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/test_promotional_scheme.py#TestPromotionalScheme.test_change_applicable_for_in_promotional_scheme": "Checks that changing 'Applicable For' raises `TransactionExists` once a Sales Order uses the scheme's rule.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/test_promotional_scheme.py#TestPromotionalScheme.test_change_applicable_for_values_in_promotional_scheme": "Checks that removing a customer from the scheme deletes that customer's Pricing Rule.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/test_promotional_scheme.py#TestPromotionalScheme.test_min_max_amount_configuration": "Checks that slab `min_amount` and `max_amount` reach the Pricing Rule as `min_amt` and `max_amt`.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/test_promotional_scheme.py#TestPromotionalScheme.test_pricing_rule_for_product_discount_slabs": "Checks that a recursive free-item slab is copied correctly to its Pricing Rule.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/test_promotional_scheme.py#TestPromotionalScheme.test_validation_on_recurse_with_mixed_condition": "Checks that combining recursion with mixed conditions fails validation.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/test_promotional_scheme.py#TestPromotionalScheme.test_pricing_rule_of_removed_slab_is_deleted": "Checks that removing an unused slab deletes its Pricing Rule and keeps the other one.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/test_promotional_scheme.py#TestPromotionalScheme.test_pricing_rule_of_removed_disabled_slab_is_deleted": "Checks that a disabled slab's unused Pricing Rule is still deleted when the slab is removed.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/test_promotional_scheme.py#TestPromotionalScheme.test_pricing_rule_of_removed_slab_used_in_transaction_is_disabled": "Checks that a removed slab's rule used by a draft Sales Order is disabled, no longer applies to new orders and is not modified by later saves.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/test_promotional_scheme.py#TestPromotionalScheme.test_overlapping_slabs_are_not_allowed": "Checks that touching quantity ranges are rejected, while separate ranges or different priorities are accepted.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/test_promotional_scheme.py#TestPromotionalScheme.test_price_and_product_slab_for_the_same_quantity": "Checks that overlapping price and product slabs are rejected unless both allow multiple pricing rules, and that the price discount then applies.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/test_promotional_scheme.py#TestPromotionalScheme.test_overlapping_slabs_are_allowed_for_transaction": "Checks that overlapping slabs are accepted when 'Apply On' is Transaction.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/test_promotional_scheme.py#TestPromotionalScheme.test_pricing_rule_of_removed_slab_used_in_cancelled_transaction_is_disabled": "Checks that a rule referenced only by a cancelled Sales Order is disabled rather than deleted.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/test_promotional_scheme.py#TestPromotionalScheme.test_pricing_rule_of_removed_slab_used_in_coupon_code_is_disabled": "Checks that a rule linked from a Coupon Code is disabled rather than deleted.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/test_promotional_scheme.py#TestPromotionalScheme.test_pricing_rule_of_removed_slab_used_in_a_custom_link_is_disabled": "Uses a property setter to create a custom link on Contact and checks that it also protects the rule from deletion.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/test_promotional_scheme.py#TestPromotionalScheme.test_pricing_rule_of_removed_slab_used_in_a_single_doctype_or_missing_doctype_link": "Checks that a reference from a Single DocType disables the rule, and that a link defined on a nonexistent DocType does not break the lookup.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/test_promotional_scheme.py#TestPromotionalScheme.test_blank_or_group_warehouse_overlaps_its_warehouses": "Checks that blank or group warehouses conflict with the warehouses they cover, while unrelated warehouses do not.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/test_promotional_scheme.py#TestPromotionalScheme.test_blank_price_list_overlaps_a_rate_slab": "Checks that a blank price list and a specific one coexist for percentage discounts but conflict once one slab sets a Rate.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/test_promotional_scheme.py#TestPromotionalScheme.test_price_list_price_slab_and_product_slab_for_the_same_quantity": "Checks that a price-list-specific percentage slab and an unrestricted product slab can share a quantity.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/test_promotional_scheme.py#make_promotional_scheme": "Test helper that saves `_Test Scheme` for `_Test Item` with one 20% slab at minimum quantity 4, optionally with an 'Applicable For' party.",
+  "symbol:erpnext/accounts/doctype/promotional_scheme/test_promotional_scheme.py#make_promotional_scheme_with_two_slabs": "Test helper that extends the basic scheme into two non-overlapping tiers: 4 to 9, and 10 or more at 30%."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/promotional_scheme": "## Promotional Scheme\n\nA generator and synchronizer for **Pricing Rules**. Pricing is applied through those rules, not by the scheme itself.\n\n**Save flow** (`promotional_scheme.py`)\n1. `validate`: selling or buying, slabs present, 'Applicable For' filled, no conflicting slabs, stale rules deleted (or `TransactionExists`), no recursion with mixed conditions.\n2. `on_update`: calls `validate` again, removes rules of deleted slabs (delete if unreferenced, disable if linked anywhere), then builds and saves one rule per slab and party value.\n3. `on_trash`: deletes all of the scheme's rules.\n\n**Slab conflicts** require the same priority, not both allowing multiple pricing rules, overlapping warehouses and price lists, and overlapping quantity **and** amount ranges. A max of 0 means unbounded. The check is skipped for disabled schemes and Transaction schemes.\n\n**Other files:** the `.js` handles form filtering and required fields, the dashboard lists generated rules, and the tests cover synchronization and overlap behaviour."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/promotional_scheme": [
+   "pricing",
+   "promotions",
+   "discounts",
+   "pricing-rule",
+   "accounts"
+  ],
+  "file:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py": [
+   "controller",
+   "pricing-rule",
+   "validation"
+  ],
+  "file:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.js": [
+   "form",
+   "client"
+  ],
+  "file:erpnext/accounts/doctype/promotional_scheme/test_promotional_scheme.py": [
+   "tests"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Sync Pricing Rules from Promotional Scheme",
+   "summary": "Saving a scheme validates it, cleans up rules of removed slabs and creates or updates the Pricing Rules for the current slabs.",
+   "steps": [
+    "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#PromotionalScheme.validate",
+    "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#PromotionalScheme.on_update",
+    "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#PromotionalScheme.remove_pricing_rules_of_deleted_slabs",
+    "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#PromotionalScheme.update_pricing_rules",
+    "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#get_pricing_rules",
+    "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#_get_pricing_rules",
+    "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#prepare_pricing_rule",
+    "symbol:erpnext/accounts/doctype/promotional_scheme/promotional_scheme.py#set_args"
+   ]
+  }
+ ]
+}

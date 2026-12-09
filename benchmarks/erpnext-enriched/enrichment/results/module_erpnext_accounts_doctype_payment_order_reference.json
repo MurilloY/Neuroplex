@@ -1,0 +1,32 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/payment_order_reference": "Defines the `Payment Order Reference` child DocType, the line items in a Payment Order's `references` table. Each row points to a source document and records the amount, supplier, bank account and, optionally, the originating Payment Request. The module has no behaviour of its own: the `payment_order` module validates, queries and updates these rows.",
+  "file:erpnext/accounts/doctype/payment_order_reference/__init__.py": "Empty package marker that makes the `payment_order_reference` DocType folder importable as a Python package.",
+  "file:erpnext/accounts/doctype/payment_order_reference/payment_order_reference.py": "Python controller for the `Payment Order Reference` child DocType. It holds only the `PaymentOrderReference` class with auto-generated field type hints; the schema is in the adjacent `payment_order_reference.json`.",
+  "symbol:erpnext/accounts/doctype/payment_order_reference/payment_order_reference.py#PaymentOrderReference": "`Document` subclass for one Payment Order row, with a dynamic link (`reference_doctype`/`reference_name`), `amount`, `bank_account`, and optional `supplier`, `payment_request`, `mode_of_payment`, `account` and `payment_reference`. It defines no methods; `payment_reference` is filled by Payment Order logic with the Journal Entry that paid the row, and cleared when that entry's cancellation is processed."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/payment_order_reference": "## Payment Order Reference\n\nChild table (`istable`) of **Payment Order**, stored in its `references` field.\n\n**Files**\n- `payment_order_reference.json`: schema. All data fields are read-only in the form. `reference_doctype`, `reference_name`, `amount` and `bank_account` are required, and `mode_of_payment` is fetched from `payment_request`.\n- `payment_order_reference.py`: empty controller with generated type hints.\n- `__init__.py`: empty package marker.\n\n**Behaviour lives in `payment_order/payment_order.py`**\n- Rows are matched on `payment_request` or `reference_name`, depending on `payment_order_type`, to validate them and to block reuse across submitted orders.\n- `make_journal_entry` pays a supplier's unpaid rows (locking them with `for_update`) and writes the Journal Entry name to `payment_reference`.\n- `clear_payment_reference` resets that marker, and `get_payment_request_allocations` uses it to allocate paid amounts back to Payment Requests.\n\n**Permissions:** the child table has none of its own, so the search queries `get_mop_query` and `get_supplier_query` authorise against the parent Payment Order first."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/payment_order_reference": [
+   "accounts",
+   "payments",
+   "doctype",
+   "child-table"
+  ],
+  "file:erpnext/accounts/doctype/payment_order_reference/__init__.py": [
+   "package-marker"
+  ],
+  "file:erpnext/accounts/doctype/payment_order_reference/payment_order_reference.py": [
+   "doctype",
+   "controller",
+   "child-table"
+  ],
+  "symbol:erpnext/accounts/doctype/payment_order_reference/payment_order_reference.py#PaymentOrderReference": [
+   "model",
+   "child-table",
+   "payments"
+  ]
+ }
+}

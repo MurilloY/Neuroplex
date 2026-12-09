@@ -1,0 +1,62 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/cheque_print_template": "Defines the Cheque Print Template DocType, which stores the cheque layout for a bank (positions in centimetres) and turns it into a Jinja Print Format for Payment Entry. It provides the form preview, the System Manager-only generation endpoint with protection against overwriting unrelated Print Formats, and a patch routine that escapes the account-payee message in existing formats.",
+  "file:erpnext/accounts/doctype/cheque_print_template/__init__.py": "Package marker for the Cheque Print Template DocType.",
+  "file:erpnext/accounts/doctype/cheque_print_template/cheque_print_template.js": "Form script that renders a live cheque preview from the saved positions, over the scanned cheque image when one is attached. System Managers also get a Create/Update Print Format button, which requires a saved document, freezes the page during the call, and then opens the new Print Format or reloads the template.",
+  "file:erpnext/accounts/doctype/cheque_print_template/cheque_print_template.py": "Server logic for the DocType: generates or updates the Payment Entry Print Format from a template, decides whether an existing format belongs to that template, and migrates older generated formats so the account-payee message is escaped.",
+  "file:erpnext/accounts/doctype/cheque_print_template/test_cheque_print_template.py": "Integration tests for generated cheque formats: amount and currency rendering across payment types and print languages, ownership protection of Print Formats, and permissions on the hidden identity fields.",
+  "symbol:erpnext/accounts/doctype/cheque_print_template/cheque_print_template.py#ChequePrintTemplate": "Document class holding the cheque dimensions, field offsets, account-payee options and the print format identity fields (`has_print_format`, `print_format_creation`). It has no custom behaviour beyond auto-generated type hints.",
+  "symbol:erpnext/accounts/doctype/cheque_print_template/cheque_print_template.py#create_or_update_cheque_print_format": "Whitelisted POST endpoint, restricted to System Manager, that builds the cheque HTML and saves it as a Payment Entry Print Format named after the template, then records `has_print_format` and `print_format_creation`. It throws \"Print Format Conflict\" instead of overwriting a same-named format it cannot identify as its own, matched by creation timestamp or, for legacy formats, by HTML signature.",
+  "symbol:erpnext/accounts/doctype/cheque_print_template/cheque_print_template.py#get_cheque_print_format_signature": "Normalizes cheque HTML so a legacy format can be compared with a freshly generated one: it removes the account-payee span, zeroes dimensions, collapses whitespace and maps expressions from earlier ERPNext versions to a common form. Any other custom markup is kept, so customized formats do not match.",
+  "symbol:erpnext/accounts/doctype/cheque_print_template/cheque_print_template.py#update_existing_cheque_print_formats": "System Manager-only migration, run from `patches.txt`, that rewrites the account-payee message in existing cheque Print Formats as an escaped Jinja string. When the message cannot be matched to the template's saved or translated default text, it leaves the HTML untouched and logs an error for manual review.",
+  "symbol:erpnext/accounts/doctype/cheque_print_template/test_cheque_print_template.py#TestChequePrintTemplate": "ERPNextTestSuite covering rendering, ownership and permission behaviour of cheque Print Format generation.",
+  "symbol:erpnext/accounts/doctype/cheque_print_template/test_cheque_print_template.py#TestChequePrintTemplate.test_cheque_amount_currency_and_print_language": "Submits Pay, Receive and Internal Transfer entries involving a USD account and checks that the rendered cheque shows the USD amount in figures and in words in the current print language, without changing the stored `in_words`.",
+  "symbol:erpnext/accounts/doctype/cheque_print_template/test_cheque_print_template.py#TestChequePrintTemplate.test_generated_print_format_ownership": "Verifies that a replacement format created after renaming or deleting the generated one is never overwritten, even with identical HTML. Also checks that updates and legacy identity adoption work, customized untracked formats are rejected, and Guest is denied.",
+  "symbol:erpnext/accounts/doctype/cheque_print_template/test_cheque_print_template.py#TestChequePrintTemplate.test_print_format_identity_permissions": "Checks that an Accounts Manager cannot set or clear `has_print_format` or `print_format_creation` to claim or release a Print Format, while a System Manager can still generate and update it."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/cheque_print_template": "## Cheque Print Template\n\n**Flow:** the user saves a template, previews it in the form (`cheque_print_template.js`), then a System Manager clicks *Create/Update Print Format*, which calls `create_or_update_cheque_print_format`. The result is a Print Format on `Payment Entry` with the same name as the template.\n\n**Ownership rules**\n- A format is identified by `print_format_creation` matching its `creation` timestamp.\n- Formats without that value are compared using `get_cheque_print_format_signature`.\n- `has_print_format` must be set and the format must target Payment Entry; otherwise generation throws.\n- Both identity fields are hidden, read-only and `permlevel` 1 (System Manager).\n\n**Things to watch**\n- Changing the generated HTML affects legacy signature matching and the regex used by `update_existing_cheque_print_formats`.\n- The form preview is a separate template from the server-side HTML, so layout changes may need both.\n- `starting_position_from_top_edge` applies only when `cheque_size` is `A4`."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/cheque_print_template": [
+   "accounts",
+   "cheque",
+   "print-format"
+  ],
+  "file:erpnext/accounts/doctype/cheque_print_template/__init__.py": [
+   "package"
+  ],
+  "file:erpnext/accounts/doctype/cheque_print_template/cheque_print_template.js": [
+   "form-script",
+   "preview"
+  ],
+  "file:erpnext/accounts/doctype/cheque_print_template/cheque_print_template.py": [
+   "doctype",
+   "print-format",
+   "jinja"
+  ],
+  "file:erpnext/accounts/doctype/cheque_print_template/test_cheque_print_template.py": [
+   "tests"
+  ],
+  "symbol:erpnext/accounts/doctype/cheque_print_template/cheque_print_template.py#create_or_update_cheque_print_format": [
+   "whitelisted",
+   "permissions",
+   "print-format"
+  ],
+  "symbol:erpnext/accounts/doctype/cheque_print_template/cheque_print_template.py#update_existing_cheque_print_formats": [
+   "patch",
+   "migration",
+   "escaping"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Generate cheque Print Format",
+   "summary": "A System Manager creates or updates the Payment Entry Print Format from a saved cheque template; for legacy formats, ownership is checked by comparing HTML signatures.",
+   "steps": [
+    "symbol:erpnext/accounts/doctype/cheque_print_template/cheque_print_template.py#create_or_update_cheque_print_format",
+    "symbol:erpnext/accounts/doctype/cheque_print_template/cheque_print_template.py#get_cheque_print_format_signature"
+   ]
+  }
+ ]
+}

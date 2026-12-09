@@ -1,0 +1,40 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/tds_computation_summary": "The \"TDS Computation Summary\" script report, which totals taxable and withheld tax amounts per party, withholding category and rate within a single fiscal year. It specializes the Tax Withholding Details report, reusing its data fetching and adding a fiscal-year check, row aggregation and its own columns.",
+  "file:erpnext/accounts/report/tds_computation_summary/__init__.py": "Package marker that makes the TDS Computation Summary report folder importable as a Python module.",
+  "file:erpnext/accounts/report/tds_computation_summary/tds_computation_summary.js": "Client-side filter definitions for the report: company, party type (Supplier or Customer, required), party, and a required date range defaulting to the last month. Changing the party type clears the selected party.",
+  "file:erpnext/accounts/report/tds_computation_summary/tds_computation_summary.py": "Server side of the report: defines TDSComputationSummaryReport, which aggregates the detail rows of Tax Withholding Details into summary rows. Exposes `execute` as the report entry point.",
+  "file:erpnext/accounts/report/tds_computation_summary/test_tds_computation_summary.py": "Integration test for the report, checking that a mid-year rate change in a Tax Withholding Category yields separate summary rows per rate.",
+  "symbol:erpnext/accounts/report/tds_computation_summary/tds_computation_summary.py#TDSComputationSummaryReport": "Subclass of TaxWithholdingDetailsReport that sums `total_amount` and `tax_amount` by party type, party, category and rate. Rate is part of the key so that lower deduction certificates or mid-year rate changes are not merged with the normal rate.",
+  "symbol:erpnext/accounts/report/tds_computation_summary/tds_computation_summary.py#TDSComputationSummaryReport.validate_filters": "Runs the parent's date range validation, then throws if `from_date` and `to_date` fall in different fiscal years. As a side effect, it sets `filters.fiscal_year`.",
+  "symbol:erpnext/accounts/report/tds_computation_summary/tds_computation_summary.py#TDSComputationSummaryReport.group_rows": "Collapses detail rows into one row per `GROUP_BY_FIELDS` key, copying the descriptive fields from the first row seen and summing the amount fields, with missing values counted as zero. Returns the rows in first-seen order.",
+  "symbol:erpnext/accounts/report/tds_computation_summary/tds_computation_summary.py#TDSComputationSummaryReport.get_columns": "Returns the summary columns: tax ID, party, party name, category, party entity type, rate, total taxable amount and tax amount. Party-related labels follow the `party_type` filter.",
+  "symbol:erpnext/accounts/report/tds_computation_summary/test_tds_computation_summary.py#TestTDSComputationSummary": "ERPNext test suite for the TDS Computation Summary report; its setup creates the shared tax withholding test records.",
+  "symbol:erpnext/accounts/report/tds_computation_summary/test_tds_computation_summary.py#TestTDSComputationSummary.test_amounts_at_different_rates_get_separate_rows": "Submits one 5000 purchase invoice before and one after a mid-year rate change, then asserts the report returns separate rows at 10% (tax 500) and 20% (tax 1000).",
+  "symbol:erpnext/accounts/report/tds_computation_summary/test_tds_computation_summary.py#TestTDSComputationSummary.create_category_with_rate_change": "Test helper that creates the \"TDS - Summary\" category at 10% up to `mid_year` and 20% for the rest of the fiscal year, then assigns it to \"Test TDS Supplier\"."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/tds_computation_summary": "### TDS Computation Summary\n\n- **Flow:** `execute` → `validate_filters` → `get_columns` → `get_data` (parent's detail rows → `group_rows`). `execute` and `run` are inherited from `TaxWithholdingDetailsReport`.\n- **Grouping key:** `party_type`, `party`, `tax_withholding_category`, `rate`.\n- **Constraint:** the date range must lie within one fiscal year.\n- **Coupling:** changes to the row fields or filtering in `tax_withholding_details` directly affect this report."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/tds_computation_summary": [
+   "report",
+   "tds",
+   "tax-withholding",
+   "accounts"
+  ],
+  "file:erpnext/accounts/report/tds_computation_summary/tds_computation_summary.js": [
+   "report-filters",
+   "frontend"
+  ],
+  "file:erpnext/accounts/report/tds_computation_summary/tds_computation_summary.py": [
+   "report",
+   "tds",
+   "aggregation"
+  ],
+  "file:erpnext/accounts/report/tds_computation_summary/test_tds_computation_summary.py": [
+   "test",
+   "tds"
+  ]
+ }
+}

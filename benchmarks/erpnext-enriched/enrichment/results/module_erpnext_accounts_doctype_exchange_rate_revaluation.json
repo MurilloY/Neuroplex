@@ -1,0 +1,78 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/exchange_rate_revaluation": "Implements the Exchange Rate Revaluation doctype, which restates foreign-currency balance sheet account balances (per party where applicable) at the exchange rate on a posting date. It computes unrealized gain or loss from GL Entries, then creates draft Journal Entries to book it and, later, to reverse it. It holds the server controller, the form script, the dashboard link to Journal Entry and the tests.",
+  "file:erpnext/accounts/doctype/exchange_rate_revaluation/__init__.py": "Package marker for the Exchange Rate Revaluation doctype; it declares no symbols.",
+  "file:erpnext/accounts/doctype/exchange_rate_revaluation/exchange_rate_revaluation.js": "Form script for Exchange Rate Revaluation: filters the child-table fields, fetches entries and account details, recalculates gain/loss when a rate changes and validates the rounding loss allowance. On submitted documents it offers buttons to create the journal entries or their reversals.",
+  "file:erpnext/accounts/doctype/exchange_rate_revaluation/exchange_rate_revaluation.py": "Server controller for Exchange Rate Revaluation. It reads foreign-currency balances from GL Entry, calculates new base-currency balances and gain/loss, and builds the revaluation, zero-balance and reversal Journal Entries.",
+  "file:erpnext/accounts/doctype/exchange_rate_revaluation/exchange_rate_revaluation_dashboard.py": "Dashboard configuration that lists the Journal Entries linked to a revaluation through `reference_name`.",
+  "file:erpnext/accounts/doctype/exchange_rate_revaluation/test_exchange_rate_revaluation.py": "Tests for Exchange Rate Revaluation. They include GL-based integration scenarios (revaluation, one-sided balances, account details, reversal) and lighter document-level checks of validation and gain/loss calculation.",
+  "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/exchange_rate_revaluation.js#get_account_details": "Calls the server `get_account_details` for a child row's account and party, merges the result into the row and updates the total gain/loss. It throws if Company or Posting Date is missing.",
+  "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/exchange_rate_revaluation.py#ExchangeRateRevaluation": "Submittable document holding the accounts to revalue and the booked, unbooked and total gain/loss. It validates the rounding allowance, drops rows without gain/loss before submit and creates the related Journal Entries on request; on cancel it ignores GL Entry and Payment Ledger Entry links.",
+  "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/exchange_rate_revaluation.py#ExchangeRateRevaluation.set_total_gain_loss": "Recomputes `gain_loss` for rows that are not zero-balance, as new minus old base balance; zero-balance rows keep their stored value. It sets `gain_loss_booked` (zero-balance rows), `gain_loss_unbooked` (the others) and `total_gain_loss`.",
+  "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/exchange_rate_revaluation.py#ExchangeRateRevaluation.remove_accounts_without_gain_loss": "Removes child rows with no gain/loss and throws if none remain. It shows the \"Removing rows\" alert even when nothing was removed.",
+  "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/exchange_rate_revaluation.py#ExchangeRateRevaluation.check_journal_and_reversal": "Whitelisted check returning `journals_posted` and `reversals_posted` from submitted Journal Entries that reference this document. Journals count as posted only if their net amount on the unrealized gain/loss account exactly equals `total_gain_loss`.",
+  "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/exchange_rate_revaluation.py#ExchangeRateRevaluation.fetch_and_calculate_accounts_data": "Fetches the calculated account rows and appends only those with a non-zero gain/loss to the document. It is used for server-side creation, such as from `erpnext/accounts/utils.py`, and by tests.",
+  "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/exchange_rate_revaluation.py#ExchangeRateRevaluation.get_accounts_data": "Whitelisted method that requires Company and Posting Date, reads foreign-currency balances from GL Entry and returns rows with new balances and gain/loss. If there are none, it shows a message rather than raising.",
+  "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/exchange_rate_revaluation.py#ExchangeRateRevaluation.get_account_balance_from_gle": "Static method that aggregates GL balances up to the posting date, by account and party, for one account or all non-Stock foreign-currency balance sheet accounts. It rounds the balances, zeroes those within the rounding loss allowance and flags `zero_balance` when either currency balance is zero.",
+  "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/exchange_rate_revaluation.py#ExchangeRateRevaluation.calculate_new_account_balance": "Static method that turns GL balances into revaluation rows, using the posting-date exchange rate for balances present in both currencies. Zero-balance rows are cleared to zero, with gain/loss taken from the leftover base balance or from the leftover account-currency balance at the last GL rate.",
+  "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/exchange_rate_revaluation.py#ExchangeRateRevaluation.throw_invalid_response_message": "Shows a message saying either that nothing needs revaluation or that no outstanding invoices were found. Despite its name, it uses `msgprint` and does not throw.",
+  "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/exchange_rate_revaluation.py#ExchangeRateRevaluation.get_for_unrealized_gain_loss_account": "Returns the Company's Unrealized Exchange Gain/Loss Account and throws if it is not configured.",
+  "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/exchange_rate_revaluation.py#ExchangeRateRevaluation.make_jv_entries": "Whitelisted action that checks Journal Entry write permission, creates the zero-balance and revaluation journals as drafts and returns their names (or None).",
+  "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/exchange_rate_revaluation.py#ExchangeRateRevaluation.make_jv_for_zero_balance": "Builds and saves an \"Exchange Gain Or Loss\" Journal Entry that clears the leftover one-currency balance of zero-balance rows against the unrealized gain/loss account. It does nothing if `gain_loss_booked` nets to zero or there are no such rows.",
+  "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/exchange_rate_revaluation.py#ExchangeRateRevaluation.make_jv_for_revaluation": "Builds and saves an \"Exchange Rate Revaluation\" Journal Entry that reverses each open balance at the current rate, re-enters it at the new rate and posts the difference to the unrealized gain/loss account. It skips if `gain_loss_unbooked` is zero, and overwrites that in-memory value with the journal's computed difference.",
+  "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/exchange_rate_revaluation.py#ExchangeRateRevaluation.make_reverse_journal": "Whitelisted action that creates draft reversal journals, dated today, for the submitted journals of this revaluation. It requires Journal Entry write permission and throws if draft reversals already exist.",
+  "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/exchange_rate_revaluation.py#calculate_exchange_rate_using_last_gle": "Derives an exchange rate (base amount divided by account-currency amount) from the latest GL voucher with amounts in both currencies for the account and party. It assumes such an entry exists; with none, unpacking the empty result raises an error.",
+  "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/exchange_rate_revaluation.py#get_account_details": "Whitelisted endpoint returning the currency, balances, rates and gain/loss for one account, used when a row is edited by hand. It checks Account permission, requires a party for Receivable or Payable accounts and returns only the currency when there is no balance to revalue.",
+  "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/test_exchange_rate_revaluation.py#TestExchangeRateRevaluation": "Integration tests that create USD sales invoices and payments for `_Test Company`, then verify the revaluation rows, the resulting journals, GL balances and reversals.",
+  "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/test_exchange_rate_revaluation.py#TestExchangeRateRevaluation.setUp": "Sets the test company, item, customer, cost center and USD receivable account, then applies the company setting the tests need.",
+  "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/test_exchange_rate_revaluation.py#TestExchangeRateRevaluation.set_system_and_company_settings": "Points the company's unrealized gain/loss account at its exchange gain/loss account and saves the Company.",
+  "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/test_exchange_rate_revaluation.py#TestExchangeRateRevaluation.test_01_revaluation_of_forex_balance": "Revalues a USD receivable booked at 80 to a manually set rate of 85 and checks that the journal and resulting GL balance come to 8500.",
+  "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/test_exchange_rate_revaluation.py#TestExchangeRateRevaluation.test_02_accounts_only_with_base_currency_balance": "Leaves a balance only in base currency by cancelling the automatic gain/loss journal, then checks that the zero-balance journal posts only base amounts and clears the account.",
+  "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/test_exchange_rate_revaluation.py#TestExchangeRateRevaluation.test_03_accounts_only_with_account_currency_balance": "Leaves a 5 USD balance with zero base balance, then checks that the zero-balance journal posts only account-currency amounts, using the last GL rate for the gain/loss.",
+  "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/test_exchange_rate_revaluation.py#TestExchangeRateRevaluation.test_04_get_account_details_function": "Checks the balances, current rate and flags returned by `get_account_details` for a USD receivable, leaving out values that depend on the new exchange rate.",
+  "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/test_exchange_rate_revaluation.py#TestExchangeRateRevaluation.test_05_revaluation_journal_reversal": "Checks the revaluation journal's lines, creates and submits its reversal and verifies the `check_journal_and_reversal` flags at each stage.",
+  "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/test_exchange_rate_revaluation.py#TestExchangeRateRevaluationValidation": "Document-level tests of validation and gain/loss calculation that need no multi-currency GL setup.",
+  "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/test_exchange_rate_revaluation.py#TestExchangeRateRevaluationValidation._revaluation_with_rows": "Helper that builds an unsaved revaluation document with the given account rows and rounding loss allowance.",
+  "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/test_exchange_rate_revaluation.py#TestExchangeRateRevaluationValidation.test_rounding_loss_allowance_must_be_between_0_and_1": "Checks that the allowance is accepted only in the range [0, 1).",
+  "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/test_exchange_rate_revaluation.py#TestExchangeRateRevaluationValidation.test_gain_loss_computed_and_split_by_zero_balance": "Checks that gain/loss is derived only for open rows and split correctly into unbooked, booked and total.",
+  "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/test_exchange_rate_revaluation.py#TestExchangeRateRevaluationValidation.test_before_submit_drops_rows_without_gain_loss": "Checks that `remove_accounts_without_gain_loss` keeps only the row with a non-zero gain/loss.",
+  "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/test_exchange_rate_revaluation.py#TestExchangeRateRevaluationValidation.test_before_submit_requires_at_least_one_gain_loss_row": "Checks that a validation error is raised when no row has a gain or loss."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/exchange_rate_revaluation": "## Exchange Rate Revaluation\n\n**Flow**\n1. `get_accounts_data` reads balances (`get_account_balance_from_gle`) and prices them (`calculate_new_account_balance`).\n2. Submit drops rows without gain/loss.\n3. `make_jv_entries` creates up to two **draft** Journal Entries.\n4. `make_reverse_journal` creates draft reversals.\n\n**Two kinds of rows**\n- Open rows (`zero_balance = 0`): unbooked gain/loss, posted as an `Exchange Rate Revaluation` journal.\n- Zero-balance rows (one currency side is zero): booked gain/loss, posted as an `Exchange Gain Or Loss` journal that clears the leftover.\n\n**Things to watch**\n- The Company must have `unrealized_exchange_gain_loss_account` set before journals can be created.\n- A journal is skipped when its group's gain/loss nets to exactly zero, even if individual rows are non-zero.\n- `check_journal_and_reversal` compares the GL sum to `total_gain_loss` with exact equality; this drives which button the form shows.\n- Journals link back through `reference_type` / `reference_name` on Journal Entry Account.\n- `erpnext/accounts/utils.py` also creates these documents through `fetch_and_calculate_accounts_data`."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/exchange_rate_revaluation": [
+   "accounting",
+   "multi-currency",
+   "exchange-rate",
+   "journal-entry"
+  ],
+  "file:erpnext/accounts/doctype/exchange_rate_revaluation/exchange_rate_revaluation.py": [
+   "controller",
+   "gl-entry",
+   "gain-loss"
+  ],
+  "file:erpnext/accounts/doctype/exchange_rate_revaluation/exchange_rate_revaluation.js": [
+   "form-script",
+   "ui"
+  ],
+  "file:erpnext/accounts/doctype/exchange_rate_revaluation/test_exchange_rate_revaluation.py": [
+   "tests"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Revalue foreign currency balances",
+   "summary": "Fetch GL balances, price them at the posting-date rate and create the journals that book the gain or loss.",
+   "steps": [
+    "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/exchange_rate_revaluation.py#ExchangeRateRevaluation.get_accounts_data",
+    "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/exchange_rate_revaluation.py#ExchangeRateRevaluation.get_account_balance_from_gle",
+    "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/exchange_rate_revaluation.py#ExchangeRateRevaluation.calculate_new_account_balance",
+    "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/exchange_rate_revaluation.py#ExchangeRateRevaluation.make_jv_entries",
+    "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/exchange_rate_revaluation.py#ExchangeRateRevaluation.make_jv_for_zero_balance",
+    "symbol:erpnext/accounts/doctype/exchange_rate_revaluation/exchange_rate_revaluation.py#ExchangeRateRevaluation.make_jv_for_revaluation"
+   ]
+  }
+ ]
+}

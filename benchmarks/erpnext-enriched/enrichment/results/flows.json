@@ -1,0 +1,129 @@
+{
+ "flows": [
+  {
+   "name": "Submit Sales Invoice",
+   "summary": "Submitting a Sales Invoice updates the linked order and delivery billing status and, when `update_stock` is set, posts stock ledger entries. It then composes and posts the GL entries, and later runs checks such as the customer credit limit for non-return, non-opening invoices.",
+   "steps": [
+    "symbol:erpnext/accounts/doctype/sales_invoice/sales_invoice.py#SalesInvoice.on_submit",
+    "symbol:erpnext/controllers/selling_controller.py#SellingController.update_stock_ledger",
+    "symbol:erpnext/stock/stock_ledger.py#make_sl_entries",
+    "symbol:erpnext/accounts/doctype/sales_invoice/sales_invoice.py#SalesInvoice.make_gl_entries",
+    "symbol:erpnext/accounts/doctype/sales_invoice/services/gl_composer.py#SalesInvoiceGLComposer.compose",
+    "symbol:erpnext/accounts/general_ledger.py#make_gl_entries",
+    "symbol:erpnext/accounts/general_ledger.py#process_gl_map",
+    "symbol:erpnext/accounts/general_ledger.py#save_entries"
+   ]
+  },
+  {
+   "name": "Submit Purchase Invoice",
+   "summary": "Submitting a Purchase Invoice applies tax withholding, updates order and receipt billing status and, when `update_stock` is set, posts stock. It then books the expense, stock, tax and payable GL entries.",
+   "steps": [
+    "symbol:erpnext/accounts/doctype/purchase_invoice/purchase_invoice.py#PurchaseInvoice.on_submit",
+    "symbol:erpnext/controllers/buying_controller.py#BuyingController.update_stock_ledger",
+    "symbol:erpnext/stock/stock_ledger.py#make_sl_entries",
+    "symbol:erpnext/accounts/doctype/purchase_invoice/purchase_invoice.py#PurchaseInvoice.make_gl_entries",
+    "symbol:erpnext/accounts/doctype/purchase_invoice/services/gl_composer.py#PurchaseInvoiceGLComposer.compose",
+    "symbol:erpnext/accounts/general_ledger.py#make_gl_entries",
+    "symbol:erpnext/accounts/general_ledger.py#save_entries"
+   ]
+  },
+  {
+   "name": "Deliver goods with a Delivery Note",
+   "summary": "Submitting a Delivery Note updates the Sales Order's delivered quantities and stock reservations, then posts the outgoing stock ledger and GL entries. It finally queues reposting for any later transactions that are affected.",
+   "steps": [
+    "symbol:erpnext/stock/doctype/delivery_note/delivery_note.py#DeliveryNote.on_submit",
+    "symbol:erpnext/controllers/selling_controller.py#SellingController.update_stock_ledger",
+    "symbol:erpnext/stock/stock_ledger.py#make_sl_entries",
+    "symbol:erpnext/controllers/stock_controller.py#StockController.make_gl_entries",
+    "symbol:erpnext/accounts/general_ledger.py#make_gl_entries",
+    "symbol:erpnext/controllers/stock_controller.py#StockController.repost_future_sle_and_gle"
+   ]
+  },
+  {
+   "name": "Receive goods with a Purchase Receipt",
+   "summary": "Submitting a Purchase Receipt updates the Purchase Order's received quantities, posts the incoming stock ledger and GL entries, and queues reposting for later transactions where needed. It then reserves the received stock.",
+   "steps": [
+    "symbol:erpnext/stock/doctype/purchase_receipt/purchase_receipt.py#PurchaseReceipt.on_submit",
+    "symbol:erpnext/controllers/buying_controller.py#BuyingController.update_stock_ledger",
+    "symbol:erpnext/stock/stock_ledger.py#make_sl_entries",
+    "symbol:erpnext/controllers/stock_controller.py#StockController.make_gl_entries",
+    "symbol:erpnext/accounts/general_ledger.py#make_gl_entries",
+    "symbol:erpnext/controllers/stock_controller.py#StockController.repost_future_sle_and_gle"
+   ]
+  },
+  {
+   "name": "Submit Payment Entry",
+   "summary": "Submitting a Payment Entry requires a zero difference amount, applies tax withholding, and updates payment requests and schedules. It then posts GL entries and updates the outstanding amounts of the referenced documents.",
+   "steps": [
+    "symbol:erpnext/accounts/doctype/payment_entry/payment_entry.py#PaymentEntry.on_submit",
+    "symbol:erpnext/accounts/doctype/payment_entry/payment_entry.py#PaymentEntry.make_gl_entries",
+    "symbol:erpnext/accounts/general_ledger.py#make_gl_entries",
+    "symbol:erpnext/accounts/general_ledger.py#process_gl_map",
+    "symbol:erpnext/accounts/utils.py#create_payment_ledger_entry",
+    "symbol:erpnext/accounts/general_ledger.py#save_entries",
+    "symbol:erpnext/accounts/doctype/payment_entry/payment_entry.py#PaymentEntry.update_outstanding_amounts"
+   ]
+  },
+  {
+   "name": "Post stock ledger entries",
+   "summary": "Stock vouchers pass their rows to `make_sl_entries`, which validates them and creates Stock Ledger Entries. For each stock item it recomputes the voucher's valuation, shifts later balances and updates the Bin.",
+   "steps": [
+    "symbol:erpnext/stock/stock_ledger.py#make_sl_entries",
+    "symbol:erpnext/stock/stock_ledger.py#validate_stock_frozen_by_closing_entry",
+    "symbol:erpnext/stock/stock_ledger.py#make_entry",
+    "symbol:erpnext/stock/stock_ledger.py#repost_current_voucher",
+    "symbol:erpnext/stock/stock_ledger.py#update_entries_after",
+    "symbol:erpnext/stock/stock_ledger.py#update_qty_in_future_sle"
+   ]
+  },
+  {
+   "name": "Repost item valuation",
+   "summary": "A background job processes a queued Repost Item Valuation, typically after a backdated transaction. It recalculates future stock ledger entries and then reposts the GL entries of the affected vouchers, recording progress or failure on the document.",
+   "steps": [
+    "symbol:erpnext/stock/doctype/repost_item_valuation/repost_item_valuation.py#execute_reposting_entry",
+    "symbol:erpnext/stock/doctype/repost_item_valuation/repost_item_valuation.py#repost",
+    "symbol:erpnext/stock/doctype/repost_item_valuation/repost_item_valuation.py#repost_sl_entries",
+    "symbol:erpnext/stock/stock_ledger.py#repost_future_sle",
+    "symbol:erpnext/stock/stock_ledger.py#update_entries_after",
+    "symbol:erpnext/stock/doctype/repost_item_valuation/repost_item_valuation.py#repost_gl_entries"
+   ]
+  },
+  {
+   "name": "Import bank statement",
+   "summary": "Creating a Bank Statement Import Log parses the uploaded file, detecting the header row, column mapping and formats for non-PDF files, or extracting tables for PDFs. Confirming the import inserts and submits one Bank Transaction per row and publishes progress.",
+   "steps": [
+    "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#BankStatementImportLog.before_insert",
+    "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#BankStatementImportLog.set_file_properties",
+    "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#BankStatementImportLog.recompute_properties",
+    "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#BankStatementImportLog.insert_transactions",
+    "symbol:erpnext/accounts/doctype/bank_statement_import_log/bank_statement_import_log.py#BankStatementImportLog.get_final_transactions"
+   ]
+  },
+  {
+   "name": "Match and reconcile a bank transaction",
+   "summary": "The server finds and ranks candidate vouchers for a Bank Transaction and returns those the user may read. When the user reconciles the chosen ones, it checks write permission, allocates them to the transaction and updates its status.",
+   "steps": [
+    "symbol:erpnext/accounts/doctype/bank_reconciliation_tool/bank_reconciliation_tool.py#get_linked_payments",
+    "symbol:erpnext/accounts/doctype/bank_reconciliation_tool/bank_reconciliation_tool.py#check_matching",
+    "symbol:erpnext/accounts/doctype/bank_reconciliation_tool/bank_reconciliation_tool.py#get_matching_queries",
+    "symbol:erpnext/accounts/doctype/bank_reconciliation_tool/bank_reconciliation_tool.py#subtract_allocations",
+    "symbol:erpnext/accounts/doctype/bank_reconciliation_tool/bank_reconciliation_tool.py#reconcile_vouchers",
+    "symbol:erpnext/accounts/doctype/bank_reconciliation_tool/bank_reconciliation_tool.py#_reconcile_vouchers",
+    "symbol:erpnext/accounts/doctype/bank_transaction/bank_transaction.py#BankTransaction.add_payment_entries",
+    "symbol:erpnext/accounts/doctype/bank_transaction/bank_transaction.py#BankTransaction.allocate_payment_entries"
+   ]
+  },
+  {
+   "name": "Close an accounting period",
+   "summary": "Submitting a Period Closing Voucher aggregates GL balances in date-range chunks through MapReduce, unless the legacy controller is enabled. It then posts the P&L closing GL entries and stores Account Closing Balances.",
+   "steps": [
+    "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#PeriodClosingVoucher.on_submit",
+    "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#process_date_range",
+    "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#aggregate_partial_result",
+    "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#summarize_and_post_ledger",
+    "symbol:erpnext/accounts/doctype/period_closing_voucher/period_closing_voucher.py#post_summarized_ledger",
+    "symbol:erpnext/accounts/general_ledger.py#make_gl_entries"
+   ]
+  }
+ ]
+}

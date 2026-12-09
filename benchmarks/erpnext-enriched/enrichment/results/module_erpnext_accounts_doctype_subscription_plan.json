@@ -1,0 +1,34 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/subscription_plan": "Subscription Plan doctype: a billing plan (item, currency, billing interval and count, price determination) that Subscription and Payment Request refer to. It validates the interval and calculates a plan's rate, either fixed, from a price list, or as a monthly rate with optional proration. The form script, dashboard config and tests support the Python controller.",
+  "file:erpnext/accounts/doctype/subscription_plan/__init__.py": "Empty package marker for the Subscription Plan doctype.",
+  "file:erpnext/accounts/doctype/subscription_plan/subscription_plan.js": "Client form script. It filters payment_account by payment_gateway and clears the account when the gateway changes. It also toggles required fields on price_determination and checks for the payments app. The compared option strings ('Fixed rate', 'Based on price list') differ in case from the Python options ('Fixed Rate', 'Based On Price List'), so the required toggles probably never fire.",
+  "file:erpnext/accounts/doctype/subscription_plan/subscription_plan.py": "Controller for Subscription Plan. It validates that billing_interval_count is at least 1. It exposes the whitelisted get_plan_rate, which computes a plan's price, and the helper get_prorate_factor.",
+  "file:erpnext/accounts/doctype/subscription_plan/subscription_plan_dashboard.py": "Dashboard connections config. It links Payment Request and Subscription records back to the plan, using the non-standard fieldname 'plan'.",
+  "file:erpnext/accounts/doctype/subscription_plan/test_subscription_plan.py": "Tests for interval validation, get_plan_rate for all three price modes, proration, the read-permission check, and price-list pricing-rule discount combinations.",
+  "symbol:erpnext/accounts/doctype/subscription_plan/subscription_plan.py#SubscriptionPlan": "Document class for Subscription Plan. Its validate hook only checks the interval count.",
+  "symbol:erpnext/accounts/doctype/subscription_plan/subscription_plan.py#get_plan_rate": "Whitelisted function that returns a plan's rate and first requires read permission on the plan. Fixed Rate returns cost times prorate_factor. Based On Price List calls get_price, using the customer group and quantity, and multiplies by prorate_factor, returning 0 if no price is found. Monthly Rate returns cost times the number of months in the window, counting years too, and subtracts the proration when Subscription Settings has prorate enabled.",
+  "symbol:erpnext/accounts/doctype/subscription_plan/subscription_plan.py#get_prorate_factor": "Returns the fraction of a month to deduct. It is the skipped days before start_date in its month plus the days remaining after end_date in its month, each divided by that month's length.",
+  "symbol:erpnext/accounts/doctype/subscription_plan/subscription_plan_dashboard.py#get_data": "Returns the dashboard config, grouping Payment Request and Subscription under 'References' with the fieldname mapping to 'plan'.",
+  "symbol:erpnext/accounts/doctype/subscription_plan/test_subscription_plan.py#TestSubscriptionPlan": "Test suite for Subscription Plan validation and rate calculation.",
+  "symbol:erpnext/accounts/doctype/subscription_plan/test_subscription_plan.py#TestSubscriptionPlan.make_plan": "Helper that builds an unsaved Subscription Plan with a random name and defaults (_Test Item, INR, Month, count 1).",
+  "symbol:erpnext/accounts/doctype/subscription_plan/test_subscription_plan.py#TestSubscriptionPlan.test_fixed_rate_applies_prorate_factor": "Checks that a Fixed Rate plan returns its cost, and half the cost with prorate_factor=0.5.",
+  "symbol:erpnext/accounts/doctype/subscription_plan/test_subscription_plan.py#TestSubscriptionPlan.test_plan_rate_needs_plan_read": "Checks that a user with Accounts User can call get_plan_rate, and that a user with no roles gets a PermissionError.",
+  "symbol:erpnext/accounts/doctype/subscription_plan/test_subscription_plan.py#TestSubscriptionPlan.test_monthly_rate_within_year": "Checks that a Jan 1 to Mar 31 window at cost 100 returns 300.",
+  "symbol:erpnext/accounts/doctype/subscription_plan/test_subscription_plan.py#TestSubscriptionPlan.test_monthly_rate_across_year_boundary": "Regression test that a 14-month span across a year boundary returns 1400, so the years component is counted.",
+  "symbol:erpnext/accounts/doctype/subscription_plan/test_subscription_plan.py#TestSubscriptionPlan.test_price_list_discounts": "Creates a price list and an Item Price, then patches get_pricing_rules with various discount, rate and margin rule combinations. It asserts the resulting plan rate, and half of it with prorate_factor=0.5.",
+  "symbol:erpnext/accounts/doctype/subscription_plan/test_subscription_plan.py#TestSubscriptionPlan.setUp": "Sets the session user to Administrator.",
+  "symbol:erpnext/accounts/doctype/subscription_plan/test_subscription_plan.py#TestSubscriptionPlan.test_billing_interval_count_must_be_positive": "Checks that inserting a plan with billing_interval_count 0 raises a ValidationError."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/subscription_plan": "## Subscription Plan\n\n- `get_plan_rate` is the main entry point, used by Subscription and Payment Request. It enforces read permission on the plan.\n- Price modes: **Fixed Rate**, **Based On Price List** (via `erpnext.utilities.product.get_price`) and **Monthly Rate**.\n- Monthly Rate counts `years*12 + months + 1` months, then subtracts the partial-month proration if `Subscription Settings.prorate` is enabled.\n- The JS form script compares price_determination against 'Fixed rate' and 'Based on price list', which differ in case from the Python options."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/subscription_plan": [
+   "subscription",
+   "billing",
+   "pricing",
+   "doctype"
+  ]
+ }
+}

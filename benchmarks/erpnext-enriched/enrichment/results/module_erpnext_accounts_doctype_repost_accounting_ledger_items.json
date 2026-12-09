@@ -1,0 +1,33 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/repost_accounting_ledger_items": "Defines the `Repost Accounting Ledger Items` child DocType, the rows of the `vouchers` table in `Repost Accounting Ledger`. Each row names one voucher whose accounting ledger entries should be reposted and records the outcome for that voucher (status and traceback). The reposting logic itself lives in the parent module `repost_accounting_ledger`.",
+  "file:erpnext/accounts/doctype/repost_accounting_ledger_items/__init__.py": "Package marker that makes the DocType folder importable as a Python module.",
+  "file:erpnext/accounts/doctype/repost_accounting_ledger_items/repost_accounting_ledger_items.py": "Server-side controller for the `Repost Accounting Ledger Items` child DocType. It holds only the controller class with auto-generated type hints; the schema is in the sibling JSON file and the behavior is in the parent document.",
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger_items/repost_accounting_ledger_items.py#RepostAccountingLedgerItems": "Child-table `Document` for one voucher to repost: `voucher_type`, `voucher_no` (dynamic link), `status` (Pending, Reposted, Skipped or Failed) and `traceback`. It has no methods of its own; the parent's `repost` job updates `status` and `traceback` row by row with `db_set`."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/repost_accounting_ledger_items": "## Repost Accounting Ledger Items\n\nChild table (`istable`) behind `Repost Accounting Ledger.vouchers`.\n\n- **Schema** (`repost_accounting_ledger_items.json`): `voucher_type` and `voucher_no` are required. `status` (default `Pending`) and `traceback` are read-only and not copied (`no_copy`).\n- **Controller**: empty apart from generated type hints.\n\n### Row lifecycle\nThe parent's `repost` function processes rows that are not yet `Reposted` or `Skipped`:\n- `Skipped`: the voucher has been cancelled.\n- `Reposted`: reposting succeeded.\n- `Failed`: reposting raised; the changes are rolled back to a savepoint and the traceback is stored on the row.\n\nThe parent's overall status is derived from these row statuses, and a retry leaves handled rows alone.\n\n### Other references to this DocType\n- Several vouchers (e.g. Sales Invoice, Purchase Invoice, Payment Entry, Journal Entry, Dunning) refer to it by name; in Sales Invoice it is listed in `ignore_linked_doctypes`, so these links do not block cancellation.\n- `AccountsController._remove_references_in_repost_doctypes` handles rows pointing to a voucher being removed, and throws if cancelled repost documents still reference it.\n- The patch `v16_0/backfill_repost_accounting_ledger_status` marks rows of previously submitted reposts as `Reposted`."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/repost_accounting_ledger_items": [
+   "accounts",
+   "doctype",
+   "child-table",
+   "reposting",
+   "general-ledger"
+  ],
+  "file:erpnext/accounts/doctype/repost_accounting_ledger_items/__init__.py": [
+   "package-marker"
+  ],
+  "file:erpnext/accounts/doctype/repost_accounting_ledger_items/repost_accounting_ledger_items.py": [
+   "doctype",
+   "controller",
+   "child-table"
+  ],
+  "symbol:erpnext/accounts/doctype/repost_accounting_ledger_items/repost_accounting_ledger_items.py#RepostAccountingLedgerItems": [
+   "child-table",
+   "voucher",
+   "status-tracking"
+  ]
+ }
+}

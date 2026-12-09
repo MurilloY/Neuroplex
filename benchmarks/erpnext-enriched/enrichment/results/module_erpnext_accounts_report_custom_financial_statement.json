@@ -1,0 +1,38 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/custom_financial_statement": "The \"Custom Financial Statement\" script report, which renders a user-chosen Financial Report Template as a financial statement. It is a thin layer: the JS defines the filters on top of the standard financial statement filters, and the Python entry point delegates all computation and formatting to `FinancialReportEngine` in the `financial_report_template` doctype. Its tests exercise the report from end to end against posted journal entries.",
+  "file:erpnext/accounts/report/custom_financial_statement/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/accounts/report/custom_financial_statement/custom_financial_statement.js": "Client-side definition of the report: copies `erpnext.financial_statements`, adds accounting dimension filters, and appends the required Report Template, Account Detail Level and Include Default FB Entries filters. It also sets `export_hidden_cols`.",
+  "file:erpnext/accounts/report/custom_financial_statement/custom_financial_statement.py": "Server entry point: `execute` runs `FinancialReportEngine().execute(filters)` when a `report_template` filter is set, and otherwise returns None. It also imports `get_xlsx_styles`, which looks unused but must stay because it is the hook for XLSX export styling.",
+  "file:erpnext/accounts/report/custom_financial_statement/test_custom_financial_statement.py": "Integration tests for the report's `execute` entry point: account-data and calculated rows, the margins of the shipped Financial Ratios Analysis template, the blank cost center filter, and the missing-template guard.",
+  "symbol:erpnext/accounts/report/custom_financial_statement/test_custom_financial_statement.py#TestCustomFinancialStatement": "`ERPNextTestSuite` test case that posts real journal entries for `_Test Company` in 2024 and checks the values the report produces from Financial Report Templates.",
+  "symbol:erpnext/accounts/report/custom_financial_statement/test_custom_financial_statement.py#TestCustomFinancialStatement.setUp": "Sets the user to Administrator and stores the test company, expense account and cash account used by the tests.",
+  "symbol:erpnext/accounts/report/custom_financial_statement/test_custom_financial_statement.py#TestCustomFinancialStatement._make_template": "Inserts and returns a uniquely named Profit and Loss template with an `EXP` account-data row and a calculated `EXP * 2` row. The account row filters on the exact account name to isolate it from other accounts.",
+  "symbol:erpnext/accounts/report/custom_financial_statement/test_custom_financial_statement.py#TestCustomFinancialStatement._filters": "Builds the report filters for a given template name: `_Test Company`, a 2024 date range, yearly periodicity and non-accumulated values.",
+  "symbol:erpnext/accounts/report/custom_financial_statement/test_custom_financial_statement.py#TestCustomFinancialStatement.test_account_and_calculated_rows": "Posts a 2000 expense and asserts that the account-data row shows 2000 and the calculated row 4000, reading the period column from the row's `_segment_info.period_keys`.",
+  "symbol:erpnext/accounts/report/custom_financial_statement/test_custom_financial_statement.py#TestCustomFinancialStatement.test_ratios_template_counts_other_and_investment_income": "Posts sales, costs, other operating income and interest income, then runs the shipped ratios template. It asserts an Operating Profit Margin of 53% (includes the other operating income) and a Net Profit Margin of 58% (also includes the interest income).",
+  "symbol:erpnext/accounts/report/custom_financial_statement/test_custom_financial_statement.py#TestCustomFinancialStatement._make_shipped_ratios_template": "Loads `financial_ratios_analysis.json` from the app and inserts a renamed copy, returning its template name. It drops `module` so that inserting the copy exports no files.",
+  "symbol:erpnext/accounts/report/custom_financial_statement/test_custom_financial_statement.py#TestCustomFinancialStatement.test_blank_cost_center_filter": "Posts two expenses, clears the cost center on the GL Entries of one, and asserts that filtering by `BLANK_ACCOUNTING_DIMENSION` returns only that entry's 700."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/custom_financial_statement": "## Custom Financial Statement\n\n- **Filters** (`custom_financial_statement.js`): standard `erpnext.financial_statements` filters, accounting dimensions, `report_template` (only enabled templates), `show_account_details` and `include_default_book_entries`.\n- **Execution** (`custom_financial_statement.py`): delegates to `FinancialReportEngine`; returns `None` without a template.\n- **Export**: the `get_xlsx_styles` import is a styling hook and must not be removed, even though nothing in the file calls it.\n- **Where the logic lives**: row evaluation and formulas belong to `accounts/doctype/financial_report_template`, not to this folder."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/custom_financial_statement": [
+   "accounting",
+   "report",
+   "financial-statements"
+  ],
+  "file:erpnext/accounts/report/custom_financial_statement/custom_financial_statement.js": [
+   "ui",
+   "filters"
+  ],
+  "file:erpnext/accounts/report/custom_financial_statement/custom_financial_statement.py": [
+   "report",
+   "entry-point"
+  ],
+  "file:erpnext/accounts/report/custom_financial_statement/test_custom_financial_statement.py": [
+   "test"
+  ]
+ }
+}

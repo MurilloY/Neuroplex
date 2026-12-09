@@ -1,0 +1,64 @@
+{
+ "summaries": {
+  "module:erpnext/stock/doctype/stock_entry_type": "Defines the Stock Entry Type DocType, which maps a named stock transaction type to a fixed `purpose` and controls the `add_to_transit` and `batch_split` options, with protections for the built-in standard types. Its Python file also holds `ManufactureEntry`, a plain helper class that Job Card uses to build a \"Manufacture\" Stock Entry with raw material rows and a finished good row. Tests cover the standard-type rules and the v16 patch that clears `add_to_transit` on standard types.",
+  "file:erpnext/stock/doctype/stock_entry_type/__init__.py": "Package marker for the Stock Entry Type DocType.",
+  "file:erpnext/stock/doctype/stock_entry_type/stock_entry_type.js": "Client-side form script for Stock Entry Type. It registers an empty handler block (only a commented-out `refresh`), so it adds no behavior.",
+  "file:erpnext/stock/doctype/stock_entry_type/stock_entry_type.py": "Server controller for the Stock Entry Type DocType, which validates and protects standard types. It also defines `ManufactureEntry`, which builds manufacturing Stock Entries from Job Card data.",
+  "file:erpnext/stock/doctype/stock_entry_type/test_stock_entry_type.py": "Integration tests for Stock Entry Type: standard-flag restrictions, deletion protection, the `add_to_transit` rule and the patch that cleans it up.",
+  "symbol:erpnext/stock/doctype/stock_entry_type/stock_entry_type.py#StockEntryType": "Document class for Stock Entry Type, with `purpose`, `is_standard`, `add_to_transit` and `batch_split` fields. It validates these flags and blocks deletion of standard types in `on_trash`.",
+  "symbol:erpnext/stock/doctype/stock_entry_type/stock_entry_type.py#StockEntryType.validate": "Runs the standard-type and transit checks, then silently resets `add_to_transit` unless the purpose is \"Material Transfer\" and `batch_split` unless the purpose is \"Repack\".",
+  "symbol:erpnext/stock/doctype/stock_entry_type/stock_entry_type.py#StockEntryType.validate_add_to_transit": "Throws if `add_to_transit` is enabled on a standard type; transit transfers require a separate custom Stock Entry Type.",
+  "symbol:erpnext/stock/doctype/stock_entry_type/stock_entry_type.py#StockEntryType.validate_standard_type": "Throws if `is_standard` is set on a record whose name is not in the hardcoded list of built-in types.",
+  "symbol:erpnext/stock/doctype/stock_entry_type/stock_entry_type.py#ManufactureEntry": "Plain builder class, not a DocType, that copies all given kwargs onto itself and assembles a Stock Entry for manufacturing from a Job Card. Job Card instantiates it in `build_manufacture_stock_entry`.",
+  "symbol:erpnext/stock/doctype/stock_entry_type/stock_entry_type.py#ManufactureEntry.make_stock_entry": "Creates a new Stock Entry in `self.stock_entry` with header fields (BOM, quantities, process loss, job card, work order), then adds raw material and finished good rows. It returns nothing and does not save the document.",
+  "symbol:erpnext/stock/doctype/stock_entry_type/stock_entry_type.py#ManufactureEntry.prepare_source_warehouse": "Builds the `source_wh` map of item code to source warehouse from Job Card Items, only when material transfer is skipped and backflush is not from the WIP warehouse. Otherwise the map stays empty and rows fall back to `wip_warehouse`.",
+  "symbol:erpnext/stock/doctype/stock_entry_type/stock_entry_type.py#ManufactureEntry.add_raw_materials": "Appends consumption rows for Job Card items, only when a job card is set. The quantity is either transferred minus consumed (non-BOM backflush with material transfer) or a share of the required quantity capped at what remains; it throws if consumption exceeds transfer in the first case.",
+  "symbol:erpnext/stock/doctype/stock_entry_type/stock_entry_type.py#ManufactureEntry.get_production_share": "Returns this entry's `for_quantity` as a fraction of the Job Card's `for_quantity`, capped at 1 (and 1 if the latter is zero), so partial entries consume materials proportionally.",
+  "symbol:erpnext/stock/doctype/stock_entry_type/stock_entry_type.py#ManufactureEntry.parse_available_serial_batches": "Allocates serial numbers or batch quantities for a row from the available pool keyed by `(item_code, from_warehouse)`, removing what it takes. `add_raw_materials` sets `s_warehouse` but not `from_warehouse`, so this lookup may not match for those rows.",
+  "symbol:erpnext/stock/doctype/stock_entry_type/stock_entry_type.py#ManufactureEntry.update_available_serial_batches": "If serial numbers or batches can be allocated, creates an unsubmitted outward Serial and Batch Bundle with `SerialBatchCreation` and links it to the row.",
+  "symbol:erpnext/stock/doctype/stock_entry_type/stock_entry_type.py#ManufactureEntry.get_stock_entry_data": "Queries submitted \"Material Transfer for Manufacture\" and \"Manufacture\" Stock Entry rows of the job card that have a serial and batch bundle, ordered by posting date and time.",
+  "symbol:erpnext/stock/doctype/stock_entry_type/stock_entry_type.py#ManufactureEntry.get_transferred_serial_batches": "Replays the job card's transfer and manufacture bundles to compute the serial numbers and batch quantities still available per `(item_code, warehouse)`. Batch signs are flipped for transfers, but serial numbers are added or removed purely by the sign of `qty`.",
+  "symbol:erpnext/stock/doctype/stock_entry_type/stock_entry_type.py#ManufactureEntry.get_items_from_job_card": "Loads Job Card Items keyed by item code, summing required `qty` for duplicates, and fills expense account and cost center from Company defaults. Only `qty` is summed for duplicates; `transferred_qty` and `consumed_qty` come from the first row.",
+  "symbol:erpnext/stock/doctype/stock_entry_type/stock_entry_type.py#ManufactureEntry.add_finished_good": "Appends the finished item row into `fg_warehouse`, with quantity `for_quantity - process_loss_qty` and details taken from the item defaults.",
+  "symbol:erpnext/stock/doctype/stock_entry_type/test_stock_entry_type.py#TestStockEntryType": "Test suite for Stock Entry Type validation, deletion protection and the transit cleanup patch.",
+  "symbol:erpnext/stock/doctype/stock_entry_type/test_stock_entry_type.py#TestStockEntryType.test_stock_entry_type_non_standard": "Checks that inserting a custom-named type with `is_standard` set raises a ValidationError.",
+  "symbol:erpnext/stock/doctype/stock_entry_type/test_stock_entry_type.py#TestStockEntryType.test_stock_entry_type_is_standard": "Checks that a subset of the built-in Stock Entry Types exist with `is_standard` set.",
+  "symbol:erpnext/stock/doctype/stock_entry_type/test_stock_entry_type.py#TestStockEntryType.test_add_to_transit_not_allowed_on_standard_type": "Checks that enabling `add_to_transit` on the standard \"Material Transfer\" type fails on save.",
+  "symbol:erpnext/stock/doctype/stock_entry_type/test_stock_entry_type.py#TestStockEntryType.test_patch_clears_add_to_transit_only_on_standard_types": "Runs the `disable_add_to_transit_on_standard_stock_entry_types` patch twice and checks that it clears the flag on standard types, keeps it on a custom type and is safe to rerun."
+ },
+ "notes": {
+  "module:erpnext/stock/doctype/stock_entry_type": "## Stock Entry Type\n\n**DocType rules** (`StockEntryType`):\n- Only the hardcoded built-in names may be `is_standard`.\n- Standard types cannot be deleted or have `add_to_transit` enabled.\n- `add_to_transit` applies only to \"Material Transfer\", and `batch_split` only to \"Repack\"; otherwise they are reset on validate.\n\n**Manufacture builder** (`ManufactureEntry`): used by `JobCard.build_manufacture_stock_entry`. `make_stock_entry` sets the header, then calls `prepare_source_warehouse`, `add_raw_materials` and `add_finished_good`. Job Card then adds additional costs and secondary items, and saves or submits.\n\n**Points to verify** (from reading the code, not reproduced):\n- Serial/batch allocation looks up `item_dict.from_warehouse`, which the raw material rows do not appear to set.\n- `get_transferred_serial_batches` does not flip the sign for serial numbers by purpose, unlike for batches."
+ },
+ "tags": {
+  "module:erpnext/stock/doctype/stock_entry_type": [
+   "stock",
+   "manufacturing",
+   "doctype"
+  ],
+  "file:erpnext/stock/doctype/stock_entry_type/stock_entry_type.py": [
+   "controller",
+   "validation",
+   "manufacturing"
+  ],
+  "file:erpnext/stock/doctype/stock_entry_type/test_stock_entry_type.py": [
+   "tests"
+  ],
+  "symbol:erpnext/stock/doctype/stock_entry_type/stock_entry_type.py#ManufactureEntry": [
+   "manufacturing",
+   "job-card",
+   "serial-batch"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Build manufacture stock entry from Job Card",
+   "summary": "Job Card creates a ManufactureEntry, which assembles the Stock Entry header, raw material rows and finished good row.",
+   "steps": [
+    "symbol:erpnext/stock/doctype/stock_entry_type/stock_entry_type.py#ManufactureEntry.make_stock_entry",
+    "symbol:erpnext/stock/doctype/stock_entry_type/stock_entry_type.py#ManufactureEntry.prepare_source_warehouse",
+    "symbol:erpnext/stock/doctype/stock_entry_type/stock_entry_type.py#ManufactureEntry.add_raw_materials",
+    "symbol:erpnext/stock/doctype/stock_entry_type/stock_entry_type.py#ManufactureEntry.add_finished_good"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,17 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/financial_report_template": "Holds the standard Financial Report Templates that the Accounts module ships as data: six JSON definitions (balance sheet, profit and loss, cash flow and ratio layouts), one per submodule, plus the shared `account_categories.json`. `sync_financial_report_templates` in the Financial Report Template doctype first imports the missing Account Categories, then inserts each template whose name does not exist yet, so existing records are not overwritten. The folder has no Python logic; the financial report engine in `erpnext/accounts/doctype/financial_report_template` evaluates the rows."
+ },
+ "notes": {
+  "module:erpnext/accounts/financial_report_template": "## Standard financial report templates\n\n**Layout**\n- `<template_dir>/<template_dir>.json`: one Financial Report Template with its rows. The loader only picks up files that follow this naming.\n- `account_categories.json`: shared Account Categories (name, `root_type`, description) that row filters can refer to.\n\n**Loading** (`sync_financial_report_templates`)\n- Scans the `financial_report_template/` folder of every module in every installed app, not only this one.\n- Creates missing categories (`import_account_categories`), then inserts missing templates, ignoring validation, mandatory fields and permissions.\n- Existing categories and templates are skipped, so edits to these JSON files do not update records already in a site.\n- Does nothing when the chart of accounts is created from an existing company.\n- A chart of accounts with `disable_default_financial_report_template` skips the `erpnext` app, including its categories.\n\n**Export (developer mode)**\n- Saving a template that has a `module` writes its JSON back to that module's folder and merges the categories its formulas use into `account_categories.json`.\n- Deleting the template removes its folder.\n- Caveat: the category export fetches only `account_category_name` and `description`, so it drops `root_type` from the entries it rewrites. The `set_root_type_in_account_categories` patch reads this file."
+ },
+ "tags": {
+  "module:erpnext/accounts/financial_report_template": [
+   "accounting",
+   "financial-reports",
+   "fixtures",
+   "templates",
+   "ifrs"
+  ]
+ }
+}

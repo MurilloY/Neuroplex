@@ -1,0 +1,60 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/stock_qty_vs_batch_qty": "The \"Stock Qty vs Batch Qty\" script report, a reconciliation tool that lists enabled batches whose stored `Batch.batch_qty` differs from the quantity computed from stock transactions. Users with write access to Batch can select rows and overwrite the stored quantity with the recalculated one. The Python file holds the query and the repair endpoint, the JS file holds the filters and UI action, and the tests cover detection, repair and warehouse-restricted users.",
+  "file:erpnext/stock/report/stock_qty_vs_batch_qty/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/stock/report/stock_qty_vs_batch_qty/stock_qty_vs_batch_qty.js": "Client-side definition of the report: Item and Batch filters, row checkboxes, and red highlighting of the difference column. For users who can write Batch, it adds an \"Update Batch Qty\" button that sends the checked rows with a non-zero difference to `update_batch_qty` and refreshes the report.",
+  "file:erpnext/stock/report/stock_qty_vs_batch_qty/stock_qty_vs_batch_qty.py": "Server side of the report: it compares each enabled batch's stored `batch_qty` with the stock quantity from `get_batch_qty_for_stock` and returns only the mismatches. It also exposes the whitelisted `update_batch_qty` method that repairs the stored values.",
+  "file:erpnext/stock/report/stock_qty_vs_batch_qty/test_stock_qty_vs_batch_qty.py": "Integration tests for the report: a healthy batch is omitted, a corrupted `batch_qty` is reported and then fixed, and a warehouse-restricted user still sees and writes the total across all warehouses.",
+  "symbol:erpnext/stock/report/stock_qty_vs_batch_qty/stock_qty_vs_batch_qty.py#execute": "Report entry point that builds the columns and mismatch rows from `filters`. It passes both through `prepare_serial_batch_report`, which adds a visible `batch_number` label column and keeps the `batch` ID in a hidden column.",
+  "symbol:erpnext/stock/report/stock_qty_vs_batch_qty/stock_qty_vs_batch_qty.py#get_columns": "Returns the base column definitions: Item Code, Item Name, Batch, Batch Qty, Stock Qty and Difference.",
+  "symbol:erpnext/stock/report/stock_qty_vs_batch_qty/stock_qty_vs_batch_qty.py#get_data": "Sums stock quantity per batch (including negative batches and ignoring reservations), then compares it with `batch_qty` of enabled Batch records, filtered by item, batch and the allowed-Item restriction. It returns only rows where `stock_qty - batch_qty` is not exactly zero, with no rounding tolerance.",
+  "symbol:erpnext/stock/report/stock_qty_vs_batch_qty/stock_qty_vs_batch_qty.py#update_batch_qty": "Whitelisted method that requires Batch write permission (share permissions ignored), recalculates the stock quantity of each selected row and writes it to `Batch.batch_qty` with `frappe.db.set_value`. It recomputes the value on the server rather than trusting the client's quantities, then shows a success alert.",
+  "symbol:erpnext/stock/report/stock_qty_vs_batch_qty/test_stock_qty_vs_batch_qty.py#TestStockQtyVsBatchQty": "Test suite for the report and its repair method, built on `ERPNextTestSuite`, with helpers to run the report, create a batch-tracked item and filter rows by item.",
+  "symbol:erpnext/stock/report/stock_qty_vs_batch_qty/test_stock_qty_vs_batch_qty.py#TestStockQtyVsBatchQty.make_batch_item": "Creates a stock item with automatic batch creation (series `SQB-.#####`) and returns its item code.",
+  "symbol:erpnext/stock/report/stock_qty_vs_batch_qty/test_stock_qty_vs_batch_qty.py#TestStockQtyVsBatchQty.test_stock_qty_matches_batch_qty": "Verifies that a batch whose stored quantity matches its stock after a receipt does not appear in the report.",
+  "symbol:erpnext/stock/report/stock_qty_vs_batch_qty/test_stock_qty_vs_batch_qty.py#TestStockQtyVsBatchQty.test_mismatch_reports_difference": "Corrupts `batch_qty`, checks the reported quantities, difference and `batch_number` label, then verifies that `update_batch_qty` restores the value and clears the row.",
+  "symbol:erpnext/stock/report/stock_qty_vs_batch_qty/test_stock_qty_vs_batch_qty.py#TestStockQtyVsBatchQty.test_warehouse_restricted_user_updates_total_batch_qty": "Checks that a user restricted to one warehouse sees, and writes back, the batch total across both warehouses (15), so a partial quantity never overwrites `batch_qty`."
+ },
+ "notes": {
+  "module:erpnext/stock/report/stock_qty_vs_batch_qty": "## Stock Qty vs Batch Qty\n\nFinds and repairs drift between the cached `Batch.batch_qty` and actual batch stock.\n\n**Flow**\n1. `execute` calls `get_data`, which gets quantities from `get_batch_qty_for_stock` and compares them with enabled `Batch` records.\n2. `prepare_serial_batch_report` adds the `batch_number` label column; the `batch` ID stays available in a hidden column.\n3. The JS \"Update Batch Qty\" button sends the checked rows to `update_batch_qty`, which recalculates and writes each value.\n\n**Things to know**\n- Quantities are batch totals across warehouses, even for warehouse-restricted users.\n- The report applies the allowed-Item restriction, but `update_batch_qty` only checks Batch write permission at doctype level, not per selected batch.\n- Any non-zero difference is listed; there is no float tolerance.\n- Disabled batches are excluded."
+ },
+ "tags": {
+  "module:erpnext/stock/report/stock_qty_vs_batch_qty": [
+   "stock",
+   "batch",
+   "report",
+   "reconciliation"
+  ],
+  "file:erpnext/stock/report/stock_qty_vs_batch_qty/stock_qty_vs_batch_qty.py": [
+   "report",
+   "batch",
+   "data-repair"
+  ],
+  "file:erpnext/stock/report/stock_qty_vs_batch_qty/stock_qty_vs_batch_qty.js": [
+   "report",
+   "ui",
+   "filters"
+  ],
+  "file:erpnext/stock/report/stock_qty_vs_batch_qty/test_stock_qty_vs_batch_qty.py": [
+   "tests",
+   "permissions",
+   "batch"
+  ],
+  "symbol:erpnext/stock/report/stock_qty_vs_batch_qty/stock_qty_vs_batch_qty.py#update_batch_qty": [
+   "whitelisted",
+   "write",
+   "data-repair"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Detect and repair batch quantity mismatch",
+   "summary": "The report lists batches whose stored quantity differs from stock; the user selects rows and the server recalculates and saves `batch_qty`.",
+   "steps": [
+    "symbol:erpnext/stock/report/stock_qty_vs_batch_qty/stock_qty_vs_batch_qty.py#execute",
+    "symbol:erpnext/stock/report/stock_qty_vs_batch_qty/stock_qty_vs_batch_qty.py#get_data",
+    "symbol:erpnext/stock/report/stock_qty_vs_batch_qty/stock_qty_vs_batch_qty.py#update_batch_qty"
+   ]
+  }
+ ]
+}

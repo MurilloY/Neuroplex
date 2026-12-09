@@ -1,0 +1,30 @@
+{
+ "summaries": {
+  "module:erpnext/stock/doctype/stock_reconciliation": "Implements the Stock Reconciliation DocType, which sets the quantity and valuation rate of items per warehouse, either as opening stock or to correct the books; an Adjustment Entry purpose resets valuation through `erpnext.stock.valuation_adjustment`. The `StockReconciliation` controller validates the rows, builds Serial and Batch Bundles, posts Stock Ledger Entries, triggers GL posting and reposting, and keeps the document's difference figures in sync with the reposted ledger. The form script calls its whitelisted lookups, GL composition is delegated to the `services` submodule, and a large test suite also supplies helpers such as `create_stock_reconciliation` to other tests."
+ },
+ "notes": {
+  "module:erpnext/stock/doctype/stock_reconciliation": "## Stock Reconciliation\n\n**Parts**\n- `stock_reconciliation.py`: the `StockReconciliation` controller (a `StockController`) and the lookups `get_items`, `get_stock_balance_for` and `get_difference_account`.\n- `stock_reconciliation.js`: form behaviour for the document and its item rows, calling those lookups.\n- `stock_reconciliation.json`: DocType schema.\n- `services/gl_composer.py`: `StockReconciliationGLComposer`, used by `get_gl_entries`.\n- `test_stock_reconciliation.py`: integration tests and shared test helpers.\n\n**Submit flow** (Opening Stock / Stock Reconciliation): create Item Standard Cost records if a Standard Cost rate changed, build bundles for the current qty, post Stock Ledger Entries, check later batch quantities, post GL entries, repost future SLE and GL. Cancel reverses the ledger and GL, reposts, deletes auto-created batches and cancels the standard cost records it created, unless later stock activity depends on them.\n\n**Things to watch**\n- `Adjustment Entry` takes a separate path through `AdjustmentEntry` for validate, post, cancel and difference recalculation.\n- A row with no qty, rate or current qty writes off stock value left at zero quantity, only when the whole item-warehouse has no stock.\n- Documents with more than 100 rows are submitted and cancelled in a background job.\n- `recalculate_difference_amount_from_ledger` rewrites submitted figures after reposting so they match the GL.\n- Inventory dimensions are meant only for opening entries here."
+ },
+ "tags": {
+  "module:erpnext/stock/doctype/stock_reconciliation": [
+   "stock",
+   "reconciliation",
+   "valuation",
+   "stock-ledger",
+   "serial-batch",
+   "opening-stock"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Submit Stock Reconciliation",
+   "summary": "Validates the counted rows, then posts stock ledger and GL entries and reposts later transactions.",
+   "steps": [
+    "symbol:erpnext/stock/doctype/stock_reconciliation/stock_reconciliation.py#StockReconciliation.validate",
+    "symbol:erpnext/stock/doctype/stock_reconciliation/stock_reconciliation.py#StockReconciliation.on_submit",
+    "symbol:erpnext/stock/doctype/stock_reconciliation/stock_reconciliation.py#StockReconciliation.update_stock_ledger",
+    "symbol:erpnext/stock/doctype/stock_reconciliation/stock_reconciliation.py#StockReconciliation.get_gl_entries"
+   ]
+  }
+ ]
+}

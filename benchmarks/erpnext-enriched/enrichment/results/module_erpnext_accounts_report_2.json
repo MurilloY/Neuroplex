@@ -1,0 +1,41 @@
+{
+ "summaries": {
+  "file:erpnext/accounts/report/utils.py": "Shared helpers for accounting reports. It covers date-range validation, currency and exchange-rate conversion (including GL entries to the presentation currency), and gross-margin lookup. It also has query-builder helpers for party details, taxes, journal and payment entries, common filters (cost center, warehouse, accounting dimensions), and a party opening-balance row.",
+  "symbol:erpnext/accounts/report/utils.py#validate_mandatory_date_range": "Throws if the from or to date filter is missing. Otherwise it delegates to validate_date_range to check the order.",
+  "symbol:erpnext/accounts/report/utils.py#validate_date_range": "Does nothing when filters is empty. Throws 'From Date must be before To Date' when both dates are set and from_date is later than to_date.",
+  "symbol:erpnext/accounts/report/utils.py#get_currency": "Builds a dict with company, company_currency, presentation_currency and report_date from the filters. The company falls back to the default company, and the presentation currency falls back to the company currency. The report date comes from to_date or period_end_date, or else from the end of the to_fiscal_year.",
+  "symbol:erpnext/accounts/report/utils.py#convert": "Converts a value from one currency to another as at a date. It does this by dividing the value by get_rate_as_at(date, from_, to).",
+  "symbol:erpnext/accounts/report/utils.py#get_rate_as_at": "Returns the exchange rate for a currency pair on a date. It returns 1 for identical currencies and memoises results in the module-level __exchange_rates dict. It calls get_exchange_rate and throws if no rate is found.",
+  "symbol:erpnext/accounts/report/utils.py#throw_missing_exchange_rate": "Throws a user-facing 'Exchange Rate Missing' error. The message names the currencies and date and links to the Currency Exchange doctype.",
+  "symbol:erpnext/accounts/report/utils.py#convert_to_presentation_currency": "Converts the debit and credit of each GL entry in place, using the report date. Surprisingly, it divides by the rate from the presentation currency to the company currency, i.e. it calls convert(..., presentation_currency, company_currency, ...). When use_account_currency is set, every entry is on an account in the presentation currency, and no exchange-gain/loss account or company-currency override applies, it uses the account-currency amounts directly.",
+  "symbol:erpnext/accounts/report/utils.py#get_appropriate_company": "Returns filters['company'] if set, otherwise the default company.",
+  "symbol:erpnext/accounts/report/utils.py#get_invoiced_item_gross_margin": "Computes the gross profit of a sales invoice, optionally for one item, by running GrossProfitGenerator grouped by Invoice. It returns the summed gross profit, or the grouped rows when with_item_data is true. Arguments default to form_dict values, and the company defaults to the invoice's company. The import is deferred to avoid a circular dependency.",
+  "symbol:erpnext/accounts/report/utils.py#get_query_columns": "Turns report column definitions into SQL select expressions. Columns with a _doctype become a quoted `tabDoctype`.`field`, and the rest use the bare fieldname. It returns an empty string if there are no columns.",
+  "symbol:erpnext/accounts/report/utils.py#get_values_for_columns": "Builds a dict mapping each report column's fieldname to its value in a report row.",
+  "symbol:erpnext/accounts/report/utils.py#get_party_details": "Fetches tax_id for a list of parties, plus supplier_group for suppliers or customer_group and territory for customers. It returns a dict keyed by party name.",
+  "symbol:erpnext/accounts/report/utils.py#get_taxes_query": "Builds a query for the distinct, ordered account_head values of submitted tax rows on the given invoices. For Purchase Taxes and Charges it limits to the Total and Valuation and Total categories. For other doctypes it limits to the 'On Paid Amount' and 'Actual' charge types, and Sales Taxes and Charges is unrestricted.",
+  "symbol:erpnext/accounts/report/utils.py#get_journal_entries": "Returns submitted Journal Entry rows for the filtered party on the given party accounts. They are shaped like invoice rows, with the total amount as the net and grand total, and ordered by posting date descending. Common filters are applied through apply_common_conditions.",
+  "symbol:erpnext/accounts/report/utils.py#get_payment_entries": "Returns submitted Payment Entry rows for the party on the party accounts. The account column is paid_from or paid_to, whichever is the party account. It adds Payment Entry Deduction totals (excluding exchange gain/loss), converted by the exchange rate, to base_grand_total. It then sets debit and credit from the GL through set_party_ledger_amounts.",
+  "symbol:erpnext/accounts/report/utils.py#set_party_ledger_amounts": "Sets debit and credit on each payment entry to the summed GL Entry amounts for that voucher on the party and party accounts, in company currency. Cancelled GL entries are ignored.",
+  "symbol:erpnext/accounts/report/utils.py#apply_common_conditions": "Adds the shared report filters to a query: company, date range, cost center, and, for non-payment doctypes, warehouse, item group and brand. Child-table filters trigger an inner join to the child doctype with a distinct. Non-Journal Entry doctypes also get accounting-dimension filters.",
+  "symbol:erpnext/accounts/report/utils.py#get_filter_values": "Normalises a filter value to a list. It returns an empty list for falsy input and parses JSON-string lists, which MultiSelectList filters may send.",
+  "symbol:erpnext/accounts/report/utils.py#get_qb_filter_condition": "Returns the query-builder condition for a filter: equality for one value, IN for several, and None if nothing is selected.",
+  "symbol:erpnext/accounts/report/utils.py#get_with_descendants": "Expands the selected tree-doctype nodes to include all their descendants. It ignores permissions and returns a de-duplicated list in order.",
+  "symbol:erpnext/accounts/report/utils.py#get_advance_taxes_and_charges": "Returns advance tax rows for the given invoices, as parent, account_head and signed tax_amount. Only 'On Paid Amount' and 'Actual' charge types with a non-zero base amount are included, and the sign is negated for Deduct. It is grouped by parent, account head and add_deduct_tax.",
+  "symbol:erpnext/accounts/report/utils.py#filter_invoices_based_on_dimensions": "Adds a condition on the parent doctype for every custom accounting dimension that has a value in the filters.",
+  "symbol:erpnext/accounts/report/utils.py#get_opening_row": "Returns a one-row opening balance for a party, with account 'Opening', debit, credit and balance summed from GL Entries before from_date. It checks read permission on the party first, uses the party's accounts including advance accounts, and ignores cancelled entries.",
+  "symbol:erpnext/accounts/report/utils.py#has_gl_entry_restrictions": "Returns True if the user has permission match conditions on GL Entry. Snapshot reports read a DuckDB copy that cannot apply those conditions."
+ },
+ "notes": {
+  "module:erpnext/accounts/report": "Part 2 of this module's summary, covering the utils.py file. The `erpnext/accounts/report` module holds the accounting reports (ledgers, receivables and payables, financial statements, registers, tax and so on) as submodules. `utils.py` is the shared toolkit for them, and many other reports across stock, selling, buying and manufacturing import from it. It provides date validation, currency conversion with a cached exchange rate, query-builder filters, party and tax lookups, and opening-balance helpers."
+ },
+ "tags": {
+  "file:erpnext/accounts/report/utils.py": [
+   "reports",
+   "accounts",
+   "currency",
+   "query-builder",
+   "helpers"
+  ]
+ }
+}

@@ -1,0 +1,104 @@
+{
+ "summaries": {
+  "file:erpnext/controllers/selling_controller.py": "Shared controller for sales-side transactions (Quotation, Sales Order, Delivery Note, Sales Invoice, POS Invoice), built on `StockController`. It covers party defaults, pricing and discount checks, sales team commission, outgoing valuation, stock ledger posting, and keeping Stock Reservation Entries and Pick Lists in step with deliveries.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController": "Base class for selling documents, extending `StockController` with the validations, calculations and stock side effects common to them; behaviour branches mostly on `self.doctype`, `is_return`, `update_stock` and internal-transfer status. `__setup__` lets `selling_price_list` and `price_list_currency` bypass permlevel restrictions.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.onload": "For drafts, refreshes bin quantities on item and packed rows via `_get_bin_details`, and loads default selling terms (`tc_name` from Company `default_selling_terms`) for display. For submitted Delivery Notes and Sales Invoices, exposes the Stock Settings flag that allows a Quality Inspection after submission.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.validate": "Runs the common selling validation chain after `StockController.validate`: blocked customer, item type and UOM, discount and selling price, stock UOM qty, customer PO numbers, gross profit, addresses, price list country, duplicates and warehouses. It also writes item income-account defaults and sets serial/batch bundles on `items` and `packed_items`; max discount is skipped for returns and debit notes.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.before_update_after_submit": "Recalculates commission and sales team contribution on a post-submit edit. It returns early, skipping both, when the doctype has a `sales_team` field and that table is unchanged.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.validate_against_stock_reservation_entries": "For non-return rows linked to a Sales Order (Sales Invoices only with `update_stock`), requires the row warehouse to be one holding an open reservation for that order row, per `get_reserved_warehouses_by_order_row`. A blank warehouse is filled with the first reserved one.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.validate_price_list_country": "Checks `selling_price_list` against the country of `customer_address`, delegating to `validate_price_list_country` in the Price List module. Skipped for returns or when no customer address is set.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.validate_standalone_serial_nos_customer": "On a Sales Invoice or Delivery Note return without `return_against`, rejects bundled serial numbers whose Serial No record is assigned to a different customer.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.set_missing_values": "Extends the parent default filling with customer or lead details, selling price list and item details (`set_price_list_and_item_details`), and the company contact person.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.set_missing_lead_customer_details": "Resolves the party as Customer or Lead (from `customer`, or `party_name` on Opportunity and Quotation) and fills only missing fields from `_get_party_details` or `get_lead_details`; the partner's `commission_rate` takes precedence over the customer's. Outside validation, it also appends taxes from `taxes_and_charges` if the tax table is empty.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.set_company_contact_person": "Defaults `company_contact_person` to the Company's `default_sales_contact` when the field exists and is empty.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.remove_shipping_charge": "Removes the last `Actual` tax row matching the Shipping Rule's account and cost center, then recalculates taxes and totals.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.set_total_in_words": "Fills `in_words` and `base_in_words` from the absolute grand total, or rounded total unless rounding is disabled.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.calculate_commission": "Computes `total_commission` from the base net amount of items flagged `grant_commission` and `commission_rate` (must be 0–100). The rate is zeroed without a `sales_partner`, and re-fetched from Sales Partner when unset or when the partner changed but the rate did not.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.calculate_contribution": "Validates the sales team, then sets each row's `allocated_amount` (share of `amount_eligible_for_commission`) and `incentives`. Allocated percentages must total 100 when a team exists.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.validate_sales_team": "Rejects group, duplicate or disabled sales persons (disabled ones are allowed if in `get_inherited_sales_persons`) and out-of-range percentages. It overwrites each row's `commission_rate`, taken from the previously saved row, else the returned-against document, else the Sales Person master, so a user-typed rate does not persist.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.get_inherited_sales_persons": "Returns the set of sales persons found in the Sales Team rows of the documents listed by `get_sales_team_sources`; used to tolerate persons disabled since.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.get_sales_team_sources": "Decides which documents a sales team can be inherited from, grouped by doctype: `return_against` for returns, `amended_from`, and for Sales Invoices the linked Delivery Notes. Sales Orders and earlier steps are deliberately excluded.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.validate_max_discount": "Throws when a row's discount percentage, or discount amount relative to `rate_with_margin`, exceeds the Item's `max_discount`.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.set_qty_as_per_stock_uom": "Sets each row's `stock_qty` to `qty * conversion_factor`, requiring the factor; rounds to field precision only if Stock Settings `allow_to_edit_stock_uom_qty_for_sales` is on.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.validate_selling_price": "When Selling Settings `validate_selling_price` is on, blocks net rates below the last purchase rate, and below `valuation_rate` (orders and quotations) or `incoming_rate` (otherwise) for stock items and product bundles. Returns, debit notes, internal transfers and free items are exempt; internal customers skip only the valuation check, and bundles are skipped there when `editable_bundle_item_rates` is on.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.make_packed_item_bundles": "Creates missing serial/batch bundles for packed rows via `get_serial_and_batch_bundle`, avoiding serials and batches already used by other rows, then validates outward batches if needed. Called from `update_stock_ledger`, once packed quantities are final.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.get_item_list": "Flattens the document into stock-movement dicts, replacing each product bundle row with its `packed_items` components (their `name` stays the parent row's). `serial_no` and `batch_no` are passed through only on cancellation (`docstatus == 2`).",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.has_product_bundle": "Returns whether an item has an active, submitted, enabled Product Bundle, cached per document in `_product_bundle_items`.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController._fetch_product_bundle_items": "Batch-loads Product Bundle existence for all uncached item codes on the document, plus the requested one, into `_product_bundle_items`.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.get_already_delivered_qty": "Sums the quantity delivered against a Sales Order row by other submitted Delivery Notes and stock-updating Sales Invoices, excluding the current document.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.get_so_qty_and_warehouse": "Returns the quantity and warehouse of a submitted Sales Order Item, or `(0.0, \"\")` if not found.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.ensure_customer_is_not_blocked": "Throws if `is_customer_blocked` is true for the customer. Quotations, returns and consolidated POS invoices are exempt.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.check_sales_order_on_hold_or_close": "For non-returns, checks that Sales Orders referenced through `ref_fieldname` are not on hold or closed, via `check_for_on_hold_or_closed_status`.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.update_reserved_qty": "Calls `update_reserved_qty` on each Sales Order referenced by a Delivery Note or stock-updating Sales Invoice. Throws if the order is cancelled, or closed and this is not a return.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.set_incoming_rate": "Sets the valuation (`incoming_rate`) of stock items and packed rows on Delivery Notes, stock-updating or internal-transfer Sales Invoices, and standalone POS Invoice returns, using `_get_incoming_rate` or, for linked returns, `get_rate_for_return`; a saved rate is reset when item, warehouse, qty, serials or batches change. Expired batches on standalone returns can be zero-rated (`set_zero_rate_for_expired_batch`), and internal transfers overwrite the row `rate` and clear discounts unless arm's-length pricing is allowed.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.update_stock_ledger": "Updates Sales Order reserved qty, creates packed-row bundles, then builds source and target warehouse ledger entries from `get_item_list` for rows passing `posts_stock_ledger_entry`, and posts them with `make_sl_entries`. Entry order flips for returns and cancellations so serial number values update correctly.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.get_sle_for_source_warehouse": "Builds the ledger entry for the delivering warehouse, with quantity from `get_source_warehouse_ledger_qty` negated. For internal transfers it may create an inward package for a return, or on cancellation look the bundle up from the existing Stock Ledger Entry.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.get_source_warehouse_ledger_qty": "Returns the stock qty a row moves in its warehouse. For a plain return (no bundle, no target warehouse, not a Packed Item) it uses `get_return_stock_qty`, so no more is put back than the delivered row took out, net of other returns.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.get_sle_for_target_warehouse": "Builds the ledger entry for the customer or target warehouse; on submit it sets incoming or outgoing rate and the dependent-entry link, and for non-returns creates an inward transfer package from the row's bundle.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.set_po_nos": "Aggregates customer purchase order numbers into `po_no` for Sales Invoices and Delivery Notes; during validation it leaves an existing value untouched.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.set_pos_for_sales_invoice": "Merges the current `po_no` with those of linked Sales Orders and Delivery Notes into a de-duplicated, comma-separated string (order not preserved). \"POS\" here means purchase order numbers, not point of sale.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.set_pos_for_delivery_note": "Merges the current `po_no` with those of linked Sales Orders and Sales Invoices into a de-duplicated, comma-separated string. \"POS\" here means purchase order numbers.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.get_po_nos": "Appends to the passed `po_nos` list the `po_no` values of documents referenced by item rows through `ref_fieldname`.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.process_item_selection": "Whitelisted override that runs the parent item-selection handling and then recomputes gross profit for the selected row.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.set_item_gross_profit": "On Sales Orders and Quotations only, sets row `gross_profit` as (base rate per stock unit − `valuation_rate`) × `stock_qty`.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.set_customer_address": "Renders the display text of the customer, shipping, company and dispatch addresses with `render_address`, without permission checks.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.validate_for_duplicate_items": "Unless Selling Settings `allow_multiple_items` is on, rejects repeated item rows, where the uniqueness key depends on doctype and stock vs non-stock (description, warehouse, source document, batch). POS and consolidated Sales Invoices are exempt.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.validate_target_warehouse": "Rejects rows whose source and target warehouses are equal, and warns that a target warehouse with a non-internal customer makes the document a material transfer.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.validate_items": "Ensures every item is enabled for sales (`is_sales_item`), using `validate_item_type` from the buying controller.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.validate_sample_retention_warehouse": "Blocks non-return rows, including packed items, from selling out of the Company's `sample_retention_warehouse`.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.update_stock_reservation_entries": "On submit of a non-return, consumes the Sales Order's Stock Reservation Entries for each row (serial/batch-based first, then qty-based), updating delivered qty, status and Bin reserved stock; bundle components are matched to the order's packed rows. On cancel, returns the qty through `give_back_stock_reservations`, accounting for other deliveries.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.get_other_deliveries_of_order_rows": "Collects stock qty, serial numbers and batch qty from other submitted, non-return Delivery Notes and stock-updating Sales Invoices for the same order rows, keyed by `(so_detail, warehouse)`.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.validate_against_pick_list_items": "Rejects a row whose item differs from the item on its linked Pick List Item.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.set_serial_and_batch_bundle_from_pick_list": "For rows from a Pick List without a bundle (and not using serial/batch fields), duplicates the Pick List's bundle as an outward package, strips already delivered entries with `remove_delivered_entries`, saves it and assigns it to the row.",
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.update_pick_list_status": "Refreshes the status of every Pick List referenced by the item rows.",
+  "symbol:erpnext/controllers/selling_controller.py#remove_delivered_entries": "Mutates an unsaved bundle to drop serial numbers and reduce batch quantities already taken by earlier deliveries of the Pick List row, as reported by `get_moved_entries`.",
+  "symbol:erpnext/controllers/selling_controller.py#set_default_income_account_for_item": "Saves each row's `income_account` as the Item's company default (via `set_item_default`) when it differs from the Company's `default_income_account`, so validating a transaction can modify Item records.",
+  "symbol:erpnext/controllers/selling_controller.py#get_serial_and_batch_bundle": "Auto-creates a draft Serial and Batch Bundle for a row when Stock Settings `auto_create_serial_and_batch_bundle_for_outward` is on, writes it to the row with `db_set`, sets the incoming rate, and extends the picked serial/batch trackers. Skips returns with packed items, rows with manual serial/batch fields and untracked items.",
+  "symbol:erpnext/controllers/selling_controller.py#give_back_stock_reservations": "On cancellation, reverses delivered qty on the reservations of one order row and warehouse using `give_back_row_qty`. For non-packed rows it also trims from Qty reservations any delivered qty exceeding what other deliveries still account for, then persists changed entries and Bin figures.",
+  "symbol:erpnext/controllers/selling_controller.py#give_back_row_qty": "Sets the order of reversal for a cancelled row: serial/batch qty not held by other deliveries, then Qty-based reservations, then the remaining serial/batch qty.",
+  "symbol:erpnext/controllers/selling_controller.py#give_back_serial_batch": "Reduces `delivered_qty` on a reservation's serial/batch entries by up to `qty`, keeping the portion held by other deliveries, and returns the amount given back. Entries are saved immediately, but the parent reservation is only changed in memory.",
+  "symbol:erpnext/controllers/selling_controller.py#give_back_qty": "Reduces `delivered_qty` in memory across Qty-based reservations in the order given (oldest first) and returns the quantity left over.",
+  "symbol:erpnext/controllers/selling_controller.py#get_held_qty": "Returns how much of a reservation entry's delivered qty is held by other deliveries, consuming it from the passed held serial list or batch map so it is not counted twice.",
+  "symbol:erpnext/controllers/selling_controller.py#get_delivered_serial_batch_for_reservation": "Returns the serial numbers and per-batch qty a row delivered, read from its Serial and Batch Bundle or, failing that, from its `serial_no` and `batch_no` fields (resolved through `SerialBatchIdentity`).",
+  "symbol:erpnext/controllers/selling_controller.py#get_reserved_warehouses_by_order_row": "Maps each Sales Order row to the warehouses holding submitted, not fully delivered Stock Reservation Entries for it, ordered by earliest reservation."
+ },
+ "tags": {
+  "file:erpnext/controllers/selling_controller.py": [
+   "selling",
+   "controller",
+   "stock-ledger",
+   "valuation",
+   "commission",
+   "stock-reservation"
+  ],
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.set_incoming_rate": [
+   "valuation",
+   "returns",
+   "internal-transfer"
+  ],
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.update_stock_ledger": [
+   "stock-ledger"
+  ],
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.update_stock_reservation_entries": [
+   "stock-reservation"
+  ],
+  "symbol:erpnext/controllers/selling_controller.py#SellingController.validate_sales_team": [
+   "commission",
+   "sales-team"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Release stock reservations on delivery cancellation",
+   "summary": "Cancelling a delivery returns its quantity to the Sales Order's Stock Reservation Entries without taking back what other deliveries still hold.",
+   "steps": [
+    "symbol:erpnext/controllers/selling_controller.py#SellingController.update_stock_reservation_entries",
+    "symbol:erpnext/controllers/selling_controller.py#SellingController.get_other_deliveries_of_order_rows",
+    "symbol:erpnext/controllers/selling_controller.py#give_back_stock_reservations",
+    "symbol:erpnext/controllers/selling_controller.py#give_back_row_qty",
+    "symbol:erpnext/controllers/selling_controller.py#give_back_serial_batch",
+    "symbol:erpnext/controllers/selling_controller.py#get_held_qty"
+   ]
+  }
+ ]
+}

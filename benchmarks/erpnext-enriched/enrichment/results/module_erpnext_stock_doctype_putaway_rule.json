@@ -1,0 +1,108 @@
+{
+ "summaries": {
+  "module:erpnext/stock/doctype/putaway_rule": "The Putaway Rule doctype. It defines per-item, per-warehouse capacity and priority rules. It also holds the engine that allocates Purchase Receipt and Stock Entry rows across warehouses by priority and free space. The controllers and stock documents call it to apply rules and to block over-receipt. The `.py` file holds the validation and allocation logic. The JS files handle the form and list UI, and the tests cover allocation, UOM, serial/batch bundles and permissions.",
+  "file:erpnext/stock/doctype/putaway_rule/__init__.py": "Empty package marker for the putaway_rule doctype module.",
+  "file:erpnext/stock/doctype/putaway_rule/putaway_rule.js": "Client script for the Putaway Rule form. It filters the warehouse to non-group warehouses of the company. It recalculates conversion_factor and stock_capacity when the UOM or capacity changes.",
+  "file:erpnext/stock/doctype/putaway_rule/putaway_rule.py": "Putaway Rule controller plus the allocation engine. It validates rules (duplicates, warehouse and company, capacity, priority). It exposes whitelisted `apply_putaway_rule` to split Purchase Receipt and Stock Entry rows across rule warehouses, including serial and batch bundle splitting. `validate_putaway_capacity` is used by stock documents to reject over-receipt.",
+  "file:erpnext/stock/doctype/putaway_rule/putaway_rule_list.js": "List view settings for Putaway Rule. It shows an Active or Disabled indicator and links to the Warehouse Capacity Summary report.",
+  "file:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py": "Test suite for putaway rules. It covers priority and free-space ordering, multi-UOM and whole-UOM handling, and re-occurring items. It also covers Stock Entry and Purchase Receipt application, serial/batch bundle splitting and preview permissions, the capacity dashboard, and validation. It defines the `create_putaway_rule` helper.",
+  "symbol:erpnext/stock/doctype/putaway_rule/putaway_rule.py#PutawayRule": "Document controller for a rule linking an item to a warehouse with a capacity, UOM and priority. It validates and derives stock_capacity.",
+  "symbol:erpnext/stock/doctype/putaway_rule/putaway_rule.py#PutawayRule.validate": "Runs the validation pipeline in order: duplicate, warehouse/company, stock capacity calculation, capacity check, priority.",
+  "symbol:erpnext/stock/doctype/putaway_rule/putaway_rule.py#PutawayRule.validate_duplicate_rule": "Throws if another rule already exists for the same item and warehouse.",
+  "symbol:erpnext/stock/doctype/putaway_rule/putaway_rule.py#PutawayRule.validate_warehouse_and_company": "Requires an enabled, non-group warehouse and a stock item (both skipped when the rule is disabled). Requires the warehouse to belong to the rule's company.",
+  "symbol:erpnext/stock/doctype/putaway_rule/putaway_rule.py#PutawayRule.validate_capacity": "Requires stock_capacity to be at least the current stock balance and capacity to be non-zero.",
+  "symbol:erpnext/stock/doctype/putaway_rule/putaway_rule.py#PutawayRule.set_stock_capacity": "Sets stock_uom, defaults uom, looks up the conversion factor and computes stock_capacity = conversion_factor * capacity.",
+  "symbol:erpnext/stock/doctype/putaway_rule/putaway_rule.py#get_available_putaway_capacity": "Whitelisted endpoint that checks read permission on the rule and returns its free space.",
+  "symbol:erpnext/stock/doctype/putaway_rule/putaway_rule.py#_get_available_putaway_capacity": "Computes free space for a rule as stock_capacity minus the current stock balance, floored at 0.",
+  "symbol:erpnext/stock/doctype/putaway_rule/putaway_rule.py#apply_putaway_rule": "Whitelisted entry point. It restricts the doctype to Purchase Receipt or Stock Entry. It checks write permission, company user permissions and that every referenced serial/batch bundle is readable. It then delegates to `_apply_putaway_rule`.",
+  "symbol:erpnext/stock/doctype/putaway_rule/putaway_rule.py#get_row_conversion_factor": "Returns the row's UOM conversion factor from the item, falling back to 1.0.",
+  "symbol:erpnext/stock/doctype/putaway_rule/putaway_rule.py#_apply_putaway_rule": "Core allocation. For each item row it finds vacant rules (excluding the source warehouse) and splits the qty across rule warehouses by priority and free space. It respects whole-number UOMs and serial numbers, and reports qty that does not fit. It returns the new row table only if the rows changed, splitting bundles, or returns the original items when syncing.",
+  "symbol:erpnext/stock/doctype/putaway_rule/putaway_rule.py#_items_changed": "Compares the old and new item tables, sorted on key fields, to decide whether rule application changed anything. This avoids needlessly regenerating row names.",
+  "symbol:erpnext/stock/doctype/putaway_rule/putaway_rule.py#get_item_putaway_rules": "Fetches enabled rules for an item and company ordered by priority and capacity, and annotates each with its current free_space.",
+  "symbol:erpnext/stock/doctype/putaway_rule/putaway_rule.py#select_vacant_rules": "Drops rules for the source warehouse and keeps those with free space. Returns (at_capacity, sorted rules), where at_capacity is True if rules exist but are all full.",
+  "symbol:erpnext/stock/doctype/putaway_rule/putaway_rule.py#add_row": "Deep-copies a source row into a new row for a given warehouse and qty. It sets the stock or transfer qty, received_qty, rejected qty (kept only on the first row), putaway_rule and a serial number slice. It clears bundle links where they must be rebuilt.",
+  "symbol:erpnext/stock/doctype/putaway_rule/putaway_rule.py#_split_bundles": "Divides each picked Serial and Batch Bundle among the rows derived from it. It reuses the original bundle for the first row when allowed, copies it for the others, and sets the inward warehouse.",
+  "symbol:erpnext/stock/doctype/putaway_rule/putaway_rule.py#_slice_entries": "Cuts bundle entries into consecutive slices matching the given quantities. A batch entry may straddle two slices.",
+  "symbol:erpnext/stock/doctype/putaway_rule/putaway_rule.py#show_unassigned_items_message": "Shows an HTML table message listing items and quantities that no rule could accommodate.",
+  "symbol:erpnext/stock/doctype/putaway_rule/putaway_rule.py#get_serial_nos_to_allocate": "Pops the first N serial numbers off the list, mutating it in place, and returns them newline-joined.",
+  "symbol:erpnext/stock/doctype/putaway_rule/putaway_rule.py#validate_putaway_capacity": "Called by stock documents (Purchase Receipt, Stock Entry, Purchase Invoice, Stock Reconciliation) to aggregate received qty per rule. It throws an Over Receipt error if that exceeds the rule's free capacity. Disabled rules are ignored.",
+  "symbol:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py#TestPutawayRule": "Test case for putaway rule validation and allocation across Purchase Receipt and Stock Entry. It covers UOM, serial/batch bundles, permissions and dashboard behaviour.",
+  "symbol:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py#TestPutawayRule.assertUnchangedItemsOnResave": "Asserts that resaving a document keeps the same item row names after rules are reapplied.",
+  "symbol:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py#TestPutawayRule.test_putaway_rule_resolves_a_missing_conversion_factor": "Verifies a row sent without a conversion factor gets one resolved from the item UOM table (2 Box becomes 20 stock qty).",
+  "symbol:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py#TestPutawayRule.test_putaway_rules_priority": "Verifies rules are applied by priority regardless of free space, and that resaving keeps row names.",
+  "symbol:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py#TestPutawayRule.test_putaway_rules_with_same_priority": "Verifies that among equal-priority rules the one with more free space is used first.",
+  "symbol:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py#TestPutawayRule.test_putaway_rules_with_insufficient_capacity": "Verifies that qty beyond the total capacity is left unassigned while the rest is distributed.",
+  "symbol:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py#TestPutawayRule.test_putaway_rules_multi_uom": "Verifies rules defined in a non-stock UOM are applied with correct conversions.",
+  "symbol:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py#TestPutawayRule.test_putaway_rules_multi_uom_whole_uom": "Verifies whole-number UOMs are not allocated fractional quantities.",
+  "symbol:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py#TestPutawayRule.test_putaway_rules_skip_undersized_whole_uom_rule": "Verifies a rule whose free space is less than one whole UOM is skipped.",
+  "symbol:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py#TestPutawayRule.test_putaway_rules_with_reoccurring_item": "Verifies the same item appearing on several rows consumes shared rule capacity correctly.",
+  "symbol:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py#TestPutawayRule.test_validate_over_receipt_in_warehouse": "Verifies receiving more than a rule's capacity raises an over receipt error.",
+  "symbol:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py#TestPutawayRule.test_putaway_rule_on_stock_entry_material_transfer": "Verifies rules set the target warehouse on a Material Transfer Stock Entry.",
+  "symbol:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py#TestPutawayRule.test_putaway_rule_on_stock_entry_material_transfer_reoccuring_item": "Verifies a re-occurring item in a Material Transfer is split correctly across rules.",
+  "symbol:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py#TestPutawayRule.test_putaway_rule_on_stock_entry_material_transfer_batch_serial_item": "Verifies batch and serial items are allocated across rules in a Material Transfer.",
+  "symbol:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py#TestPutawayRule.test_putaway_rule_on_stock_entry_material_receipt": "Verifies rules apply on a Material Receipt Stock Entry.",
+  "symbol:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py#TestPutawayRule.test_warehouse_capacity_dashbord": "Verifies the warehouse capacity dashboard reports rule capacity and usage.",
+  "symbol:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py#TestPutawayRule.test_warehouse_capacity_dashboard_sorts_before_paging": "Verifies the capacity dashboard sorts results before paginating.",
+  "symbol:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py#TestPutawayRule.test_warehouse_capacity_dashboard_permissions": "Verifies the capacity dashboard enforces permissions.",
+  "symbol:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py#TestPutawayRule.test_putaway_rule_keeps_the_rejected_qty": "Verifies the rejected qty stays on the first split row only.",
+  "symbol:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py#TestPutawayRule.test_putaway_rule_keeps_rows_sent_without_stock_qty": "Verifies rows sent without stock_qty are still handled and kept.",
+  "symbol:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py#TestPutawayRule.test_putaway_rule_capacity_is_set_before_it_is_checked": "Verifies stock_capacity is computed before the capacity validation runs.",
+  "symbol:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py#TestPutawayRule.test_putaway_rule_needs_an_enabled_ledger_warehouse_and_a_stock_item": "Verifies a rule is rejected for group or disabled warehouses and for non-stock items.",
+  "symbol:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py#TestPutawayRule.test_putaway_rule_splits_serials_by_stock_qty": "Verifies serial numbers are split according to stock qty.",
+  "symbol:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py#TestPutawayRule.test_putaway_rule_free_space_is_shared_across_source_warehouses": "Verifies free space is shared across rows with different source warehouses.",
+  "symbol:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py#TestPutawayRule.make_item_with_two_batches": "Test helper that creates a batch item with two batches of stock.",
+  "symbol:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py#TestPutawayRule.test_putaway_rule_splits_the_picked_batch_bundle": "Verifies a picked batch bundle is split across the rows created by the rules.",
+  "symbol:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py#TestPutawayRule.test_putaway_rule_keeps_the_picked_bundle_when_only_the_target_changes": "Verifies a bundle is kept intact when the row is not split and only the target warehouse changes.",
+  "symbol:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py#TestPutawayRule.test_putaway_rule_preview_leaves_the_saved_bundle_alone": "Verifies a preview (sync) call copies bundles and does not mutate the saved bundle.",
+  "symbol:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py#TestPutawayRule.test_putaway_rule_preview_refuses_a_bundle_the_user_cannot_read": "Verifies the preview is refused when the user cannot read a referenced bundle.",
+  "symbol:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py#TestPutawayRule.test_putaway_rule_moves_the_receipt_bundle_to_the_rule_warehouse": "Verifies an inward receipt bundle's warehouse is moved to the rule warehouse.",
+  "symbol:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py#TestPutawayRule.test_putaway_rule_keeps_the_rejected_bundle_on_the_first_row_only": "Verifies the rejected serial and batch bundle is retained only on the first split row.",
+  "symbol:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py#create_putaway_rule": "Test helper that builds and saves a Putaway Rule with defaults (company `_Test Company`, priority 1, capacity 1, UOM defaulting to the stock UOM)."
+ },
+ "notes": {
+  "module:erpnext/stock/doctype/putaway_rule": "## Putaway Rule\n\n- **Doctype**: a rule says item X may be stored in warehouse W up to `capacity` (in `uom`, converted to `stock_capacity`), with a `priority`.\n- **Allocation**: `apply_putaway_rule`, called from Purchase Receipt and Stock Entry, splits rows across rule warehouses by priority, then by free space. It honours whole-number UOMs, serial numbers, rejected qty and Serial and Batch Bundles.\n- **Enforcement**: `validate_putaway_capacity` is called by Purchase Receipt, Stock Entry, Purchase Invoice and Stock Reconciliation to block over-receipt.\n- **Security**: the whitelisted endpoint checks doctype, write permission, company user permissions and bundle readability.\n- **UI**: `putaway_rule.js` computes stock capacity on the form. `putaway_rule_list.js` adds status indicators and a link to the Warehouse Capacity Summary report."
+ },
+ "tags": {
+  "module:erpnext/stock/doctype/putaway_rule": [
+   "stock",
+   "warehouse",
+   "putaway",
+   "capacity"
+  ],
+  "file:erpnext/stock/doctype/putaway_rule/putaway_rule.py": [
+   "doctype",
+   "allocation",
+   "validation"
+  ],
+  "file:erpnext/stock/doctype/putaway_rule/test_putaway_rule.py": [
+   "tests"
+  ]
+ },
+ "concepts": [
+  {
+   "name": "Putaway rule allocation",
+   "summary": "Splitting received or transferred item rows across warehouses by rule priority and free capacity.",
+   "members": [
+    "symbol:erpnext/stock/doctype/putaway_rule/putaway_rule.py#_apply_putaway_rule",
+    "symbol:erpnext/stock/doctype/putaway_rule/putaway_rule.py#select_vacant_rules",
+    "symbol:erpnext/stock/doctype/putaway_rule/putaway_rule.py#add_row",
+    "symbol:erpnext/stock/doctype/putaway_rule/putaway_rule.py#_split_bundles"
+   ]
+  }
+ ],
+ "flows": [
+  {
+   "name": "Apply putaway rule",
+   "summary": "Client or document triggers rule application to split rows across warehouses.",
+   "steps": [
+    "symbol:erpnext/stock/doctype/putaway_rule/putaway_rule.py#apply_putaway_rule",
+    "symbol:erpnext/stock/doctype/putaway_rule/putaway_rule.py#_apply_putaway_rule",
+    "symbol:erpnext/stock/doctype/putaway_rule/putaway_rule.py#get_item_putaway_rules",
+    "symbol:erpnext/stock/doctype/putaway_rule/putaway_rule.py#select_vacant_rules",
+    "symbol:erpnext/stock/doctype/putaway_rule/putaway_rule.py#add_row",
+    "symbol:erpnext/stock/doctype/putaway_rule/putaway_rule.py#_items_changed",
+    "symbol:erpnext/stock/doctype/putaway_rule/putaway_rule.py#_split_bundles"
+   ]
+  }
+ ]
+}

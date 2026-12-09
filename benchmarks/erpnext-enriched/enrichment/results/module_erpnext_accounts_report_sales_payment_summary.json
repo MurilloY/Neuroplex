@@ -1,0 +1,91 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/sales_payment_summary": "The Sales Payment Summary script report, which shows sales, taxes and payments from submitted Sales Invoices grouped by posting date and invoice owner, in company currency. The standard view combines payments from POS payment lines, Payment Entries and Journal Entries. The POS view also groups by warehouse and uses only the amounts recorded on the invoice. Rows are limited to the Sales Invoices the session user may read.",
+  "file:erpnext/accounts/report/sales_payment_summary/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/accounts/report/sales_payment_summary/sales_payment_summary.js": "Client-side definition of the report filters: from date, to date, company, owner, \"Show only POS\" and \"Show Payment Details\". It offers no customer filter, although the Python code supports one.",
+  "file:erpnext/accounts/report/sales_payment_summary/sales_payment_summary.py": "Server side of the report. It builds the columns and uses the Frappe query builder to aggregate permitted, submitted Sales Invoices and their payments, with separate paths for the standard and POS views.",
+  "file:erpnext/accounts/report/sales_payment_summary/test_sales_payment_summary.py": "Integration tests for the report. They cover payment sources, cancellations, company-currency amounts, change deduction, POS row grouping and labels, and user permissions, and include the fixture helpers.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/sales_payment_summary.py#execute": "Report entry point: validates the date range, builds the columns and returns `(columns, data)`, using the POS data path when `is_pos` is set and the standard path otherwise.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/sales_payment_summary.py#get_pos_columns": "Returns the POS view columns: date, owner, payment mode, sales, taxes, payments, warehouse and cost center. The owner column ignores user permissions on the User link.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/sales_payment_summary.py#get_columns": "Returns the POS columns when `is_pos` is set. Otherwise returns the six standard columns, without warehouse or cost center.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/sales_payment_summary.py#get_pos_sales_payment_data": "Builds the POS rows by merging the totals per owner, date and warehouse with the payment mode and cost center of the earliest invoice in each group. Those two labels therefore do not describe every invoice in the row.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/sales_payment_summary.py#get_sales_payment_data": "Builds the standard view rows per owner and posting date, either with a comma-joined list of payment modes and a payment total, or with `payment_detail`, a sales row followed by one row per mode. Detail rows carry a seventh value that has no matching column.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/sales_payment_summary.py#apply_conditions": "Adds the date, company, customer, owner and `is_pos` filters as parameterized `where` clauses to a query, reading the columns from the given Sales Invoice table or subquery.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/sales_payment_summary.py#get_invoice_item_totals": "Returns a subquery with one row per invoice, taking `warehouse` and `cost_center` from its lowest-`idx` item so the two always belong to the same line. Despite the name, it computes no totals.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/sales_payment_summary.py#get_invoice_totals": "Returns a subquery of permitted Sales Invoices with company-currency net total, taxes, paid amount net of change, and outstanding amount. Docstatus and user filters are left to the caller.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/sales_payment_summary.py#get_representative_payments": "Returns a subquery giving each invoice's mode of payment from its first (lowest-`idx`) Sales Invoice Payment line.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/sales_payment_summary.py#get_pos_row_labels": "Returns a map from `(owner, posting_date, warehouse)` to the earliest invoice's cost center and mode of payment. The earliest is chosen in Python by `(creation, name)`, so database collation does not affect the result.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/sales_payment_summary.py#get_pos_invoice_data": "Aggregates submitted, permitted invoices by owner, posting date and first-item warehouse, returning net total, taxes, paid amount net of change, and outstanding amount.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/sales_payment_summary.py#get_sales_invoice_data": "Aggregates permitted, submitted Sales Invoices by owner and posting date in company currency. The standard view uses only its net total and taxes; payments are computed separately.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/sales_payment_summary.py#get_mode_of_payments": "Returns the distinct payment modes per owner and invoice date, from invoice payment lines, Payment Entries and Journal Entries (using `voucher_type` as the mode, excluding exchange gain or loss). Keys follow the invoice's date, not the payment's.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/sales_payment_summary.py#get_invoices": "Returns the names of submitted Sales Invoices that the user may read and that match the filters.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/sales_payment_summary.py#get_mode_of_payment_details": "Returns `(mode, amount)` pairs per owner and invoice date, summing invoice payment lines, Payment Entry allocations at the party account exchange rate, and Journal Entry credits with `UNION ALL`. It then subtracts change from the matching cash mode.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/test_sales_payment_summary.py#TestSalesPaymentSummary": "Test suite for the Sales Payment Summary report, covering both its helper queries and the output of `execute`.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/test_sales_payment_summary.py#TestSalesPaymentSummary.test_get_mode_of_payments": "Checks that modes from Payment Entries are listed and that Cash disappears after its Payment Entries are cancelled. The choice of mode depends on the parity of the invoice name's numeric suffix.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/test_sales_payment_summary.py#TestSalesPaymentSummary.test_pos_invoice_warehouse_and_cost_center_come_from_one_item": "Checks that a POS row's warehouse and cost center come from the same item line on a multi-line invoice.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/test_sales_payment_summary.py#TestSalesPaymentSummary.test_pos_row_labels_come_from_the_earliest_invoice": "Checks that invoices sharing a group produce one row whose cost center and payment mode both come from the earliest invoice.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/test_sales_payment_summary.py#TestSalesPaymentSummary.test_get_mode_of_payments_details": "Checks that cancelling a Credit Card Payment Entry lowers the Credit Card amount in the payment details.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/test_sales_payment_summary.py#TestSalesPaymentSummary.test_get_pos_invoice_data": "Regression test that the POS query runs on both database engines, aggregates the paid amount and accepts the customer filter.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/test_sales_payment_summary.py#TestSalesPaymentSummary.test_equal_payments_from_different_sources_are_all_summed": "Checks that equal amounts from a POS payment and a Payment Entry are both counted rather than de-duplicated.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/test_sales_payment_summary.py#TestSalesPaymentSummary.test_sales_and_taxes_are_in_company_currency": "Checks that a USD invoice's net total and taxes are reported converted to company currency.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/test_sales_payment_summary.py#TestSalesPaymentSummary.test_journal_entry_payment_on_a_later_day_is_reported_against_the_invoice": "Checks that a Journal Entry receipt posted the next day is reported against the invoice's row, in both summary and detail modes.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/test_sales_payment_summary.py#TestSalesPaymentSummary.test_foreign_currency_receipt_is_reported_at_the_amount_received": "Checks that a USD invoice paid at a lower rate shows the company-currency amount actually received, with the exchange loss entry not counted as a payment.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/test_sales_payment_summary.py#TestSalesPaymentSummary.test_pos_view_deducts_change_from_payments": "Checks that the POS view reports payments net of the change returned to the customer.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/test_sales_payment_summary.py#TestSalesPaymentSummary.test_pos_view_includes_foreign_currency_invoices": "Checks that the POS view includes foreign-currency invoices, with sales and payments in company currency.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/test_sales_payment_summary.py#TestSalesPaymentSummary.test_rows_are_limited_to_permitted_invoices": "Checks, in both views, that a user restricted to one Customer sees only that customer's amounts.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/test_sales_payment_summary.py#run_report": "Test helper that runs `execute` for `_Test Company` and today, with an optional customer and filter overrides, and returns the data rows.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/test_sales_payment_summary.py#make_pos_invoice": "Test helper that inserts and submits a POS Sales Invoice with one Cash payment of the given amount.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/test_sales_payment_summary.py#make_paid_invoice": "Test helper that submits a Sales Invoice and then pays it with a Cash Payment Entry.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/test_sales_payment_summary.py#make_journal_entry_receipt": "Test helper that settles an invoice in full with a submitted `Cash Entry` Journal Entry on the given date.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/test_sales_payment_summary.py#make_restricted_user": "Test helper that creates, if needed, an Accounts User and adds a Customer user permission for them.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/test_sales_payment_summary.py#create_mode_of_payment": "Test helper that creates, if missing, a Bank-type Mode of Payment with a default account for the company, and returns its name.",
+  "symbol:erpnext/accounts/report/sales_payment_summary/test_sales_payment_summary.py#create_sales_invoice_record": "Test helper that returns an unsaved INR Sales Invoice dated today with one `Consulting` item at rate 10000; the caller inserts and submits it."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/sales_payment_summary": "## Sales Payment Summary\n\n`sales_payment_summary.js` declares the filters, `sales_payment_summary.py` runs the queries and `test_sales_payment_summary.py` covers both views.\n\n**Standard view** (grouped by owner and invoice date)\n- Sales and taxes: `get_sales_invoice_data`\n- Mode names: `get_mode_of_payments`\n- Amounts: `get_mode_of_payment_details` (invoice payment lines, Payment Entry, Journal Entry, minus cash change)\n\n**POS view** (grouped by owner, date and first-item warehouse)\n- Totals: `get_pos_invoice_data`\n- Payment mode and cost center labels: `get_pos_row_labels`, taken from the earliest invoice\n\n**Things to watch**\n- Permissions are applied through the `get_permitted_invoices` subquery.\n- Later payments count toward the invoice's date, even if they were posted after `to_date`.\n- `payment_detail` has no effect in the POS view.\n- From reading the query, not tested: change is summed over a join with Cash payment lines, so an invoice with several Cash lines of the same mode would likely have its change subtracted more than once."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/sales_payment_summary": [
+   "report",
+   "accounts",
+   "sales",
+   "payments",
+   "pos"
+  ],
+  "file:erpnext/accounts/report/sales_payment_summary/sales_payment_summary.py": [
+   "report",
+   "query-builder",
+   "permissions"
+  ],
+  "file:erpnext/accounts/report/sales_payment_summary/sales_payment_summary.js": [
+   "report-filters",
+   "ui"
+  ],
+  "file:erpnext/accounts/report/sales_payment_summary/test_sales_payment_summary.py": [
+   "tests"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Sales Payment Summary: standard view",
+   "summary": "Aggregates invoice sales and taxes, then attaches payment modes and amounts per owner and invoice date.",
+   "steps": [
+    "symbol:erpnext/accounts/report/sales_payment_summary/sales_payment_summary.py#execute",
+    "symbol:erpnext/accounts/report/sales_payment_summary/sales_payment_summary.py#get_sales_payment_data",
+    "symbol:erpnext/accounts/report/sales_payment_summary/sales_payment_summary.py#get_sales_invoice_data",
+    "symbol:erpnext/accounts/report/sales_payment_summary/sales_payment_summary.py#get_mode_of_payments",
+    "symbol:erpnext/accounts/report/sales_payment_summary/sales_payment_summary.py#get_mode_of_payment_details"
+   ]
+  },
+  {
+   "name": "Sales Payment Summary: POS view",
+   "summary": "Aggregates POS invoices by owner, date and warehouse, then labels each row from its earliest invoice.",
+   "steps": [
+    "symbol:erpnext/accounts/report/sales_payment_summary/sales_payment_summary.py#execute",
+    "symbol:erpnext/accounts/report/sales_payment_summary/sales_payment_summary.py#get_pos_sales_payment_data",
+    "symbol:erpnext/accounts/report/sales_payment_summary/sales_payment_summary.py#get_pos_invoice_data",
+    "symbol:erpnext/accounts/report/sales_payment_summary/sales_payment_summary.py#get_pos_row_labels"
+   ]
+  }
+ ]
+}

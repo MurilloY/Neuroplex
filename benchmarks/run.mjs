@@ -5,13 +5,14 @@
  * answer quality.
  *
  *   node benchmarks/run.mjs --project <checkout> --brain <brain> --suite benchmarks/fastapi \
- *     [--repeat 3] [--model sonnet] [--only id1,id2] [--modes baseline,brain,guided]
+ *     [--repeat 3] [--model sonnet] [--only id1,id2] [--modes baseline,brain,guided,enriched]
  *     [--max-turns 14] [--results results] [--cli <local cli>]
  *
  * Both modes run headless (`claude -p --output-format json`) in the project
  * folder, with no user settings, no other MCP servers and the same read-only
  * tools (Read, Grep, Glob, Bash ls/find). The brain mode adds the Neuroplex MCP
- * server, and the guided mode also the guidance `neuroplex connect` writes. Before any run, the
+ * server, and the guided mode also the guidance `neuroplex connect` writes. The enriched mode is
+ * the guided mode run on a brain with AI enrichment, under its own name. Before any run, the
  * setup is checked: the checkout must be at the suite's pinned commit, and the brain must answer.
  * Raw results go to <suite>/<results>/raw/*.json; then run judge.mjs and report.mjs.
  *
@@ -61,7 +62,7 @@ await mkdir(rawDir, { recursive: true });
 
 async function mcpConfig(mode) {
   const servers = {};
-  if (mode === 'brain' || mode === 'guided') {
+  if (mode !== 'baseline') {
     if (!brain) throw new Error('--brain is required for the brain mode');
     servers.neuroplex = neuroplex
       ? { command: process.execPath, args: [neuroplex, 'serve', '--brain', brain] }
@@ -90,7 +91,7 @@ const CLAUDE = claudeBinary();
 
 function runClaude(question, mode, config) {
   const tools = mode === 'baseline' ? READ_ONLY_TOOLS : [...READ_ONLY_TOOLS, 'mcp__neuroplex'];
-  const system = mode === 'guided' ? `${SYSTEM} ${GUIDANCE}` : SYSTEM;
+  const system = mode === 'guided' || mode === 'enriched' ? `${SYSTEM} ${GUIDANCE}` : SYSTEM;
   const cliArgs = [
     '-p', question,
     '--output-format', 'stream-json', '--verbose',
@@ -136,7 +137,7 @@ function runClaude(question, mode, config) {
 
 /** Stop before spending any usage if the setup is wrong: a wrong commit or a brain that does not answer. */
 function preflight() {
-  const unknown = modes.filter((m) => !['baseline', 'brain', 'guided'].includes(m));
+  const unknown = modes.filter((m) => !['baseline', 'brain', 'guided', 'enriched'].includes(m));
   if (unknown.length) throw new Error(`Unknown mode(s): ${unknown.join(', ')}`);
   if (!existsSync(project)) throw new Error(`No checkout at ${project}`);
   if (suiteConfig.commit) {

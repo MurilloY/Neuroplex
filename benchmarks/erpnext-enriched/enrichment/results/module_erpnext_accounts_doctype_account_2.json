@@ -1,0 +1,17 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/account": "Defines the Account doctype, the nested-set tree behind each company's Chart of Accounts that ledger entries post against. `account.py` enforces the tree, type, currency, freeze and ledger-history rules, keeps parent and child company charts in sync, and provides rename, renumber, merge and group/ledger conversion operations. `account.js` and `account_tree.js` supply the form and Chart of Accounts tree UI, the `chart_of_accounts` submodule builds a company's initial tree from templates, and `test_account.py` covers the behaviour and shares helpers such as `create_account` with other test suites."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/account": "### Account module\n\n**Files**\n- `account.py`: the `Account(NestedSet)` controller (parent field `parent_account`) and its module-level API.\n- `account.json`: the doctype schema.\n- `account.js`: form actions (merge, update name/number, group/ledger conversion, General Ledger link).\n- `account_tree.js`: Chart of Accounts tree view, with optional balances and badges for account number, foreign currency and frozen state.\n- `chart_of_accounts/`: chart templates and the import logic.\n- `test_account.py`: tests and shared helpers.\n\n**Rules to know**\n- Root accounts must be groups and cannot be edited.\n- `root_type` and `report_type` are inherited from the parent, and changes on a group cascade to its descendants. `report_type` cannot change if the subtree has ledger entries.\n- A `Stock` account cannot change type while stock ledger entries exist for its warehouses. Changing a Receivable or Payable account with entries only warns and adds a comment.\n- In a company hierarchy, accounts are normally added and renamed from the root company and synced down. `allow_account_creation_against_child_company` overrides this.\n- `validate` is skipped entirely when `frappe.local.flags.allow_unverified_charts` is set.\n\n**Rename and merge**\n- `update_account_number` and `merge_account` are POST-only whitelisted methods. Outside tests, they refuse to run if GL Entry was updated in the last 5 minutes or is locked.\n- The document name is derived as `number - name - abbr`.\n- Merging requires the same group flag, root type, company and currency (plus account type for ledgers), and the resulting balance must respect `balance_must_be`.\n- The `from_descendant` argument is deprecated and ignored."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/account": [
+   "accounting",
+   "chart-of-accounts",
+   "doctype",
+   "nested-set",
+   "multi-company"
+  ]
+ }
+}

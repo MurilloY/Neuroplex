@@ -1,0 +1,46 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/stock_projected_qty": "The Stock Projected Qty query report gives a current snapshot, per item and warehouse, of actual, incoming and reserved quantities from `Bin`, with the resulting projected quantity. It also compares that projection with the item's reorder levels to show shortages. The Python file builds the data, the JS file declares the filters, and the tests check quantities, filtering, shortage and UOM behaviour.",
+  "file:erpnext/stock/report/stock_projected_qty/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/stock/report/stock_projected_qty/stock_projected_qty.js": "Client-side definition of the \"Stock Projected Qty\" report filters: company, warehouse, item, item group, brand and include UOM. The company defaults to the user's default, and the warehouse picker is limited to the selected company.",
+  "file:erpnext/stock/report/stock_projected_qty/stock_projected_qty.py": "Server side of the report: it reads `Bin` rows and item master data, subtracts POS reservations from projected quantity, computes the shortage against reorder levels and optionally adds columns converted to another UOM.",
+  "file:erpnext/stock/report/stock_projected_qty/test_stock_projected_qty.py": "Integration tests for the report, covering the projected quantity components, shortage calculation (including POS reservations), company and item filters, and the include UOM option.",
+  "symbol:erpnext/stock/report/stock_projected_qty/stock_projected_qty.py#execute": "Report entry point that returns `(columns, data)`, with one row per `Bin` whose item is active and passes the brand and item group (including descendants) filters. It subtracts POS reserved quantity from `projected_qty` before computing `shortage_qty`, calls `get_pos_reserved_qty` once per row, and also runs the check for an in-progress valuation repost.",
+  "symbol:erpnext/stock/report/stock_projected_qty/stock_projected_qty.py#get_columns": "Returns the translated column definitions, whose order must match the row lists built in `execute`. Quantity columns are marked `convertible: \"qty\"` so they can be repeated in the included UOM.",
+  "symbol:erpnext/stock/report/stock_projected_qty/stock_projected_qty.py#get_bin_list": "Queries `Bin` quantities ordered by item and warehouse, filtered by item, company and warehouse (including its child warehouses). It also applies the allowed-warehouses condition from Company Restriction; a warehouse filter that matches no record is silently ignored.",
+  "symbol:erpnext/stock/report/stock_projected_qty/stock_projected_qty.py#get_item_map": "Returns a map of enabled, non-expired stock items that have at least one `Bin`, each with its `Item Reorder` rows and, if `include_uom` is given, that UOM's conversion factor. The end-of-life zero-date condition is added only on non-Postgres databases.",
+  "symbol:erpnext/stock/report/stock_projected_qty/test_stock_projected_qty.py#TestStockProjectedQty": "Test suite for the correctness of the report, using the warehouse `Stores - _TC` as a clean zero baseline so quantity assertions can be exact.",
+  "symbol:erpnext/stock/report/stock_projected_qty/test_stock_projected_qty.py#TestStockProjectedQty.run_report": "Helper that runs `execute` for `_Test Company` and an item, optionally restricted to a warehouse, and turns each row list into a dict keyed by fieldname.",
+  "symbol:erpnext/stock/report/stock_projected_qty/test_stock_projected_qty.py#TestStockProjectedQty.test_projected_qty_includes_actual_and_ordered": "Checks that a stock receipt of 10 plus a purchase order of 5 gives a projected quantity of 15.",
+  "symbol:erpnext/stock/report/stock_projected_qty/test_stock_projected_qty.py#TestStockProjectedQty.test_projected_qty_includes_all_quantity_components": "Writes every quantity component directly into a `Bin`, recalculates `projected_qty`, and checks that the report shows each component and the expected total of 172.",
+  "symbol:erpnext/stock/report/stock_projected_qty/test_stock_projected_qty.py#TestStockProjectedQty.test_shortage_qty_from_reorder_level": "Checks that `shortage_qty` equals the warehouse reorder level minus projected quantity (20 - 10).",
+  "symbol:erpnext/stock/report/stock_projected_qty/test_stock_projected_qty.py#TestStockProjectedQty.test_company_filter_excludes_other_company_warehouses": "Checks that the company filter leaves out stock held in another company's warehouse.",
+  "symbol:erpnext/stock/report/stock_projected_qty/test_stock_projected_qty.py#TestStockProjectedQty.test_item_filter_returns_only_requested_item": "Checks that filtering by item code returns rows only for that item.",
+  "symbol:erpnext/stock/report/stock_projected_qty/test_stock_projected_qty.py#TestStockProjectedQty.test_shortage_qty_takes_off_pos_reserved_qty": "Mocks `get_pos_reserved_qty` to return 5 and checks that it is subtracted from projected quantity before the shortage is computed.",
+  "symbol:erpnext/stock/report/stock_projected_qty/test_stock_projected_qty.py#TestStockProjectedQty.test_include_uom_leaves_items_without_that_uom_blank": "Checks that when an item has no conversion for the included UOM, the converted quantity column is `None` and the stock-UOM quantity is unchanged."
+ },
+ "notes": {
+  "module:erpnext/stock/report/stock_projected_qty": "## Stock Projected Qty report\n\n**Flow:** `execute` → `get_columns`, `get_bin_list` (quantities), `get_item_map` (item data and reorder levels) → per-row filtering, POS adjustment and shortage → `update_included_uom_in_report`.\n\n**Things to know**\n- `projected_qty` comes from the stored `Bin` value; the report only subtracts POS reserved quantity on top of it.\n- `brand` and `item_group` are filtered in Python, while item, company and warehouse are filtered in SQL.\n- `shortage_qty` is calculated only when a reorder level or reorder quantity is set for that exact warehouse.\n- Rows are positional lists, so column order in `get_columns` must match `execute`.\n- Warehouse visibility also follows Company Restriction.\n- The report is opened from the Item form and Item list."
+ },
+ "tags": {
+  "module:erpnext/stock/report/stock_projected_qty": [
+   "stock",
+   "report",
+   "projected-qty",
+   "reorder"
+  ],
+  "file:erpnext/stock/report/stock_projected_qty/stock_projected_qty.py": [
+   "report",
+   "bin",
+   "shortage"
+  ],
+  "file:erpnext/stock/report/stock_projected_qty/stock_projected_qty.js": [
+   "report",
+   "filters",
+   "ui"
+  ],
+  "file:erpnext/stock/report/stock_projected_qty/test_stock_projected_qty.py": [
+   "test"
+  ]
+ }
+}

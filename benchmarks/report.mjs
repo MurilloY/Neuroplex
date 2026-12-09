@@ -50,7 +50,7 @@ function quality(answer, gold) {
 const usedTool = (r) => {
   const calls = r.toolCalls;
   if (!calls) return NaN;
-  if (r.mode === 'brain' || r.mode === 'guided') return calls.some((c) => c.name.startsWith('mcp__neuroplex')) ? 1 : 0;
+  if (r.mode !== 'baseline') return calls.some((c) => c.name.startsWith('mcp__neuroplex')) ? 1 : 0;
   return NaN;
 };
 
@@ -123,9 +123,9 @@ function pBetter(diffs, n = 5000) {
   return notBetter / n;
 }
 
-const ORDER = ['baseline', 'brain', 'guided'];
+const ORDER = ['baseline', 'brain', 'guided', 'enriched'];
 const MODES = ORDER.filter((m) => runs.some((r) => r.mode === m));
-const LABEL = { baseline: 'Without brain', brain: 'Brain available', guided: 'Brain + guidance', ...config.labels };
+const LABEL = { baseline: 'Without brain', brain: 'Brain available', guided: 'Brain + guidance', enriched: 'Enriched brain + guidance', ...config.labels };
 
 const metricsOf = (filter) => runs.filter(filter).map((r) => metric(r, questions.find((q) => q.id === r.id)));
 const splitIds = (split) => questions.filter((q) => !split || q.split === split).map((q) => q.id);

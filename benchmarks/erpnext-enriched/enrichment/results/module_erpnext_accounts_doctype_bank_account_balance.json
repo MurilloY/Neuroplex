@@ -1,0 +1,33 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/bank_account_balance": "Defines the `Bank Account Balance` DocType, which records the closing balance shown on a bank statement for a company bank account on a given date. It allows only one record per `bank_account` and `date`, enforced both in `validate` and by a database unique constraint. The `bank_account` module reads, upserts and deletes these records, and the banking frontend lists and deletes them during bank reconciliation.",
+  "file:erpnext/accounts/doctype/bank_account_balance/__init__.py": "Package marker that makes the `bank_account_balance` DocType folder importable as a Python module.",
+  "file:erpnext/accounts/doctype/bank_account_balance/bank_account_balance.js": "Client-side form script stub for `Bank Account Balance`. All of its code is commented out, so it adds no form behaviour.",
+  "file:erpnext/accounts/doctype/bank_account_balance/bank_account_balance.py": "Server controller for `Bank Account Balance`: validates that the account is a company account and that no other balance exists for the same date. Its `on_doctype_update` hook adds a unique constraint on (`bank_account`, `date`), and the v16 deduplication patch also calls it.",
+  "file:erpnext/accounts/doctype/bank_account_balance/test_bank_account_balance.py": "Integration test for the one-balance-per-account-per-date rule and for updating an existing balance through `set_closing_balance_as_per_statement`.",
+  "symbol:erpnext/accounts/doctype/bank_account_balance/bank_account_balance.py#BankAccountBalance": "Document class for a statement closing balance, with `bank_account`, `date`, `balance` and a read-only `company` fetched from the bank account. Its only custom logic is `validate`.",
+  "symbol:erpnext/accounts/doctype/bank_account_balance/bank_account_balance.py#BankAccountBalance.validate": "Throws if the linked `Bank Account` is not a company account (`is_company_account`). Raises `frappe.DuplicateEntryError` if another record already exists for the same bank account and date.",
+  "symbol:erpnext/accounts/doctype/bank_account_balance/test_bank_account_balance.py#IntegrationTestBankAccountBalance": "`IntegrationTestCase` suite for `Bank Account Balance`, covering uniqueness per date and in-place updates.",
+  "symbol:erpnext/accounts/doctype/bank_account_balance/test_bank_account_balance.py#IntegrationTestBankAccountBalance.test_duplicate_balance_and_update": "Checks that inserting a copy for the same date raises `DuplicateEntryError`, that `set_closing_balance_as_per_statement` updates the existing record without creating another, and that a different date is accepted. Database changes are rolled back on cleanup."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/bank_account_balance": "## Bank Account Balance\n\nStores statement closing balances, one per (`bank_account`, `date`).\n\n**Rules**\n- Only company bank accounts (`is_company_account`) can have balances.\n- Uniqueness is checked in `BankAccountBalance.validate` (readable error) and by the DB constraint added in `on_doctype_update`.\n\n**Collaborators**\n- `bank_account.py`:\n  - `get_closing_balance_as_per_statement` returns the latest balance on or before a date, or `0` with no date if there is none.\n  - `set_closing_balance_as_per_statement` checks write permission on the `Bank Account`, then creates or updates the record.\n  - `BankAccount.on_trash` deletes the account's balances.\n- `patches/v16_0/deduplicate_bank_account_balances.py`: keeps the most recently modified record of each duplicate group, deletes the others, then calls `on_doctype_update` to add the constraint.\n- `banking/src/components/features/BankReconciliation/BankBalance.tsx`: lists and deletes records.\n\n**Permissions:** System Manager, Accounts User and Accounts Manager can create, edit and delete; Auditor has read access only.\n\nThe `.js` form script is an empty stub."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/bank_account_balance": [
+   "accounts",
+   "banking",
+   "reconciliation",
+   "doctype"
+  ],
+  "file:erpnext/accounts/doctype/bank_account_balance/bank_account_balance.py": [
+   "doctype",
+   "validation",
+   "unique-constraint"
+  ],
+  "file:erpnext/accounts/doctype/bank_account_balance/test_bank_account_balance.py": [
+   "test",
+   "integration"
+  ]
+ }
+}

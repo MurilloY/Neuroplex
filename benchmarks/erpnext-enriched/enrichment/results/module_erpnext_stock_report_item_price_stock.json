@@ -1,0 +1,43 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/item_price_stock": "The \"Item Price Stock\" query report, which puts each currently valid Item Price next to the item's stock on hand in each warehouse. The Python file builds the columns and rows, the JS file adds an optional Item filter, and the tests cover permissions, price validity and UOM display. It requires read permission on Item Price and applies company restrictions to items and warehouses.",
+  "file:erpnext/stock/report/item_price_stock/__init__.py": "Package marker for the Item Price Stock report folder.",
+  "file:erpnext/stock/report/item_price_stock/item_price_stock.js": "Client-side definition of the \"Item Price Stock\" query report. It declares one optional filter, `item_code`, a link to Item.",
+  "file:erpnext/stock/report/item_price_stock/item_price_stock.py": "Server side of the Item Price Stock report. It checks permission, defines the columns, and joins currently valid Item Prices with Item and Bin to show buying and selling rates alongside stock quantity per warehouse.",
+  "file:erpnext/stock/report/item_price_stock/test_item_price_stock.py": "Integration tests for the Item Price Stock report. They cover rate and stock values, the Item Price read permission, exclusion of expired prices, and the separation of Price UOM from Stock UOM.",
+  "symbol:erpnext/stock/report/item_price_stock/item_price_stock.py#execute": "Report entry point. It throws a PermissionError unless the user can read Item Price, then returns the columns and data rows.",
+  "symbol:erpnext/stock/report/item_price_stock/item_price_stock.py#get_columns": "Returns the column definitions for item, warehouse, stock quantity and Stock UOM, buying and selling price list and rate, Price UOM, customer and supplier. A hidden `currency` column drives the formatting of the rate columns.",
+  "symbol:erpnext/stock/report/item_price_stock/item_price_stock.py#get_data": "Thin wrapper that returns the rows from `get_item_price_qty_data`. Its `columns` argument is unused.",
+  "symbol:erpnext/stock/report/item_price_stock/item_price_stock.py#get_item_price_qty_data": "Queries Item Prices valid today, inner-joined to Item and left-joined to Bin, with the optional item filter and company restrictions on items and warehouses. It returns one row per price and warehouse bin (stock 0 when there is no bin), filling buying or selling fields from `get_price_map`. `filters` must be a dict, since `None` is not handled.",
+  "symbol:erpnext/stock/report/item_price_stock/item_price_stock.py#get_price_map": "Maps each given Item Price name that is flagged buying (or selling) to its price list and rate, using keys such as \"Buying Rate\" or \"Selling Price List\". It returns an empty map when no names are given.",
+  "symbol:erpnext/stock/report/item_price_stock/test_item_price_stock.py#TestItemPriceStock": "Test suite for the Item Price Stock report, built on `ERPNextTestSuite`. Its `run_report` helper runs `execute` with the given filters and returns only the rows.",
+  "symbol:erpnext/stock/report/item_price_stock/test_item_price_stock.py#TestItemPriceStock.test_price_and_stock_shown": "Creates a Standard Selling price and receives 7 units into \"Stores - _TC\", then checks that exactly one matching row shows rate 300 and stock 7.",
+  "symbol:erpnext/stock/report/item_price_stock/test_item_price_stock.py#TestItemPriceStock.test_users_who_cannot_read_item_prices_cannot_run_it": "Checks that a user with only the Sales User and Stock User roles gets a PermissionError when running the report. It restores the Administrator user afterwards.",
+  "symbol:erpnext/stock/report/item_price_stock/test_item_price_stock.py#TestItemPriceStock.test_only_current_prices_are_listed_with_their_uom_and_party": "Checks that an expired price is left out, while the general, customer-specific and Box-UOM prices each appear with their own UOM and customer.",
+  "symbol:erpnext/stock/report/item_price_stock/test_item_price_stock.py#TestItemPriceStock.test_price_uom_and_stock_uom_are_shown_apart": "Checks that the columns are labelled \"Price UOM\" and \"Stock UOM\", and that a price per Box on an item stocked in Nos reports both units separately."
+ },
+ "notes": {
+  "module:erpnext/stock/report/item_price_stock": "## Item Price Stock report\n\n**Flow:** `execute` (checks Item Price read permission) → `get_columns` and `get_data` → `get_item_price_qty_data` → `get_price_map` (called once for buying, once for selling).\n\n**Behavior to know**\n- Only prices whose `valid_from` / `valid_upto` window includes today are listed. Either bound may be empty.\n- Rows are per Item Price and Bin, so one item repeats across prices and warehouses. Summing `stock_available` over rows would double count.\n- Stock is `Bin.actual_qty` in the Stock UOM. Rates are per Price UOM and are not converted.\n- Customer- and supplier-specific prices are listed alongside general ones.\n- Company restrictions come from `get_allowed_warehouses_condition` (applied in the Bin join) and `get_allowed_masters_condition` (applied to items).\n\nThe folder also holds `item_price_stock.json`, the report definition."
+ },
+ "tags": {
+  "module:erpnext/stock/report/item_price_stock": [
+   "stock",
+   "report",
+   "pricing"
+  ],
+  "file:erpnext/stock/report/item_price_stock/item_price_stock.py": [
+   "report",
+   "item-price",
+   "bin",
+   "permissions"
+  ],
+  "file:erpnext/stock/report/item_price_stock/item_price_stock.js": [
+   "report",
+   "filters",
+   "client"
+  ],
+  "file:erpnext/stock/report/item_price_stock/test_item_price_stock.py": [
+   "test"
+  ]
+ }
+}

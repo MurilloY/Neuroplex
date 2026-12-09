@@ -1,0 +1,63 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/accounts_payable": "The \"Accounts Payable\" script report, which shows outstanding amounts and ageing owed to suppliers and other payable party types. The server side is a thin wrapper around the shared `ReceivablePayableReport` engine from `accounts_receivable`. The client script defines the filters and adds bulk creation of draft Payment Entries from selected Purchase Invoice rows, through `erpnext.accounts.bulk_payment`. The Supplier form and supplier overview also use the report.",
+  "file:erpnext/accounts/report/accounts_payable/__init__.py": "Empty package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/accounts/report/accounts_payable/accounts_payable.js": "Client definition of the Accounts Payable query report: filters (including accounting dimensions), bold-row formatting, row checkboxes and a link to Accounts Payable Summary. For users who can create Payment Entries, it also provides a bulk \"Create Payment Entries\" flow for the selected Purchase Invoices.",
+  "file:erpnext/accounts/report/accounts_payable/accounts_payable.py": "Server entry point of the report. It runs `ReceivablePayableReport` configured for `Payable` accounts, with supplier naming taken from Buying Settings.",
+  "file:erpnext/accounts/report/accounts_payable/test_accounts_payable.py": "Integration tests for the Accounts Payable report covering filters, foreign currency, journal entry payments, grouping, payment terms, project, remarks and ageing. It also checks that the bulk payment helper reports outstanding amounts in company currency.",
+  "symbol:erpnext/accounts/report/accounts_payable/accounts_payable.js#create_payment_entries_from_payable_report": "Collects the checked Purchase Invoice rows and asks `erpnext.accounts.bulk_payment.get_payable_invoices` which of them are still payable according to live data. It opens the confirmation dialog for the payable ones, or shows a message if no rows are selected or none are payable.",
+  "symbol:erpnext/accounts/report/accounts_payable/accounts_payable.js#show_create_payment_entries_dialog": "Shows a dialog that groups payable invoices by supplier and payable account, with totals and a note on excluded invoices. Confirming calls `bulk_payment.create_payment_entries`, which creates one draft Payment Entry per group and re-derives the grouping on the server; the row selection is then cleared.",
+  "symbol:erpnext/accounts/report/accounts_payable/accounts_payable.js#excluded_note_html": "Builds the yellow warning HTML for the dialog, giving the number of excluded invoices and a count per exclusion reason. The reason summary is HTML-escaped.",
+  "symbol:erpnext/accounts/report/accounts_payable/accounts_payable.py#execute": "Report entry point: passes `filters` to `ReceivablePayableReport.run` with `account_type` \"Payable\" and `naming_by` set to Buying Settings `supp_master_name`, and returns the report output. It is also called directly by the supplier overview.",
+  "symbol:erpnext/accounts/report/accounts_payable/test_accounts_payable.py#TestAccountsPayable": "Test suite for the Accounts Payable report, built on `ERPNextTestSuite` and `AccountsTestMixin`. Most tests create a Purchase Invoice of 300 and assert on the rows returned by `execute`.",
+  "symbol:erpnext/accounts/report/accounts_payable/test_accounts_payable.py#TestAccountsPayable.test_blank_and_multiple_payment_terms_filters": "Checks every combination of supplier and invoice payment terms against single, multiple, blank and JSON-string values of the `payment_terms_template` filter. An invoice is expected to appear if either the supplier's terms or the invoice's template matches.",
+  "symbol:erpnext/accounts/report/accounts_payable/test_accounts_payable.py#TestAccountsPayable.setUp": "Sets the shared fixtures: test company, item, supplier \"_Test Supplier 2\" and the USD payable account.",
+  "symbol:erpnext/accounts/report/accounts_payable/test_accounts_payable.py#TestAccountsPayable.test_blank_supplier_group_filter": "Verifies the supplier group filter with the blank-value marker, a parent group (which includes its descendants) and both together. Mixing the blank marker with a nonexistent group must raise `ValidationError`.",
+  "symbol:erpnext/accounts/report/accounts_payable/test_accounts_payable.py#TestAccountsPayable.test_accounts_payable_for_foreign_currency_supplier": "Checks that with `in_party_currency`, a USD invoice is reported with outstanding 300 and currency USD.",
+  "symbol:erpnext/accounts/report/accounts_payable/test_accounts_payable.py#TestAccountsPayable.create_purchase_invoice": "Helper that creates a Purchase Invoice of 300 dated 2021-05-01 for the test supplier, submitting it unless `do_not_submit` is set. It also switches the session user to Administrator.",
+  "symbol:erpnext/accounts/report/accounts_payable/test_accounts_payable.py#TestAccountsPayable.test_invoice_partially_paid_via_journal_entry": "Checks that a Journal Entry of 120 referencing the invoice shows as paid 120 and outstanding 180.",
+  "symbol:erpnext/accounts/report/accounts_payable/test_accounts_payable.py#TestAccountsPayable.test_show_remarks_includes_invoice_remark": "Checks that with `show_remarks` enabled, the invoice's remark appears on its report row.",
+  "symbol:erpnext/accounts/report/accounts_payable/test_accounts_payable.py#TestAccountsPayable.test_group_by_supplier_totals": "Checks that grouping by supplier produces a supplier subtotal row and a \"Total\" row with the expected amounts.",
+  "symbol:erpnext/accounts/report/accounts_payable/test_accounts_payable.py#TestAccountsPayable.test_payment_terms_template_filters": "Checks that a report based on payment terms and filtered by template splits the invoice into two term rows carrying the expected payment term.",
+  "symbol:erpnext/accounts/report/accounts_payable/test_accounts_payable.py#TestAccountsPayable.test_supplier_group_filter": "Verifies filtering by one, several and root supplier groups, passed as a string or a list. A nonexistent group must raise `ValidationError`.",
+  "symbol:erpnext/accounts/report/accounts_payable/test_accounts_payable.py#TestAccountsPayable.test_project_filter": "Checks that the `project` filter returns only the invoice linked to that project, with the correct project and invoiced amount.",
+  "symbol:erpnext/accounts/report/accounts_payable/test_accounts_payable.py#TestAccountsPayable.test_project_on_report_output": "Checks that a report row carries the invoice's project even when no project filter is applied.",
+  "symbol:erpnext/accounts/report/accounts_payable/test_accounts_payable.py#TestAccountsPayable.test_supplier_invoice_date_ageing_without_bill_date": "Checks ageing by \"Supplier Invoice Date\" for an invoice with no `bill_date`: the full 300 is expected in `range1` and `total_due`.",
+  "symbol:erpnext/accounts/report/accounts_payable/test_accounts_payable.py#TestAccountsPayable.test_bulk_payment_outstanding_in_company_currency": "Checks that `bulk_payment.get_payable_invoices` returns outstanding in company currency (24000) for USD invoices, whether the payable account is in USD or in company currency."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/accounts_payable": "## Accounts Payable report\n\n- **Data:** `accounts_payable.py#execute` only configures `ReceivablePayableReport` (in `accounts_receivable`). Changes to calculation, ageing or columns belong there and can also affect Accounts Receivable.\n- **UI:** `accounts_payable.js` defines the filters. `supplier_group` is hidden unless `party_type` is Supplier.\n- **Bulk payment:** check Purchase Invoice rows, then `bulk_payment.get_payable_invoices`, then the confirmation dialog, then `bulk_payment.create_payment_entries`.\n  - Debit notes, internal transfers, already paid and unavailable invoices are excluded.\n  - One draft Payment Entry is created per (supplier, payable account).\n  - Dialog amounts are in company currency.\n- **Tests:** `test_accounts_payable.py` exercises the shared engine from the payable side."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/accounts_payable": [
+   "accounts",
+   "report",
+   "payables",
+   "ageing"
+  ],
+  "file:erpnext/accounts/report/accounts_payable/accounts_payable.js": [
+   "client",
+   "query-report",
+   "bulk-payment"
+  ],
+  "file:erpnext/accounts/report/accounts_payable/accounts_payable.py": [
+   "report",
+   "entry-point"
+  ],
+  "file:erpnext/accounts/report/accounts_payable/test_accounts_payable.py": [
+   "tests"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Bulk payment from Accounts Payable",
+   "summary": "The user checks Purchase Invoice rows in the report, the server filters out those that are not payable, and after confirmation draft Payment Entries are created per supplier and payable account.",
+   "steps": [
+    "symbol:erpnext/accounts/report/accounts_payable/accounts_payable.js#create_payment_entries_from_payable_report",
+    "get_payable_invoices",
+    "symbol:erpnext/accounts/report/accounts_payable/accounts_payable.js#show_create_payment_entries_dialog",
+    "create_payment_entries"
+   ]
+  }
+ ]
+}

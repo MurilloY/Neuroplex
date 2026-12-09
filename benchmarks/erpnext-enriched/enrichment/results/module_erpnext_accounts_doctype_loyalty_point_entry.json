@@ -1,0 +1,43 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/loyalty_point_entry": "Defines the Loyalty Point Entry DocType, the ledger of loyalty points a customer earns (positive rows) and redeems (negative rows) under a loyalty program and company. The controller has no document logic: the Sales Invoice loyalty service creates and deletes the entries, and uses this module's two query helpers to allocate redemptions against earlier earned entries.",
+  "file:erpnext/accounts/doctype/loyalty_point_entry/__init__.py": "Package marker that makes the Loyalty Point Entry DocType folder importable as a Python module.",
+  "file:erpnext/accounts/doctype/loyalty_point_entry/loyalty_point_entry.js": "Client-side form script for Loyalty Point Entry. It only registers an empty `refresh` handler, so it adds no behavior.",
+  "file:erpnext/accounts/doctype/loyalty_point_entry/loyalty_point_entry.py": "Server controller for Loyalty Point Entry, plus helpers that fetch a customer's earned entries and the points already redeemed against each. Sets `exclude_from_linked_with = True`, which keeps the DocType out of Frappe's linked-document lookup.",
+  "file:erpnext/accounts/doctype/loyalty_point_entry/test_loyalty_point_entry.py": "Integration tests for earning points on Sales Invoice submission, manually creating an entry with a discretionary reason, and redeeming points on a later invoice.",
+  "symbol:erpnext/accounts/doctype/loyalty_point_entry/loyalty_point_entry.py#LoyaltyPointEntry": "Document class for one loyalty points ledger row: customer, program and tier, company, source invoice, signed points, purchase amount, posting and expiry dates, and optionally `redeem_against` or `discretionary_reason`. It has only auto-generated type hints and no validation or hooks.",
+  "symbol:erpnext/accounts/doctype/loyalty_point_entry/loyalty_point_entry.py#get_loyalty_point_entries": "Returns the positive-point entries for a customer, program and company whose `expiry_date` is on or after the given date (today by default), ordered by earliest expiry. It does not subtract points already redeemed from these rows.",
+  "symbol:erpnext/accounts/doctype/loyalty_point_entry/loyalty_point_entry.py#get_redemption_details": "Returns a dict mapping each `redeem_against` entry name to the sum of the negative points booked against it, for a customer, program and company. The sums are negative, so a caller computing the remaining points must add them to the earned value, not subtract them.",
+  "symbol:erpnext/accounts/doctype/loyalty_point_entry/test_loyalty_point_entry.py#TestLoyaltyPointEntry": "Test suite for Loyalty Point Entry behavior, using the \"Test Single Loyalty\" program and \"Test Loyalty Customer\" fixtures.",
+  "symbol:erpnext/accounts/doctype/loyalty_point_entry/test_loyalty_point_entry.py#TestLoyaltyPointEntry.setUp": "Assigns the \"Test Single Loyalty\" program to the test customer and saves the customer.",
+  "symbol:erpnext/accounts/doctype/loyalty_point_entry/test_loyalty_point_entry.py#TestLoyaltyPointEntry.create_test_invoice": "Creates and submits a Sales Invoice for the test customer. By default it is 10 units at 1000 to earn points; with `redeem` it is 1 unit at 100 that redeems that many points.",
+  "symbol:erpnext/accounts/doctype/loyalty_point_entry/test_loyalty_point_entry.py#TestLoyaltyPointEntry.test_add_loyalty_points": "Checks that submitting the earning invoice creates a Loyalty Point Entry with 10 points.",
+  "symbol:erpnext/accounts/doctype/loyalty_point_entry/test_loyalty_point_entry.py#TestLoyaltyPointEntry.test_add_loyalty_points_with_discretionary_reason": "Inserts an entry by hand, without an invoice, and checks that its 75 points and `discretionary_reason` are persisted.",
+  "symbol:erpnext/accounts/doctype/loyalty_point_entry/test_loyalty_point_entry.py#TestLoyaltyPointEntry.test_redeem_loyalty_points": "Earns 10 points, redeems 7 on a second invoice, and checks that the latest entry is -7 and the customer's balance is 3."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/loyalty_point_entry": "## Loyalty Point Entry\n\nLedger of customer loyalty points.\n\n- **Earning:** `LoyaltyService.make_loyalty_point_entry` (`sales_invoice/services/loyalty.py`) writes a row for the invoice. Programs without an expiry duration use `9999-12-31` as the expiry date.\n- **Redeeming:** `LoyaltyService.apply_loyalty_points` calls `get_loyalty_point_entries` (earliest expiry first) and `get_redemption_details`, then writes negative rows linked through `redeem_against`.\n- **Cancelling:** `LoyaltyService.delete_loyalty_point_entry` deletes the invoice's rows, and blocks this if its earned points have been redeemed.\n\n**Possible bug (found by reading the code, not reproduced):** `get_redemption_details` returns negative sums, but `apply_loyalty_points` computes `lp_entry.loyalty_points - redemption_details.get(...)`. This increases the available points of a partly redeemed entry instead of reducing them, so one entry could be over-allocated. The module's redemption test redeems only once, so it does not cover this case."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/loyalty_point_entry": [
+   "loyalty",
+   "accounts",
+   "doctype",
+   "ledger"
+  ],
+  "file:erpnext/accounts/doctype/loyalty_point_entry/loyalty_point_entry.py": [
+   "loyalty",
+   "controller",
+   "query"
+  ],
+  "file:erpnext/accounts/doctype/loyalty_point_entry/test_loyalty_point_entry.py": [
+   "test",
+   "loyalty"
+  ],
+  "symbol:erpnext/accounts/doctype/loyalty_point_entry/loyalty_point_entry.py#get_redemption_details": [
+   "loyalty",
+   "redemption",
+   "query"
+  ]
+ }
+}

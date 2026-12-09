@@ -1,0 +1,50 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/process_subscription": "Defines the `Process Subscription` DocType, a submittable batch driver for recurring `Subscription` processing. On submit it enqueues `subscription.process_all` on the `long` queue, in batches of up to 500, for all non-cancelled subscriptions or only the named one. The daily maintenance scheduler in `hooks.py` creates it through `create_subscription_process`, while the actual processing logic lives in the `subscription` module.",
+  "file:erpnext/accounts/doctype/process_subscription/__init__.py": "Package marker that makes the `process_subscription` DocType folder importable as a Python module.",
+  "file:erpnext/accounts/doctype/process_subscription/process_subscription.js": "Client-side form script stub for `Process Subscription`. All of its code is commented out, so it adds no form behavior.",
+  "file:erpnext/accounts/doctype/process_subscription/process_subscription.py": "Server-side controller of `Process Subscription`: selects the subscriptions to process and enqueues them in background batches on submit. Also provides `create_subscription_process`, the entry point used by the daily scheduler.",
+  "file:erpnext/accounts/doctype/process_subscription/test_process_subscription.py": "Tests which subscriptions get enqueued when a `Process Subscription` is submitted, by patching `frappe.enqueue`. Covers the named-subscription case and the exclusion of cancelled subscriptions.",
+  "symbol:erpnext/accounts/doctype/process_subscription/process_subscription.py#ProcessSubscription": "Document controller with a `posting_date` and an optional `subscription` link. Its `on_submit` hook triggers background processing of the matching subscriptions.",
+  "symbol:erpnext/accounts/doctype/process_subscription/process_subscription.py#ProcessSubscription.process_all_subscription": "Splits the result of `get_subscriptions` into batches of 500 and enqueues `subscription.process_all` for each on the `long` queue, passing `posting_date`. Jobs are only dispatched after the transaction commits (`enqueue_after_commit=True`).",
+  "symbol:erpnext/accounts/doctype/process_subscription/process_subscription.py#ProcessSubscription.get_subscriptions": "Returns the names of `Subscription` records whose status is not `Cancelled`, restricted to `self.subscription` when set. It uses `frappe.get_list`, so the current user's permissions (including company restrictions) limit the result.",
+  "symbol:erpnext/accounts/doctype/process_subscription/process_subscription.py#create_subscription_process": "Creates and immediately submits a `Process Subscription` for an optional subscription and posting date (`getdate` of the argument, so today when omitted). It returns nothing and is registered as a `daily_maintenance` scheduler job.",
+  "symbol:erpnext/accounts/doctype/process_subscription/test_process_subscription.py#TestProcessSubscription": "Integration test suite, based on `ERPNextTestSuite`, for the batch-driver behavior of `Process Subscription`. It reuses the fixtures and helpers of the `Subscription` tests.",
+  "symbol:erpnext/accounts/doctype/process_subscription/test_process_subscription.py#TestProcessSubscription.setUp": "Runs as Administrator, creates the plans and parties, resets subscription settings and clears `accounts_frozen_till_date` on `_Test Company`.",
+  "symbol:erpnext/accounts/doctype/process_subscription/test_process_subscription.py#TestProcessSubscription.enqueued_subscriptions": "Helper that submits a process dated 2026-06-15 with `frappe.enqueue` patched, then returns the subscription names from all captured batches. No background job actually runs.",
+  "symbol:erpnext/accounts/doctype/process_subscription/test_process_subscription.py#TestProcessSubscription.test_cancelled_subscriptions_are_skipped": "Verifies that an active subscription is enqueued and a cancelled one is not when no specific subscription is named."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/process_subscription": "## Process Subscription\n\nA thin, submittable DocType that drives recurring billing in batches.\n\n1. The `daily_maintenance` scheduler (`hooks.py`) calls `create_subscription_process()`.\n2. The document is submitted, and `on_submit` calls `process_all_subscription()`.\n3. `get_subscriptions()` selects the non-cancelled subscriptions (optionally just one).\n4. Each batch of up to 500 is enqueued to `subscription.process_all` after commit.\n\n**Things to know**\n- `process_all` calls `Subscription.process(posting_date)` for each name. On `frappe.ValidationError` it rolls back and logs the error, then continues; other exceptions are not caught there.\n- Selection respects permissions. `hooks.py` also applies company-linked permission checks to `Process Subscription` through `linked_company_permission`.\n- The `.js` form script is an empty stub."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/process_subscription": [
+   "accounts",
+   "subscription",
+   "batch",
+   "scheduler",
+   "background-jobs"
+  ],
+  "file:erpnext/accounts/doctype/process_subscription/process_subscription.py": [
+   "doctype",
+   "controller",
+   "background-jobs"
+  ],
+  "file:erpnext/accounts/doctype/process_subscription/test_process_subscription.py": [
+   "test"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Daily subscription processing",
+   "summary": "The scheduler creates and submits a Process Subscription, which enqueues batches of non-cancelled subscriptions for processing.",
+   "steps": [
+    "symbol:erpnext/accounts/doctype/process_subscription/process_subscription.py#create_subscription_process",
+    "ProcessSubscription.on_submit",
+    "symbol:erpnext/accounts/doctype/process_subscription/process_subscription.py#ProcessSubscription.process_all_subscription",
+    "symbol:erpnext/accounts/doctype/process_subscription/process_subscription.py#ProcessSubscription.get_subscriptions",
+    "erpnext/accounts/doctype/subscription/subscription.py#process_all"
+   ]
+  }
+ ]
+}

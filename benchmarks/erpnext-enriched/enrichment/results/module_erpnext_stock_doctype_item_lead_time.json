@@ -1,0 +1,46 @@
+{
+ "summaries": {
+  "module:erpnext/stock/doctype/item_lead_time": "Defines the `Item Lead Time` DocType, which holds per-item planning data: purchase, buffer and manufacturing times, daily production capacity, and supplier-specific lead times. The server controller derives capacity from shift, workstation and manufacturing-time inputs and validates the supplier table, and the client script mirrors that calculation in the form. Its tests also cover how the data is consumed by the MRP report and the manufacturing scheduler, and how it behaves when items are renamed or merged.",
+  "file:erpnext/stock/doctype/item_lead_time/__init__.py": "Package marker that makes the `item_lead_time` DocType folder importable.",
+  "file:erpnext/stock/doctype/item_lead_time/item_lead_time.js": "Form script for `Item Lead Time` that recalculates total workstation time, units produced and capacity per day as inputs change. Units are truncated for display, while capacity is computed from the unrounded value (`get_units_produced`) and rounded up, matching the server.",
+  "file:erpnext/stock/doctype/item_lead_time/item_lead_time.py": "Server controller for the `Item Lead Time` DocType. On validate it derives workstation time, units produced and daily capacity, and rejects duplicate suppliers or more than one default supplier.",
+  "file:erpnext/stock/doctype/item_lead_time/test_item_lead_time.py": "Integration tests for `Item Lead Time`: capacity calculation, rejection of negative times, behaviour on item rename and merge, consumption by the scheduler and MRP report, and role permissions.",
+  "symbol:erpnext/stock/doctype/item_lead_time/item_lead_time.py#MANUFACTURING_INPUT_FIELDS": "Tuple of the four fields that drive production capacity: shift hours, workstation count, shift count and manufacturing minutes. A change to any of them on an existing record allows the derived values to be reset to zero.",
+  "symbol:erpnext/stock/doctype/item_lead_time/item_lead_time.py#ItemLeadTime": "Document class for an item's lead-time and capacity settings, including a `supplier_lead_times` child table. Its `validate` computes daily capacity and then checks the supplier rows.",
+  "symbol:erpnext/stock/doctype/item_lead_time/item_lead_time.py#ItemLeadTime.set_capacity_per_day": "Sets `total_workstation_time`, `no_of_units_produced` and `capacity_per_day` (unrounded units times `daily_yield`, rounded up). When inputs are incomplete, it zeroes the outputs only if a manufacturing input changed on an existing record; otherwise it preserves them, so a manually entered `capacity_per_day` survives.",
+  "symbol:erpnext/stock/doctype/item_lead_time/item_lead_time.py#ItemLeadTime.has_manufacturing_inputs_changed": "Returns True when the document is not new and any field in `MANUFACTURING_INPUT_FIELDS` has changed.",
+  "symbol:erpnext/stock/doctype/item_lead_time/item_lead_time.py#ItemLeadTime.validate_supplier_lead_times": "Throws a validation error if a supplier appears more than once in the supplier lead times table or if more than one row is marked as default.",
+  "symbol:erpnext/stock/doctype/item_lead_time/test_item_lead_time.py#TestItemLeadTime": "Test suite for `Item Lead Time`, built on `ERPNextTestSuite`, with a `make_lead_time` helper that inserts a record for an item.",
+  "symbol:erpnext/stock/doctype/item_lead_time/test_item_lead_time.py#TestItemLeadTime.test_scheduler_capacity_does_not_reapply_daily_yield": "Checks that the scheduler's `get_daily_capacity` returns the stored `capacity_per_day` as is, because yield is already factored into it.",
+  "symbol:erpnext/stock/doctype/item_lead_time/test_item_lead_time.py#TestItemLeadTime.test_mrp_capacity_follows_renamed_item": "Checks that the MRP report's `get_item_lead_times` still finds an item's capacity after the item is renamed.",
+  "symbol:erpnext/stock/doctype/item_lead_time/test_item_lead_time.py#TestItemLeadTime.test_lead_time_is_renamed_with_its_item": "Checks that renaming an item also renames its lead time record, leaving the old code free for a new item and lead time.",
+  "symbol:erpnext/stock/doctype/item_lead_time/test_item_lead_time.py#TestItemLeadTime.test_capacity_is_computed_and_negative_times_refused": "Checks the derived workstation time, units and capacity for a sample input, and that a negative `purchase_time` raises `NonNegativeError`.",
+  "symbol:erpnext/stock/doctype/item_lead_time/test_item_lead_time.py#TestItemLeadTime.test_capacity_uses_unrounded_units_and_clears_with_inputs": "Checks that capacity is computed from unrounded units, and that setting a manufacturing input to zero on a saved record clears the derived values.",
+  "symbol:erpnext/stock/doctype/item_lead_time/test_item_lead_time.py#TestItemLeadTime.test_merging_items_with_lead_times_is_refused_cleanly": "Checks that merging two items that both have lead time records raises a `ValidationError`.",
+  "symbol:erpnext/stock/doctype/item_lead_time/test_item_lead_time.py#TestItemLeadTime.test_manufacturing_roles_can_access_lead_times": "Checks permissions: Manufacturing Manager can write lead times, while Manufacturing User can only read them."
+ },
+ "notes": {
+  "module:erpnext/stock/doctype/item_lead_time": "## Item Lead Time\n\nPer-item planning data. The tests show it being read by the manufacturing scheduler (`plan_adapter.get_daily_capacity`) and the Material Requirements Planning report (`get_item_lead_times`).\n\n**Capacity formula** (implemented in both `item_lead_time.py` and `item_lead_time.js`; keep them in step):\n\n- `total_workstation_time = shift_time_in_hours × no_of_workstations × no_of_shift`\n- `units = total_workstation_time / manufacturing_time_in_mins × 60`\n- `no_of_units_produced` = `units` truncated\n- `capacity_per_day = ceil(units × daily_yield / 100)`\n\n**Points to watch**\n\n- `capacity_per_day` already includes `daily_yield`; consumers must not apply it again.\n- With incomplete inputs, the server keeps existing values unless a manufacturing input changed on a saved record. The client script instead sets units and capacity to 0 when its recalculation triggers run.\n- Supplier rows (`Item Lead Time Supplier` child table) must have unique suppliers and at most one default."
+ },
+ "tags": {
+  "module:erpnext/stock/doctype/item_lead_time": [
+   "stock",
+   "manufacturing",
+   "lead-time",
+   "capacity-planning",
+   "doctype"
+  ],
+  "file:erpnext/stock/doctype/item_lead_time/item_lead_time.js": [
+   "form-script",
+   "client"
+  ],
+  "file:erpnext/stock/doctype/item_lead_time/item_lead_time.py": [
+   "controller",
+   "validation",
+   "capacity-planning"
+  ],
+  "file:erpnext/stock/doctype/item_lead_time/test_item_lead_time.py": [
+   "test"
+  ]
+ }
+}

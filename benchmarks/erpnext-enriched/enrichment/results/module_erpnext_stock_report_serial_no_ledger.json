@@ -1,0 +1,45 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/serial_no_ledger": "The \"Serial No Ledger\" script report, which traces the stock movements of an item's serial numbers up to a given date and time. Each row is one serial number in one Stock Ledger Entry, with voucher, warehouse, status, valuation rate, quantity direction and customer or supplier. The JS file defines the filters, the Python file builds the rows from both legacy `serial_no` text and Serial and Batch Bundles, and the tests cover receipts.",
+  "file:erpnext/stock/report/serial_no_ledger/__init__.py": "Package marker that makes the Serial No Ledger report folder importable as a Python module.",
+  "file:erpnext/stock/report/serial_no_ledger/serial_no_ledger.js": "Client-side definition of the report filters: a required serialized Item, Warehouse, Serial No (narrowed by item and warehouse), as-on date and posting time. It formats serial and batch numbers with `erpnext.utils.format_serial_batch_number` and includes hidden columns in exports.",
+  "file:erpnext/stock/report/serial_no_ledger/serial_no_ledger.py": "Server side of the report: declares the columns and expands Stock Ledger Entries into one row per serial number, adding status and party details. It reads serials from both the `serial_no` text field and Serial and Batch Bundle entries.",
+  "file:erpnext/stock/report/serial_no_ledger/test_serial_no_ledger.py": "Integration tests that receive serialized stock through a Stock Entry and check the report rows, with and without the Serial No filter.",
+  "symbol:erpnext/stock/report/serial_no_ledger/serial_no_ledger.py#execute": "Report entry point that builds the columns and data from `filters`. It passes both through `prepare_serial_batch_report`, which adds readable serial number labels and keeps the underlying IDs in a hidden column, then returns `(columns, data)`.",
+  "symbol:erpnext/stock/report/serial_no_ledger/serial_no_ledger.py#get_columns": "Returns the fixed, translated column definitions: posting date and time, voucher, company, warehouse, status, serial number, valuation rate, quantity and party. The `filters` argument is not used.",
+  "symbol:erpnext/stock/report/serial_no_ledger/serial_no_ledger.py#get_data": "Fetches Stock Ledger Entries up to the posting date (today by default), including descendant warehouses, and emits one row per serial number with `qty` of +1 or -1. Outgoing material transfer entries are forced to \"Active\" status, and the supplier or customer is looked up only for buying and selling vouchers.",
+  "symbol:erpnext/stock/report/serial_no_ledger/serial_no_ledger.py#get_serial_nos": "Loads Serial and Batch Entry rows for the given bundle IDs, optionally for one serial number, and groups them by bundle in `idx` order. The returned `valuation_rate` is the absolute value of each entry's `stock_value_difference`.",
+  "symbol:erpnext/stock/report/serial_no_ledger/test_serial_no_ledger.py#TestSerialNoLedger": "Test suite for the Serial No Ledger report, using `_Test Serialized Item With Series` received into `Stores - _TC`.",
+  "symbol:erpnext/stock/report/serial_no_ledger/test_serial_no_ledger.py#TestSerialNoLedger.run_report": "Helper that runs `execute` with the test company, warehouse and a fixed as-on date of 2026-06-30, plus any extra filters, and returns only the data rows.",
+  "symbol:erpnext/stock/report/serial_no_ledger/test_serial_no_ledger.py#TestSerialNoLedger.test_receipt_appears_in_serial_ledger": "Checks that filtering by one serial number after a receipt of two units returns exactly one row with the expected voucher, warehouse, quantity 1 and valuation rate 100.",
+  "symbol:erpnext/stock/report/serial_no_ledger/test_serial_no_ledger.py#TestSerialNoLedger.test_filter_by_item_lists_all_received_serials": "Checks that filtering only by item lists every received serial number, each with quantity 1 and valuation rate 150."
+ },
+ "notes": {
+  "module:erpnext/stock/report/serial_no_ledger": "## Serial No Ledger\n\n**Flow:** JS filters → `execute` → `get_columns` and `get_data` → `get_serial_nos` (bundles) → `prepare_serial_batch_report`.\n\n**Serial number sources**\n- The legacy `serial_no` text on the Stock Ledger Entry. The rate is `abs(stock_value_difference / actual_qty)`.\n- Serial and Batch Entry rows linked through `serial_and_batch_bundle`. The rate is `abs(stock_value_difference)` of the entry.\n\n**Things to watch**\n- Status comes from `get_serial_no_status`, but outgoing \"Material Transfer\" and \"Material Transfer for Manufacture\" entries are overridden to \"Active\".\n- Party is fetched with one `frappe.db.get_value` call per buying or selling ledger row.\n- `Subcontracting Receipt` is treated as a buying voucher, so its supplier is shown.\n- The JS warehouse query reads a `company` filter that the report does not define.\n- The tests cover only Stock Entry receipts, not issues, transfers or party lookup."
+ },
+ "tags": {
+  "module:erpnext/stock/report/serial_no_ledger": [
+   "stock",
+   "report",
+   "serial-no",
+   "traceability"
+  ],
+  "file:erpnext/stock/report/serial_no_ledger/__init__.py": [
+   "package"
+  ],
+  "file:erpnext/stock/report/serial_no_ledger/serial_no_ledger.js": [
+   "report",
+   "filters",
+   "ui"
+  ],
+  "file:erpnext/stock/report/serial_no_ledger/serial_no_ledger.py": [
+   "report",
+   "serial-no",
+   "stock-ledger"
+  ],
+  "file:erpnext/stock/report/serial_no_ledger/test_serial_no_ledger.py": [
+   "test",
+   "serial-no"
+  ]
+ }
+}

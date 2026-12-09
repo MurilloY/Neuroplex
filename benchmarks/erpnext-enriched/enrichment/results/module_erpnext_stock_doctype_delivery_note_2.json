@@ -1,0 +1,18 @@
+{
+ "summaries": {
+  "module:erpnext/stock/doctype/delivery_note": "Implements the Delivery Note DocType, the selling-side document that ships goods to a customer or takes them back as a return. The `DeliveryNote` controller (a `SellingController`) validates the document and, on submit and cancel, updates Sales Order, Sales Invoice and Pick List quantities, billing status, stock reservations, the stock ledger and GL entries. `mapper.py` creates follow-on documents such as Sales Invoice, returns, Packing Slip, Shipment, Delivery Trip and inter-company Purchase Receipt, while `services/` holds billing-status, GL and packing logic."
+ },
+ "notes": {
+  "module:erpnext/stock/doctype/delivery_note": "## Delivery Note\n\n### Layout\n- `delivery_note.py`: the `DeliveryNote` controller, with validation, submit/cancel orchestration, credit-limit checks and the whitelisted `update_delivery_note_status` (close or reopen).\n- `mapper.py`: builds documents from a Delivery Note (Sales Invoice, sales return, Installation Note, Packing Slip, Shipment, Delivery Trip, inter-company Purchase Receipt).\n- `services/`: `BillingStatusService` (billing status, credit notes for returns), `DeliveryNoteGLComposer` (GL entries) and `PackingService` (packed qty, packing slips).\n- `delivery_note.js`, `delivery_note_list.js`, `list_filter/`: form and list UI. `delivery_note_dashboard.py`: linked-document dashboard.\n- `patches/`: drops unused return indexes, including on tables of other DocTypes.\n- `test_delivery_note.py`: large regression suite. Its `create_delivery_note` factory is reused by other tests.\n\n### Things to watch\n- Return-specific `status_updater` entries are added at submit/cancel by `update_status_updater_args`, because `make_return_doc` sets `is_return` after `__init__`.\n- On submit and cancel, the stock ledger must be updated after the previous documents, since Bin reserved qty depends on the Sales Order's delivered qty.\n- On submit, packed-item serial and batch bundles are made before stock reservations are updated, which read the delivered serial and batch numbers from them.\n- `validate_expense_account` rewrites row expense accounts according to the company's Stock Delivered But Not Billed (SDBNB) settings. Returns of never-billed rows stay on SDBNB even when it is disabled for sales returns.\n- Cancel is blocked while a submitted Sales Invoice or Installation Note refers to the delivery; submitted packing slips are cancelled with it."
+ },
+ "tags": {
+  "module:erpnext/stock/doctype/delivery_note": [
+   "stock",
+   "selling",
+   "delivery-note",
+   "returns",
+   "billing",
+   "doctype"
+  ]
+ }
+}

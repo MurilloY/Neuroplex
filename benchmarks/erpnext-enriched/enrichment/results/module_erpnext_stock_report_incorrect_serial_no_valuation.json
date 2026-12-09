@@ -1,0 +1,66 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/incorrect_serial_no_valuation": "Stock script report \"Incorrect Serial No Valuation\", a diagnostic that finds serial numbers whose ledger history is inconsistent: net quantity zero with value left over, or negative net quantity. It rebuilds each serial's movements from Stock Ledger Entries, using either Serial and Batch Bundles or the legacy `serial_no` text field. The Python file computes the report, the JS file defines its filters and formatting, and the tests cover detection and date-period behaviour.",
+  "file:erpnext/stock/report/incorrect_serial_no_valuation/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/stock/report/incorrect_serial_no_valuation/incorrect_serial_no_valuation.js": "Client-side definition of the report: an optional `item_code` filter limited to serialized items, and mandatory `from_date` and `to_date` filters defaulting to the current fiscal year. Its formatter renders serial numbers through `erpnext.utils.format_serial_batch_number` and bolds the serial column on Total and Balance rows.",
+  "file:erpnext/stock/report/incorrect_serial_no_valuation/incorrect_serial_no_valuation.py": "Server side of the report: loads serial-tracked Stock Ledger Entries, splits them into per-serial movements, and returns the history of serials whose running quantity and value are inconsistent, with per-serial totals and a final balance.",
+  "file:erpnext/stock/report/incorrect_serial_no_valuation/test_incorrect_serial_no_valuation.py": "Integration tests that create real stock entries and corrupt a bundle's `incoming_rate` to check which serials are flagged, how the date period is applied, and how the summary rows are labelled.",
+  "symbol:erpnext/stock/report/incorrect_serial_no_valuation/incorrect_serial_no_valuation.py#execute": "Report entry point: validates the date range, builds columns and data, and passes them through `prepare_serial_batch_report` to add readable serial number labels. It then copies `total_label` (Total or Balance) into `serial_no_number` so summary rows are labelled in the visible column.",
+  "symbol:erpnext/stock/report/incorrect_serial_no_valuation/incorrect_serial_no_valuation.py#get_data": "Runs the data pipeline: fetch ledger entries, load their bundles, expand them per serial number, and keep only the inconsistent serials, passing `from_date` as a date when set.",
+  "symbol:erpnext/stock/report/incorrect_serial_no_valuation/incorrect_serial_no_valuation.py#get_bundles": "Fetches the `Serial and Batch Entry` rows that have a serial number for all bundles referenced by the ledger entries, and returns them grouped by bundle name.",
+  "symbol:erpnext/stock/report/incorrect_serial_no_valuation/incorrect_serial_no_valuation.py#prepare_serial_nos": "Expands each ledger entry into one copy per serial number, with signed `qty` and `valuation_rate`, grouped by serial. Bundle entries use the bundle's `qty` and `incoming_rate`, while legacy entries parse the `serial_no` text and use the entry's derived rate.",
+  "symbol:erpnext/stock/report/incorrect_serial_no_valuation/incorrect_serial_no_valuation.py#get_incorrect_serial_nos": "Builds the output rows for flagged serials: movements on or after `from_date`, then a Total row and a blank separator, with a Balance row always appended at the end. Totals include movements before `from_date`, and the Total and separator are omitted when a flagged serial nets to exactly zero quantity and value.",
+  "symbol:erpnext/stock/report/incorrect_serial_no_valuation/incorrect_serial_no_valuation.py#check_incorrect_serial_data": "Accumulates a serial's running quantity and value into `total_dict` (mutating it) and returns True if the quantity goes negative, or reaches zero with a non-zero value. Movements before `from_date` count toward the opening balance but cannot trigger the flag, and the value check has no rounding tolerance.",
+  "symbol:erpnext/stock/report/incorrect_serial_no_valuation/incorrect_serial_no_valuation.py#get_stock_ledger_entries": "Queries non-cancelled, serial-tracked Stock Ledger Entries up to `to_date` in chronological order, deriving the rate as `stock_value_difference / actual_qty`. `from_date` does not cut off history; without an `item_code` filter it only narrows, together with `to_date`, to items that moved in the period.",
+  "symbol:erpnext/stock/report/incorrect_serial_no_valuation/incorrect_serial_no_valuation.py#get_items_moved_in_period": "Returns the distinct item codes that have serial-tracked ledger entries between `from_date` and `to_date`, used to limit which items' histories are loaded.",
+  "symbol:erpnext/stock/report/incorrect_serial_no_valuation/incorrect_serial_no_valuation.py#get_columns": "Defines the report columns: company, ledger entry, posting date and time, voucher, item, warehouse, serial number, quantity and signed valuation rate.",
+  "symbol:erpnext/stock/report/incorrect_serial_no_valuation/test_incorrect_serial_no_valuation.py#TestIncorrectSerialNoValuation": "Test suite for the report, covering healthy serials, corrupted outgoing valuation, and how history before the selected period is treated.",
+  "symbol:erpnext/stock/report/incorrect_serial_no_valuation/test_incorrect_serial_no_valuation.py#TestIncorrectSerialNoValuation.run_report": "Helper that runs `execute` for `_Test Company` with any extra filters and returns only the data rows. The report itself does not filter by company.",
+  "symbol:erpnext/stock/report/incorrect_serial_no_valuation/test_incorrect_serial_no_valuation.py#TestIncorrectSerialNoValuation.test_healthy_serial_item_not_flagged": "Receives three units and issues one of a serialized item, then asserts the item does not appear in the report.",
+  "symbol:erpnext/stock/report/incorrect_serial_no_valuation/test_incorrect_serial_no_valuation.py#TestIncorrectSerialNoValuation.test_pre_period_receipt_is_included_when_validating_issue": "Checks that a receipt dated before `from_date` still counts as opening balance, so an issue inside the period is not flagged as negative stock.",
+  "symbol:erpnext/stock/report/incorrect_serial_no_valuation/test_incorrect_serial_no_valuation.py#TestIncorrectSerialNoValuation.test_only_balance_row_when_filtered_to_healthy_item": "Asserts that filtering to a healthy item yields only the zero-valued Balance row, labelled in `serial_no_number` with no serial ID.",
+  "symbol:erpnext/stock/report/incorrect_serial_no_valuation/test_incorrect_serial_no_valuation.py#TestIncorrectSerialNoValuation.test_historical_discrepancy_is_excluded_from_selected_period": "Checks that a mismatch that happened entirely before the selected period is not reported, leaving only a zero Balance row.",
+  "symbol:erpnext/stock/report/incorrect_serial_no_valuation/test_incorrect_serial_no_valuation.py#TestIncorrectSerialNoValuation.test_period_discrepancy_uses_opening_balance_without_showing_history": "Checks that a mismatch completed inside the period shows only the in-period issue row, while the Balance value (40) still includes the earlier receipt.",
+  "symbol:erpnext/stock/report/incorrect_serial_no_valuation/test_incorrect_serial_no_valuation.py#TestIncorrectSerialNoValuation.check_mismatched_in_out_valuation": "Shared helper that receives a new serialized item at 100, issues it, and forces the outgoing bundle rate to 60 directly in the database. It asserts the serial is flagged with correct Total and Balance labels, and returns the item and serial."
+ },
+ "notes": {
+  "module:erpnext/stock/report/incorrect_serial_no_valuation": "## Incorrect Serial No Valuation\n\n**Pipeline** (`execute` → `get_data`):\n1. `get_stock_ledger_entries`: serial-tracked, non-cancelled entries up to `to_date`.\n2. `get_bundles` and `prepare_serial_nos`: one signed movement per serial, from bundles or the legacy `serial_no` text.\n3. `get_incorrect_serial_nos` and `check_incorrect_serial_data`: keep serials with negative running quantity, or zero quantity with leftover value.\n4. `prepare_serial_batch_report` (from `erpnext/stock/report/utils`): readable serial number labels.\n\n**Things to know**\n- `from_date` limits which rows can trigger a flag and which are shown, but earlier movements still count in the running and total figures.\n- The Balance row sums flagged serials only.\n- Movements are grouped by serial number across warehouses; there is no company or warehouse filter.\n- The value check is `abs(value) > 0` with no precision rounding, so floating-point residues could be flagged."
+ },
+ "tags": {
+  "module:erpnext/stock/report/incorrect_serial_no_valuation": [
+   "stock",
+   "report",
+   "serial-no",
+   "valuation",
+   "diagnostics"
+  ],
+  "file:erpnext/stock/report/incorrect_serial_no_valuation/incorrect_serial_no_valuation.py": [
+   "report",
+   "serial-no",
+   "valuation"
+  ],
+  "file:erpnext/stock/report/incorrect_serial_no_valuation/incorrect_serial_no_valuation.js": [
+   "report",
+   "filters",
+   "ui"
+  ],
+  "file:erpnext/stock/report/incorrect_serial_no_valuation/test_incorrect_serial_no_valuation.py": [
+   "test"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Detect incorrect serial no valuation",
+   "summary": "Loads serial-tracked ledger entries, expands them per serial number and reports those with inconsistent quantity or value.",
+   "steps": [
+    "symbol:erpnext/stock/report/incorrect_serial_no_valuation/incorrect_serial_no_valuation.py#execute",
+    "symbol:erpnext/stock/report/incorrect_serial_no_valuation/incorrect_serial_no_valuation.py#get_data",
+    "symbol:erpnext/stock/report/incorrect_serial_no_valuation/incorrect_serial_no_valuation.py#get_stock_ledger_entries",
+    "symbol:erpnext/stock/report/incorrect_serial_no_valuation/incorrect_serial_no_valuation.py#get_bundles",
+    "symbol:erpnext/stock/report/incorrect_serial_no_valuation/incorrect_serial_no_valuation.py#prepare_serial_nos",
+    "symbol:erpnext/stock/report/incorrect_serial_no_valuation/incorrect_serial_no_valuation.py#get_incorrect_serial_nos",
+    "symbol:erpnext/stock/report/incorrect_serial_no_valuation/incorrect_serial_no_valuation.py#check_incorrect_serial_data"
+   ]
+  }
+ ]
+}

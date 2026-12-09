@@ -1,0 +1,49 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/doctype/sales_taxes_and_charges_template": "Defines the Sales Taxes and Charges Template DocType, a reusable per-company set of tax and charge rows for sales documents. It validates default, disabled, tax category and row rules, and its main validator is also reused by the Purchase Taxes and Charges Template. It also provides the form setup, the dashboard links and permission tests for the template-fetching APIs in `erpnext/accounts/services/taxes.py`.",
+  "file:erpnext/accounts/doctype/sales_taxes_and_charges_template/__init__.py": "Package marker that makes the DocType folder importable as a Python module.",
+  "file:erpnext/accounts/doctype/sales_taxes_and_charges_template/sales_taxes_and_charges_template.js": "Client-side form script that attaches the shared `erpnext.accounts.taxes` validations and field filters to the template and its tax rows. It also sets `cscript.tax_table` to \"Sales Taxes and Charges\".",
+  "file:erpnext/accounts/doctype/sales_taxes_and_charges_template/sales_taxes_and_charges_template.py": "Server controller for the Sales Taxes and Charges Template: naming, filling missing rates and validation. Its module-level validator is shared with the purchase template.",
+  "file:erpnext/accounts/doctype/sales_taxes_and_charges_template/sales_taxes_and_charges_template_dashboard.py": "Configures the template's form dashboard, listing the transactions and reference records that link to it.",
+  "file:erpnext/accounts/doctype/sales_taxes_and_charges_template/test_sales_taxes_and_charges_template.py": "Permission tests for `get_taxes_and_charges`, `get_default_taxes_and_charges` and their unchecked internal counterparts in `erpnext.accounts.services.taxes`. They do not exercise the controller's validation rules.",
+  "symbol:erpnext/accounts/doctype/sales_taxes_and_charges_template/sales_taxes_and_charges_template.py#SalesTaxesandChargesTemplate": "Document class for a company's sales tax template, with a title, optional tax category, default and disabled flags and a table of Sales Taxes and Charges rows. Its `validate` delegates to `valdiate_taxes_and_charges_template`.",
+  "symbol:erpnext/accounts/doctype/sales_taxes_and_charges_template/sales_taxes_and_charges_template.py#SalesTaxesandChargesTemplate.autoname": "Names the record `<title> - <company abbreviation>` when both company and title are set, so the same title can be used in different companies.",
+  "symbol:erpnext/accounts/doctype/sales_taxes_and_charges_template/sales_taxes_and_charges_template.py#SalesTaxesandChargesTemplate.set_missing_values": "For \"On Net Total\" rows with a zero rate, copies the `tax_rate` of the row's account head. It changes the rows in memory only, and `validate` does not call it.",
+  "symbol:erpnext/accounts/doctype/sales_taxes_and_charges_template/sales_taxes_and_charges_template.py#valdiate_taxes_and_charges_template": "Shared validator for sales and purchase tax templates: checks the disabled/default rule, tax category uniqueness and each row's charge type, account head, cost center and inclusive tax setup. If the template is default, it first clears `is_default` on the company's other templates with a direct database update. The misspelling \"valdiate\" is part of the real function name.",
+  "symbol:erpnext/accounts/doctype/sales_taxes_and_charges_template/sales_taxes_and_charges_template.py#validate_for_tax_category": "Throws if another enabled template of the same DocType and company already uses this tax category; does nothing when no category is set. The check does not consider whether the document being saved is itself disabled.",
+  "symbol:erpnext/accounts/doctype/sales_taxes_and_charges_template/sales_taxes_and_charges_template_dashboard.py#get_data": "Returns the dashboard configuration: Sales Invoice, Sales Order, Delivery Note, POS Profile, Subscription and Tax Rule, linked by `taxes_and_charges`. Tax Rule and Subscription use `sales_tax_template` instead.",
+  "symbol:erpnext/accounts/doctype/sales_taxes_and_charges_template/test_sales_taxes_and_charges_template.py#TestSalesTaxesandChargesTemplate": "Test suite checking who may read tax template rows through the whitelisted APIs, by role and company restriction, and that internal helpers skip that check.",
+  "symbol:erpnext/accounts/doctype/sales_taxes_and_charges_template/test_sales_taxes_and_charges_template.py#TestSalesTaxesandChargesTemplate.get_template": "Test helper returning the name of the `_Test Sales Taxes and Charges Template` fixture of `_Test Company`.",
+  "symbol:erpnext/accounts/doctype/sales_taxes_and_charges_template/test_sales_taxes_and_charges_template.py#TestSalesTaxesandChargesTemplate.test_get_taxes_and_charges_checks_the_template": "Verifies that `get_taxes_and_charges` refuses a Sales User restricted to another company and a user with no roles. A Sales User of the template's company receives all its tax rows.",
+  "symbol:erpnext/accounts/doctype/sales_taxes_and_charges_template/test_sales_taxes_and_charges_template.py#TestSalesTaxesandChargesTemplate.test_get_default_taxes_and_charges_checks_the_default_template": "Makes the fixture the company default, then verifies that `get_default_taxes_and_charges` refuses a user with no roles and returns the template and its rows to a Sales User of that company.",
+  "symbol:erpnext/accounts/doctype/sales_taxes_and_charges_template/test_sales_taxes_and_charges_template.py#TestSalesTaxesandChargesTemplate.test_internal_callers_skip_the_template_check": "Verifies that `_get_taxes_and_charges` and `_get_default_taxes_and_charges` return data even for a user with no roles, since permission is enforced only in the whitelisted wrappers.",
+  "symbol:erpnext/accounts/doctype/sales_taxes_and_charges_template/test_sales_taxes_and_charges_template.py#TestSalesTaxesandChargesTemplate.test_get_taxes_and_charges_allows_subcontracting_and_manufacturing_roles": "Verifies that Purchase Manager, Purchase User, Manufacturing Manager and Manufacturing User can fetch the sales template's rows, while a user with no roles is refused."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/sales_taxes_and_charges_template": "## Sales Taxes and Charges Template\n\n**Pieces**\n- `sales_taxes_and_charges_template.py`: controller and the shared validator `valdiate_taxes_and_charges_template` (the typo is in the code), also called by the Purchase Taxes and Charges Template.\n- `.js`: wires the shared `erpnext.accounts.taxes` validations and filters into the form.\n- `_dashboard.py`: lists the documents that link to a template.\n- `test_*.py`: permission tests for the template-fetching APIs.\n\n**Rules enforced on save**\n- One default per company: saving a default template silently unsets the others.\n- A default template cannot be disabled.\n- A tax category can be used by only one other enabled template per company.\n- Each row is checked with helpers from `erpnext.controllers.accounts_controller`.\n\n**Reading templates**\nThe whitelisted `get_taxes_and_charges` and `get_default_taxes_and_charges` require `select` permission on the template. The underscore-prefixed versions skip that check and are for internal server code."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/sales_taxes_and_charges_template": [
+   "accounts",
+   "taxes",
+   "sales",
+   "doctype"
+  ],
+  "file:erpnext/accounts/doctype/sales_taxes_and_charges_template/sales_taxes_and_charges_template.py": [
+   "controller",
+   "validation",
+   "taxes"
+  ],
+  "file:erpnext/accounts/doctype/sales_taxes_and_charges_template/sales_taxes_and_charges_template.js": [
+   "client-script",
+   "form"
+  ],
+  "file:erpnext/accounts/doctype/sales_taxes_and_charges_template/sales_taxes_and_charges_template_dashboard.py": [
+   "dashboard"
+  ],
+  "file:erpnext/accounts/doctype/sales_taxes_and_charges_template/test_sales_taxes_and_charges_template.py": [
+   "tests",
+   "permissions"
+  ]
+ }
+}

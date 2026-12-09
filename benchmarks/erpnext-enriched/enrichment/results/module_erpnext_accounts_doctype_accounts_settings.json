@@ -1,0 +1,41 @@
+{
+ "summaries": {
+  "file:erpnext/accounts/doctype/accounts_settings/__init__.py": "Empty package marker for the Accounts Settings doctype.",
+  "file:erpnext/accounts/doctype/accounts_settings/accounts_settings.js": "Client script for the Accounts Settings form. It filters the repost-allowed doctypes, renders the naming-series table, asks for confirmation before enabling the immutable ledger, and keeps the two auto-tax options mutually exclusive.",
+  "file:erpnext/accounts/doctype/accounts_settings/accounts_settings.py": "Server controller for the Accounts Settings single doctype. On save it validates the settings and syncs the side effects. These include defaults, property setters that show or hide feature sections, the print visibility of the payment schedule, the auto-reconciliation scheduler config, and allow-on-submit for accounting dimension fields.",
+  "file:erpnext/accounts/doctype/accounts_settings/test_accounts_settings.py": "Tests for Accounts Settings. They cover scheduler-job restoration for auto reconciliation (no duplicates), the posting-date confirmation setting, and stale-days validation.",
+  "symbol:erpnext/accounts/doctype/accounts_settings/accounts_settings.py#SELLING_DOCTYPES": "List of selling doctypes and their item child doctypes. It is used when toggling the discount and loyalty point sections.",
+  "symbol:erpnext/accounts/doctype/accounts_settings/accounts_settings.py#BUYING_DOCTYPES": "List of buying doctypes and their item child doctypes. It is used when toggling the discount sections.",
+  "symbol:erpnext/accounts/doctype/accounts_settings/accounts_settings.py#AccountsSettings": "Document controller for Accounts Settings. It holds the typed fields and the validation and sync logic that runs when the settings are saved.",
+  "symbol:erpnext/accounts/doctype/accounts_settings/accounts_settings.py#AccountsSettings.validate": "Runs on save. It validates the auto-tax options, compares the new values with the pre-save doc, and updates DB defaults and property setters for the changed feature toggles. It clears the cache if any toggle changed, then syncs auto-reconcile and accounting dimension properties.",
+  "symbol:erpnext/accounts/doctype/accounts_settings/accounts_settings.py#AccountsSettings.validate_stale_days": "Raises an error if stale exchange rates are not allowed and stale_days is less than 1.",
+  "symbol:erpnext/accounts/doctype/accounts_settings/accounts_settings.py#AccountsSettings.enable_payment_schedule_in_print": "Creates print_hide property setters on due_date and payment_schedule for the sales and purchase order and invoice doctypes. They are set so that exactly one of the two is shown in print.",
+  "symbol:erpnext/accounts/doctype/accounts_settings/accounts_settings.py#AccountsSettings.validate_and_sync_auto_reconcile_config": "Checks that the cron interval is between 1 and 59 minutes and that the queue size is between 5 and 100. When auto reconcile is on, it calls sync_auto_reconcile_config to create or repair the scheduled job.",
+  "symbol:erpnext/accounts/doctype/accounts_settings/accounts_settings.py#AccountsSettings.validate_auto_tax_settings": "Throws if both add_taxes_from_item_tax_template and add_taxes_from_taxes_and_charges_template are enabled.",
+  "symbol:erpnext/accounts/doctype/accounts_settings/accounts_settings.py#AccountsSettings.update_property_for_accounting_dimension": "For the doctypes in repost_allowed_types and their child doctypes, it makes accounting dimension custom fields allow-on-submit. It does nothing if the table is empty.",
+  "symbol:erpnext/accounts/doctype/accounts_settings/accounts_settings.py#get_posting_date_confirmation": "Whitelisted POST endpoint. It returns the confirm_before_resetting_posting_date setting, read uncached.",
+  "symbol:erpnext/accounts/doctype/accounts_settings/accounts_settings.py#toggle_accounting_dimension_sections": "Hides or shows the accounting_dimensions_section on every doctype listed in the accounting_dimension_doctypes hook.",
+  "symbol:erpnext/accounts/doctype/accounts_settings/accounts_settings.py#toggle_sales_discount_section": "Hides or shows the additional discount and discount-and-margin sections on the selling and buying doctypes that have those fields.",
+  "symbol:erpnext/accounts/doctype/accounts_settings/accounts_settings.py#toggle_loyalty_point_program_section": "Hides or shows the loyalty_points_redemption section on the selling doctypes that have it.",
+  "symbol:erpnext/accounts/doctype/accounts_settings/accounts_settings.py#toggle_subscription_sections": "Hides or shows subscription_section on each doctype listed in the subscription_doctypes hook.",
+  "symbol:erpnext/accounts/doctype/accounts_settings/accounts_settings.py#create_property_setter_for_hiding_field": "Helper that creates a 'hidden' property setter for a field. It skips doctype field validation.",
+  "symbol:erpnext/accounts/doctype/accounts_settings/accounts_settings.py#set_allow_on_submit_for_dimension_fields": "For each given doctype, sets allow_on_submit=1 on the accounting dimension Custom Fields that lack it. It writes directly to the DB.",
+  "symbol:erpnext/accounts/doctype/accounts_settings/test_accounts_settings.py#TestAccountsSettings": "Test case for Accounts Settings behaviour: the scheduler job for auto reconciliation, the posting date confirmation, and stale days.",
+  "symbol:erpnext/accounts/doctype/accounts_settings/test_accounts_settings.py#TestAccountsSettings.test_enabling_auto_reconciliation_restores_missing_scheduled_job": "Checks that enabling auto reconciliation recreates a missing scheduled job.",
+  "symbol:erpnext/accounts/doctype/accounts_settings/test_accounts_settings.py#TestAccountsSettings.test_changing_interval_restores_missing_scheduler_event": "Checks that changing the trigger interval restores a missing scheduler event.",
+  "symbol:erpnext/accounts/doctype/accounts_settings/test_accounts_settings.py#TestAccountsSettings.test_posting_date_confirmation_uses_current_setting": "Checks that get_posting_date_confirmation returns the current saved setting.",
+  "symbol:erpnext/accounts/doctype/accounts_settings/test_accounts_settings.py#TestAccountsSettings.test_saving_auto_reconciliation_repairs_existing_job_without_duplicates": "Checks that saving repairs an existing job without creating duplicates.",
+  "symbol:erpnext/accounts/doctype/accounts_settings/test_accounts_settings.py#TestAccountsSettings.test_stale_days": "Checks that validation rejects stale_days below 1 when stale rates are not allowed.",
+  "module:erpnext/accounts/doctype/accounts_settings": "Single doctype that holds global accounting configuration for ERPNext. The controller validates changes and applies their side effects: property setters that hide or show feature sections, DB defaults, print settings, and the auto-reconciliation scheduler. The JS form script handles UI confirmations and the mutually exclusive tax options. It is read by selling, setup and other modules, and has a regional submodule."
+ },
+ "notes": {
+  "module:erpnext/accounts/doctype/accounts_settings": "## Accounts Settings\n\n- `accounts_settings.py`: the `validate` hook diffs against `get_doc_before_save()`. Feature toggles (dimensions, discounts, loyalty, subscription, overdue threshold) become property setters, and the cache is cleared once if any changed.\n- Auto reconciliation delegates to `sync_auto_reconcile_config` in `erpnext.accounts.utils`.\n- `accounts_settings.js` covers the form UI.\n- Tests cover the scheduler sync and stale-days validation."
+ },
+ "tags": {
+  "module:erpnext/accounts/doctype/accounts_settings": [
+   "settings",
+   "accounting",
+   "doctype"
+  ]
+ }
+}

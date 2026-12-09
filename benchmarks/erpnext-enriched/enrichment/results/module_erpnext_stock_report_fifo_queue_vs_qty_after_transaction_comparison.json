@@ -1,0 +1,63 @@
+{
+ "summaries": {
+  "module:erpnext/stock/report/fifo_queue_vs_qty_after_transaction_comparison": "A stock diagnostic report that finds, for each item and warehouse, the first Stock Ledger Entry whose stored FIFO/LIFO `stock_queue` disagrees with `qty_after_transaction` or `stock_value`. The Python file queries and checks the ledger, the JS file defines the filters and highlights differences, and the tests cover detection and filtering. It only reads and reports; it does not repair ledger data.",
+  "file:erpnext/stock/report/fifo_queue_vs_qty_after_transaction_comparison/__init__.py": "Package marker for the report module; it defines no symbols.",
+  "file:erpnext/stock/report/fifo_queue_vs_qty_after_transaction_comparison/fifo_queue_vs_qty_after_transaction_comparison.js": "Client-side definition of the report: filters for company, item, item group, warehouses and posting date range, plus a formatter that shows non-zero differences in red. The item picker excludes serialized items, although the backend can check serial items that are valued without serial-wise valuation.",
+  "file:erpnext/stock/report/fifo_queue_vs_qty_after_transaction_comparison/fifo_queue_vs_qty_after_transaction_comparison.py": "Server side of the report: loads non-cancelled Stock Ledger Entries matching the filters and returns the first entry per item and warehouse whose valuation queue is out of sync with its running balance. It also defines the report columns.",
+  "file:erpnext/stock/report/fifo_queue_vs_qty_after_transaction_comparison/test_fifo_queue_vs_qty_after_transaction_comparison.py": "Integration tests for the report. They create stock entries, corrupt `qty_after_transaction` where a mismatch is needed, and check which rows are flagged.",
+  "symbol:erpnext/stock/report/fifo_queue_vs_qty_after_transaction_comparison/fifo_queue_vs_qty_after_transaction_comparison.py#SLE_FIELDS": "Tuple of Stock Ledger Entry fields fetched for the report, covering identification, voucher, quantity, queue, serial/batch and valuation data.",
+  "symbol:erpnext/stock/report/fifo_queue_vs_qty_after_transaction_comparison/fifo_queue_vs_qty_after_transaction_comparison.py#execute": "Report entry point: validates the date range, builds columns and data, and passes both through `prepare_serial_batch_report` before returning them.",
+  "symbol:erpnext/stock/report/fifo_queue_vs_qty_after_transaction_comparison/fifo_queue_vs_qty_after_transaction_comparison.py#get_data": "Requires at least one of `warehouse`, `item_code` or `item_group` (otherwise it throws), then fetches the ledger entries and returns the mismatches. `company` alone is not enough.",
+  "symbol:erpnext/stock/report/fifo_queue_vs_qty_after_transaction_comparison/fifo_queue_vs_qty_after_transaction_comparison.py#get_stock_ledger_entries": "Queries non-cancelled Stock Ledger Entries, ordered by `posting_datetime` and `creation`, filtered by company, warehouses (including children), item or item group, and dates, and restricted to the companies the user is allowed to see. `item_code` takes precedence over `item_group`.",
+  "symbol:erpnext/stock/report/fifo_queue_vs_qty_after_transaction_comparison/fifo_queue_vs_qty_after_transaction_comparison.py#get_warehouses_with_children": "Expands the selected warehouse or warehouses into a de-duplicated list that includes their child warehouses.",
+  "symbol:erpnext/stock/report/fifo_queue_vs_qty_after_transaction_comparison/fifo_queue_vs_qty_after_transaction_comparison.py#find_first_bad_queue": "Groups entries by item and warehouse and, for each group, finds the first queue-keeping entry with a quantity difference above 0.001 or a value difference above 0.1. It returns that entry, preceded by the previous one if the filtered set has it, followed by an empty separator row.",
+  "symbol:erpnext/stock/report/fifo_queue_vs_qty_after_transaction_comparison/fifo_queue_vs_qty_after_transaction_comparison.py#keeps_fifo_queue": "Decides whether an entry should be checked: always for non-Moving Average items with serial-number-wise valuation disabled, otherwise as determined by `maintains_fifo_queue` from the Stock Ledger Invariant Check report.",
+  "symbol:erpnext/stock/report/fifo_queue_vs_qty_after_transaction_comparison/fifo_queue_vs_qty_after_transaction_comparison.py#set_queue_totals": "Parses the `stock_queue` JSON and mutates the entry, adding the queue's total quantity and value and their differences from `qty_after_transaction` and `stock_value`.",
+  "symbol:erpnext/stock/report/fifo_queue_vs_qty_after_transaction_comparison/fifo_queue_vs_qty_after_transaction_comparison.py#get_columns": "Returns the report column definitions: entry and voucher details, batch information, stored balances, queue totals, their differences and the valuation rate.",
+  "symbol:erpnext/stock/report/fifo_queue_vs_qty_after_transaction_comparison/test_fifo_queue_vs_qty_after_transaction_comparison.py#TestFifoQueueVsQtyAfterTransactionComparison": "Test suite for the report, covering healthy and corrupted ledgers, serial items valued by FIFO, Moving Average items, date filtering and the mandatory filter rule.",
+  "symbol:erpnext/stock/report/fifo_queue_vs_qty_after_transaction_comparison/test_fifo_queue_vs_qty_after_transaction_comparison.py#TestFifoQueueVsQtyAfterTransactionComparison.test_healthy_fifo_item_no_mismatch": "Checks that a FIFO item with consistent receipts and an issue is not reported.",
+  "symbol:erpnext/stock/report/fifo_queue_vs_qty_after_transaction_comparison/test_fifo_queue_vs_qty_after_transaction_comparison.py#TestFifoQueueVsQtyAfterTransactionComparison.test_queue_out_of_sync_is_flagged": "Overwrites `qty_after_transaction` so it disagrees with the queue and checks that the entry is reported.",
+  "symbol:erpnext/stock/report/fifo_queue_vs_qty_after_transaction_comparison/test_fifo_queue_vs_qty_after_transaction_comparison.py#TestFifoQueueVsQtyAfterTransactionComparison.test_serial_item_valued_by_fifo_is_checked": "Checks that a serialized FIFO item with `use_serial_no_wise_valuation` off is still checked and a corrupted entry is flagged.",
+  "symbol:erpnext/stock/report/fifo_queue_vs_qty_after_transaction_comparison/test_fifo_queue_vs_qty_after_transaction_comparison.py#TestFifoQueueVsQtyAfterTransactionComparison.test_items_without_a_queue_are_not_flagged": "Checks that a Moving Average item produces no report rows.",
+  "symbol:erpnext/stock/report/fifo_queue_vs_qty_after_transaction_comparison/test_fifo_queue_vs_qty_after_transaction_comparison.py#TestFifoQueueVsQtyAfterTransactionComparison.test_from_date_applies_with_to_date": "Checks that `from_date` is still honored when `to_date` is also set, so a corrupted entry before the window is not reported."
+ },
+ "notes": {
+  "module:erpnext/stock/report/fifo_queue_vs_qty_after_transaction_comparison": "## FIFO Queue vs Qty After Transaction Comparison\n\n**Flow:** `execute` → `get_data` → `get_stock_ledger_entries` → `find_first_bad_queue` (`keeps_fifo_queue`, `set_queue_totals`) → `prepare_serial_batch_report`.\n\n**Behaviour to know**\n- Only the first bad entry per item and warehouse is shown.\n- A date filter limits which entries are examined, so earlier corruption is not seen and the preceding row may be missing.\n- The backend flags value differences above 0.1, while the JS formatter colors any difference above 0.001.\n- Whether an entry keeps a queue depends partly on `maintains_fifo_queue`, shared with `stock_ledger_invariant_check`.\n- The JS item filter hides serialized items, but the report can still check them (for example through an item group or warehouse filter)."
+ },
+ "tags": {
+  "module:erpnext/stock/report/fifo_queue_vs_qty_after_transaction_comparison": [
+   "stock",
+   "report",
+   "fifo",
+   "valuation",
+   "diagnostics"
+  ],
+  "file:erpnext/stock/report/fifo_queue_vs_qty_after_transaction_comparison/fifo_queue_vs_qty_after_transaction_comparison.py": [
+   "report",
+   "stock-ledger",
+   "fifo"
+  ],
+  "file:erpnext/stock/report/fifo_queue_vs_qty_after_transaction_comparison/fifo_queue_vs_qty_after_transaction_comparison.js": [
+   "report",
+   "filters",
+   "ui"
+  ],
+  "file:erpnext/stock/report/fifo_queue_vs_qty_after_transaction_comparison/test_fifo_queue_vs_qty_after_transaction_comparison.py": [
+   "test"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Detect FIFO queue mismatch",
+   "summary": "Runs the report: load the filtered ledger entries, compare each queue-keeping entry with its stored balances and return the first mismatch per item and warehouse.",
+   "steps": [
+    "symbol:erpnext/stock/report/fifo_queue_vs_qty_after_transaction_comparison/fifo_queue_vs_qty_after_transaction_comparison.py#execute",
+    "symbol:erpnext/stock/report/fifo_queue_vs_qty_after_transaction_comparison/fifo_queue_vs_qty_after_transaction_comparison.py#get_data",
+    "symbol:erpnext/stock/report/fifo_queue_vs_qty_after_transaction_comparison/fifo_queue_vs_qty_after_transaction_comparison.py#get_stock_ledger_entries",
+    "symbol:erpnext/stock/report/fifo_queue_vs_qty_after_transaction_comparison/fifo_queue_vs_qty_after_transaction_comparison.py#find_first_bad_queue",
+    "symbol:erpnext/stock/report/fifo_queue_vs_qty_after_transaction_comparison/fifo_queue_vs_qty_after_transaction_comparison.py#keeps_fifo_queue",
+    "symbol:erpnext/stock/report/fifo_queue_vs_qty_after_transaction_comparison/fifo_queue_vs_qty_after_transaction_comparison.py#set_queue_totals"
+   ]
+  }
+ ]
+}

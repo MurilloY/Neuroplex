@@ -1,0 +1,55 @@
+{
+ "summaries": {
+  "module:erpnext/accounts/report/tax_withholding_details": "The Tax Withholding Details script report lists submitted Tax Withholding Entry records (TDS on suppliers, TCS on customers) for a date range, enriched with party and source-document details. It applies company restrictions and party read permissions before returning rows. Its report class is also the base class for the `tds_computation_summary` report.",
+  "file:erpnext/accounts/report/tax_withholding_details/__init__.py": "Package marker that makes the report folder importable as a Python module.",
+  "file:erpnext/accounts/report/tax_withholding_details/tax_withholding_details.js": "Client-side filter definitions for the report: company, party type, party, and mandatory from/to dates (default: the last month). Changing the party type clears the party, and the party picker only offers parties that have a tax withholding category.",
+  "file:erpnext/accounts/report/tax_withholding_details/tax_withholding_details.py": "Server side of the report: queries Tax Withholding Entry, drops parties the user may not read, adds voucher totals and party names, and defines the columns. It exposes `execute` as the report entry point.",
+  "file:erpnext/accounts/report/tax_withholding_details/test_tax_withholding_details.py": "Integration tests for the report, covering customer TCS from several voucher types, categories sharing one account, multiple rate periods and party-level permissions. It also provides helpers that the `tds_computation_summary` tests import from.",
+  "symbol:erpnext/accounts/report/tax_withholding_details/tax_withholding_details.py#TaxWithholdingDetailsReport": "Class-based implementation of the report: `execute` builds an instance that validates the date range and returns columns and rows. Its fetch and column methods are split up so that `TDSComputationSummaryReport` can subclass it.",
+  "symbol:erpnext/accounts/report/tax_withholding_details/tax_withholding_details.py#TaxWithholdingDetailsReport.get_data": "Runs the entries query, removes restricted parties, then fetches voucher and party details and builds the rows. Returns an empty list early when no entries remain.",
+  "symbol:erpnext/accounts/report/tax_withholding_details/tax_withholding_details.py#TaxWithholdingDetailsReport.remove_entries_of_restricted_parties": "Filters `self.entries` in place to the parties the current user is permitted to see. Entries with no party are kept.",
+  "symbol:erpnext/accounts/report/tax_withholding_details/tax_withholding_details.py#TaxWithholdingDetailsReport.get_permitted_parties": "Returns the set of `(party_type, party)` pairs the user can read, using `frappe.has_permission` and then `frappe.get_list` so that user permissions apply. A party type without read permission contributes nothing.",
+  "symbol:erpnext/accounts/report/tax_withholding_details/tax_withholding_details.py#TaxWithholdingDetailsReport.build_rows": "Merges each entry with its source-document info and party details. Rows are sorted by tax withholding category, withholding date and withholding document name.",
+  "symbol:erpnext/accounts/report/tax_withholding_details/tax_withholding_details.py#TaxWithholdingDetailsReport.get_entries_query": "Builds the query on submitted, non-Duplicate Tax Withholding Entries that have a withholding document, with the date range applied to `withholding_date`. It adds optional company, party type and party filters, plus the user's allowed-companies condition.",
+  "symbol:erpnext/accounts/report/tax_withholding_details/tax_withholding_details.py#TaxWithholdingDetailsReport.fetch_party_details": "Batch-loads name and entity type for the Customers and Suppliers present in the entries, keyed by `(party_type, party)`.",
+  "symbol:erpnext/accounts/report/tax_withholding_details/tax_withholding_details.py#TaxWithholdingDetailsReport.get_party_query": "Builds the Supplier or Customer lookup query, aliasing their type and name fields to `party_entity_type` and `party_name`. Returns None for any other party type.",
+  "symbol:erpnext/accounts/report/tax_withholding_details/tax_withholding_details.py#TaxWithholdingDetailsReport.fetch_additional_doc_info": "Groups the taxable document names by doctype and batch-loads their extra fields, such as totals, keyed by `(doctype, name)`.",
+  "symbol:erpnext/accounts/report/tax_withholding_details/tax_withholding_details.py#TaxWithholdingDetailsReport.get_doc_info_query": "Picks the field list for Purchase Invoice, Sales Invoice, Payment Entry or Journal Entry and builds the lookup query. Returns None for other doctypes.",
+  "symbol:erpnext/accounts/report/tax_withholding_details/tax_withholding_details.py#TaxWithholdingDetailsReport.get_purchase_invoice_fields": "Returns the Purchase Invoice fields to select: `grand_total`, `base_total`, and the supplier's bill number and date.",
+  "symbol:erpnext/accounts/report/tax_withholding_details/tax_withholding_details.py#TaxWithholdingDetailsReport.get_payment_entry_fields": "Maps Payment Entry amounts onto the report's total columns: `paid_amount_after_tax` as `grand_total` and `base_paid_amount` as `base_total`.",
+  "symbol:erpnext/accounts/report/tax_withholding_details/tax_withholding_details.py#TaxWithholdingDetailsReport.get_columns": "Defines the report columns, with party labels adapted to the `party_type` filter (\"Party\" when the filter is absent). Reference and withholding documents are Dynamic Links.",
+  "symbol:erpnext/accounts/report/tax_withholding_details/test_tax_withholding_details.py#TestTaxWithholdingDetails": "Test suite for the report, run against `_Test Company` with records from the Tax Withholding Category test helpers.",
+  "symbol:erpnext/accounts/report/tax_withholding_details/test_tax_withholding_details.py#TestTaxWithholdingDetails.test_tax_withholding_for_customers": "Checks customer TCS rows coming from a Sales Invoice, a Payment Entry (which has no reference number or totals) and a Credit Note Journal Entry. Also checks the `base_total` column label.",
+  "symbol:erpnext/accounts/report/tax_withholding_details/test_tax_withholding_details.py#TestTaxWithholdingDetails.test_single_account_for_multiple_categories": "Verifies that two TDS categories sharing one tax account are reported separately, each with its own rate and tax amount.",
+  "symbol:erpnext/accounts/report/tax_withholding_details/test_tax_withholding_details.py#TestTaxWithholdingDetails.test_date_filters_in_multiple_tax_withholding_rules": "Verifies that a category with two rate periods in one fiscal year reports each invoice at the rate in force on its posting date.",
+  "symbol:erpnext/accounts/report/tax_withholding_details/test_tax_withholding_details.py#TestTaxWithholdingDetails.test_rows_limited_to_permitted_parties": "Verifies that a Purchase User restricted to one supplier sees only that supplier's rows, even when filtering explicitly for another. Customer rows are excluded too.",
+  "symbol:erpnext/accounts/report/tax_withholding_details/test_tax_withholding_details.py#TestTaxWithholdingDetails.check_expected_values": "Assertion helper that compares row count and, in order, each row's reference, category, rate, base total, tax amount and grand total.",
+  "symbol:erpnext/accounts/report/tax_withholding_details/test_tax_withholding_details.py#create_tax_category": "Test helper that creates a Tax Withholding Category valid for the current fiscal year, defaulting to a 0.075% TCS category.",
+  "symbol:erpnext/accounts/report/tax_withholding_details/test_tax_withholding_details.py#create_tcs_payment_entry": "Test helper that creates and submits a customer receipt with tax withholding applied, producing a Tax Withholding Entry.",
+  "symbol:erpnext/accounts/report/tax_withholding_details/test_tax_withholding_details.py#create_tcs_journal_entry": "Test helper that creates and submits a customer Credit Note Journal Entry with TCS applied."
+ },
+ "notes": {
+  "module:erpnext/accounts/report/tax_withholding_details": "## Tax Withholding Details\n\n**Flow:** the `.js` filters call `execute`, which runs `validate_filters`, `get_columns` and `get_data`.\n\n`get_data` works in this order:\n1. Query `Tax Withholding Entry`.\n2. Remove parties the user cannot read.\n3. Batch-load source vouchers and parties.\n4. Merge and sort the rows.\n\n**Points to watch**\n- The date range filters on `withholding_date`, not `taxable_date`.\n- Company restrictions are applied in the query. Party permissions are applied afterwards in Python.\n- `TDSComputationSummaryReport` subclasses `TaxWithholdingDetailsReport`, so changes to its methods can affect that report."
+ },
+ "tags": {
+  "module:erpnext/accounts/report/tax_withholding_details": [
+   "report",
+   "tax-withholding",
+   "tds",
+   "tcs",
+   "accounts"
+  ],
+  "file:erpnext/accounts/report/tax_withholding_details/tax_withholding_details.js": [
+   "report-filters",
+   "ui"
+  ],
+  "file:erpnext/accounts/report/tax_withholding_details/tax_withholding_details.py": [
+   "report",
+   "query-builder",
+   "permissions"
+  ],
+  "file:erpnext/accounts/report/tax_withholding_details/test_tax_withholding_details.py": [
+   "tests"
+  ]
+ }
+}
