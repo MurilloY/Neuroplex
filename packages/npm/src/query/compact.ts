@@ -242,6 +242,8 @@ function entryChains(graph: Graph, node: GraphNode, max = 3, maxDepth = 6): stri
 
 /** Relationships that tie code together (not containment). */
 const LINKS: EdgeType[] = ['calls', 'imports', 'extends', 'implements', 'requests'];
+/** Weight of a summary's match with the question in `ask`'s ranking (0.4 was best offline; 0.8 favoured summaries over names). */
+const SUMMARY_W = 0.4;
 
 /**
  * Words of a prose question that name no code: "how do I add a job that runs every day" is about
@@ -308,6 +310,8 @@ export function rankForQuestion(brain: Brain, question: string, limit = 12): Gra
   const text = new Map(pool.map((h) => [h.id, h.score / top]));
   /** Share of the question's words that appear in a node's name. */
   const nameCover = (n: GraphNode) => tokenize(n.name).filter((t, i, all) => q.has(t) && all.indexOf(t) === i).length / q.size;
+  /** Share of the question's words in a node's summary: what enrichment adds to ranking. */
+  const summaryCover = (n: GraphNode) => (n.summary ? new Set(tokenize(n.summary).filter((t) => q.has(t))).size / q.size : 0);
 
   // Graph expansion: neighbours of the best text hits that share words with the question.
   for (const h of pool.slice(0, 8)) {
@@ -325,11 +329,45 @@ export function rankForQuestion(brain: Brain, question: string, limit = 12): Gra
     const linked = new Set(
       [...g.outgoing(id, LINKS).map((e) => e.to), ...g.incoming(id, LINKS).map((e) => e.from)].filter((x) => x !== id && ids.has(x)),
     ).size;
-    let s = t + 0.6 * nameCover(n) + 0.12 * Math.min(linked, 5);
+    let s = t + 0.6 * nameCover(n) + SUMMARY_W * summaryCover(n) + 0.12 * Math.min(linked, 5);
     if (isTest(n)) s *= 0.35;
     return { n, s };
   });
-  return scored.sort((a, b) => b.s - a.s).slice(0, limit).map((x) => x.n);
+  return diverse(scored.sort((a, b) => b.s - a.s).map((x) => x.n), limit);
+}
+
+/**
+ * At most `perOwner` members of one class (or symbols of one file) among the results: a question
+ * with several parts ("where are they created, how are they posted, how are they valued") lost its
+ * later parts to a dozen methods of the one class that matched best.
+ */
+function diverse(ranked: GraphNode[], limit: number, perOwner = 3): GraphNode[] {
+  const owner = (n: GraphNode) => (n.type === 'symbol' ? `${n.path}#${n.name.includes('.') ? n.name.split('.')[0] : ''}` : n.id);
+  const count = new Map<string, number>();
+  const picked: GraphNode[] = [];
+  const rest: GraphNode[] = [];
+  for (const n of ranked) {
+    const k = owner(n);
+    const c = count.get(k) ?? 0;
+    if (c < perOwner) {
+      count.set(k, c + 1);
+      picked.push(n);
+    } else rest.push(n);
+    if (picked.length === limit) break;
+  }
+  return [...picked, ...rest].slice(0, limit);
+}
+
+/**
+ * The parts of a question with several ("where are they created, how are they posted, and how is
+ * their valuation computed?"), each searched on its own so one part cannot take every result.
+ */
+export function questionParts(question: string): string[] {
+  const parts = question
+    .split(/[,;:?]\s*(?:and\s+)?|\s+and\s+(?=(?:how|where|which|what|who|when|why)\b)/i)
+    .map((p) => p.trim())
+    .filter((p) => tokenize(proseToQuery(p)).length >= 2);
+  return parts.length > 1 ? parts : [];
 }
 
 /**
@@ -493,7 +531,11 @@ export async function askText(brain: Brain, question: string): Promise<string> {
   // Identifiers named in the question (`read_items`, `Session.refresh`) come first.
   const named = namedInQuestion(brain, question);
   const found = rankForQuestion(brain, question, 12);
-  const hits = [...new Map([...named.slice(0, 4), ...found].map((n) => [n.id, n])).values()];
+  // Each part of a multi-part question gets its best results near the top.
+  const parts = questionParts(question).slice(0, 4).map((p) => rankForQuestion(brain, p, 3));
+  const byPart = parts.length ? [0, 1, 2].flatMap((i) => parts.map((r) => r[i]).filter((n): n is GraphNode => !!n)) : [];
+  const head = parts.length ? 4 : 12;
+  const hits = [...new Map([...named.slice(0, 4), ...found.slice(0, head), ...byPart, ...found.slice(head)].map((n) => [n.id, n])).values()];
   if (!hits.length) return `Nothing in the brain matches "${question}". Try different words, or search the code.`;
 
   const out: string[] = [`(${freshness(brain)})`];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aboutQuestion, firstSentence } from '../src/query/compact.js';
+import { aboutQuestion, firstSentence, questionParts } from '../src/query/compact.js';
 
 describe('ask: flows and concepts about the question', () => {
   it('drops a flow that shares only a generic word with the question', () => {
@@ -30,5 +30,16 @@ describe('ask: summaries as pointers', () => {
 
   it('shortens a long first sentence', () => {
     expect(firstSentence('a '.repeat(200), 40).length).toBeLessThanOrEqual(41);
+  });
+});
+
+describe('ask: questions with several parts', () => {
+  it('splits a question into its parts', () => {
+    const q = 'How do Serial and Batch Bundles work across stock transactions: where are they created, how are they posted with the stock ledger, and how is their valuation computed?';
+    expect(questionParts(q)).toHaveLength(4);
+  });
+
+  it('leaves a one-part question whole', () => {
+    expect(questionParts('Where is the user password hashed?')).toEqual([]);
   });
 });
