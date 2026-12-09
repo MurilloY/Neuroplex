@@ -1,0 +1,57 @@
+{
+ "summaries": {
+  "file:erpnext/controllers/tests/test_queries.py": "Tests for the link-field search queries in `erpnext/controllers/queries.py` (employee, lead, item, BOM, account, warehouse, tax template, child-row pickers and others). Besides basic matching, it guards role and User Permission enforcement and behaviour that must agree between MariaDB and PostgreSQL; most calls go through the `add_default_params` helper.",
+  "file:erpnext/controllers/tests/test_reactivity.py": "Tests the server-side item selection step, `process_item_selection` (in `erpnext/utilities/transaction_base.py`, extended by `SellingController`), which fills an item row on an unsaved transaction. Covers detail fetching and reset, non-default child tables, free items, party and price list permission checks, and internal-transfer rates.",
+  "symbol:erpnext/controllers/tests/test_queries.py#TestQueries": "Test suite for the search functions in `erpnext.controllers.queries`, covering result matching, ranking and permission checks. Its `assert_nested_in` helper looks for a value anywhere within the returned row tuples.",
+  "symbol:erpnext/controllers/tests/test_queries.py#TestQueries.test_employee_query": "Smoke test that `queries.employee_query` finds the test employees by partial text.",
+  "symbol:erpnext/controllers/tests/test_queries.py#TestQueries.test_lead_query": "Checks that `queries.lead_query` matches several leads on a shared prefix and exactly one on a specific name.",
+  "symbol:erpnext/controllers/tests/test_queries.py#TestQueries.test_lead_query_ranking_is_case_insensitive": "Ensures `lead_query` ranks a match at the start of `lead_name` above a later one regardless of case. It guards the `Lower()` wrapping around `Locate`, without which PostgreSQL ranks case-sensitively and orders or paginates differently from MariaDB.",
+  "symbol:erpnext/controllers/tests/test_queries.py#TestQueries.test_item_query": "Checks `queries.item_query` text matching and the `is_stock_item` filter (which excludes a product bundle item). Also verifies that empty or `None` `customer`/`supplier` filters are dropped without errors.",
+  "symbol:erpnext/controllers/tests/test_queries.py#TestQueries.test_item_manufacturer_query_requires_item_read_permission": "Verifies that `item_manufacturer_query` returns manufacturer and part number to a Purchase User, but raises `PermissionError` for a Website Manager who cannot read the Item.",
+  "symbol:erpnext/controllers/tests/test_queries.py#TestQueries.test_subcontracted_item_query": "Checks that `subcontracted_item_query` includes a variant that qualifies for subcontracting (the default BOM may come from its template via `variant_of.default_bom`) and excludes a subcontracted item with no BOM.",
+  "symbol:erpnext/controllers/tests/test_queries.py#TestQueries.test_bom_qury": "Smoke test that the `queries.bom` search finds a BOM for a manufactured test item.",
+  "symbol:erpnext/controllers/tests/test_queries.py#TestQueries.test_project_query": "Smoke test that `queries.get_project_name` finds the test project.",
+  "symbol:erpnext/controllers/tests/test_queries.py#TestQueries.test_tax_template_query_requires_item_read_permission": "Verifies that `get_tax_template` returns the item's template to a Sales User and raises `PermissionError` both for a user without Item read access and for a non-string `item_code` such as a filter dict.",
+  "symbol:erpnext/controllers/tests/test_queries.py#TestQueries.test_tax_template_query_applies_company_user_permission": "Checks that a user restricted by User Permission to another company gets no results from `get_tax_template`, while an unrestricted Sales User does.",
+  "symbol:erpnext/controllers/tests/test_queries.py#TestQueries.test_account_query": "Checks that `queries.get_account_list` finds the Debtors account for the test company.",
+  "symbol:erpnext/controllers/tests/test_queries.py#TestQueries.test_income_account_query": "Smoke test that `queries.get_income_account` returns at least one account for the test company.",
+  "symbol:erpnext/controllers/tests/test_queries.py#TestQueries.test_income_account_query_requires_account_permission": "Verifies permission handling in `get_income_account`: an Accounts User sees the Sales account, a user restricted to another company sees nothing, and a Website Manager gets `PermissionError`.",
+  "symbol:erpnext/controllers/tests/test_queries.py#TestQueries.test_expense_account_query": "Smoke test that `queries.get_expense_account` returns at least one account for the test company.",
+  "symbol:erpnext/controllers/tests/test_queries.py#TestQueries.test_expense_account_query_requires_account_permission": "Verifies that `get_expense_account` works for a Purchase User and raises `PermissionError` for a Website Manager.",
+  "symbol:erpnext/controllers/tests/test_queries.py#TestQueries.test_warehouse_query": "Smoke test that `queries.warehouse_query` returns results when filtered on a `Bin` item code. It passes \"Account\" as the doctype argument, which the query does not use.",
+  "symbol:erpnext/controllers/tests/test_queries.py#TestQueries.test_warehouse_query_shows_stock_only_with_bin_permission": "Checks that `warehouse_query` adds the \"Actual Qty\" column only for users with read access on `Bin`; others still get warehouse names, with no stock figures.",
+  "symbol:erpnext/controllers/tests/test_queries.py#TestQueries.test_get_batch_numbers_query": "Smoke test that the query-builder version of `get_batch_numbers` executes and returns a list or tuple, so it runs on both database engines.",
+  "symbol:erpnext/controllers/tests/test_queries.py#TestQueries.test_warehouse_address_query_requires_warehouse_read_permission": "Verifies that `get_warehouse_address` returns the address linked to a warehouse for a Stock User and raises `PermissionError` for a user who cannot read the Warehouse.",
+  "symbol:erpnext/controllers/tests/test_queries.py#TestQueries.test_get_delivery_notes_to_be_billed_skips_fully_returned": "Checks that `get_delivery_notes_to_be_billed` omits a fully returned Delivery Note (status \"Return Issued\") but lists an open one. It has to call `update_prevdoc_status` on the return explicitly to update the original note.",
+  "symbol:erpnext/controllers/tests/test_queries.py#TestQueries.test_get_filtered_child_rows_query": "Searches `get_filtered_child_rows` for \"#11\" on an 11-row Sales Order, guarding the cast of the integer `idx` to a full-length string (`Cast_` to varchar) so the search works on PostgreSQL.",
+  "symbol:erpnext/controllers/tests/test_queries.py#TestQueries.test_get_filtered_child_rows_checks_linked_document_permission": "Verifies that a Purchase User can list their Purchase Order rows through `get_filtered_child_rows`, but cannot filter on a field of a linked Sales Order (`sales_order.grand_total`) they lack permission for.",
+  "symbol:erpnext/controllers/tests/test_queries.py#TestQueries.test_employee_query_with_user_permissions": "Checks that `ignore_user_permissions` is honoured for `employee_query` only through `search_widget` on a link field marked to ignore them (set here by a Property Setter on Payment Entry `party`). Calling the query directly with the same flag still applies the user's Employee restriction.",
+  "symbol:erpnext/controllers/tests/test_queries.py#TestQueries.test_employee_query_checks_child_table_filters_when_ignoring_user_permissions": "Ensures that ignoring user permissions in the link search does not let a user filter employees by a child table value (`external_work_history.salary`). The search returns an empty list because developer mode is patched off, so `search_widget` does not re-raise the `PermissionError`.",
+  "symbol:erpnext/controllers/tests/test_reactivity.py#TestReactivity": "Test suite for `process_item_selection`, the whitelisted document method that updates an item row server-side when an item is picked.",
+  "symbol:erpnext/controllers/tests/test_reactivity.py#TestReactivity.test_01_basic_item_details": "Selects an item on a new Sales Invoice and checks that the rate comes from the Item Price and every mandatory Sales Invoice Item field is filled, then saves and submits.",
+  "symbol:erpnext/controllers/tests/test_reactivity.py#TestReactivity.test_item_change_clears_stale_item_details": "Changes a row's item with `reset_item_details=True` and checks that UOM, weight, barcode and pricing rules from the old item are replaced or cleared, while quantity, warehouse and delivery date are kept.",
+  "symbol:erpnext/controllers/tests/test_reactivity.py#TestReactivity.test_programmatic_item_selection_preserves_explicit_uom": "Checks that without `reset_item_details`, a UOM set explicitly on the row is not overridden by the item's `sales_uom`, and conversion factor and stock quantity stay consistent with it.",
+  "symbol:erpnext/controllers/tests/test_reactivity.py#TestReactivity.add_optional_items_table": "Helper that adds a custom `optional_items` child table (of Sales Order Item) to Sales Order, and registers cleanups to delete the field and clear the cache.",
+  "symbol:erpnext/controllers/tests/test_reactivity.py#TestReactivity.make_sales_order_with_optional_items": "Helper that builds an unsaved Sales Order with one standard item row plus rows in the custom `optional_items` table for the given item codes.",
+  "symbol:erpnext/controllers/tests/test_reactivity.py#TestReactivity.test_item_selection_updates_the_row_in_its_own_child_table": "Verifies that passing `parentfield=\"optional_items\"` updates the row with that `idx` in that table and leaves the `items` table untouched.",
+  "symbol:erpnext/controllers/tests/test_reactivity.py#TestReactivity.test_item_selection_ignores_a_row_that_is_gone": "Checks that selecting a row index that does not exist is a silent no-op and adds no rows.",
+  "symbol:erpnext/controllers/tests/test_reactivity.py#TestReactivity.test_item_selection_rejects_a_field_that_is_not_a_child_table": "Checks that a `parentfield` that is not a child table (here `company`) raises `ValidationError`, as enforced by `get_selected_item_row`.",
+  "symbol:erpnext/controllers/tests/test_reactivity.py#TestReactivity.test_item_selection_checks_the_party_it_prices": "Verifies that a user fenced to one customer gets `PermissionError` when the in-memory document names another customer in `party_name` or uses a buying price list. The check is `validate_pricing_context`, needed because the document may be client-built.",
+  "symbol:erpnext/controllers/tests/test_reactivity.py#TestReactivity.test_free_item_is_added_to_the_table_that_earned_it": "Checks that a free item granted by a product-discount Pricing Rule is appended to the same child table as the triggering row (`optional_items`), not to `items` (see `add_free_item`).",
+  "symbol:erpnext/controllers/tests/test_reactivity.py#TestReactivity.test_internal_delivery_takes_the_outgoing_fifo_rate": "With `fetch_valuation_rate_for_internal_transaction` enabled, checks that a backdated internal Delivery Note row gets the FIFO outgoing rate as of its posting date rather than the queue average. `handle_internal_parties` achieves this by passing a negative quantity to the incoming-rate lookup."
+ },
+ "tags": {
+  "file:erpnext/controllers/tests/test_queries.py": [
+   "tests",
+   "search-queries",
+   "permissions",
+   "postgres"
+  ],
+  "file:erpnext/controllers/tests/test_reactivity.py": [
+   "tests",
+   "item-selection",
+   "pricing",
+   "permissions"
+  ]
+ }
+}

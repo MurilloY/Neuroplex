@@ -1,0 +1,93 @@
+{
+ "summaries": {
+  "file:erpnext/controllers/tests/test_mapped_discounts.py": "Integration tests for additional discounts carried per row (`mapped_additional_discount_amount`, a per-stock-unit amount) when documents with different header discounts are mapped into one buying or selling document. The rules live in `AccountsController` (`before_mapping`, `after_mapping`, `move_additional_discount_to_items`, `set_discount_amount_after_mapping`, `sync_mapped_discount_with_header`) and in `apply_mapped_additional_discount` in `taxes_and_totals.py`.",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts": "Test suite checking that each source keeps its own discount through combining, partial consumption, returns, row edits and Update Items. Sources are merged with `frappe.model.mapper.map_docs` through its `combine` helper, using the mapper paths held in the module constants.",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.setUp": "Makes rate mismatches hard errors (Buying Settings `maintain_same_rate` with action `Stop`) and turns off `auto_insert_price_list_rate_if_missing`, so carried discounts must not alter item rates.",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.test_inclusive_taxes_and_full_discounts": "Combines a 10% or 100% discounted order with an undiscounted one, in both orders, on Net Total and Grand Total, with and without inclusive tax. The receipt total must equal the sum of the sources, switch to `apply_discount_on = Net Total`, keep item rates and stay stable on re-save.",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.test_fixed_discount_consumption_survives_partial_mixed_receipts": "After half of a fixed-discount order is received in a mixed receipt, the next receipt gets only the remaining 50; cancelling the first restores the full 100.",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.test_fixed_discount_remainder_after_multiple_partial_receipts": "Consumes a fixed discount over three receipts (plain, mixed, remainder) and checks nothing is lost or double counted, including after cancelling the last. With inclusive tax on Grand Total, the carried per-unit amount is the net-of-tax figure (100/11 rather than 10).",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.test_three_fixed_sources_keep_their_own_discounts": "Three orders with different fixed discounts, combined in either order, each keep their own net amount and row order, and editing a rate still trips the \"Rate must be same\" validation.",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.test_nonproportional_fixed_discount_remainder": "When a first partial receipt takes more than its proportional share (75 of 100 for half the qty), a later mixed receipt applies only the 25 left to that order's rows.",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.test_original_rate_validation_rejects_double_discount": "Lowering the row rate by the order's percentage discount on the receipt is rejected by the same-rate validation, preventing the discount being applied twice.",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.test_quantity_changed_before_adding_another_order": "Reducing a qty on an unsaved receipt and then pulling in another order must compute the carried discount from the new quantity.",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.test_combined_receipt_discount_is_preserved_on_invoice": "A Purchase Invoice made from a combined, tax-inclusive receipt keeps the discount on the discounted row without changing its rate.",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.test_fixed_sales_discount_is_consumed_once_and_returned": "On the sales side, a fixed order discount partly invoiced in a combined Sales Invoice leaves only the remainder for the next invoice, and the credit note reverses the total and keeps the per-row carried amount.",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.test_partially_used_fixed_discounts_of_several_orders": "Combining two orders whose fixed discounts were each half used applies just the two remainders.",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.test_percentage_discounts_of_purchase_documents": "Orders at 10%, 20% and 0% keep their individual discounts when combined into a Purchase Receipt, or into a Purchase Invoice from either orders or receipts, in any order.",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.test_percentage_discounts_of_sales_documents": "Sales counterpart: differing percentages are preserved in Delivery Notes and Sales Invoices (from orders or delivery notes), and the same-rate check still applies on the combined delivery note.",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.test_matching_percentage_discounts_stay_on_the_header": "When all sources share the same percentage and `apply_discount_on`, the discount stays as a normal header discount and no per-row amount is set (decided by `AccountsController.has_different_discount`).",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.test_purchase_order_from_sales_order_skips_the_sales_discount": "A Purchase Order made from a Sales Order must not inherit the sales-side carried discount.",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.test_fixed_discount_remainder_ignores_other_carried_discounts": "The remaining fixed discount of one order is computed only from its own consumed share, not from the whole header discount of a combined receipt that also carried another order's percentage.",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.test_discount_accounting_books_carried_discounts": "With Selling Settings `enable_discount_accounting`, submitting a combined invoice posts the carried discount to the additional discount account in GL Entries, with sales credited gross.",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.test_cash_discount_is_kept_when_an_undiscounted_order_is_added": "Adding an undiscounted order to an invoice with a cash/non-trade discount leaves that header discount intact (`keep_cash_discount`).",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.test_cash_discount_cannot_be_combined_with_carried_discounts": "A \"cannot be combined\" error is raised both when mapping a discounted order onto a cash-discount invoice and when ticking cash discount on an invoice that already has carried row discounts.",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.test_changing_the_item_drops_its_carried_discount": "Replacing a row's item through `process_item_selection` clears its carried discount and the now-empty header discount.",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.test_billed_rejected_quantity_uses_its_carried_discount": "When Buying Settings bills rejected quantity, rejected units consume the carried discount too, so only the unbilled remainder is offered on the next Purchase Invoice.",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.test_removing_the_last_discounted_row_clears_the_header": "Deleting the only row with a carried discount from a saved invoice resets the header `discount_amount` to zero.",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.test_update_items_removing_the_last_discounted_row_clears_the_header": "Same stale-header rule via `update_child_qty_rate` on a submitted Sales Order, whether the discounted row is just removed or also replaced by a new row.",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.test_invoice_of_the_undiscounted_row_takes_no_discount": "After the discounted row of a combined Sales Order is invoiced, invoicing the remaining row gets no discount.",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.test_adding_a_fully_received_order_keeps_the_receipt_undiscounted": "Mapping a discounted order that contributes no rows (already fully received) must not bring its header discount onto the receipt.",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.test_update_items_uom_change_keeps_the_carried_discount": "Changing a row to a different UOM via Update Items preserves the total carried discount, since it is tracked per stock unit.",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.test_header_edit_through_the_api_replaces_carried_discounts": "Changing `discount_amount`, `additional_discount_percentage` or `apply_discount_on` on a saved combined receipt drops all carried row discounts in favour of the header (`sync_mapped_discount_with_header`).",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.test_recalculated_quantity_change_keeps_carried_discounts": "A quantity change followed by recalculation changes the derived header total but is not treated as a manual header edit, so carried discounts survive and scale with qty.",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.assert_percentage_discounts": "Shared assertion for the 10/20/0% scenario: header becomes a Net Total amount of 30 with zero percentage, total 270, and each row keeps rate 100 with its own carried amount and net amount, looked up by `source_field`.",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.make_order": "Creates and submits a Purchase Order with a percentage or fixed additional discount, optionally with a 10% tax included in the rate.",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.make_combined_receipt": "Returns a saved Purchase Receipt combining a 10% discounted order and an undiscounted one (qty 2 each), together with the undiscounted order.",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.make_combined_sales_order": "Builds a submitted Sales Order from two Quotations (10% and 0% discount), so its first row has a carried discount and its second does not.",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.make_invoice_with_cash_discount": "Maps a Sales Order to an unsaved Sales Invoice and sets a cash/non-trade discount of 5 on Grand Total.",
+  "symbol:erpnext/controllers/tests/test_mapped_discounts.py#TestMappedDiscounts.make_sales_order": "Creates and submits a one-unit Sales Order at rate 100 with an optional additional discount percentage.",
+  "file:erpnext/controllers/tests/test_mapper.py": "Tests for document-to-document mapping: merging several sources into one target with `map_docs`, and ensuring every \"Get Items From\" mapper does not duplicate rows when the same source is selected twice.",
+  "symbol:erpnext/controllers/tests/test_mapper.py#make_internal_delivery_note": "Creates stock through a Purchase Receipt, then a Delivery Note to `_Test Internal Customer 2` in the perpetual-inventory company, used as the source for the inter-company Delivery Note to Purchase Receipt case.",
+  "symbol:erpnext/controllers/tests/test_mapper.py#TestMapper": "Test suite for the transaction mappers; `setUp` loads the Sales Order test records.",
+  "symbol:erpnext/controllers/tests/test_mapper.py#TestMapper.test_map_docs": "Maps two Quotations onto an existing Sales Order via `mapper.map_docs` and checks that the item codes of all three documents are present.",
+  "symbol:erpnext/controllers/tests/test_mapper.py#TestMapper.test_get_items_from_is_idempotent": "For each case in `idempotency_cases`, runs the mapper twice, feeding the unsaved target back as `target_doc`, and asserts the row count does not grow. Pending-qty queries only see submitted documents, so each mapper must discount in-progress rows itself.",
+  "symbol:erpnext/controllers/tests/test_mapper.py#TestMapper.idempotency_cases": "The table of (label, source factory, mapper dotted path) for every \"Get Items From\" flow under test. Quotation to Sales Invoice is deliberately excluded because Sales Invoice Item keeps no reference to the Quotation row.",
+  "symbol:erpnext/controllers/tests/test_mapper.py#TestMapper.make_quotation": "Submits a Quotation for the given customer with qty 2 of each item and returns it with the item list.",
+  "symbol:erpnext/controllers/tests/test_mapper.py#TestMapper.make_sales_order": "Inserts the first Sales Order test record and returns it with `[\"_Test Item\"]`. The Sales Order Item doc it builds is never appended to the order; only its item code is used.",
+  "file:erpnext/controllers/tests/test_price_list_currency.py": "Mock-based unit tests (no database fixtures) for how price list currency and exchange rates are refreshed: `AccountsController.set_price_list_currency`, `POSService.set_pos_fields` and `get_price_list_currency_and_exchange_rate`.",
+  "symbol:erpnext/controllers/tests/test_price_list_currency.py#TestPriceListCurrency": "Unit tests that a changed price list or POS Profile currency refetches the exchange rate, an unchanged one keeps the existing rate, and the buying/selling rate side is correct.",
+  "symbol:erpnext/controllers/tests/test_price_list_currency.py#TestPriceListCurrency.test_pos_profile_refreshes_invoice_rate_when_currency_changes": "Applies a POS Profile in another currency to a mocked invoice and checks both `conversion_rate` and `plc_conversion_rate` refresh; re-applying it preserves a manually edited rate, and switching back to company currency sets `conversion_rate` to 1.",
+  "symbol:erpnext/controllers/tests/test_price_list_currency.py#TestPriceListCurrency.test_price_list_currency_transition": "Table-driven over Selling and Buying: `plc_conversion_rate` is refetched only when it is empty or the price list currency changed to a non-company currency, is forced to 1 for company currency, and is kept otherwise; the document's `conversion_rate` is untouched.",
+  "symbol:erpnext/controllers/tests/test_price_list_currency.py#TestPriceListCurrency.test_price_list_rate_side_follows_doctype": "Checks `get_price_list_currency_and_exchange_rate` requests `for_buying` or `for_selling` rates according to the doctype's membership in `purchase_doctypes` or `sales_doctypes`.",
+  "file:erpnext/controllers/tests/test_price_list_validation.py": "Tests `AccountsController.validate_price_list`: a transaction's price list must exist, be enabled and be flagged for its side (selling or buying), with an exception for internal transfers.",
+  "symbol:erpnext/controllers/tests/test_price_list_validation.py#TestPriceListValidation": "Test suite for price list side and enabled-state validation on invoices and internal transfers.",
+  "symbol:erpnext/controllers/tests/test_price_list_validation.py#TestPriceListValidation.create_price_list": "Inserts a randomly named INR Price List with the given `selling`, `buying` and `enabled` flags and returns its name.",
+  "symbol:erpnext/controllers/tests/test_price_list_validation.py#TestPriceListValidation.test_selling_transaction_should_reject_a_buying_price_list": "Saving a Sales Invoice with a buying-only price list raises a \"selling transaction\" validation error.",
+  "symbol:erpnext/controllers/tests/test_price_list_validation.py#TestPriceListValidation.test_buying_transaction_should_reject_a_selling_price_list": "Saving a Purchase Invoice with a selling-only price list raises a \"buying transaction\" validation error.",
+  "symbol:erpnext/controllers/tests/test_price_list_validation.py#TestPriceListValidation.test_a_price_list_for_both_sides_should_be_accepted": "A price list flagged both selling and buying saves on a Sales Invoice and is retained.",
+  "symbol:erpnext/controllers/tests/test_price_list_validation.py#TestPriceListValidation.test_a_missing_price_list_should_report_rather_than_crash": "Calling `validate_price_list` with a nonexistent price list raises `ValidationError` instead of failing on the empty lookup.",
+  "symbol:erpnext/controllers/tests/test_price_list_validation.py#TestPriceListValidation.test_internal_transfer_should_keep_the_outward_price_list": "The inter-company Purchase Receipt made from an internal Delivery Note saves with the selling-only price list as its `buying_price_list`, because `is_internal_transfer` bypasses the side check.",
+  "symbol:erpnext/controllers/tests/test_price_list_validation.py#TestPriceListValidation.test_disabled_price_list_should_still_report_as_disabled": "A disabled price list is reported with the \"is disabled\" message.",
+  "file:erpnext/controllers/tests/test_qty_based_taxes.py": "Tests the `On Item Quantity` tax charge type across buying and selling documents, with the per-unit rate coming from an Item Tax Template. Defines a small `uuid4` string helper for unique fixture names.",
+  "symbol:erpnext/controllers/tests/test_qty_based_taxes.py#TestTaxes": "Test suite verifying quantity-based tax amounts are computed consistently across seven transaction doctypes.",
+  "symbol:erpnext/controllers/tests/test_qty_based_taxes.py#TestTaxes.setUp": "Creates uniquely named fixtures under `_Test Company 1`: a tax account, item group, Item Tax Template with rate 2, a non-stock item using it, a customer and a supplier.",
+  "symbol:erpnext/controllers/tests/test_qty_based_taxes.py#TestTaxes.test_taxes": "Inserts purchase and sales documents (Purchase Order through Sales Invoice) with qty 300 and an `On Item Quantity` tax row of rate 0, and expects tax 600: the item template's rate 2 per unit overrides the row rate."
+ },
+ "tags": {
+  "file:erpnext/controllers/tests/test_mapped_discounts.py": [
+   "tests",
+   "discounts",
+   "mapping"
+  ],
+  "file:erpnext/controllers/tests/test_mapper.py": [
+   "tests",
+   "mapping",
+   "idempotency"
+  ],
+  "file:erpnext/controllers/tests/test_price_list_currency.py": [
+   "tests",
+   "price-list",
+   "exchange-rate",
+   "pos"
+  ],
+  "file:erpnext/controllers/tests/test_price_list_validation.py": [
+   "tests",
+   "price-list",
+   "validation"
+  ],
+  "file:erpnext/controllers/tests/test_qty_based_taxes.py": [
+   "tests",
+   "taxes"
+  ]
+ }
+}

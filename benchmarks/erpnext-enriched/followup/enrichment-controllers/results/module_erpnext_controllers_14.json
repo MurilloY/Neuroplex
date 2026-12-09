@@ -1,0 +1,107 @@
+{
+ "summaries": {
+  "file:erpnext/controllers/trends.py": "Shared query engine for the transaction \"Trends\" reports (Quotation, Sales Order, Delivery Note, Sales Invoice, Purchase Order, Purchase Receipt, Purchase Invoice): reports call `get_columns` and then `get_data` to pivot quantity and base net amount by a Based On dimension, time period and optional Group By. It also provides the fiscal-year period splitting (`get_period_date_ranges`) that the budget variance report imports.",
+  "file:erpnext/controllers/website_list_for_contact.py": "Customer and Supplier portal access: builds the web list views of transactions, resolves which parties a user represents through `Portal User` rows, and implements the website permission check that `hooks.py` registers for several doctypes. It also keeps portal users' roles and Contact links in step with Customer and Supplier records.",
+  "symbol:erpnext/controllers/trends.py#get_columns": "Validates the filters and assembles the `conditions` dict that `get_data` consumes (columns, based-on and period selects, group-by keys, joins, company currency), using `based_wise_columns_query`, `period_wise_columns_query` and `group_wise_column`. A Group By column is placed between the based-on columns and the period columns.",
+  "symbol:erpnext/controllers/trends.py#validate_filters": "Fills in a missing `fiscal_year` (the current one) and `company` (the user default) by mutating `filters`, then throws on missing mandatory filters, an unknown Fiscal Year, `based_on` equal to `group_by`, or a `period_based_on` other than `bill_date` or `posting_date`.",
+  "symbol:erpnext/controllers/trends.py#get_item_codes": "Normalises the `item_code` filter, which may be absent, a single string or a list, into a list.",
+  "symbol:erpnext/controllers/trends.py#get_trans_date": "Picks the date column used for period bucketing: `transaction_date` for orders and quotations, `posting_date` for invoices, receipts and delivery notes. With `period_based_on` set to `bill_date`, invoices use `bill_date`, falling back to `posting_date`.",
+  "symbol:erpnext/controllers/trends.py#get_conditions": "Returns the criteria applied to every trend query: submitted documents only, Closed Sales/Purchase Orders excluded unless `include_closed_orders`, non-empty project when based on Project, the user's permission condition and the `item_code` filter. Item filtering happens here so the total row matches the visible rows.",
+  "symbol:erpnext/controllers/trends.py#get_base_query": "Builds the common query skeleton: the transaction joined to its Item child table and any `conditions[\"joins\"]`, restricted to the company, the fiscal-year date range (on the `get_trans_date` column) and `get_conditions`.",
+  "symbol:erpnext/controllers/trends.py#get_data": "Runs the trend query and appends a total row. With `group_by`, each based-on row is followed by detail rows per Item, Customer or Supplier, queried one at a time, with a column offset `inc` that depends on `based_on`; Quotation customers are keyed as \"type: party\", and the empty Quotation Customer Group bucket is relabelled only after its detail queries have matched.",
+  "symbol:erpnext/controllers/trends.py#get_permission_condition": "Turns the user's `build_match_conditions` SQL for a doctype into a query-builder criterion (name in the set of permitted documents). Returns None when no restriction applies.",
+  "symbol:erpnext/controllers/trends.py#calculate_total_row": "Sums every column whose definition contains `Float` or `Currency/currency` (the string-style period and total columns) and builds the quoted \"Total\" row. It looks for `Link/Currency` to place `company_currency`, but the currency column from `based_wise_columns_query` is a dict, so that substring test does not appear to match it.",
+  "symbol:erpnext/controllers/trends.py#period_wise_columns_query": "Produces the Qty/Amt column labels and matching `Sum` expressions (`stock_qty`, `base_net_amount`) for each period in the fiscal year, always followed by one extra pair for the Total(Qty)/Total(Amt) columns.",
+  "symbol:erpnext/controllers/trends.py#get_period_wise_columns": "Appends the Qty and Amt column labels for one period to `pwc` in place, named by month for Monthly and by a start-end month span otherwise.",
+  "symbol:erpnext/controllers/trends.py#get_period_wise_terms": "Returns the conditional `Sum(CASE ...)` pair for quantity and amount within one date range. There is no ELSE, so empty periods come out NULL and show blank.",
+  "symbol:erpnext/controllers/trends.py#get_period_date_ranges": "Whitelisted helper that splits a fiscal year into [start, end] ranges for Monthly, Quarterly, Half-Yearly or Yearly periods, clipping the last one to the year end. `year_end_date` is only loaded when `year_start_date` is not passed, so supplying the latter leaves the end date undefined.",
+  "symbol:erpnext/controllers/trends.py#get_period_month_ranges": "Converts the ranges from `get_period_date_ranges` into lists of full month names per period.",
+  "symbol:erpnext/controllers/trends.py#quotation_party_name_expr": "CASE expression that resolves a Quotation's display party name according to `quotation_to` (Customer, Lead, Prospect, and CRM Deal when its table exists), mirroring `set_customer_name`.",
+  "symbol:erpnext/controllers/trends.py#quotation_territory_expr": "CASE expression that reads a Quotation party's territory from the Customer, Lead or Prospect master chosen by `quotation_to`; CRM Deal gets none.",
+  "symbol:erpnext/controllers/trends.py#based_wise_columns_query": "Defines, per `based_on` value and transaction type, the columns, selects, group-by keys and joins of a trend report, always adding the company currency. Names and territories are read from master records so MariaDB and PostgreSQL agree; Quotation has special handling for its dynamic party and empty customer group, and rejects Project.",
+  "symbol:erpnext/controllers/trends.py#group_wise_column": "Returns the extra column definition for the `group_by` dimension (empty list if none). For Quotation grouped by Customer it is a plain-data \"Party\" column, since the party can be of several doctypes.",
+  "symbol:erpnext/controllers/website_list_for_contact.py#PORTAL_ROW_FIELDS": "Allow-list of document fields copied into a portal list row, matching what `templates/includes/transaction_row.html` reads.",
+  "symbol:erpnext/controllers/website_list_for_contact.py#PORTAL_ROW_DISPLAY_KEYS": "Computed display attributes (indicator, status percent and text, items preview) that `get_portal_row` sets on the trimmed row in addition to `PORTAL_ROW_FIELDS`.",
+  "symbol:erpnext/controllers/website_list_for_contact.py#get_list_context": "Base web-list context used by the transaction doctypes: number format, default currency, enabled currency symbols as JSON, the row template and `get_transaction_list` as the list fetcher.",
+  "symbol:erpnext/controllers/website_list_for_contact.py#get_webform_list_context": "Target of the `webform_list_context` hook: for modules belonging to erpnext, makes web forms list records through `get_webform_transaction_list`.",
+  "symbol:erpnext/controllers/website_list_for_contact.py#get_webform_transaction_list": "Lists records for a web form by restricting every Link field (except `amended_from`) to blank or to documents the user can reach via `get_transaction_list(custom=True)`, then calls Frappe's `get_list` with permissions enforced. The passed `order_by` is ignored in favour of `creation`.",
+  "symbol:erpnext/controllers/website_list_for_contact.py#get_transaction_list": "Main portal list fetcher. For website users (and always for Request for Quotation) it filters by the user's customers or suppliers and then ignores permissions, returning nothing if no party is found unless `custom`; RFQs go through `rfq_transaction_list`, and non-custom results through `post_process`.",
+  "symbol:erpnext/controllers/website_list_for_contact.py#get_list_for_transactions": "Fetches transaction names with Frappe's website `get_list`. When there is search text it also appends documents whose child item `item_name` matches, from a second query, without de-duplicating against the first.",
+  "symbol:erpnext/controllers/website_list_for_contact.py#rfq_transaction_list": "Lists submitted Requests for Quotation that name any of the given suppliers in the child table, newest first with paging, and post-processes them into portal rows.",
+  "symbol:erpnext/controllers/website_list_for_contact.py#post_process": "Loads each listed document, computes billed/delivered status text and percentage, the indicator (via `set_indicator` if present) and an items preview, then reduces it with `get_portal_row`.",
+  "symbol:erpnext/controllers/website_list_for_contact.py#get_portal_row": "Returns a trimmed copy of a document containing only the portal row fields, any extra web form fields and the display keys. This prevents the JSON list response from exposing cost and margin data.",
+  "symbol:erpnext/controllers/website_list_for_contact.py#get_web_form_list_fields": "Returns the extra list columns of the Web Form named in the request, only if it is published, shows a list and targets this doctype; fields with a permlevel, no-value fields and Password fields are excluded.",
+  "symbol:erpnext/controllers/website_list_for_contact.py#get_customers_suppliers": "Returns `(customers, suppliers)` for a user, with None for the side the doctype has no field for (a `supplier` field takes precedence). Users with Customer or Supplier roles get their `Portal User` parties; others with read access to the doctype and Customer get all permitted Customer names for either side.",
+  "symbol:erpnext/controllers/website_list_for_contact.py#get_parents_for_user": "Returns the names of the Customers or Suppliers (by `parenttype`) that list the user, defaulting to the session user, in their `Portal User` table.",
+  "symbol:erpnext/controllers/website_list_for_contact.py#has_website_permission": "Website permission hook: grants access only to users with the Customer or Supplier role whose party matches the document (the `suppliers` child field for Request for Quotation). Everyone else gets False here and relies on normal `has_permission`.",
+  "symbol:erpnext/controllers/website_list_for_contact.py#get_customer_filter": "Builds the existence filter that checks a document belongs to one of the given customers, adding `quotation_to = Customer` for Quotation.",
+  "symbol:erpnext/controllers/website_list_for_contact.py#get_customer_field_name": "Returns the field that holds the customer: `party_name` for Quotation, `customer` otherwise.",
+  "symbol:erpnext/controllers/website_list_for_contact.py#add_role_for_portal_user": "For a newly added portal user row, grants the Customer or Supplier role passed in. If the current user is not a System Manager, it only shows a message asking for the role to be added.",
+  "symbol:erpnext/controllers/website_list_for_contact.py#link_portal_users_to_contacts": "When a Customer's or Supplier's portal users change, finds Contacts matching them by `user` or email and adds a link to the party, saving with `ignore_permissions`."
+ },
+ "notes": {},
+ "tags": {
+  "file:erpnext/controllers/trends.py": [
+   "reports",
+   "trends",
+   "query-builder"
+  ],
+  "file:erpnext/controllers/website_list_for_contact.py": [
+   "portal",
+   "permissions",
+   "website"
+  ],
+  "symbol:erpnext/controllers/website_list_for_contact.py#has_website_permission": [
+   "permissions",
+   "portal"
+  ],
+  "symbol:erpnext/controllers/website_list_for_contact.py#get_portal_row": [
+   "security",
+   "portal"
+  ],
+  "symbol:erpnext/controllers/trends.py#get_permission_condition": [
+   "permissions",
+   "reports"
+  ]
+ },
+ "concepts": [
+  {
+   "name": "Portal party access",
+   "summary": "Portal users see transactions through the Customers or Suppliers that list them in `Portal User`; list filtering, per-document website permission and row trimming enforce this.",
+   "members": [
+    "symbol:erpnext/controllers/website_list_for_contact.py#get_parents_for_user",
+    "symbol:erpnext/controllers/website_list_for_contact.py#get_customers_suppliers",
+    "symbol:erpnext/controllers/website_list_for_contact.py#has_website_permission",
+    "symbol:erpnext/controllers/website_list_for_contact.py#get_transaction_list",
+    "symbol:erpnext/controllers/website_list_for_contact.py#get_portal_row"
+   ]
+  }
+ ],
+ "flows": [
+  {
+   "name": "Build a trend report",
+   "summary": "A Trends report validates filters, assembles columns and query parts, then queries and totals the data.",
+   "steps": [
+    "symbol:erpnext/controllers/trends.py#get_columns",
+    "symbol:erpnext/controllers/trends.py#validate_filters",
+    "symbol:erpnext/controllers/trends.py#based_wise_columns_query",
+    "symbol:erpnext/controllers/trends.py#period_wise_columns_query",
+    "symbol:erpnext/controllers/trends.py#group_wise_column",
+    "symbol:erpnext/controllers/trends.py#get_data",
+    "symbol:erpnext/controllers/trends.py#get_base_query",
+    "symbol:erpnext/controllers/trends.py#calculate_total_row"
+   ]
+  },
+  {
+   "name": "List portal transactions",
+   "summary": "A portal list request resolves the user's parties, fetches matching transactions and returns trimmed rows (Request for Quotation takes the `rfq_transaction_list` branch instead).",
+   "steps": [
+    "symbol:erpnext/controllers/website_list_for_contact.py#get_transaction_list",
+    "symbol:erpnext/controllers/website_list_for_contact.py#get_customers_suppliers",
+    "symbol:erpnext/controllers/website_list_for_contact.py#get_list_for_transactions",
+    "symbol:erpnext/controllers/website_list_for_contact.py#post_process",
+    "symbol:erpnext/controllers/website_list_for_contact.py#get_portal_row"
+   ]
+  }
+ ]
+}

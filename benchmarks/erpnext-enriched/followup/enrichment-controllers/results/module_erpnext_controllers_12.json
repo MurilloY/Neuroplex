@@ -1,0 +1,110 @@
+{
+ "summaries": {
+  "file:erpnext/controllers/subcontracting_inward_controller.py": "Defines `SubcontractingInwardController`, the Stock Entry logic for subcontracting inward (job work done on customer-provided material): per-purpose validation, upkeep of the Subcontracting Inward Order's item, received-item and secondary-item quantities, and its Stock Reservation Entries. Also holds a batch-quantity helper and a whitelisted link-field search for finished good rows.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController": "Mixin for Stock Entry covering the validate, submit and cancel lifecycle of entries linked through `subcontracting_inward_order`, with behaviour chosen by `purpose`. Rows link to the order through `scio_detail`, which may name a Subcontracting Inward Order Item, Received Item or Secondary Item, and many methods read `self._action` to decide whether to add or reverse quantities.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.validate_subcontracting_inward": "Validation entry point: runs `validate_inward_order`, the warehouse, serial/batch, returned-batch and delivery checks in turn. It also mutates rows, via `set_allow_zero_valuation_rate` and `update_customer_provided_item_cost`.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.on_submit_subcontracting_inward": "Submit hook that updates the order's item, received-item and secondary-item quantities, creates reservations for customer receipts (`create_stock_reservation_entries_for_inward`) and recomputes the order status.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.validate_subcontracting_inward_cancel": "Pre-cancel check, run before the stock ledger so that delivered finished goods are refused with a clearer message. Despite its name it first writes order quantities through `update_inward_order_item`, then runs `validate_manufacture_entry_cancel` and `validate_finished_good_reservation_not_delivered` against the updated figures.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.validate_finished_good_reservation_not_delivered": "Blocks cancelling a Manufacture entry if a submitted Stock Reservation Entry created from it for the inward order has `delivered_qty` above zero; the Subcontracting Delivery must be cancelled first.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.on_cancel_subcontracting_inward": "Cancel hook: checks delivery and customer-receipt constraints, reverses received-item and secondary-item quantities, clears `scio_detail` links to rows that were deleted, and recomputes the order status. Finished good, delivered and returned quantities are handled earlier in `validate_subcontracting_inward_cancel`.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.validate_purpose": "Silently clears `subcontracting_inward_order` when the entry's `purpose` is not one of the six purposes the inward flow supports.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.validate_inward_order": "Dispatches by `purpose` to `validate_material_receipt`, `validate_returns` (both return purposes), `validate_material_transfer` or `validate_manufacture`. Subcontracting Delivery is not handled here but in `validate_delivery`.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.validate_material_receipt": "For \"Receive from Customer\", requires every item to be a customer-provided item, forbids duplicate rows and item code changes on linked rows, and requires additional (unlinked) items to name a finished good in `against_fg`. It first calls `set_scio_detail_for_received_items` to link rows that match existing order rows.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.set_scio_detail_for_received_items": "Fills `scio_detail` on unlinked receipt rows when the order already has a Received Item for the same item code and finished good (`against_fg`), so the receipt adds to that row instead of creating another.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.validate_returns": "Requires each return row to match an order row by `scio_detail` and item code, and caps quantity cumulatively per order row. Raw material returns are limited to received minus returned minus `work_order_qty`; Subcontracting Returns to delivered minus returned.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.validate_material_transfer": "For transfers to manufacture, requires customer-provided items to come from the order's `customer_warehouse`, belong to the Work Order, and not push `transferred_qty` beyond the larger of `required_qty` and `stock_reserved_qty`. Other items are ignored.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.validate_manufacture": "Requires the finished good to go into the Work Order's `fg_warehouse`, then checks consumption of customer-provided raw materials. The Work Order's `skip_transfer` flag picks between checking against the inward order and against the Work Order's transferred quantities.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController._validate_manufacture_consumption_against_scio": "Skip-transfer path: limits consumption to received minus returned quantity on the order's Received Items for the Work Order's finished good row, and requires the source to be the `customer_warehouse`.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController._validate_manufacture_consumption_against_work_order": "Transfer path: limits consumption of each customer-provided item to the Work Order Item's `transferred_qty`, counting what is already in `consumed_qty`.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController._validate_customer_provided_consumption": "Shared loop for both manufacture paths: accumulates quantity per item code and compares it, plus `consumed_qty`, with `available_qty` from `lookup`. Errors are raised by the `on_missing` and `on_overconsumption` callbacks; `extra_check` runs only for rows that pass the quantity test.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.set_allow_zero_valuation_rate": "On inward Manufacture, Delivery and Return entries, sets `allow_zero_valuation_rate` on finished and secondary item rows whose valuation rate is zero.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.validate_warehouse_": "For customer receipts, raw material returns and manufacture transfers, requires the row's source warehouse (or target, if there is no source) to be the order's `customer_warehouse`. On transfers only customer-provided items are checked.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.validate_serial_batch_for_return_or_delivery": "For returns and deliveries, rejects serial or batch numbers not found in the order row's reservations (`get_serial_nos_and_batches_from_sres`). A Subcontracting Return looks at already delivered entries, the other purposes at pending ones.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.validate_returned_batch_qty": "For a Subcontracting Return, caps each batch at the quantity delivered and not yet returned for that order row (`get_unreturned_batch_qty`), consuming the allowance across rows of the same entry.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.get_unreturned_batch_qty": "Returns `{(scio_detail, batch_no): qty}` of delivered minus returned quantity, by negating the signed bundle quantities of submitted Subcontracting Delivery and Return entries. Batches are read only through Serial and Batch Bundles.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.get_serial_nos_and_batches_from_sres": "Returns the serial numbers and a batch-to-qty dict from submitted Stock Reservation Entries of an order row. `only_pending` selects entries not fully delivered, otherwise those with any delivered quantity; a batch's qty is that of the first entry found, not a total.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.validate_delivery": "For Subcontracting Delivery only: on save or submit it delegates to `validate_delivery_on_save`; on cancel it blocks if any finished good row's `returned_qty` exceeds its `delivered_qty`.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.validate_delivery_on_save": "Caps delivery per order row at produced minus delivered; for finished goods, produced is also capped at the ordered qty unless Selling Settings `allow_delivery_of_overproduced_qty` is on. A `scio_detail` not found among order items is looked up as a Secondary Item.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.update_customer_provided_item_cost": "On \"Receive from Customer\", zeroes each row's `valuation_rate` and stores basic rate plus per-unit additional cost in `customer_provided_item_cost`, so customer material carries no stock value while its cost is still tracked.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.validate_receive_from_customer_cancel": "Blocks cancelling a customer receipt if the remaining received-minus-returned quantity would fall below what Work Orders have taken (`work_order_qty`).",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.validate_manufacture_entry_cancel": "Blocks cancelling a Manufacture entry if it would leave finished goods or secondary items produced below delivered, or an additional self-procured raw material's consumed qty below its billed minus returned qty.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.update_inward_order_item": "For Manufacture, calls `update_manufacturing_qty_fields` on the Work Order's inward order item. For Delivery and Return, adds or reverses `delivered_qty` or `returned_qty` on order items or secondary items according to `_action`.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.update_inward_order_received_items": "Dispatches Received Item updates by `purpose`: customer receipt and Manufacture go to dedicated methods, while raw material returns adjust `returned_qty` inline.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.update_inward_order_received_items_for_raw_materials_receipt": "Updates `received_qty` and a weighted average `rate`, computed on the on-hand balance, for linked Received Items, deleting rows left with no required or received qty. Unlinked entry rows create and submit new additional Received Items and write their name back to `scio_detail`.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.update_inward_order_received_items_for_manufacture": "Adds or reverses `consumed_qty` per item and warehouse (always `customer_warehouse` for customer-provided items), and creates additional Received Items for self-procured materials not yet listed, deleting additional ones that drop to zero. Both updating and creating happen only if the query finds at least one matching row.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.update_inward_order_secondary_items": "On Manufacture, adds or reverses `produced_qty` of Secondary Items keyed by item code and target warehouse, creating and submitting missing rows and deleting rows whose quantity returns to zero on cancel.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.cancel_stock_reservation_entries_for_inward": "For a customer receipt, releases its quantity from the inward order's reservations, first freeing unused Work Order reservations if the order no longer holds enough. It reduces reserved quantities rather than cancelling the Stock Reservation Entries.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.remove_reference_for_additional_items": "Clears `scio_detail` on rows pointing to a record that no longer exists in any of the three inward order child tables, typically after cancel deleted it.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.create_stock_reservation_entries_for_inward": "On \"Receive from Customer\", submits one Stock Reservation Entry against the inward order for each row, copying serial/batch entries from the row's bundle if it has one.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.adjust_stock_reservation_entries_for_return": "For raw material returns, submit releases reserved quantity (freeing unused Work Order reservations if needed). Cancel first runs `validate_no_later_work_order_reservation`, then gives the quantity back and calls `restore_inward_reservations`.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.get_inward_row_qty": "Returns this entry's total `transfer_qty` keyed by `scio_detail`.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.release_unused_work_order_reservations": "Where the inward order's reserved qty is less than this entry needs, takes the shortfall from unused Work Order reservations through `release_unused_inward_reservations`, also lowering voucher qty for customer receipts.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.validate_no_later_work_order_reservation": "Blocks cancelling a batch return if a Work Order has since reserved from the same order row and batch, because cancel restores batch qty newest reservation first. Rows of serialised items are skipped.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.get_later_work_order_reservations": "Queries Work Order reservations drawn from the given order rows and created after this entry's first Stock Ledger Entry. Cancelled reservations count only for batches with delivered quantity.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.adjust_inward_reservations": "Releases (`release=True`, oldest first) or restores each row's quantity across the order row's Stock Reservation Entries, updating `delivered_qty` on serial/batch entries and `reserved_qty` through `update_inward_reserved_qty`. Without serial or batch numbers it walks reservations oldest first in both directions.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.update_inward_reserved_qty": "Changes a Stock Reservation Entry's `reserved_qty` (not its `delivered_qty`, which Work Order reservations own), then refreshes its status and the Bin's reserved stock.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.update_inward_order_status": "Recomputes the linked order's status through `set_subcontracting_inward_order_status`.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#get_batch_qty_of_row": "Returns `{batch_no: qty}` for a Stock Entry row, from its Serial and Batch Bundle if present, otherwise from `batch_no` and `transfer_qty`.",
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#get_fg_reference_names": "Whitelisted link-field search returning the submitted finished good rows (name, item code, delivery warehouse) of the Subcontracting Inward Order given in `filters[\"parent\"]`, after checking read permission on it."
+ },
+ "tags": {
+  "file:erpnext/controllers/subcontracting_inward_controller.py": [
+   "subcontracting",
+   "stock-entry",
+   "stock-reservation",
+   "validation",
+   "manufacturing"
+  ],
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController": [
+   "subcontracting",
+   "mixin",
+   "stock-entry"
+  ],
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.adjust_inward_reservations": [
+   "stock-reservation",
+   "serial-batch"
+  ],
+  "symbol:erpnext/controllers/subcontracting_inward_controller.py#get_fg_reference_names": [
+   "api",
+   "search",
+   "permissions"
+  ]
+ },
+ "concepts": [
+  {
+   "name": "Subcontracting Inward",
+   "summary": "Job work for a customer: receiving customer-provided material, manufacturing with it, delivering finished and secondary items and handling returns, all tracked on a Subcontracting Inward Order.",
+   "members": [
+    "file:erpnext/controllers/subcontracting_inward_controller.py",
+    "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController"
+   ]
+  },
+  {
+   "name": "Inward Stock Reservation",
+   "summary": "Customer-provided stock is reserved against the Subcontracting Inward Order on receipt; returns and receipt cancellations release it, reclaiming unused Work Order reservations when necessary.",
+   "members": [
+    "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.create_stock_reservation_entries_for_inward",
+    "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.cancel_stock_reservation_entries_for_inward",
+    "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.adjust_stock_reservation_entries_for_return",
+    "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.release_unused_work_order_reservations",
+    "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.adjust_inward_reservations",
+    "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.update_inward_reserved_qty"
+   ]
+  }
+ ],
+ "flows": [
+  {
+   "name": "Submit subcontracting inward Stock Entry",
+   "summary": "After validation, submitting updates the inward order's quantities, reserves received customer material and refreshes the order status.",
+   "steps": [
+    "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.validate_subcontracting_inward",
+    "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.on_submit_subcontracting_inward",
+    "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.update_inward_order_item",
+    "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.update_inward_order_received_items",
+    "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.update_inward_order_secondary_items",
+    "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.create_stock_reservation_entries_for_inward",
+    "symbol:erpnext/controllers/subcontracting_inward_controller.py#SubcontractingInwardController.update_inward_order_status"
+   ]
+  }
+ ]
+}

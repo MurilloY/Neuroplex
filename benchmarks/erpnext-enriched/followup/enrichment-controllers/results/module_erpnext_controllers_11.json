@@ -1,0 +1,155 @@
+{
+ "summaries": {
+  "file:erpnext/controllers/subcontracting_controller.py": "Shared base controller for subcontracting documents: it validates items, builds the raw material table (supplied or received items) from the BOM or from materials transferred to the supplier, tracks consumption and serial/batch identities, handles receipt returns, posts stock ledger entries and distributes additional costs. It also provides the functions that create the Stock Entries sending raw materials to a subcontractor and bringing them back.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController": "`StockController` subclass holding the common subcontracting logic. `__init__` sets `self.subcontract_data` (order doctype, link field, raw material detail field and child doctypes), with a separate mapping for Subcontracting Inward Order; the backflush mode (`backflush_based_on`) decides whether raw materials come from the BOM or from transfers.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.before_validate": "For Subcontracting Order, Inward Order and Receipt, drops blank child rows (`remove_empty_rows`) and defaults missing conversion factors (`set_items_conversion_factor`).",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.validate": "For the three subcontracting doctypes, validates items, rebuilds the raw material table (`received_items` for Inward Order, otherwise `supplied_items`), checks warehouse companies and sets raw material rates. It does not call `StockController.validate` for them; only other doctypes go to `super().validate()`.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.validate_additional_cost_accounts": "Throws if any `additional_costs` row uses an expense account whose currency differs from the company currency.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.validate_company_of_warehouses": "Collects every Warehouse link on the document and all its child tables, found through meta, and checks each belongs to `self.company`.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.set_valuation_rate_for_rm": "On a Subcontracting Receipt, refreshes each supplied item's `rate` and `amount` from `get_supplied_item_rates`, and calls `calculate_items_qty_and_amount` if any rate changed.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.get_supplied_item_rates": "Returns a rate per supplied row. Returns reuse the original consumption rate (serial/batch-specific first, then `get_consumed_rates_for_return`), rejected-qty return rows get 0, and everything else, including Standard Cost items, uses `_get_incoming_rate`.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.get_serial_batch_return_rate": "Qty-weighted rate at which the original receipt consumed the row's serial nos or batch, matched from its bundle or from the `serial_no`/`batch_no` fields (serial nos case-insensitively). Returns None when nothing matches.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.get_supplied_item_rate_args": "Builds the `_get_incoming_rate` arguments for a supplied row against `supplier_warehouse`; qty is negative for a normal receipt and positive for a return.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.get_consumed_rates_for_return": "For a return, maps (original receipt item row, raw material) to the qty-weighted rate consumed in the `return_against` receipt.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.get_returnable_raw_materials": "For a receipt return, returns per original item row and raw material the consumed qty, the received finished good qty and what earlier submitted returns already took back. Empty unless `is_subcontracting_receipt_return`.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.get_qty_taken_back_by_earlier_returns": "Sums finished good qty (by original item row) and raw material qty (by item row and raw material) over submitted returns of `return_against`. Values keep the negative sign of return rows.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.add_returned_raw_materials": "Appends raw material rows for a return item in proportion to the finished goods sent back, using `get_return_consumed_qty`, and updates the running totals in `self.returnable_raw_materials` so rows sharing a receipt row do not take back the same qty twice.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.count_kept_return_rows": "Adds the finished good and raw material qty of rows kept from the last save into the running return totals, so rebuilt rows only take back the remainder.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.validate_returned_raw_materials": "Throws if this return plus earlier returns would take back more of a raw material than the original receipt consumed.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.get_return_consumed_qty": "Computes the (negative or zero) raw material qty for a return from the cumulative share of finished goods returned, so rounding across returns adds up to the original consumption. Rounds up for serialized items and whole-number UOMs, capped at what was consumed.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.get_returnable_serial_batches": "Filters `get_consumed_serial_batches` to serial nos and batches that still have qty not brought back, keyed by (receipt item row, raw material).",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.get_consumed_serial_batches": "From the bundles of the returned receipt and its other submitted returns, builds each consumed serial/batch identity with its incoming rate and remaining unreturned qty, keyed by (receipt item row, raw material) then (serial no, batch).",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.set_serial_batch_for_return": "Replaces a return raw material row with one row per (batch, rate) allocated from the returnable identities, using serial/batch fields. The original row is removed, so qty beyond what is returnable is dropped; the identities' remaining qty is reduced in place.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.validate_returned_serial_batches": "Throws if a return's bundles contain a serial no or batch the original receipt did not consume or that was already returned. Reads bundle links from the database because bundles created on submit are not on the in-memory rows.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.get_rejected_return_rows": "Names of return item rows that send back rejected qty, as decided by `is_rejected_subcontracting_return`; their raw materials are rated at zero because the cost sits in the accepted qty.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.validate_rejected_warehouse": "Requires a rejected warehouse for rows with rejected qty, defaulting from the header `rejected_warehouse`, and forbids it matching the accepted warehouse.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.remove_empty_rows": "Removes rows lacking both `item_code` and `main_item_code` from the service, item, supplied and received tables and renumbers `idx`.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.set_items_conversion_factor": "Sets `conversion_factor` to 1 on item rows that have none.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.validate_items": "Requires stock items, and for finished goods (rows without `secondary_item_type` or `valuation_type`) a subcontracted item with an active submitted BOM applicable per `get_applicable_bom_items`. Orders also need a Purchase/Sales Order row link and qty within `get_pending_subcontracted_quantity`; secondary rows have `bom` cleared.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.__identify_change_in_item_table": "Decides which raw material rows need rebuilding: orders and new documents clear the whole table, otherwise item rows whose item code or received qty changed (or that were removed) are recorded in `__changed_name`.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.initialized_fields": "Resets the working state (`available_materials`, `unsupplied_batch_qty`, transferred and alternative item maps) and loads `backflush_based_on`. Must run before `get_available_materials`.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.__get_subcontract_orders": "Sets `self.subcontract_orders` from the item rows' order link field; left empty for order doctypes and Purchase Order.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.__get_pending_qty_to_receive": "When backflushing by transfer, builds `qty_to_be_received` (order qty minus received qty) keyed by (item, order, BOM), used to prorate transferred materials.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.__get_transferred_items": "Queries submitted \"Send to Subcontractor\" Stock Entry rows and return \"Material Transfer\" rows (qty negated) for the subcontract orders, in posting order.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.__get_consumed_items": "Fetches submitted supplied item rows for the given receipt item rows, in posting order.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.__update_consumed_materials": "Subtracts what submitted receipts consumed from `available_materials`: serial nos are moved first through `move_consumed_serial_nos`, then remaining qty by batch goes to `deduct_consumed_qty`.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.move_consumed_serial_nos": "Applies one consumed row's serial/batch entries to the transfers and returns the qty still to be deducted, grouped by batch (None for unbatched). Negative entries are consumption, positive are returns.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.move_serial_no": "Removes a consumed serial no from whichever transfer holds it, or restores a returned one to the transfer that sent it, adjusting that transfer's qty. Returns False if no transfer matches.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.deduct_consumed_qty": "Allocates consumption to the finished good's own transfer first, then other transfers of the same raw material on the order; leftovers and net returns go to its own transfer. Unmet batch qty is recorded in `unsupplied_batch_qty`.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.deduct_from_transfer": "Reduces a transfer's available qty, and its batch qty when a batch is given.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.get_transfer_keys": "Lists `available_materials` keys for the same raw material and order, with the finished good's own key first.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.set_qty_left_on_order_rows": "Distributes each transfer's consumption across the order raw material rows it was sent against, leaving the unconsumed qty per row, and rounds remaining qty and batch qty.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.get_available_materials": "Builds `available_materials`, keyed by (raw material, finished good, order), from transfer Stock Entries including serial/batch bundle data, snapshots it as `__transferred_items`, then deducts what submitted Subcontracting Receipts consumed.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.__remove_changed_rows": "Rebuilds `supplied_items` from the pre-save copy, keeping rows of unchanged items and force-deleting the Serial and Batch Bundles of changed ones.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController._get_materials_from_bom": "Reads raw materials and per-unit qty from `BOM Item` or `BOM Explosion Item`, excluding supplier-sourced ones, recursively expanding phantom items and optionally narrowing to a Job Card's materials.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.get_job_card_materials": "When the BOM is the Job Card's Work Order BOM, keeps only materials for which `is_own_material` is true; other BOMs pass through unchanged.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.__set_serial_and_batch_bundle": "Creates a draft Serial and Batch Bundle at the supplier warehouse for a raw material row, picking serial nos or else batches from the matching transfer. Returns its name, or None if the transfer has neither.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.__get_batch_nos_for_bundle": "Allocates the qty across available transferred batches and deducts it from `available_materials`.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.__get_serial_nos_for_bundle": "Takes the first qty serial nos, sorted by serial number, from the transfer and removes them from the available list.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.__add_supplied_or_received_item": "Appends one raw material row for a finished good: orders get `required_qty` (and amount, except Inward Order), receipts get `consumed_qty` plus serial/batch assignment and rate. How serial/batch is assigned depends on returnable return data and the Stock Settings `use_serial_batch_fields` flag.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.set_batch_for_supplied_items": "For non-return rows using serial/batch fields, auto-picks serial nos or batches from supplier warehouse stock when missing or the chosen batch is short, splitting into extra `supplied_items` rows across batches. It can overwrite `consumed_qty` with the picked batch qty.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.batch_has_not_available": "True when the batch's stock in the supplier warehouse is less than the required qty.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.update_rate_for_supplied_items": "On a Subcontracting Receipt, re-rates every supplied row linked to an item row via `set_rate_for_supplied_items`.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.get_item_row": "Returns the item row with the given name, or None.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.set_rate_for_supplied_items": "Sets a raw material row's rate from `_get_incoming_rate` at the supplier warehouse, allowing zero valuation. Skips returns, which `set_valuation_rate_for_rm` rates.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.__set_batch_nos": "Assigns transferred batches to a raw material row in the serial/batch-fields mode, splitting into multiple rows when one batch cannot cover the qty; with no batches it just sets consumed qty and serial nos.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.__set_serial_nos": "Fills the row's `serial_no` field with up to `consumed_qty` transferred serial nos and removes them from the available pool.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.__get_qty_based_on_material_transfer": "Prorates a transferred qty by this row's costing qty over the pending qty to receive, rounding up for serialized or whole-number UOMs; returns None if nothing is pending. Its first check compares the `qty_to_be_received` dict with a number, so it effectively never matches.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.get_job_card_source_warehouses": "For orders with Job Card linked rows, maps (Job Card, item) to the Job Card Item source warehouse, used to choose reserve warehouses.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.__set_supplied_or_received_items": "Main raw material builder for item rows not kept from the last save. Receipt returns use `add_returned_raw_materials`; orders, BOM backflush and other returns explode the BOM; otherwise materials are prorated from `available_materials`.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.__modify_serial_and_batch_bundle": "On a saved, non-return receipt, re-fills the bundle of an unchanged item row whose supplied `consumed_qty` no longer matches the bundle total (at most one bundle per item row).",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.__prepare_supplied_or_received_items": "Orchestrates rebuilding the raw material table: reset state, load orders, pending qty, available and returnable materials, drop changed rows, add new ones, then fix bundles and bundle rates.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.__validate_batch_no": "Throws if a raw material row uses a batch that was not transferred against the subcontract order.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.__validate_serial_no": "Throws if a raw material row (bundle or `serial_no` field) uses serial nos that were not transferred against the subcontract order.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.__validate_supplied_or_received_items": "On receipts and invoices, checks consumed batches and serial nos against transfers; skipped when Buying Settings backflush is \"BOM\".",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.get_bundle_entries": "Bulk-loads Serial and Batch Entries for the rows' bundles, grouped by bundle name.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.set_materials_for_subcontracted_items": "Entry point that populates and validates the given raw material table; does nothing for a Purchase Invoice without `update_stock`.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.create_raw_materials_supplied_or_received": "Validates the supplier warehouse's company, builds the raw material table, and zeroes `rm_supp_cost` on receipt and invoice item rows.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.__update_consumed_qty_in_subcontract_order": "Derives consumed qty per order supplied item row as sent minus left, and bulk-updates the rows that differ.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.set_consumed_qty_in_subcontract_order": "For a Subcontracting Order or Receipt, recomputes available materials from scratch and writes consumed qty back to the order's supplied items.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.update_ordered_and_reserved_qty": "For a Subcontracting Receipt, updates ordered and reserved qty on each linked Subcontracting Order, throwing if an order is closed or cancelled.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.make_sl_entries_for_supplier_warehouse": "Appends stock ledger entries that consume supplied items from the supplier warehouse (reversed qty on returns, which also pass the row rate as incoming rate), linked to the finished good row for rate dependency.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.update_stock_ledger": "Updates order quantities and posts stock ledger entries: supplied item consumption first (so reposts revalue it before finished goods), then accepted qty, then rejected qty at zero incoming rate.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.get_supplied_items_cost": "Recomputes `amount` on the supplied rows of one item row and returns their total.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.set_subcontracting_order_status": "Updates status of this Subcontracting Order, or of the orders linked to a receipt. In the receipt branch `__get_subcontract_orders` is referenced but not called, so it relies on `self.subcontract_orders` already being set.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.calculate_additional_costs": "Totals `additional_costs` and sets `additional_cost_per_qty` on finished good rows: targeted costs go to their row, the rest is spread by `spread_additional_cost`.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.get_targeted_additional_costs": "Sums additional cost rows that name an `item_row` onto that finished good, throwing if the target is not a finished good row.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.spread_additional_cost": "Splits a cost across finished good rows by amount or qty according to `distribute_additional_costs_based_on`, rounding the running total so shares add up exactly; throws if total weight is zero.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.get_current_stock": "Whitelisted method that fills `current_stock` on supplied items from the supplier warehouse Bin, for Purchase and Subcontracting Receipts.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.sub_contracted_items": "Cached property listing the document's item codes that are flagged `is_sub_contracted_item`.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.update_requested_qty": "Updates requested qty on linked Material Requests, throwing on submit if one is stopped or cancelled.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#update_serial_nos_at_supplier": "Adds transferred serial nos to a transfer's list without duplicates, or removes them for a return transfer.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#get_entries_from_fields": "Converts a row's `serial_no`/`batch_no` fields into bundle-like entries, signed negative for consumption and positive for returns.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#get_item_details": "Returns name, description and `allow_alternative_item` for the given items, keyed by item code.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#get_pending_subcontracted_quantity": "Per Purchase Order Item or Sales Order Item row, returns qty (`stock_qty` for Sales Order Item) minus `subcontracted_qty`.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#make_rm_stock_entry": "Whitelisted builder of a \"Send to Subcontractor\" Stock Entry from a submitted order's raw materials. Default qty is the row's unsupplied qty, capped by the pool from `get_pending_qty_by_material`; rows with nothing to send are skipped.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#get_pending_qty_by_material": "Sums required minus supplied qty per raw material, optionally separated by finished good, matching how receipts consume it.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#add_items_in_ste": "Appends one return line to a Stock Entry from an available-material record, swapping source and target warehouses and attaching the matching order row, batch and serial nos.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#add_return_items": "Splits a returned qty and its serial nos across the selected order raw material rows, each up to what it has left, with the last taking the remainder.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#make_return_stock_entry_for_subcontract": "Builds a return \"Material Transfer\" Stock Entry (`is_return` = 1) for all unconsumed materials at the supplier, one set of lines per batch.",
+  "symbol:erpnext/controllers/subcontracting_controller.py#get_materials_from_supplier": "Whitelisted action that computes an order's unconsumed materials and returns the return Stock Entry. Reads `subcontract_order`, `rm_details` and `order_doctype` from `frappe.flags.args`; throws if nothing is available."
+ },
+ "notes": {
+  "file:erpnext/controllers/subcontracting_controller.py": "**Where the rules live**\n\n- Per-doctype field names: `self.subcontract_data`, set in `__init__`.\n- Backflush mode: Buying Settings `backflush_raw_materials_of_subcontract_based_on`; Subcontracting Inward Order always uses \"Material Transferred for Subcontract\".\n- Raw material table construction: `set_materials_for_subcontracted_items` → `__prepare_supplied_or_received_items` → `__set_supplied_or_received_items`.\n- Stock at the supplier: `get_available_materials`, keyed by (raw material, finished good, order), net of submitted Subcontracting Receipts.\n- Returns: quantities in `get_return_consumed_qty`, serial/batch identities in `get_consumed_serial_batches`, rates in `get_supplied_item_rates`.\n- Additional cost distribution: `calculate_additional_costs`, overridable through `get_qty_for_costing` and `get_amount_for_costing`."
+ },
+ "tags": {
+  "file:erpnext/controllers/subcontracting_controller.py": [
+   "subcontracting",
+   "stock",
+   "controller",
+   "serial-batch",
+   "returns",
+   "valuation"
+  ]
+ },
+ "concepts": [
+  {
+   "name": "Subcontracting raw material backflush",
+   "summary": "Determining which raw materials a subcontracted finished good consumes, from the BOM or from materials transferred to the supplier.",
+   "members": [
+    "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.get_available_materials",
+    "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.__set_supplied_or_received_items",
+    "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController._get_materials_from_bom",
+    "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.deduct_consumed_qty"
+   ]
+  },
+  {
+   "name": "Subcontracting receipt returns",
+   "summary": "Taking back consumed raw materials, with their original serial nos, batches and rates, in proportion to returned finished goods.",
+   "members": [
+    "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.get_returnable_raw_materials",
+    "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.get_return_consumed_qty",
+    "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.get_consumed_serial_batches",
+    "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.get_supplied_item_rates",
+    "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.validate_returned_serial_batches"
+   ]
+  }
+ ],
+ "flows": [
+  {
+   "name": "Build subcontracting raw material table",
+   "summary": "On validate, raw materials are rebuilt for changed item rows, checked against transfers and rated.",
+   "steps": [
+    "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.validate",
+    "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.create_raw_materials_supplied_or_received",
+    "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.set_materials_for_subcontracted_items",
+    "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.__prepare_supplied_or_received_items",
+    "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.get_available_materials",
+    "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.__set_supplied_or_received_items",
+    "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.__add_supplied_or_received_item",
+    "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.set_valuation_rate_for_rm"
+   ]
+  },
+  {
+   "name": "Return unused materials from subcontractor",
+   "summary": "Computes what is still at the supplier for an order and creates a return Stock Entry.",
+   "steps": [
+    "symbol:erpnext/controllers/subcontracting_controller.py#get_materials_from_supplier",
+    "symbol:erpnext/controllers/subcontracting_controller.py#SubcontractingController.get_available_materials",
+    "symbol:erpnext/controllers/subcontracting_controller.py#make_return_stock_entry_for_subcontract",
+    "symbol:erpnext/controllers/subcontracting_controller.py#add_return_items",
+    "symbol:erpnext/controllers/subcontracting_controller.py#add_items_in_ste"
+   ]
+  }
+ ]
+}

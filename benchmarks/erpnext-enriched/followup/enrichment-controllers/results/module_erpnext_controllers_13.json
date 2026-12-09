@@ -1,0 +1,101 @@
+{
+ "summaries": {
+  "file:erpnext/controllers/taxes_and_totals.py": "The server-side pricing and tax engine for transaction documents: `calculate_taxes_and_totals` computes item rates, inclusive and exclusive taxes, additional discounts, grand and rounded totals, advances and outstanding amounts, writing the results onto the document. The file also holds the itemised tax breakup (with `@erpnext.allow_regional` override points), persistence of `Item Wise Tax Detail` rows, and `init_landed_taxes_and_totals` for landed and additional costs.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals": "Calculator that runs as soon as it is constructed with a document, mutating its items, taxes and totals in place. It sets `frappe.flags.round_off_applicable_accounts` and `frappe.flags.round_row_wise_tax` (from Accounts Settings), which steer rounding throughout; tax math is dispatched on each tax row's `charge_type`.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.filter_rows": "Returns the items without `is_alternative` rows. It is used only for Quotation, so alternatives do not count toward totals through `self._items`.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.calculate": "Top-level entry point: runs `calculate_discounted_totals`, shipping charges, advances and outstanding (Sales and Purchase Invoice only) and the tax breakup HTML. It does nothing without items, and restarts once with tax template validation disabled if `need_recomputation` was set.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.calculate_discounted_totals": "Runs `_calculate`, then sets and applies the additional discount, unless the items carry a mapped discount (`has_mapped_discount`). A cash or non-trade discount on Grand Total is instead subtracted from the final grand totals here, and the rounded total recomputed.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals._calculate": "The ordered calculation pipeline: conversion rate, item values, item tax maps, tax reset, inclusive-rate back-calculation, mapped discount, net total, taxes, totals and weight. If `validate_item_tax_template` swaps a template, the tax maps and exclusive rates are computed again; the pipeline also reruns after a discount is distributed.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.validate_item_tax_template": "Replaces a row's `item_tax_template` when it is not among those valid for the net rate, dates and tax category according to the Item and its Item Group ancestors, showing a message and returning True. Skipped for returns against another document and on the recomputation pass; sets `need_recomputation` if a Grand Total discount was already applied.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.validate_item_tax_templates_are_usable": "On save or submit (except consolidated documents), throws if a newly set Item Tax Template is disabled or belongs to another company. Templates already saved on a row are not rechecked.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.get_changed_item_tax_templates": "Returns the set of item tax templates that differ from the same row in `get_doc_before_save()`; for a new document that is every template in use.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.update_item_tax_map": "Rewrites each item's `item_tax_rate` JSON (tax account to rate) from its tax template via `_get_item_tax_map`.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.validate_conversion_rate": "Forces `currency` to the company currency with rate 1 when blank or matching; otherwise validates the exchange rate. Always coerces `conversion_rate` to float.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.calculate_item_rate": "Reconciles an item's `rate` with price list rate, margin and discount. Applied pricing rules (unless `ignore_pricing_rule`) or an empty rate make the computed rate win; otherwise the entered rate wins and margin or discount is rewritten to explain it. Without pricing rules the base rate comes from `get_effective_base_rate` (blanket orders).",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.calculate_item_values": "Rounds each item, derives its rate, amount, net values and company-currency values, and resets `item_tax_amount`; quantity comes from `get_billed_qty`. Zero-quantity return rows (not on Purchase Receipt) and debit note rows treat the rate as the amount. Skipped for consolidated documents and after a discount has been applied.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.has_mapped_discount": "Property that is true when a non-consolidated document has items with `mapped_additional_discount_amount`, a discount carried from another document that replaces the document's own discount calculation.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.apply_mapped_additional_discount": "Applies the carried per-item discounts and overwrites the header fields: `apply_discount_on` becomes Net Total, the percentage is zeroed and `discount_amount` is the sum of item shares. Throws if combined with a cash or non-trade discount.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.apply_mapped_discount_to_item": "Sets an item's `distributed_discount_amount` as the mapped per-stock-unit discount times billed stock quantity, then reduces its net amount and net rate.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals._set_in_company_currency": "Sets each `base_<field>` from `<field>` times `conversion_rate`, rounding before and after conversion.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.initialize_taxes": "Validates tax rows on the first pass and zeroes their accumulator fields. `tax_amount` is preserved for `Actual` rows, and for all rows during the rerun of a Grand Total discount.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.reset_item_wise_tax_details": "Clears the in-memory `_item_wise_tax_details` and the child table, keeping entries for taxes flagged `dont_recompute_tax`, and resets the running totals used by `set_item_wise_tax`.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.determine_exclusive_rate": "When any tax is `included_in_print_rate`, backs the tax out of each item amount to get `net_amount` and `net_rate`, treating total tax as slope × net + per-quantity intercept. Unless row-wise tax rounding is on, rounding residue is carried across items sharing the same tax map.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.get_current_tax_fraction": "Returns `(slope, intercept_per_qty)` for one inclusive tax on an item according to `charge_type`; custom types use `get_item_taxable_base` as a fixed base. `Deduct` taxes are negated, and non-inclusive or not-applicable taxes give zero.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals._get_tax_rate": "Resolves a tax row's rate for an item: the item tax map entry for the account head overrides `tax.rate`, and may be the sentinel `NOT_APPLICABLE_TAX`.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.calculate_net_total": "Sums quantity, total and net total, in transaction and company currency, over `self._items`.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.calculate_shipping_charges": "If a `shipping_rule` is set and the document is not POS, applies the Shipping Rule to the document and recalculates discounted totals.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.calculate_taxes": "Main tax loop over items × tax rows: accumulates tax and net amounts and cumulative totals, then rounds and converts them. `Actual` taxes are prorated with the remainder on the last applicable item; with a Grand Total discount it records `grand_total_for_distributing_discount` on the first pass and `grand_total_diff` on the second.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.set_actual_tax_distribution": "For each `Actual` tax, records in `_actual_tax_distribution` the net total of items it applies to and the index of the last such item, falling back to the final item if none apply.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.adjust_rounding_in_item_wise_tax_details": "Adds the difference between each tax's base amount and the sum of its item-wise entries to the last entry. Differences above 0.5 (1 for zero-precision currencies) throw, unless `flags.ignore_validate` is set.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.get_tax_amount_if_for_valuation_or_deduction": "Converts a tax amount into its effect on the running total: zero for `Valuation` category, and negated for `Deduct` on buying doctypes. Rows without a `category` pass through unchanged.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.set_cumulative_total": "Sets a tax row's `total` to the previous row's total (or the net total for the first row) plus this row's effective after-discount tax.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.get_current_tax_and_net_amount": "Returns `(net_amount, tax_amount)` for one item and tax row according to `charge_type`, and records the item-wise detail unless `dont_recompute_tax`. Inclusive `On Net Total` taxes use the unrounded net amount; for `On Net Total` the net is only counted if the account is in the item tax map.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.get_item_taxable_base": "Returns the base a custom `charge_type` rate applies to, using a resolver from the `erpnext_taxable_base_resolvers` hook (last registration wins) and falling back to the item's net amount.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.set_item_wise_tax": "Appends an item/tax breakup entry to `doc._item_wise_tax_details` with company-currency amounts, derived as deltas of running totals so that rounding errors do not accumulate. Taxable amount is zero for `On Item Quantity`.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.round_off_totals": "Rounds a tax row's amounts to field precision, first to whole numbers if its account is in the regional `round_off_applicable_accounts`.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.round_off_base_values": "Rounds a tax row's company-currency tax amounts to whole numbers for regional round-off accounts.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.manipulate_grand_total_for_inclusive_tax": "Deprecated alias for `adjust_grand_total_for_inclusive_tax`, kept for external apps.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.adjust_grand_total_for_inclusive_tax": "With inclusive taxes, computes the small mismatch between the printed total (plus exclusive taxes, less discounts) and the last tax row's total, and stores it as `grand_total_diff` if within 5 units of the smallest tax precision, otherwise zero.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.calculate_totals": "Sets grand total, total taxes and base grand total, then the rounded total. Selling doctypes in its hardcoded list skip the `taxes_and_charges_added`/`deducted` split that other documents get; base grand total equals base net total when there is no tax effect.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.calculate_total_net_weight": "Sums item `total_weight` into `total_net_weight` where the doctype has that field.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.set_rounded_total": "Sets `rounded_total` and `rounding_adjustment` by the currency's smallest fraction, or zeroes them if `is_rounded_total_disabled()`, keeping base values consistent with `base_grand_total`. Consolidated documents with an existing adjustment are left alone.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.set_discount_amount": "Derives `discount_amount` from `additional_discount_percentage` of the `apply_discount_on` total. During save or submit it throws if the discount, including discounts on submitted returns against the same source for a return, exceeds the grand total.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.apply_discount_amount": "Distributes the additional discount proportionally over item net amounts, fixing rounding differences, then reruns `_calculate` with `discount_amount_applied` set. A cash or non-trade discount on Grand Total is not distributed.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.get_total_for_discount_amount": "Returns the base for prorating the discount: net total, or for Grand Total discounts the grand total minus `Actual` and `On Item Quantity` taxes and the taxes computed on top of them.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.calculate_total_advance": "For non-cancelled documents, totals allocated advances, throws if they exceed the invoice total net of write-off, then computes outstanding and write-off amounts.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.is_internal_invoice": "True for a Sales or Purchase Invoice that is an internal transfer, which gets no outstanding amount.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.calculate_outstanding_amount": "Computes `outstanding_amount` in the party account currency from total, advances, write-off, payments and change; zero for internal transfers and non-POS returns that adjust the original invoice. It may also enable automatic write-off within the POS Profile `write_off_limit` (consolidated POS), or fill payments for POS returns.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.calculate_paid_amount": "Sums POS payment rows plus redeemed loyalty amount into `paid_amount` and `base_paid_amount`. On non-POS, non-return documents it empties the `payments` table.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.calculate_change_amount": "Sets change due when a non-return Sales Invoice with a Cash payment is overpaid. `flags.keep_change_amount` preserves the existing value if a Cash payment is present.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.calculate_write_off_amount": "If `write_off_outstanding_amount_automatically` is set, writes off the current outstanding amount and recalculates the outstanding.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.set_total_amount_to_default_mop": "If payments fall short of the amount to pay, replaces the whole `payments` table with one row for the pending amount only, using the POS Profile's default mode of payment. Does nothing if no default exists.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#get_rate_with_margin": "Returns the base rate (default `price_list_rate`) plus the item's margin, as a percentage or a fixed amount according to `margin_type`.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#get_itemised_tax_breakup_html": "Renders the per-item tax breakup (`templates/includes/itemised_tax_breakup.html`), excluding Valuation taxes, with the company flag set so regional overrides of header and data apply.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#get_round_off_applicable_accounts": "Whitelisted lookup of tax accounts whose amounts are rounded to whole numbers, delegated to the regional override `get_regional_round_off_accounts` under the company's region.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#update_itemised_tax_data": "Empty `allow_regional` hook that lets localizations adjust the document's itemised tax data while the breakup is rendered.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#get_itemised_tax_breakup_data": "Regionally overridable function that flattens `get_itemised_tax` into one row per item with its taxable amount and per-tax details.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#get_itemised_tax": "Aggregates `_item_wise_tax_details` by item code (or name) and tax description, skipping Valuation taxes. `tax_amount` stays as stored in company currency, while `taxable_amount` is converted back to the document currency; `with_tax_account` adds the account head.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#get_rounded_tax_amount": "Rounds, in place, the float `tax_amount` values in itemised tax data to the given precision.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#ignore_item_wise_tax_details": "True when the doctype has no `item_wise_tax_details` field, so breakup reconciliation and persistence are skipped.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#process_item_wise_tax_details": "Turns the temporary `_item_wise_tax_details` into `Item Wise Tax Detail` child rows linked by item and tax row names, bulk inserts them and clears the update flag. It relies on those rows already having names.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#init_landed_taxes_and_totals": "On construction, fills account currency, exchange rate and base amount on cost rows: `taxes` for Landed Cost Voucher, `additional_costs` for other doctypes.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#init_landed_taxes_and_totals.set_account_currency": "Fills a missing `account_currency` from the expense account, defaulting to the company currency.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#init_landed_taxes_and_totals.set_exchange_rate": "Sets rate 1 for company-currency rows and fetches a missing rate for others as of the posting date, throwing if none is found.",
+  "symbol:erpnext/controllers/taxes_and_totals.py#init_landed_taxes_and_totals.set_amounts_in_company_currency": "Rounds each cost row's `amount` and sets `base_amount` using its exchange rate."
+ },
+ "tags": {
+  "file:erpnext/controllers/taxes_and_totals.py": [
+   "taxes",
+   "totals",
+   "discounts",
+   "rounding",
+   "pricing"
+  ],
+  "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals": [
+   "taxes",
+   "totals"
+  ],
+  "symbol:erpnext/controllers/taxes_and_totals.py#init_landed_taxes_and_totals": [
+   "landed-cost",
+   "currency"
+  ]
+ },
+ "flows": [
+  {
+   "name": "Calculate taxes and totals",
+   "summary": "How a transaction document's item rates, taxes, discounts, totals and outstanding amount are computed.",
+   "steps": [
+    "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.calculate",
+    "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.calculate_discounted_totals",
+    "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals._calculate",
+    "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.calculate_item_values",
+    "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.determine_exclusive_rate",
+    "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.calculate_taxes",
+    "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.calculate_totals",
+    "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.apply_discount_amount",
+    "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.calculate_total_advance",
+    "symbol:erpnext/controllers/taxes_and_totals.py#calculate_taxes_and_totals.calculate_outstanding_amount"
+   ]
+  }
+ ]
+}
