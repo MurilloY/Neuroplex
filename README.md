@@ -307,6 +307,7 @@ Rather not run the server yourself? **Neuroplex Cloud**, a hosted shared brain f
 - [x] Searchable before any AI work: doc comments, docstrings and Markdown intros
 - [x] `source` tool: read code from any repository of the brain
 - [x] `ask` tool: one call for most questions (0.8.0)
+- [x] `ask` keeps the code in view with AI-enriched brains (0.9.0)
 
 </details>
 
