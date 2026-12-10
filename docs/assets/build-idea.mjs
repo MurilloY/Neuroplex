@@ -196,7 +196,6 @@ function build(t) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Your AI runs /neuroplex to read and map your project into a separate brain repository with a knowledge graph and MCP server, then queries it over MCP instead of rereading the code">
 <style>
 ${kf.join('\n')}
-@media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 ${s}
 </svg>

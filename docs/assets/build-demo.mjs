@@ -302,7 +302,6 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" wid
 <style>
 text{font-family:${MONO};font-size:13px}
 ${keyframes.join('\n')}
-@media (prefers-reduced-motion:reduce){*{animation-duration:0s!important;animation-delay:0s!important}}
 </style>
 <defs>
 <clipPath id="win"><rect width="${W}" height="${H}" rx="14"/></clipPath>
