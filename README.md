@@ -42,7 +42,7 @@
 </p>
 
 > [!NOTE]
-> **0.8.1 is out**, the first release under Apache 2.0 on npm. It follows 0.8.0's `ask` tool, which answers most questions in a single call: **31% fewer tool turns and 22% lower cost** than 0.7.0 on our benchmark. Neuroplex is still young, so expect a few rough edges. [Changelog](https://docs.neuroplex.dev/project/changelog/) · [Documentation](https://docs.neuroplex.dev)
+> **0.9.0 is out**: `ask` now keeps the code in view with AI-enriched brains, which tie the structural scan on our harder ERPNext questions with about 10% fewer tool turns. Neuroplex is still young, so expect a few rough edges. [Changelog](https://docs.neuroplex.dev/project/changelog/) · [Documentation](https://docs.neuroplex.dev)
 
 ## Why Neuroplex
 

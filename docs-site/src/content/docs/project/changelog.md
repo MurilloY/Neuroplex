@@ -5,6 +5,17 @@ description: What changed in each Neuroplex release.
 
 Releases are published on [npm](https://www.npmjs.com/package/neuroplex) and [GitHub](https://github.com/MurilloY/Neuroplex/releases). Upgrade with `npm install -g neuroplex@latest`.
 
+## 0.9.0 · December 10, 2026
+
+**`ask` works with AI-enriched brains.** With an enriched brain, `ask` used to fill its answer with summaries and flows and cut the code. On the harder ERPNext questions the enriched brain now ties the structural scan on coverage, with about 10% fewer tool turns and lower cost ([details](https://github.com/MurilloY/Neuroplex/blob/main/benchmarks/erpnext-enriched/RESULTS.md#what-we-did-about-it)).
+
+- **Code first:** the key code keeps a reserved part of `ask`'s answer; summaries show their first sentence there (`explain` has the rest).
+- **Relevant flows and concepts only:** at most one of each, and only when its name is about the question.
+- **Constants:** short constants and lookup tables near the relevant code are shown in full.
+- **Ranking:** uses AI summaries, shows at most 3 members of one class, and searches each part of a question with several parts.
+- **Guidance:** the server instructions and the `CLAUDE.md` block say summaries are a map: confirm details in the code. Run `neuroplex connect` again to refresh the block.
+- **Enrichment:** tasks ask summaries to name where behaviour is decided (tables, constants, settings).
+
 ## 0.8.1 · December 7, 2026
 
 - **First release under Apache 2.0 on npm.** Versions up to 0.8.0 were published under MIT.
