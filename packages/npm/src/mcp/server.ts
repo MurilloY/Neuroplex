@@ -2,8 +2,9 @@ import { McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mc
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { graphStats } from '../brain/stats.js';
-import { brainStatus } from '../brain/status.js';
-import { brainTasks, listTasks, PHASES, RESULT_FORMAT, writeResult } from '../enrich/index.js';
+// Status (git, sync) and enrichment only work on a brain on disk: they are imported when
+// first used, so `neuroplex/serve` never loads the scanner (it cannot run in a Worker).
+import { listTasks, PHASES, RESULT_FORMAT } from '../enrich/tasks.js';
 import { EDGE_TYPES, NODE_TYPES } from '../graph/schema.js';
 import { Brain } from '../query/brain.js';
 import {
@@ -290,6 +291,7 @@ export async function createServer(brain: string | BrainHandle, options: ServerO
             `${stats.totalNodes} nodes, ${stats.totalEdges} edges, ${stats.summarized} summarized, ${stats.stale} stale, ${pending(listTasks(brain.graph, { limit: 0 }).pending)} pending tasks`,
           ].join('\n');
         }
+        const { brainStatus } = await import('../brain/status.js');
         const s = await brainStatus(brain.dir);
         return [
           `${s.config.source.name} (${freshness(brain)}${s.source.head ? `, source at ${s.source.head.slice(0, 7)}` : ''}${s.source.behind !== undefined ? `, ${s.source.behind} commit(s) behind` : ''})`,
@@ -313,7 +315,7 @@ export async function createServer(brain: string | BrainHandle, options: ServerO
         annotations: readOnlyHint,
       },
       async ({ limit, phase }) =>
-        tool((brain) => brainTasks(brain.dir, { limit: limit ?? 3, ...(phase && { phase }) }))(),
+        tool(async (brain) => (await import('../enrich/index.js')).brainTasks(brain.dir, { limit: limit ?? 3, ...(phase && { phase }) }))(),
     );
 
     if (!options.readOnly) server.registerTool(
@@ -338,7 +340,7 @@ export async function createServer(brain: string | BrainHandle, options: ServerO
         },
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
       },
-      async ({ taskId, result }) => tool((brain) => writeResult(brain.dir, result, taskId))(),
+      async ({ taskId, result }) => tool(async (brain) => (await import('../enrich/index.js')).writeResult(brain.dir, result, taskId))(),
     );
   }
 

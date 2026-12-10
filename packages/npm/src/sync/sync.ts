@@ -1,7 +1,7 @@
 import { mkdir, open, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { buildBrain } from '../brain/build.js';
-import { LOCAL_DIR } from '../brain/local.js';
+import { CACHE_DIR, LOCAL_DIR } from '../brain/local.js';
 import { ConfigError, loadConfig } from '../config/config.js';
 import { git } from '../scan/git.js';
 import { scanRepos } from '../scan/repos.js';
@@ -18,7 +18,7 @@ import { scanProject } from '../scan/scan.js';
  * - One writer at a time, through `<brain>/.neuroplex/sync.lock`.
  */
 
-export const CACHE_DIR = join(LOCAL_DIR, 'cache');
+export { CACHE_DIR };
 export const LOCK_FILE = join(LOCAL_DIR, 'sync.lock');
 export const STATE_FILE = join(LOCAL_DIR, 'sync.json');
 /** A lock older than this is assumed to belong to a crashed process. */

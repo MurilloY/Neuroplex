@@ -1,10 +1,9 @@
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { basename, isAbsolute, join, relative, resolve } from 'node:path';
-import { readLocalState } from '../brain/local.js';
+import { CACHE_DIR, readLocalState } from '../brain/local.js';
 import type { GraphNode } from '../graph/schema.js';
-import { sha256 } from '../scan/assemble.js';
-import { CACHE_DIR } from '../sync/sync.js';
+import { sha256 } from '../hash.js';
 import type { Brain } from './brain.js';
 
 /**

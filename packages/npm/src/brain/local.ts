@@ -7,6 +7,8 @@ import { join } from 'node:path';
  */
 
 export const LOCAL_DIR = '.neuroplex';
+/** Auto-sync clones of the brain's repositories. */
+export const CACHE_DIR = join(LOCAL_DIR, 'cache');
 export const LOCAL_FILE = 'local.json';
 
 export interface LocalState {
