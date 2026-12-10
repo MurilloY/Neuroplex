@@ -21,7 +21,12 @@ import { loadConfig } from '../config/config.js';
 import { EDITABLE_KEYS, getConfigValue, setConfigValue } from '../config/edit.js';
 import { addRepo, isMultiRepo, removeRepo, scanRepos } from '../scan/repos.js';
 import { syncOnce } from '../sync/sync.js';
-import { connectMcp, installSkills, writeGuidance, type Scope } from '../install/claude.js';
+import { connectMcp, connectRemoteMcp, installSkills, remoteMcpJson, writeGuidance, type Scope } from '../install/claude.js';
+import { serverNameFor } from '../mcp/config.js';
+import { slugify } from '../graph/ids.js';
+import { packBrain } from '../cloud/pack.js';
+import { CloudClient, cloudUrl, deleteCredentials, parseBrainRef, readCredentials, signedInClient, writeCredentials } from '../cloud/client.js';
+import { hostname } from 'node:os';
 import { DEFAULT_HOST, DEFAULT_PORT, HttpServeError, serveHttp } from '../mcp/http.js';
 import { serveStdio } from '../mcp/serve.js';
 import { scanProject } from '../scan/scan.js';
@@ -232,35 +237,130 @@ program
 
 program
   .command('connect')
-  .description('Register the brain as an MCP server in Claude Code')
+  .description('Register the brain as an MCP server in Claude Code (a local brain, or a Neuroplex Cloud brain with --cloud)')
   .option('-b, --brain <dir>', 'brain directory', '.')
+  .option('--cloud <owner/name>', 'connect a brain hosted on Neuroplex Cloud instead (yours or one shared with you)')
+  .option('--print', 'with --cloud: print the MCP config (JSON, key included) for other clients instead of registering it')
   .addOption(scopeOption())
   .option('-p, --project <dir>', 'project whose .mcp.json gets the server (for --scope project)', '.')
   .option('--dry-run', 'only print what would be done')
   .option('--no-guidance', "don't add the \"use the brain first\" note to the project's CLAUDE.md")
-  .action(async (opts: { brain: string; scope: Scope; project: string; dryRun?: boolean; guidance: boolean }) => {
-    const brainDir = resolve(opts.brain);
-    const config = await loadConfig(brainDir);
-    const result = await connectMcp({
-      brainDir: opts.brain,
-      projectName: config.source.name,
-      scope: opts.scope,
-      projectDir: opts.project,
-      dryRun: opts.dryRun ?? false,
-    });
-    if (result.done) {
-      console.log(`Connected MCP server "${result.name}" (${result.scope} scope): ${result.how}`);
-    } else {
-      console.log(`Not connected (${result.note}). To connect, run:\n  ${result.how}`);
+  .action(
+    async (opts: { brain: string; cloud?: string; print?: boolean; scope: Scope; project: string; dryRun?: boolean; guidance: boolean }) => {
+      if (opts.cloud) {
+        await connectCloud(opts.cloud, { print: opts.print ?? false, dryRun: opts.dryRun ?? false });
+        return;
+      }
+      const brainDir = resolve(opts.brain);
+      const config = await loadConfig(brainDir);
+      const result = await connectMcp({
+        brainDir: opts.brain,
+        projectName: config.source.name,
+        scope: opts.scope,
+        projectDir: opts.project,
+        dryRun: opts.dryRun ?? false,
+      });
+      if (result.done) {
+        console.log(`Connected MCP server "${result.name}" (${result.scope} scope): ${result.how}`);
+      } else {
+        console.log(`Not connected (${result.note}). To connect, run:\n  ${result.how}`);
+      }
+      // Tell assistants to use the brain: the projects this brain knows on this machine get a CLAUDE.md note.
+      if (opts.guidance && !opts.dryRun) {
+        const local = await readLocalState(brainDir);
+        const projects = [...new Set([...(local.sourcePath ? [local.sourcePath] : []), ...Object.values(local.repoPaths ?? {})])];
+        for (const project of projects) console.log(`Guidance: ${await writeGuidance(project, result.name)}`);
+        if (!projects.length) console.log('Guidance: no local project known for this brain; run `neuroplex scan` first to get a CLAUDE.md note.');
+      }
+      if (result.done) console.log('Start a new Claude Code session to use it.');
+    },
+  );
+
+/** `connect --cloud`: creates this person's key for the brain and registers it (or prints the config). */
+async function connectCloud(ref: string, opts: { print: boolean; dryRun: boolean }): Promise<void> {
+  const saved = await readCredentials();
+  const { owner, name } = parseBrainRef(ref, saved?.login);
+  const serverName = serverNameFor(name);
+  if (opts.dryRun) {
+    console.log(`Would create your key for ${owner}/${name} on ${cloudUrl(saved)} and register the MCP server "${serverName}".`);
+    return;
+  }
+  const client = await signedInClient();
+  const key = await client.createKey(owner, name, `${hostname()} (neuroplex connect)`);
+  const remote = { name: serverName, url: key.mcpUrl, key: key.key };
+  if (opts.print) {
+    console.log(remoteMcpJson(remote));
+    console.error('This config holds your personal key: keep it out of git. Revoke it any time on neuroplex.dev.');
+    return;
+  }
+  const result = await connectRemoteMcp(remote);
+  if (result.done) {
+    console.log(`Connected ${owner}/${name} as MCP server "${result.name}" (user scope), with your own key.`);
+    console.log('Start a new Claude Code session to use it. Other clients: `neuroplex connect --cloud ' + `${owner}/${name}` + ' --print`.');
+  } else {
+    console.log(`Not connected (${result.note}). To connect, run (it contains your key):\n  ${result.how}`);
+  }
+}
+
+// ── Neuroplex Cloud ─────────────────────────────────────────────────
+program
+  .command('login')
+  .description('Sign in to Neuroplex Cloud (opens a browser page where you confirm a code)')
+  .option('--url <url>', 'Neuroplex Cloud URL (default: $NEUROPLEX_CLOUD_URL or https://api.neuroplex.dev)')
+  .action(async (opts: { url?: string }) => {
+    const url = (opts.url ?? cloudUrl()).replace(/\/+$/, '');
+    const anonymous = new CloudClient(url);
+    const code = await anonymous.startDeviceLogin();
+    console.log(`To sign in, open ${code.verification_uri_complete ?? code.verification_uri}`);
+    console.log(`and confirm the code: ${code.user_code}`);
+    console.log('Waiting for you to confirm…');
+    const { token, login } = await anonymous.waitForDeviceLogin(code);
+    const file = await writeCredentials({ url, token, login });
+    console.log(`Signed in as ${login}. Token saved in ${file}.`);
+  });
+
+program
+  .command('logout')
+  .description('Sign out of Neuroplex Cloud on this machine (deletes the saved token)')
+  .action(async () => {
+    console.log((await deleteCredentials()) ? 'Signed out.' : 'You were not signed in.');
+  });
+
+program
+  .command('push')
+  .description('Upload the brain to Neuroplex Cloud so your team can connect to it (graph and notes; code only with --with-source)')
+  .option('-b, --brain <dir>', 'brain directory', '.')
+  .option('-n, --name <name>', 'name of the brain on Neuroplex Cloud (default: the project name)')
+  .option('--with-source', "also upload the code of the brain's files, so `source` and `ask` can show it")
+  .option('--dry-run', 'pack the brain and report what would be uploaded, without uploading')
+  .action(async (opts: { brain: string; name?: string; withSource?: boolean; dryRun?: boolean }) => {
+    const packed = await packBrain(opts.brain, { withSource: opts.withSource ?? false });
+    const name = opts.name ?? slugify(packed.brain.config.source.name);
+    const kb = (n: number) => `${(n / 1024).toFixed(n < 10240 ? 1 : 0)} KB`;
+    console.log(
+      `Packed ${packed.brain.graph.nodeCount} nodes, ${packed.brain.graph.edgeCount} edges, ${packed.notes} notes` +
+        (opts.withSource ? `, code of ${packed.sourceFiles} files` : ' (no code: add --with-source to include it)') +
+        `: ${kb(packed.gzip.length)} compressed (${kb(packed.rawBytes)}).`,
+    );
+    if (packed.skipped.length) {
+      console.log(`Left out ${packed.skipped.length} file(s):`);
+      for (const s of packed.skipped.slice(0, 10)) console.log(`  ${s.path} (${s.reason})`);
+      if (packed.skipped.length > 10) console.log(`  … and ${packed.skipped.length - 10} more`);
     }
-    // Tell assistants to use the brain: the projects this brain knows on this machine get a CLAUDE.md note.
-    if (opts.guidance && !opts.dryRun) {
-      const local = await readLocalState(brainDir);
-      const projects = [...new Set([...(local.sourcePath ? [local.sourcePath] : []), ...Object.values(local.repoPaths ?? {})])];
-      for (const project of projects) console.log(`Guidance: ${await writeGuidance(project, result.name)}`);
-      if (!projects.length) console.log('Guidance: no local project known for this brain; run `neuroplex scan` first to get a CLAUDE.md note.');
+    if (opts.withSource && packed.sourceFiles === 0 && packed.skipped.length) {
+      throw new Error(
+        'None of the code was found on this machine, so nothing would be shown. Push from the machine where you ran `neuroplex scan`, or without --with-source.',
+      );
     }
-    if (result.done) console.log('Start a new Claude Code session to use it.');
+    if (opts.dryRun) {
+      console.log(`Dry run: nothing uploaded. It would be pushed as "${name}".`);
+      return;
+    }
+    const client = await signedInClient();
+    const pushed = await client.pushBrain(name, packed.gzip);
+    console.log(`${pushed.created ? 'Created' : 'Updated'} ${pushed.owner}/${pushed.name} on Neuroplex Cloud.`);
+    console.log(`Manage who can use it: ${pushed.url}`);
+    console.log(`Connect your AI:       neuroplex connect --cloud ${pushed.owner}/${pushed.name}`);
   });
 
 program

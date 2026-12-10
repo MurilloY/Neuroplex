@@ -137,6 +137,56 @@ export async function connectMcp(options: ConnectOptions): Promise<ConnectResult
   }
 }
 
+// ── Remote brains (Neuroplex Cloud, or any `serve --http`) ──────────
+
+export interface RemoteConnectOptions {
+  /** MCP server name, e.g. `neuroplex-my-app`. */
+  name: string;
+  url: string;
+  /** Bearer key sent with every request. */
+  key: string;
+  dryRun?: boolean;
+}
+
+/** The command that registers a remote brain for the current user, with the key hidden unless `reveal`. */
+export function remoteAddCommand(options: RemoteConnectOptions, reveal = false): string {
+  const header = `Authorization: Bearer ${reveal ? options.key : '<key>'}`;
+  return `claude ${['mcp', 'add', '--transport', 'http', '--scope', 'user', options.name, options.url, '--header', header].map(quote).join(' ')}`;
+}
+
+/**
+ * Registers a remote brain with Claude Code (user scope) through `claude mcp add --transport http`.
+ * On failure, `how` holds the full command, key included, for the person to run themselves.
+ */
+export async function connectRemoteMcp(options: RemoteConnectOptions): Promise<ConnectResult> {
+  const masked = remoteAddCommand(options);
+  if (options.dryRun) return { name: options.name, scope: 'user', how: masked, done: false, note: 'dry run' };
+  try {
+    await runClaude(['mcp', 'remove', '--scope', 'user', options.name]).catch(() => undefined);
+    await runClaude(['mcp', 'add', '--transport', 'http', '--scope', 'user', options.name, options.url, '--header', `Authorization: Bearer ${options.key}`]);
+    return { name: options.name, scope: 'user', how: masked, done: true };
+  } catch (err) {
+    const message = (err as Error).message.replaceAll(options.key, '<key>');
+    const missing = /not found|not recognized|ENOENT/i.test(message);
+    return {
+      name: options.name,
+      scope: 'user',
+      how: remoteAddCommand(options, true),
+      done: false,
+      note: missing ? 'the `claude` CLI was not found; run the command yourself' : (message.split('\n')[0] ?? 'failed'),
+    };
+  }
+}
+
+/** `mcpServers` entry for clients configured with JSON (Cursor, Windsurf, Claude Desktop with a bridge, …). */
+export function remoteMcpJson(options: RemoteConnectOptions): string {
+  return JSON.stringify(
+    { mcpServers: { [options.name]: { type: 'http', url: options.url, headers: { Authorization: `Bearer ${options.key}` } } } },
+    null,
+    2,
+  );
+}
+
 // ── Project guidance (CLAUDE.md) ─────────────────────────────────────
 
 const GUIDANCE_START = '<!-- neuroplex:start -->';

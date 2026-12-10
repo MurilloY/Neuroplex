@@ -23,7 +23,7 @@ const SENSITIVE = /^\.env(\..*)?$|\.pem$|\.key$|\.pfx$|\.p12$|^id_(rsa|ed25519|e
 const SECRET_WORDS = /secret|credential|password/i;
 /** Code files may be named after what they handle (`recover-password.tsx`, `ClientSecretForm.cs`). */
 const CODE = /\.(ts|tsx|js|jsx|mjs|cjs|py|cs|java|go|rs|php|rb|kt|swift|md)$/i;
-const isSensitive = (name: string): boolean => SENSITIVE.test(name) || (SECRET_WORDS.test(name) && !CODE.test(name));
+export const isSensitive = (name: string): boolean => SENSITIVE.test(name) || (SECRET_WORDS.test(name) && !CODE.test(name));
 
 export interface SourceResult {
   id: string;
@@ -35,8 +35,8 @@ export interface SourceResult {
   truncated: boolean;
   /** The lines, each prefixed with its number. */
   code: string;
-  /** Where it was read from: this machine's checkout, or an auto-sync clone. */
-  origin: 'checkout' | 'sync-clone';
+  /** Where it was read from: this machine's checkout, an auto-sync clone, or the code stored with a pushed brain. */
+  origin: 'checkout' | 'sync-clone' | 'stored';
   /** Set when the file changed since the brain was built. */
   warning?: string;
 }
@@ -57,8 +57,7 @@ export async function readNodeSource(brain: Brain, node: GraphNode, options: Sou
   }
   if (isSensitive(basename(node.path))) throw new SourceError(`Refusing to show ${node.path}: it may contain secrets.`);
 
-  const { file, origin } = await locate(brain, node.path);
-  const text = await readFile(file, 'utf8');
+  const { text, origin } = await readText(brain, node.path);
   const lines = text.split(/\r?\n/);
   if (lines.length && lines[lines.length - 1] === '') lines.pop();
 
@@ -92,11 +91,25 @@ export async function readNodeSource(brain: Brain, node: GraphNode, options: Sou
   return result;
 }
 
+async function readText(brain: Brain, graphPath: string): Promise<{ text: string; origin: SourceResult['origin'] }> {
+  if (brain.inMemory) {
+    const text = brain.storedSource(graphPath);
+    if (text === undefined) {
+      throw new SourceError(
+        `This brain was shared without its source code, so ${graphPath} cannot be shown. Its owner can include the code with \`neuroplex push --with-source\`.`,
+      );
+    }
+    return { text, origin: 'stored' };
+  }
+  const { file, origin } = await findSourceFile(brain, graphPath);
+  return { text: await readFile(file, 'utf8'), origin };
+}
+
 /** Finds the file on disk for a graph path, trying this machine's checkout first, then the auto-sync clone. */
-async function locate(brain: Brain, graphPath: string): Promise<{ file: string; origin: SourceResult['origin'] }> {
+export async function findSourceFile(brain: Brain, graphPath: string): Promise<{ file: string; origin: 'checkout' | 'sync-clone' }> {
   const local = await readLocalState(brain.dir);
   const cache = join(brain.dir, CACHE_DIR);
-  const candidates: { base: string; rel: string; origin: SourceResult['origin'] }[] = [];
+  const candidates: { base: string; rel: string; origin: 'checkout' | 'sync-clone' }[] = [];
 
   const repos = brain.config.repos;
   if (repos) {

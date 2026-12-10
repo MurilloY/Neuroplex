@@ -1,10 +1,9 @@
-import { readdir } from 'node:fs/promises';
-import { join, relative } from 'node:path';
 import { McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
+import { graphStats } from '../brain/stats.js';
 import { brainStatus } from '../brain/status.js';
-import { brainTasks, PHASES, RESULT_FORMAT, writeResult } from '../enrich/index.js';
+import { brainTasks, listTasks, PHASES, RESULT_FORMAT, writeResult } from '../enrich/index.js';
 import { EDGE_TYPES, NODE_TYPES } from '../graph/schema.js';
 import { Brain } from '../query/brain.js';
 import {
@@ -43,6 +42,11 @@ export class BrainHandle {
 
   static async load(brainDir: string): Promise<BrainHandle> {
     return new BrainHandle(await Brain.load(brainDir));
+  }
+
+  /** A handle on a brain held in memory (see `Brain.fromFiles`); it never reloads. */
+  static of(brain: Brain): BrainHandle {
+    return new BrainHandle(brain);
   }
 
   get dir(): string {
@@ -96,6 +100,9 @@ type Node = NonNullable<ReturnType<Brain['graph']['getNode']>>;
  */
 export async function createServer(brain: string | BrainHandle, options: ServerOptions = {}): Promise<McpServer> {
   const handle = typeof brain === 'string' ? await BrainHandle.load(brain) : brain;
+  if (options.enrich && handle.current.inMemory) {
+    throw new Error('Enrichment needs a brain on disk; a brain held in memory is read-only.');
+  }
   const server = new McpServer(
     { name: 'neuroplex', version: VERSION },
     { instructions: SERVER_INSTRUCTIONS },
@@ -274,10 +281,19 @@ export async function createServer(brain: string | BrainHandle, options: ServerO
     },
     async () =>
       tool(async (brain) => {
+        const pending = (counts: Record<string, number>) => Object.values(counts).reduce((a, b) => a + b, 0);
+        if (brain.inMemory) {
+          // A pushed brain: no checkout or auto-sync to report, only what the graph says.
+          const stats = graphStats(brain.graph);
+          return [
+            `${brain.config.source.name} (${freshness(brain)})`,
+            `${stats.totalNodes} nodes, ${stats.totalEdges} edges, ${stats.summarized} summarized, ${stats.stale} stale, ${pending(listTasks(brain.graph, { limit: 0 }).pending)} pending tasks`,
+          ].join('\n');
+        }
         const s = await brainStatus(brain.dir);
         return [
           `${s.config.source.name} (${freshness(brain)}${s.source.head ? `, source at ${s.source.head.slice(0, 7)}` : ''}${s.source.behind !== undefined ? `, ${s.source.behind} commit(s) behind` : ''})`,
-          `${s.stats.totalNodes} nodes, ${s.stats.totalEdges} edges, ${s.stats.summarized} summarized, ${s.stats.stale} stale, ${s.pendingTasks} pending tasks`,
+          `${s.stats.totalNodes} nodes, ${s.stats.totalEdges} edges, ${s.stats.summarized} summarized, ${s.stats.stale} stale, ${pending(s.pendingTasks)} pending tasks`,
           `auto-sync: ${s.config.sync.autoSync ? `on (${s.config.source.branch}, every ${s.config.sync.intervalMinutes} min)` : 'off'}`,
         ].join('\n');
       })(),
@@ -343,7 +359,7 @@ export async function createServer(brain: string | BrainHandle, options: ServerO
     new ResourceTemplate('neuroplex://notes/{+path}', {
       list: async () => {
         const brain = await handle.get();
-        const files = await listNotes(join(brain.dir, 'notes'));
+        const files = await brain.listNotes();
         return {
           resources: files.map((f) => ({ uri: `neuroplex://notes/${f}`, name: f, mimeType: 'text/markdown' })),
         };
@@ -359,14 +375,6 @@ export async function createServer(brain: string | BrainHandle, options: ServerO
   );
 
   return server;
-}
-
-async function listNotes(dir: string): Promise<string[]> {
-  const entries = await readdir(dir, { recursive: true, withFileTypes: true }).catch(() => []);
-  return entries
-    .filter((e) => e.isFile() && e.name.endsWith('.md'))
-    .map((e) => relative(dir, join(e.parentPath, e.name)).replace(/\\/g, '/'))
-    .sort();
 }
 
 export type { NodeRef };
