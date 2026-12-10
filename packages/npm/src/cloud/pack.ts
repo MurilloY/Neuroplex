@@ -10,8 +10,8 @@ import { BUNDLE_FORMAT, BUNDLE_VERSION, type BrainBundle } from './bundle.js';
 
 /** Files larger than this are left out of `--with-source` (generated code, data dumps). */
 export const MAX_SOURCE_FILE_BYTES = 1024 * 1024;
-/** Total code a bundle may carry with `--with-source`. */
-export const MAX_SOURCE_TOTAL_BYTES = 100 * 1024 * 1024;
+/** Total code a bundle may carry with `--with-source`: Neuroplex Cloud takes brains of up to 40 MB, graph included. */
+export const MAX_SOURCE_TOTAL_BYTES = 35 * 1024 * 1024;
 
 export interface PackOptions {
   /** Include the code of every file in the graph, so `source` and `ask` can show it. */
@@ -71,7 +71,7 @@ export async function packBrain(brainDir: string, options: PackOptions = {}): Pr
         continue;
       }
       if (total + bytes.length > MAX_SOURCE_TOTAL_BYTES) {
-        skipped.push({ path, reason: 'over the 100 MB limit for code' });
+        skipped.push({ path, reason: 'over the 35 MB limit for code' });
         continue;
       }
       total += bytes.length;
