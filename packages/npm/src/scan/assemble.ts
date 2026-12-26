@@ -4,6 +4,7 @@ import { sha256 } from '../hash.js';
 import { fileId, moduleId, packageId, parseId, PROJECT_ID, symbolId } from '../graph/ids.js';
 import type { GraphNodeInput } from '../graph/schema.js';
 import { ImportResolver, type ImportTarget } from './resolve.js';
+import { applyRouteMounts } from './route-mounts.js';
 import { externalPackage, NAMED_LANGUAGES, NamedResolver, projectRoots } from './resolve-named.js';
 import type { FileExtraction, LanguageId } from './types.js';
 
@@ -55,7 +56,8 @@ interface FileScope {
  * Turns parsed files into the structural graph: project → modules → files →
  * symbols, plus imports, packages, module dependencies, calls and heritage.
  */
-export function assembleGraph(files: readonly ScannedFile[], options: AssembleOptions): Graph {
+export function assembleGraph(scanned: readonly ScannedFile[], options: AssembleOptions): Graph {
+  const files = applyRouteMounts(scanned);
   const graph = new Graph();
   const resolver = new ImportResolver(files.map((f) => f.path));
   const scopes = new Map<string, FileScope>();
