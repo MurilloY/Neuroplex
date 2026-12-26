@@ -52,9 +52,11 @@ export {
   type TaskList,
   type WriteReport,
 } from './enrich/index.js';
-export { Brain } from './query/brain.js';
+export { Brain, STORED_SOURCE_DIR } from './query/brain.js';
 export { SearchIndex, type SearchHit, type SearchOptions } from './query/search.js';
 export * as queries from './query/queries.js';
-export { createServer, SERVER_INSTRUCTIONS } from './mcp/server.js';
+export { createServer, BrainHandle, SERVER_INSTRUCTIONS, type ServerOptions } from './mcp/server.js';
+export { parseBundle, brainFromBundle, BundleError, BUNDLE_FORMAT, BUNDLE_VERSION, type BrainBundle } from './cloud/bundle.js';
+export { packBrain, type PackOptions, type PackResult } from './cloud/pack.js';
 export { serveStdio } from './mcp/serve.js';
 export { VERSION } from './version.js';

@@ -1,6 +1,6 @@
-import { createHash } from 'node:crypto';
 import { posix } from 'node:path';
 import { Graph } from '../graph/graph.js';
+import { sha256 } from '../hash.js';
 import { fileId, moduleId, packageId, parseId, PROJECT_ID, symbolId } from '../graph/ids.js';
 import type { GraphNodeInput } from '../graph/schema.js';
 import { ImportResolver, type ImportTarget } from './resolve.js';
@@ -21,8 +21,7 @@ export interface AssembleOptions {
   provenance: string;
 }
 
-export const sha256 = (text: string): string =>
-  `sha256:${createHash('sha256').update(text).digest('hex')}`;
+export { sha256 } from '../hash.js';
 
 /** Language label stored on file nodes (`tsx` is still TypeScript). */
 const LANGUAGE_LABEL: Record<LanguageId, string> = {
