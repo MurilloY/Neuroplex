@@ -48,6 +48,27 @@ export interface ExtractedSymbol {
 export interface HttpEndpoint {
   method: string;
   path: string;
+  /**
+   * C# minimal APIs: the route is registered on the route-builder parameter of this
+   * method (`static void MapOrders(this IEndpointRouteBuilder g) { g.MapGet(...) }`),
+   * so `path` is relative to wherever that method is called. The assembler prefixes
+   * it using the file extractions' `mounts`.
+   */
+  mount?: string;
+}
+
+/**
+ * C# minimal APIs: a route group handed to a method, as in `api.MapOrders()` or
+ * `MapOrders(api)` with `var api = app.MapGroup("/api")`. Routes that method
+ * registers on its route-builder parameter live under `prefix`.
+ */
+export interface RouteMount {
+  /** Simple name of the called method: `MapOrders`. */
+  method: string;
+  /** Group prefix at the call: `/api`. */
+  prefix: string;
+  /** Set when the group itself comes from this method's route-builder parameter, so `prefix` is relative to its mount. */
+  from?: string;
 }
 
 /**
@@ -132,6 +153,8 @@ export interface FileExtraction {
   heritage: ExtractedHeritage[];
   /** Outgoing HTTP requests (client code). */
   requests: ExtractedRequest[];
+  /** Route groups handed to other methods (C# minimal APIs). */
+  mounts?: RouteMount[];
   /** File-level documentation: a Markdown file's title, intro and sections, or a header comment/module docstring. */
   fileDoc?: string;
 }

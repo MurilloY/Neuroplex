@@ -174,3 +174,62 @@ describe('mergeSemantic', () => {
     expect(kept).toBe(0);
   });
 });
+
+describe('assembleGraph: C# minimal API mounts', () => {
+  const csharp = async (files: Record<string, string>) =>
+    assembleGraph(
+      await Promise.all(
+        Object.entries(files).map(async ([path, source]) => ({
+          path,
+          language: 'csharp' as const,
+          source,
+          extraction: await extractSource(source, 'csharp'),
+        })),
+      ),
+      { projectName: 'demo', provenance: 'scan@abc1234' },
+    );
+
+  const ENDPOINTS = [
+    'public static class OrderEndpoints',
+    '{',
+    '    public static void MapOrders(this IEndpointRouteBuilder app)',
+    '    {',
+    '        app.MapGet("/orders", (IOrderService svc) => svc.List());',
+    '        app.MapGroup("/items").MapAdmin();',
+    '        app.MapDelete("/orders/{id}", Handlers.Delete);',
+    '    }',
+    '    public static void MapAdmin(this RouteGroupBuilder g) => g.MapPost("", Create);',
+    '    static void Create() { }',
+    '}',
+    'public static class Handlers { public static void Delete(int id) { } }',
+  ].join('\n');
+
+  it('prefixes routes with the group their method is mounted on, in another file', async () => {
+    const g = await csharp({
+      'Program.cs': 'public static class Program { public static void Main(WebApplication app) { app.MapGroup("/api").MapOrders(); } }',
+      'OrderEndpoints.cs': ENDPOINTS,
+    });
+    const routes = [...g.nodes()]
+      .filter((n) => n.kind === 'route')
+      .map((n) => n.name)
+      .sort();
+    expect(routes).toEqual(['DELETE /api/orders/{id}', 'GET /api/orders', 'POST /api/items']);
+    const handlers = g.outgoing(symbolId('OrderEndpoints.cs', 'DELETE /api/orders/{id}'), ['calls']).map((e) => e.to);
+    expect(handlers).toEqual([symbolId('OrderEndpoints.cs', 'Handlers.Delete')]);
+    const created = g.outgoing(symbolId('OrderEndpoints.cs', 'POST /api/items'), ['calls']).map((e) => e.to);
+    expect(created).toEqual([symbolId('OrderEndpoints.cs', 'OrderEndpoints.Create')]);
+  });
+
+  it('keeps relative paths when a method is mounted under two prefixes', async () => {
+    const g = await csharp({
+      'Program.cs': [
+        'public static class Program { public static void Main(WebApplication app) {',
+        '  app.MapGroup("/api").MapOrders();',
+        '  app.MapGroup("/v2").MapOrders();',
+        '} }',
+      ].join('\n'),
+      'OrderEndpoints.cs': ENDPOINTS,
+    });
+    expect(g.getNode(symbolId('OrderEndpoints.cs', 'GET /orders'))).toBeDefined();
+  });
+});
