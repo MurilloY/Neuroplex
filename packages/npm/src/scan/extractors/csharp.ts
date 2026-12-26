@@ -1,6 +1,6 @@
 import type { SymbolKind } from '../../graph/schema.js';
 import { lineRange, namedChildren, type SyntaxNode } from '../parser.js';
-import { emptyExtraction, type FileExtraction, type HttpEndpoint } from '../types.js';
+import { emptyExtraction, type FileExtraction, type HttpEndpoint, type RouteMount } from '../types.js';
 
 const TYPE_KINDS = new Map<string, SymbolKind>([
   ['class_declaration', 'class'],
@@ -66,6 +66,26 @@ const CHAIN_PARENTS = new Set([
   'parenthesized_expression',
 ]);
 const INTERFACE_NAME = /^I[A-Z]/;
+/** Route-group calls that return the same group (`app.MapGroup("/api").WithTags("api")`). */
+const GROUP_PASSTHROUGH = new Set([
+  'WithTags',
+  'WithGroupName',
+  'WithOpenApi',
+  'WithMetadata',
+  'WithDescription',
+  'WithSummary',
+  'RequireAuthorization',
+  'AllowAnonymous',
+  'RequireCors',
+  'RequireRateLimiting',
+  'DisableRateLimiting',
+  'AddEndpointFilter',
+  'DisableAntiforgery',
+  'CacheOutput',
+  'ExcludeFromDescription',
+]);
+/** Parameter types that routes can be registered on relative to the caller (a `WebApplication` is the root). */
+const ROUTE_BUILDER = /(?:EndpointRouteBuilder|RouteGroupBuilder)$/;
 
 /** Extracts symbols, imports, calls, heritage and HTTP routes from a C# tree. */
 export function extractCSharp(root: SyntaxNode): FileExtraction {
@@ -93,6 +113,14 @@ interface Context {
   inInterface: boolean;
   controller: Controller | undefined;
   scopes: VarScope[];
+  /** The enclosing method takes a route builder as its first parameter: routes on it are relative to where it is called. */
+  mount: { method: string; param: string } | undefined;
+}
+
+/** A route group expression: its prefix, and the method whose route-builder parameter it starts from. */
+interface Group {
+  prefix: string;
+  mount?: string;
 }
 
 class CSharpExtractor {
@@ -100,7 +128,8 @@ class CSharpExtractor {
   private readonly names = new Set<string>();
   private readonly seenCalls = new Set<string>();
   /** `var api = app.MapGroup("/api")` → `api` → `/api`. */
-  private readonly groups = new Map<string, string>();
+  private readonly groups = new Map<string, Group>();
+  private readonly mounts: RouteMount[] = [];
 
   run(root: SyntaxNode): FileExtraction {
     this.walk(root, {
@@ -110,7 +139,9 @@ class CSharpExtractor {
       inInterface: false,
       controller: undefined,
       scopes: [],
+      mount: undefined,
     });
+    if (this.mounts.length) this.out.mounts = this.mounts;
     return this.out;
   }
 
@@ -135,7 +166,7 @@ class CSharpExtractor {
         this.visitCreation(node, ctx);
         break;
       case 'variable_declarator':
-        this.trackGroup(node);
+        this.trackGroup(node, ctx);
         break;
       default:
         if (TYPE_KINDS.has(node.type)) {
@@ -175,6 +206,7 @@ class CSharpExtractor {
       inInterface: node.type === 'interface_declaration',
       controller: { name: id.replace(/Controller$/, ''), prefix: prefix ?? '' },
       scopes: [{ member: false, types: typeScope(node) }, ...ctx.scopes],
+      mount: undefined,
     });
   }
 
@@ -188,7 +220,12 @@ class CSharpExtractor {
     const exported = ctx.typeExported && isAccessible(node, ctx.inInterface);
     const http = ctx.controller ? actionRoute(node, id, ctx.controller) : undefined;
     this.addSymbol(name, http ? 'route' : 'method', node, exported, http);
-    this.walkChildren(node, { ...withScope(ctx, memberScope(node)), owner: name });
+    const builder = routeBuilderParam(node);
+    this.walkChildren(node, {
+      ...withScope(ctx, memberScope(node)),
+      owner: name,
+      mount: builder ? { method: id, param: builder } : undefined,
+    });
   }
 
   /**
@@ -258,7 +295,9 @@ class CSharpExtractor {
     const url = method ? firstStringArg(node) : undefined;
     if (method && url !== undefined) this.addRequest(ctx, method, url, node);
 
-    const handler = this.addMinimalRoute(node, fn, member);
+    const handler = this.addMinimalRoute(node, fn, member, ctx);
+    if (handler) this.addHandlerCall(handler, ctx);
+    else if (fn) this.addMount(node, fn, ctx);
     for (const child of namedChildren(node)) {
       if (child.type !== 'argument_list') {
         this.walk(child, ctx);
@@ -315,6 +354,7 @@ class CSharpExtractor {
     node: SyntaxNode,
     fn: SyntaxNode | null,
     callee: string | undefined,
+    ctx: Context,
   ): { name: string; node: SyntaxNode } | undefined {
     const method = callee ? MINIMAL_API.get(callee) : undefined;
     const receiver = memberReceiver(fn);
@@ -323,31 +363,68 @@ class CSharpExtractor {
     const handler = args.at(-1);
     if (!method || !receiver || template === undefined || args.length < 2 || !handler) return undefined;
     if (!HANDLER_TYPES.has(handler.type)) return undefined;
-    const path = joinPath(this.groupPrefix(receiver), template);
+    const group = this.groupOf(receiver, ctx);
+    const path = joinPath(group?.prefix ?? '', template);
     const name = this.uniqueName(`${method} ${path}`);
-    this.addSymbol(name, 'route', statementOf(node), false, { method, path });
+    this.addSymbol(name, 'route', statementOf(node), false, { method, path, ...(group?.mount && { mount: group.mount }) });
     return { name, node: handler };
   }
 
-  private trackGroup(declarator: SyntaxNode): void {
+  /** A method-group handler (`MapDelete("/x", Handlers.Delete)`) is called by its route. */
+  private addHandlerCall(handler: { name: string; node: SyntaxNode }, ctx: Context): void {
+    if (handler.node.type !== 'identifier' && handler.node.type !== 'member_access_expression') return;
+    const target = callTarget(handler.node);
+    if (!target) return;
+    // A bare method name is a method of the enclosing type; the route itself sits outside it.
+    const type = ctx.type?.split('.').at(-1);
+    if (target.object === undefined && type) target.object = type;
+    this.addCall({ ...ctx, owner: handler.name }, target, handler.node);
+  }
+
+  /** `api.MapOrders()` or `MapOrders(api)` with `api` a route group: routes `MapOrders` registers live under it. */
+  private addMount(node: SyntaxNode, fn: SyntaxNode, ctx: Context): void {
+    const callee = fn.type === 'identifier' ? fn.text : (memberName(fn) ?? callTarget(fn)?.callee);
+    if (!callee || callee === 'MapGroup' || MINIMAL_API.has(callee) || GROUP_PASSTHROUGH.has(callee)) return;
+    const receiver = memberReceiver(fn);
+    const first = callArgs(node)[0];
+    const group = (receiver && this.groupOf(receiver, ctx)) ?? (first && this.groupOf(first, ctx));
+    if (!group) return;
+    const mount: RouteMount = { method: callee, prefix: joinPath(group.prefix, '') };
+    if (group.mount) mount.from = group.mount;
+    if (!this.mounts.some((m) => m.method === mount.method && m.prefix === mount.prefix && m.from === mount.from)) {
+      this.mounts.push(mount);
+    }
+  }
+
+  private trackGroup(declarator: SyntaxNode, ctx: Context): void {
     const name = declarator.childForFieldName('name')?.text;
     const value = namedChildren(declarator).at(-1);
     if (!name || value?.type !== 'invocation_expression') return;
-    const prefix = this.groupPrefix(value);
-    if (prefix) this.groups.set(name, prefix);
+    const group = this.groupOf(value, ctx);
+    if (group) this.groups.set(name, group);
   }
 
-  /** Route prefix of a `MapGroup` receiver: a tracked variable or a `x.MapGroup("/p")` call. */
-  private groupPrefix(node: SyntaxNode): string {
-    if (node.type === 'identifier') return this.groups.get(node.text) ?? '';
-    if (node.type !== 'invocation_expression') return '';
+  /**
+   * The route group an expression stands for: a tracked `MapGroup` variable, the
+   * enclosing method's route-builder parameter, or a `x.MapGroup("/p")` call.
+   */
+  private groupOf(node: SyntaxNode, ctx: Context): Group | undefined {
+    if (node.type === 'identifier') {
+      if (ctx.mount?.param === node.text) return { prefix: '', mount: ctx.mount.method };
+      return this.groups.get(node.text);
+    }
+    if (node.type !== 'invocation_expression') return undefined;
     const fn = node.childForFieldName('function');
-    if (fn?.type !== 'member_access_expression' || fn.childForFieldName('name')?.text !== 'MapGroup') return '';
+    if (fn?.type !== 'member_access_expression') return undefined;
+    const member = fn.childForFieldName('name')?.text;
+    const receiver = fn.childForFieldName('expression');
+    if (member && receiver && GROUP_PASSTHROUGH.has(member)) return this.groupOf(receiver, ctx);
+    if (member !== 'MapGroup') return undefined;
     const first = callArgs(node)[0];
     const prefix = first ? stringValue(first) : undefined;
-    const receiver = fn.childForFieldName('expression');
-    if (prefix === undefined || !receiver) return '';
-    return joinPath(this.groupPrefix(receiver), prefix);
+    if (prefix === undefined || !receiver) return undefined;
+    const base = this.groupOf(receiver, ctx);
+    return { prefix: joinPath(base?.prefix ?? '', prefix), ...(base?.mount && { mount: base.mount }) };
   }
 
   // ---- heritage ----
@@ -629,8 +706,18 @@ function actionRoute(node: SyntaxNode, action: string, controller: Controller): 
   return { method, path: joinPath(path, '') };
 }
 
+/** Name of a method's first parameter when its type is a route builder (`this IEndpointRouteBuilder app`). */
+function routeBuilderParam(method: SyntaxNode): string | undefined {
+  const list = method.childForFieldName('parameters') ?? namedChildren(method).find((c) => c.type === 'parameter_list');
+  const first = list ? namedChildren(list).find((c) => c.type === 'parameter') : undefined;
+  const type = first?.childForFieldName('type');
+  const name = first?.childForFieldName('name');
+  const typeText = type ? typeName(type) : undefined;
+  return typeText && ROUTE_BUILDER.test(typeText) && name?.type === 'identifier' ? name.text : undefined;
+}
+
 /** Joins route segments: leading `/`, collapsed slashes, no trailing slash (root stays `/`). */
-function joinPath(prefix: string, template: string): string {
+export function joinPath(prefix: string, template: string): string {
   const path = `/${prefix}/${template}`.replace(/\/+/g, '/');
   return path.length > 1 ? path.replace(/\/$/, '') : path;
 }

@@ -216,7 +216,51 @@ describe('extractCSharp ASP.NET routes', () => {
       { caller: 'GET /health', callee: 'Ok', object: 'Results', line: 2 },
       { caller: 'GET /health (2)', callee: 'Check', line: 3 },
       { caller: 'POST /orders', callee: 'Create', object: 'svc', objectType: 'IOrderService', line: 4 },
+      { caller: 'DELETE /orders/{id}', callee: 'Delete', object: 'Handlers', line: 5 },
+      { caller: 'PUT /api/v1/items/{id}', callee: 'UpdateItem', line: 9 },
     ]);
+  });
+
+  it('marks routes registered on a route-builder parameter and reports groups handed to methods', async () => {
+    const { symbols, calls, mounts } = await extract(
+      cs([
+        'public static class OrderEndpoints',
+        '{',
+        '    public static void MapOrders(this IEndpointRouteBuilder app)',
+        '    {',
+        '        app.MapGet("/orders", (IOrderService svc) => svc.List());',
+        '        var items = app.MapGroup("/items").WithTags("items");',
+        '        items.MapPost("", CreateItem);',
+        '        items.MapAdmin();',
+        '    }',
+        '    public static void MapAdmin(this RouteGroupBuilder g) => g.MapDelete("/{id}", Remove);',
+        '    public static void Plain(string app) { other.MapGet("/health", () => 1); }',
+        '}',
+        'public static class Program',
+        '{',
+        '    public static void Main(WebApplication app)',
+        '    {',
+        '        var api = app.MapGroup("/api").RequireAuthorization();',
+        '        api.MapOrders();',
+        '        OrderEndpoints.MapReports(api.MapGroup("v1"));',
+        '        api.WithOpenApi();',
+        '    }',
+        '}',
+      ]),
+    );
+    expect(symbols.filter((s) => s.kind === 'route').map((s) => [s.name, s.http])).toEqual([
+      ['GET /orders', { method: 'GET', path: '/orders', mount: 'MapOrders' }],
+      ['POST /items', { method: 'POST', path: '/items', mount: 'MapOrders' }],
+      ['DELETE /{id}', { method: 'DELETE', path: '/{id}', mount: 'MapAdmin' }],
+      ['GET /health', { method: 'GET', path: '/health' }],
+    ]);
+    expect(mounts).toEqual([
+      { method: 'MapAdmin', prefix: '/items', from: 'MapOrders' },
+      { method: 'MapOrders', prefix: '/api' },
+      { method: 'MapReports', prefix: '/api/v1' },
+    ]);
+    expect(calls).toContainEqual({ caller: 'POST /items', callee: 'CreateItem', object: 'OrderEndpoints', line: 7 });
+    expect(calls).toContainEqual({ caller: 'GET /orders', callee: 'List', object: 'svc', objectType: 'IOrderService', line: 5 });
   });
 });
 
