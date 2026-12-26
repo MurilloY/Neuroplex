@@ -5,6 +5,14 @@ description: What changed in each Neuroplex release.
 
 Releases are published on [npm](https://www.npmjs.com/package/neuroplex) and [GitHub](https://github.com/MurilloY/Neuroplex/releases). Upgrade with `npm install -g neuroplex@latest`.
 
+## 0.9.1 · December 26, 2026
+
+**C# minimal APIs: full route paths and handler links.**
+
+- **Group prefixes across methods and files:** routes registered in an extension method (`static void MapOrders(this IEndpointRouteBuilder app)`) take the prefix of the group they are mounted on elsewhere. `app.MapGroup("/api").MapOrders()` turns `GET /orders` into `GET /api/orders`. Nested groups chain; a method mounted under two prefixes keeps its relative paths.
+- **Groups survive configuration calls:** `var api = app.MapGroup("/api").RequireAuthorization()` (and `WithTags`, `WithOpenApi`, ...) keeps `/api`.
+- **Method-group handlers:** `MapDelete("/orders/{id}", Handlers.Delete)` and `MapPost("", Create)` now link the route to the handler, so `impact` and flows reach it.
+
 ## 0.9.0 · December 10, 2026
 
 **`ask` works with AI-enriched brains.** With an enriched brain, `ask` used to fill its answer with summaries and flows and cut the code. On the harder ERPNext questions the enriched brain now ties the structural scan on coverage, with about 10% fewer tool turns and lower cost ([details](https://github.com/MurilloY/Neuroplex/blob/main/benchmarks/erpnext-enriched/RESULTS.md#what-we-did-about-it)).
