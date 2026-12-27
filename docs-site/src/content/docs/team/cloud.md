@@ -6,7 +6,7 @@ description: Push a brain once and let every teammate's AI connect to it, withou
 **Neuroplex Cloud** hosts a brain you built on your machine and serves it over MCP to the people you choose. It is optional: the CLI stays free, local and open source, and you can [host a shared brain yourself](/team/shared-brain/).
 
 :::note
-The Cloud is in private beta: signing in needs an invite. [Ask for one](https://neuroplex.dev/#cloud). If a teammate shares a brain with your GitHub account, you can sign in right away.
+The Cloud is in beta. The Free plan is open to everyone with a GitHub account; Pro and Team open soon.
 :::
 
 ## Push a brain

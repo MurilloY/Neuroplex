@@ -56,7 +56,7 @@ All take `--brain` and `--json`.
 
 ## Neuroplex Cloud
 
-See [Neuroplex Cloud](/team/cloud/). In private beta.
+See [Neuroplex Cloud](/team/cloud/). In beta.
 
 | Command | What it does | Options |
 |---|---|---|
