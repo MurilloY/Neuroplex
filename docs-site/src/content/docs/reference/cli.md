@@ -54,6 +54,17 @@ All take `--brain` and `--json`.
 |---|---|---|
 | `neuroplex serve` | Serves the brain over MCP: stdio for one assistant, or HTTP for a team. | `--brain`, `--http`, `--host` (default `127.0.0.1`), `--port` (default `3333`), `--token` (or `NEUROPLEX_TOKEN`), `--enrich`, `--allow-write` |
 
+## Neuroplex Cloud
+
+See [Neuroplex Cloud](/team/cloud/). In private beta.
+
+| Command | What it does | Options |
+|---|---|---|
+| `neuroplex login` | Signs in: confirm a code in the browser. | `--url <url>` |
+| `neuroplex logout` | Deletes the saved token from this machine. | |
+| `neuroplex push` | Uploads the graph and notes, creating or updating the hosted brain. | `--brain`, `-n, --name <name>`, `--with-source`, `--dry-run` |
+| `neuroplex connect --cloud <owner/name>` | Registers a hosted brain in Claude Code with your own key. | `--print`, `--dry-run` |
+
 ## Configure
 
 | Command | What it does |

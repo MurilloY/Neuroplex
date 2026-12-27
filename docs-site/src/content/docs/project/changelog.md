@@ -5,6 +5,15 @@ description: What changed in each Neuroplex release.
 
 Releases are published on [npm](https://www.npmjs.com/package/neuroplex) and [GitHub](https://github.com/MurilloY/Neuroplex/releases). Upgrade with `npm install -g neuroplex@latest`.
 
+## 0.10.0 · December 27, 2026
+
+**Neuroplex Cloud, in private beta.** Push a brain once and every teammate's AI connects to it, without running a server. The CLI stays free and local; the Cloud is optional. [Guide](/team/cloud/) · [Ask for an invite](https://neuroplex.dev/#cloud)
+
+- **`neuroplex login` and `logout`:** sign in with GitHub by confirming a code in the browser.
+- **`neuroplex push`:** uploads the graph and notes. Your code is sent only with `--with-source`; `--dry-run` shows what would be uploaded.
+- **`neuroplex connect --cloud owner/brain`:** connects Claude Code to a hosted brain with your own key. `--print` gives the configuration for other MCP clients.
+- **`neuroplex/serve`:** a small entry point for programs that serve a brain held in memory.
+
 ## 0.9.1 · December 26, 2026
 
 **C# minimal APIs: full route paths and handler links.**
