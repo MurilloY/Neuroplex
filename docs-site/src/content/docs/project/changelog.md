@@ -7,7 +7,7 @@ Releases are published on [npm](https://www.npmjs.com/package/neuroplex) and [Gi
 
 ## 0.10.0 · December 27, 2026
 
-**Neuroplex Cloud, in private beta.** Push a brain once and every teammate's AI connects to it, without running a server. The CLI stays free and local; the Cloud is optional. [Guide](/team/cloud/) · [Ask for an invite](https://neuroplex.dev/#cloud)
+**Neuroplex Cloud, in beta.** Push a brain once and every teammate's AI connects to it, without running a server. The CLI stays free and local; the Cloud is optional. [Guide](/team/cloud/) · [Start free](https://neuroplex.dev/app/)
 
 - **`neuroplex login` and `logout`:** sign in with GitHub by confirming a code in the browser.
 - **`neuroplex push`:** uploads the graph and notes. Your code is sent only with `--with-source`; `--dry-run` shows what would be uploaded.
