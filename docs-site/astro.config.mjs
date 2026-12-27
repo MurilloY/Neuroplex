@@ -57,7 +57,7 @@ export default defineConfig({
           label: 'Reference',
           items: ['reference/mcp-tools', 'reference/cli', 'reference/config', 'reference/languages'],
         },
-        { label: 'Team', items: ['team/shared-brain'] },
+        { label: 'Team', items: ['team/shared-brain', 'team/cloud'] },
         { label: 'Benchmarks', items: ['benchmarks'] },
         {
           label: 'Project',
@@ -66,7 +66,7 @@ export default defineConfig({
             'project/troubleshooting',
             'project/changelog',
             'project/contributing',
-            { label: 'Neuroplex Cloud', link: 'https://neuroplex.dev/#cloud', attrs: { target: '_blank' }, badge: { text: 'Soon', variant: 'tip' } },
+            { label: 'Neuroplex Cloud', link: 'https://neuroplex.dev/#cloud', attrs: { target: '_blank' }, badge: { text: 'Beta', variant: 'tip' } },
           ],
         },
       ],
