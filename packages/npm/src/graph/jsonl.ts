@@ -66,25 +66,104 @@ export function serializeEdges(edges: Iterable<GraphEdge>): string {
     .join('');
 }
 
+/** One record per non-empty line, without splitting the whole text first (it can be tens of MB). */
+function eachRecord<T>(text: string, file: string, parse: (value: unknown) => T, add: (record: T) => void): void {
+  let line = 0;
+  for (let start = 0; start < text.length; ) {
+    let end = text.indexOf('\n', start);
+    if (end < 0) end = text.length;
+    line++;
+    parseRecord(text.slice(start, end), file, line, parse, add);
+    start = end + 1;
+  }
+}
+
+function parseRecord<T>(text: string, file: string, line: number, parse: (value: unknown) => T, add: (record: T) => void): void {
+  const trimmed = text.trim();
+  if (!trimmed) return;
+  let value: unknown;
+  try {
+    value = JSON.parse(trimmed);
+  } catch (err) {
+    throw new JsonlError(`invalid JSON (${(err as Error).message})`, file, line);
+  }
+  let record: T;
+  try {
+    record = parse(value);
+  } catch (err) {
+    throw new JsonlError((err as Error).message, file, line);
+  }
+  add(record);
+}
+
 function parseLines<T>(text: string, file: string, parse: (value: unknown) => T): T[] {
   const records: T[] = [];
-  const lines = text.split(/\r?\n/);
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i]!.trim();
-    if (!line) continue;
-    let value: unknown;
-    try {
-      value = JSON.parse(line);
-    } catch (err) {
-      throw new JsonlError(`invalid JSON (${(err as Error).message})`, file, i + 1);
-    }
-    try {
-      records.push(parse(value));
-    } catch (err) {
-      throw new JsonlError((err as Error).message, file, i + 1);
-    }
-  }
+  eachRecord(text, file, parse, (r) => records.push(r));
   return records;
+}
+
+/**
+ * Builds a graph from its two files as their text arrives, in chunks of any size, so the text
+ * never has to be in memory at once. Edges may come first: they wait for the nodes.
+ */
+export class GraphReader {
+  readonly graph = new Graph();
+  private readonly early: GraphEdge[] = [];
+  private nodesDone = false;
+
+  nodes(file = NODES_FILE): LineSink {
+    return new LineSink(
+      (text, line) => parseRecord(text, file, line, (v) => GraphNodeSchema.parse(v), (n) => void this.graph.addParsedNode(n)),
+      () => (this.nodesDone = true),
+    );
+  }
+
+  edges(file = EDGES_FILE): LineSink {
+    return new LineSink((text, line) =>
+      parseRecord(text, file, line, (v) => GraphEdgeSchema.parse(v), (e) => void (this.nodesDone ? this.graph.addParsedEdge(e) : this.early.push(e))),
+    );
+  }
+
+  finish(): Graph {
+    for (const e of this.early) this.graph.addParsedEdge(e);
+    this.early.length = 0;
+    return this.graph;
+  }
+}
+
+/** Turns chunks of text into lines. */
+export class LineSink {
+  private rest = '';
+  private line = 0;
+
+  constructor(
+    private readonly onLine: (text: string, line: number) => void,
+    private readonly onEnd?: () => void,
+  ) {}
+
+  write(chunk: string): void {
+    let start = 0;
+    for (let end = chunk.indexOf('\n'); end >= 0; end = chunk.indexOf('\n', start)) {
+      this.onLine(this.rest + chunk.slice(start, end), ++this.line);
+      this.rest = '';
+      start = end + 1;
+    }
+    this.rest += chunk.slice(start);
+  }
+
+  end(): void {
+    if (this.rest) this.onLine(this.rest, ++this.line);
+    this.rest = '';
+    this.onEnd?.();
+  }
+}
+
+/** A graph from the text of its two files. */
+export function parseGraph(nodesText: string, edgesText: string, nodesFile = NODES_FILE, edgesFile = EDGES_FILE): Graph {
+  const graph = new Graph();
+  eachRecord(nodesText, nodesFile, (v) => GraphNodeSchema.parse(v), (n) => graph.addParsedNode(n));
+  eachRecord(edgesText, edgesFile, (v) => GraphEdgeSchema.parse(v), (e) => graph.addParsedEdge(e));
+  return graph;
 }
 
 export function parseNodes(text: string, file = NODES_FILE): GraphNodeInput[] {
@@ -111,9 +190,7 @@ export async function readGraph(brainDir: string): Promise<Graph> {
   const dir = join(brainDir, GRAPH_DIR);
   const nodesPath = join(dir, NODES_FILE);
   const edgesPath = join(dir, EDGES_FILE);
-  const nodes = parseNodes(await readIfExists(nodesPath), nodesPath);
-  const edges = parseEdges(await readIfExists(edgesPath), edgesPath);
-  return Graph.fromRecords(nodes, edges);
+  return parseGraph(await readIfExists(nodesPath), await readIfExists(edgesPath), nodesPath, edgesPath);
 }
 
 async function readIfExists(path: string): Promise<string> {

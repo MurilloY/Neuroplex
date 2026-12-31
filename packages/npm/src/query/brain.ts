@@ -1,8 +1,8 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join, posix, relative, resolve } from 'node:path';
 import { CONFIG_FILE, ConfigError, loadConfig, parseConfig, type NeuroplexConfig } from '../config/config.js';
-import { Graph } from '../graph/graph.js';
-import { EDGES_FILE, GRAPH_DIR, NODES_FILE, parseEdges, parseNodes, readGraph } from '../graph/jsonl.js';
+import type { Graph } from '../graph/graph.js';
+import { EDGES_FILE, GRAPH_DIR, NODES_FILE, parseGraph, readGraph } from '../graph/jsonl.js';
 import { SearchIndex } from './search.js';
 
 /** Files whose changes trigger a reload. */
@@ -27,7 +27,7 @@ export class Brain {
     readonly graph: Graph,
     readonly search: SearchIndex,
     private readonly signature: string,
-    private readonly files?: ReadonlyMap<string, string>,
+    private readonly files?: ReadonlyMap<string, string | Uint8Array>,
   ) {}
 
   static async load(brainDir: string): Promise<Brain> {
@@ -44,6 +44,16 @@ export class Brain {
   static fromFiles(files: ReadonlyMap<string, string>, label = 'memory'): Brain {
     const configText = files.get(CONFIG_FILE);
     if (configText === undefined) throw new ConfigError(`No ${CONFIG_FILE} in ${label}`);
+    const nodesPath = posix.join(GRAPH_DIR, NODES_FILE);
+    const edgesPath = posix.join(GRAPH_DIR, EDGES_FILE);
+    const graph = parseGraph(files.get(nodesPath) ?? '', files.get(edgesPath) ?? '', nodesPath, edgesPath);
+    // The graph's own text is not kept: it is as large as the graph.
+    const rest = new Map([...files].filter(([path]) => path !== nodesPath && path !== edgesPath));
+    return Brain.fromGraph(configText, graph, rest, label);
+  }
+
+  /** A brain held in memory whose graph is already loaded; `files` has its notes and code, as text or UTF-8. */
+  static fromGraph(configText: string, graph: Graph, files: ReadonlyMap<string, string | Uint8Array>, label = 'memory'): Brain {
     let raw: unknown;
     try {
       raw = JSON.parse(configText);
@@ -51,9 +61,6 @@ export class Brain {
       throw new ConfigError(`${label}/${CONFIG_FILE} is not valid JSON: ${(err as Error).message}`);
     }
     const config = parseConfig(raw, `${label}/${CONFIG_FILE}`);
-    const nodesPath = posix.join(GRAPH_DIR, NODES_FILE);
-    const edgesPath = posix.join(GRAPH_DIR, EDGES_FILE);
-    const graph = Graph.fromRecords(parseNodes(files.get(nodesPath) ?? '', nodesPath), parseEdges(files.get(edgesPath) ?? '', edgesPath));
     return new Brain(label, config, graph, new SearchIndex(graph.nodes()), '', files);
   }
 
@@ -72,7 +79,7 @@ export class Brain {
   async readNote(path: string): Promise<string | undefined> {
     if (this.files) {
       const key = posix.normalize(path.replace(/\\/g, '/'));
-      return key.startsWith('notes/') ? this.files.get(key) : undefined; // never read outside notes/
+      return key.startsWith('notes/') ? this.fileText(key) : undefined; // never read outside notes/
     }
     const abs = resolve(this.dir, path);
     if (!abs.startsWith(join(this.dir, 'notes'))) return undefined; // never read outside notes/
@@ -100,7 +107,12 @@ export class Brain {
    * graph path; `undefined` when the brain is on disk or was pushed without it.
    */
   storedSource(graphPath: string): string | undefined {
-    return this.files?.get(`${STORED_SOURCE_DIR}/${graphPath}`);
+    return this.fileText(`${STORED_SOURCE_DIR}/${graphPath}`);
+  }
+
+  private fileText(path: string): string | undefined {
+    const content = this.files?.get(path);
+    return content instanceof Uint8Array ? new TextDecoder().decode(content) : content;
   }
 }
 

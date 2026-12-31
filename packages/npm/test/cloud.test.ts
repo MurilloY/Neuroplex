@@ -17,8 +17,9 @@ import {
   type DeviceCode,
 } from '../src/cloud/client.js';
 import { packBrain } from '../src/cloud/pack.js';
+import { brainFromStream, readBundle } from '../src/cloud/read.js';
 import { fileId, symbolId } from '../src/graph/ids.js';
-import { readGraph, writeGraph } from '../src/graph/jsonl.js';
+import { readGraph, serializeEdges, serializeNodes, writeGraph } from '../src/graph/jsonl.js';
 import { connectRemoteMcp, remoteMcpJson } from '../src/install/claude.js';
 import { BrainHandle, createServer } from '../src/mcp/server.js';
 import { Brain } from '../src/query/brain.js';
@@ -285,5 +286,70 @@ describe('connecting a remote brain', () => {
     expect(JSON.parse(remoteMcpJson(remote))).toEqual({
       mcpServers: { 'neuroplex-shop': { type: 'http', url: remote.url, headers: { Authorization: 'Bearer npk_secret' } } },
     });
+  });
+});
+
+describe('reading a bundle as a stream', () => {
+  /** The bytes in chunks of `size`, so escapes, lines and UTF-8 characters are cut anywhere. */
+  async function* chunks(json: string, size: number) {
+    const bytes = Buffer.from(json, 'utf8');
+    for (let i = 0; i < bytes.length; i += size) yield new Uint8Array(bytes.subarray(i, i + size));
+  }
+  const bundle = (files: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
+    JSON.stringify({ format: BUNDLE_FORMAT, version: BUNDLE_VERSION, files: { 'neuroplex.json': '{}', ...files }, ...extra });
+
+  it('loads the same brain as the JSON text, whatever the chunk size', async () => {
+    const { gzip } = await packBrain(brainDir, { withSource: true });
+    const json = gunzipSync(gzip).toString('utf8');
+    const whole = brainFromBundle(json);
+    for (const size of [1, 7, 4096, json.length * 2]) {
+      const brain = await brainFromStream(chunks(json, size));
+      expect(serializeNodes(brain.graph.nodes())).toBe(serializeNodes(whole.graph.nodes()));
+      expect(serializeEdges(brain.graph.edges())).toBe(serializeEdges(whole.graph.edges()));
+      expect(await brain.listNotes()).toEqual(await whole.listNotes());
+      expect(await brain.readNote('notes/overview.md')).toBe(await whole.readNote('notes/overview.md'));
+      expect(brain.storedSource('src/auth/login.ts')).toBe(FILES['src/auth/login.ts']);
+      expect(await askText(brain, 'login session')).toBe(await askText(whole, 'login session'));
+    }
+  });
+
+  it('keeps escapes and non-ASCII text cut between chunks', async () => {
+    const note = 'aspas "x" \\ barra\n\u0001 autenticação 🧠 fim';
+    // Every non-ASCII character also as an escape, surrogate pairs included.
+    const escaped = bundle({ 'notes/a.md': note }).replace(/[^\x00-\x7f]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+    for (const json of [bundle({ 'notes/a.md': note }), escaped]) {
+      const { files } = await readBundle(chunks(json, 1));
+      expect(Buffer.from(files.get('notes/a.md')!).toString('utf8')).toBe(note);
+    }
+  });
+
+  it('accepts edges before nodes, and can leave the files out', async () => {
+    const node = (id: string) => JSON.stringify({ id: `file:${id}`, type: 'file', name: id, path: id });
+    const json = bundle({
+      'graph/edges.jsonl': '{"from":"file:a.ts","to":"file:b.ts","type":"imports"}\n',
+      'graph/nodes.jsonl': `${node('a.ts')}\n${node('b.ts')}`,
+      'source/a.ts': 'x',
+    });
+    const contents = await readBundle(chunks(json, 5), { keepFiles: false });
+    expect([contents.graph.nodeCount, contents.graph.edgeCount, contents.hasSource, contents.files.size]).toEqual([2, 1, true, 0]);
+  });
+
+  it('refuses what is not a bundle', async () => {
+    const good = bundle({ 'notes/a.md': 'x' });
+    const bad: [string, RegExp][] = [
+      ['', /Not a brain bundle/],
+      ['not json', /Not a brain bundle/],
+      ['{"format":"zip"}', /Not a brain bundle/],
+      [good.slice(0, -3), /ends too early/],
+      [`${good} x`, /Not a brain bundle/],
+      [bundle({}, { version: 99 }), /Unsupported bundle version/],
+      [`{"format":"${BUNDLE_FORMAT}","version":1}`, /no files/],
+      [`{"format":"${BUNDLE_FORMAT}","version":1,"files":{}}`, /no neuroplex.json/],
+      [bundle({ '../evil': 'x' }), /Unexpected file/],
+      [bundle({ 'notes/a.md': 5 }), /not text/],
+      [good.replace('"notes/a.md"', '"neuroplex.json"'), /twice/],
+      [bundle({ 'graph/nodes.jsonl': '{}\n' }), /graph\/nodes\.jsonl:1/],
+    ];
+    for (const [json, error] of bad) await expect(readBundle(chunks(json, 3)), json.slice(0, 80)).rejects.toThrow(error);
   });
 });
