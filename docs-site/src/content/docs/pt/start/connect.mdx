@@ -1,0 +1,86 @@
+---
+title: Conecte sua IA
+description: Registre o cérebro como servidor MCP no Claude Code, Cursor, VS Code, Codex ou qualquer cliente MCP.
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+Quem serve o cérebro é o `neuroplex serve`, por stdio para um assistente ou por HTTP para um time. Qualquer assistente que fale MCP pode usá-lo.
+
+<Tabs syncKey="agent">
+<TabItem label="Claude Code">
+
+```bash
+neuroplex connect --brain ../seu-projeto-brain
+```
+
+Com `--scope project`, ele escreve no `.mcp.json` do projeto, e o time recebe também. O `connect` ainda acrescenta ao `CLAUDE.md` do projeto uma nota curta para usar o cérebro primeiro; para não incluir, use `--no-guidance`. Com `--dry-run`, você vê o que ele faria.
+
+</TabItem>
+<TabItem label="Cursor">
+
+```json title=".cursor/mcp.json"
+{
+  "mcpServers": {
+    "seu-projeto": {
+      "command": "npx",
+      "args": ["-y", "neuroplex", "serve", "--brain", "/caminho/para/seu-projeto-brain"]
+    }
+  }
+}
+```
+
+</TabItem>
+<TabItem label="VS Code">
+
+```json title=".vscode/mcp.json"
+{
+  "servers": {
+    "seu-projeto": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "neuroplex", "serve", "--brain", "/caminho/para/seu-projeto-brain"]
+    }
+  }
+}
+```
+
+</TabItem>
+<TabItem label="Codex">
+
+```toml title="~/.codex/config.toml"
+[mcp_servers.seu-projeto]
+command = "npx"
+args = ["-y", "neuroplex", "serve", "--brain", "/caminho/para/seu-projeto-brain"]
+```
+
+</TabItem>
+<TabItem label="Cérebro compartilhado (HTTP)">
+
+Quando o cérebro roda em um servidor para o time todo:
+
+```bash
+claude mcp add --transport http seu-projeto https://brain.sua-empresa.com/mcp \
+  --header "Authorization: Bearer <token>"
+```
+
+Para rodar o servidor, veja [Cérebro compartilhado para o time](/pt/team/shared-brain/) (em inglês).
+
+</TabItem>
+</Tabs>
+
+## Diga ao assistente para usar
+
+Os assistentes costumam ignorar um servidor MCP que só está disponível. Ponha uma nota como esta no arquivo em que o seu assistente lê as instruções do projeto (`CLAUDE.md`, `AGENTS.md`, `.cursor/rules`…). Para o Claude Code, o `neuroplex connect` escreve a nota (em inglês), entre marcadores `<!-- neuroplex:start -->`, para poder atualizá-la depois.
+
+```markdown title="CLAUDE.md"
+## Neuroplex brain
+
+This project has a Neuroplex knowledge graph available through the `seu-projeto` MCP server. **Use it first** to find code and understand how things connect:
+Start with `ask` (your question or keywords): one call maps the relevant code with summaries, callers, entry points, dependents, flows and the key code. Use `explain`, `impact`, `path` or `source` on the nodes `ask` named for anything it does not show.
+Use grep and file reads only for details the brain does not show. Nodes marked `stale` may be outdated.
+```
+
+## Confira se funciona
+
+Comece uma nova sessão e peça *"Me dê uma visão geral deste projeto"*. O assistente deve chamar o `overview` ou o `ask`. No terminal, `neuroplex status --brain ../seu-projeto-brain` mostra o que há no cérebro e se ele está em dia.

@@ -9,6 +9,9 @@ npm run dev      # http://localhost:4321
 npm run build    # static site in dist/, with search
 ```
 
+Portuguese pages live in `src/content/docs/pt/`, with the same file names as the English ones; a page without one
+shows the English text with a notice. When you change a page that has a Portuguese version, change both.
+
 The art (demo, diagrams, benchmark, favicon) is copied from `../docs/assets/` on every dev or build, so the
 README and the docs always show the same files. Brand colors and fonts are in `src/styles/theme.css`.
 
