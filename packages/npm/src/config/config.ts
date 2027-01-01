@@ -178,6 +178,9 @@ export class ConfigError extends Error {
   override name = 'ConfigError';
 }
 
+/** The folder has no brain yet. */
+export class NoBrainError extends ConfigError {}
+
 /** Validates a raw config object and fills in defaults. */
 export function parseConfig(value: unknown, source = CONFIG_FILE): NeuroplexConfig {
   const result = NeuroplexConfigSchema.safeParse(value);
@@ -200,7 +203,9 @@ export async function loadConfig(brainDir: string): Promise<NeuroplexConfig> {
     text = await readFile(path, 'utf8');
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
-      throw new ConfigError(`No ${CONFIG_FILE} found in ${brainDir}`);
+      throw new NoBrainError(
+        `No brain in ${brainDir} (no ${CONFIG_FILE} found). Create one first: npx neuroplex scan <project> --brain "${brainDir}"`,
+      );
     }
     throw err;
   }

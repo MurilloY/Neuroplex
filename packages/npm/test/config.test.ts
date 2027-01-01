@@ -89,7 +89,7 @@ describe('file I/O', () => {
   });
 
   it('explains a missing or malformed file', async () => {
-    await expect(loadConfig(dir)).rejects.toThrow(/No neuroplex\.json/);
+    await expect(loadConfig(dir)).rejects.toThrow(/No brain in .*neuroplex scan/);
     await writeFile(join(dir, 'neuroplex.json'), '{ nope');
     await expect(loadConfig(dir)).rejects.toThrow(/not valid JSON/);
   });

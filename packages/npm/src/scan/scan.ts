@@ -2,7 +2,7 @@ import { realpathSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { basename, join, relative, resolve } from 'node:path';
 import {
-  CONFIG_FILE,
+  NoBrainError,
   createConfig,
   loadConfig,
   writeConfig,
@@ -137,7 +137,7 @@ async function loadOrCreateConfig(
   try {
     return await loadConfig(brainDir);
   } catch (err) {
-    if (!(err as Error).message.startsWith(`No ${CONFIG_FILE}`)) throw err;
+    if (!(err instanceof NoBrainError)) throw err;
   }
   // Track the remote's default branch (usually main), not whatever feature branch is checked out.
   const source: NeuroplexConfig['source'] = {
