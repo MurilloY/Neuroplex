@@ -25,6 +25,8 @@ interface Context {
   all: Set<string> | null;
   /** Module-level router names → path prefix (`router = APIRouter(prefix='/api')`). */
   prefixes: Map<string, string>;
+  /** Module-level router names → what its `dependencies=[Depends(f)]` inject into every route. */
+  routerDependencies: Map<string, SyntaxNode[]>;
   requestKeys: Set<string>;
 }
 
@@ -51,6 +53,8 @@ const ROUTER_PREFIX_KEYWORDS = new Map([
   ['APIRouter', 'prefix'],
   ['Blueprint', 'url_prefix'],
 ]);
+/** FastAPI markers whose argument the framework calls before the function: `Depends(get_db)`. */
+const INJECTORS = new Set(['Depends', 'Security']);
 const INTERFACE_BASES = new Set(['Protocol', 'ABC']);
 const CONSTANT_NAME = /^_*[A-Z][A-Z0-9_]*$/;
 
@@ -63,6 +67,7 @@ export function extractPython(root: SyntaxNode): FileExtraction {
     callKeys: new Set(),
     all: readDunderAll(root),
     prefixes: readRouterPrefixes(root),
+    routerDependencies: readRouterDependencies(root),
     requestKeys: new Set(),
   };
   visitDefinitions(namedChildren(root), null, ctx);
@@ -84,6 +89,8 @@ function visitDefinitions(nodes: SyntaxNode[], scope: Scope | null, ctx: Context
       visitDefinition(node, node, scope, ctx);
     } else if (node.type === 'expression_statement' && !scope) {
       visitConstant(node, ctx);
+    } else if (node.type === 'type_alias_statement' && !scope) {
+      visitTypeAlias(node, ctx);
     }
   }
 }
@@ -97,8 +104,11 @@ function visitDefinition(def: SyntaxNode, outer: SyntaxNode, scope: Scope | null
     const route = routeOf(outer, ctx.prefixes);
     const kind: SymbolKind = route ? 'route' : scope ? 'method' : 'function';
     const symbol = addSymbol(def, outer, name, kind, scope, ctx, route?.http);
+    if (!symbol) return;
+    if (route) recordRouteDependencies(outer, symbol.name, ctx);
+    recordParameterDependencies(def, symbol.name, ctx);
     const body = def.childForFieldName('body');
-    if (symbol && body) walkCalls(body, symbol.name, ctx);
+    if (body) walkCalls(body, symbol.name, ctx);
     return;
   }
 
@@ -135,9 +145,124 @@ function visitConstant(statement: SyntaxNode, ctx: Context): void {
   if (left?.type !== 'identifier') return;
   const right = assignment.childForFieldName('right');
   const table = right && CONFIG_VALUES.has(right.type) && !isDunder(left.text) ? right : null;
-  if (!CONSTANT_NAME.test(left.text) && !table) return;
+  const injected = right && isAnnotated(right) ? injectedBy(right) : [];
+  if (!CONSTANT_NAME.test(left.text) && !table && !injected.length) return;
   const symbol = addSymbol(statement, statement, left.text, 'variable', null, ctx);
+  if (symbol) recordAlias(symbol.name, injected, ctx);
   if (symbol && table) referenceDottedStrings(table, symbol.name, ctx);
+}
+
+// ---------------------------------------------------------------------------
+// Dependency injection (FastAPI)
+
+/** `type SessionDep = Annotated[Session, Depends(get_db)]` (Python 3.12). */
+function visitTypeAlias(statement: SyntaxNode, ctx: Context): void {
+  const [left, right] = namedChildren(statement).map(unwrapType);
+  if (left?.type !== 'identifier' || !right || !isAnnotated(right)) return;
+  const injected = injectedBy(right);
+  if (!injected.length) return;
+  const symbol = addSymbol(statement, statement, left.text, 'variable', null, ctx);
+  if (symbol) recordAlias(symbol.name, injected, ctx);
+}
+
+/** `SessionDep = Annotated[Session, Depends(get_db)]`: using the alias in a signature runs `get_db`. */
+function recordAlias(name: string, injected: SyntaxNode[], ctx: Context): void {
+  if (!injected.length) return;
+  const symbol = ctx.out.symbols.find((s) => s.name === name);
+  if (symbol) symbol.injects = true;
+  for (const target of injected) recordTarget(target, name, target.startPosition.row + 1, ctx);
+}
+
+/**
+ * What a signature injects: `db = Depends(get_db)`, `db: Annotated[Session, Depends(get_db)]`, and
+ * annotations that may name an alias of the latter (kept by the assembler only when they do).
+ */
+function recordParameterDependencies(def: SyntaxNode, caller: string, ctx: Context): void {
+  const params = def.childForFieldName('parameters');
+  if (!params) return;
+  for (const param of namedChildren(params)) {
+    const type = param.childForFieldName('type');
+    const value = param.childForFieldName('value');
+    const line = param.startPosition.row + 1;
+    for (const target of [...(type ? injectedBy(type) : []), ...(value ? injectedBy(value, type ?? undefined) : [])]) {
+      recordTarget(target, caller, line, ctx);
+    }
+    if (type) for (const name of typeNames(type)) recordTarget(name, caller, line, ctx, true);
+  }
+}
+
+/** `@router.get('/', dependencies=[Depends(f)])`, and the same on the router itself. */
+function recordRouteDependencies(outer: SyntaxNode, caller: string, ctx: Context): void {
+  for (const decorator of namedChildren(outer)) {
+    const call = decorator.type === 'decorator' ? namedChildren(decorator)[0] : undefined;
+    if (call?.type !== 'call') continue;
+    const line = call.startPosition.row + 1;
+    const receiver = call.childForFieldName('function')?.childForFieldName('object')?.text ?? '';
+    const args = call.childForFieldName('arguments');
+    const own = args ? keywordArgument(args, 'dependencies') : undefined;
+    for (const target of [...(ctx.routerDependencies.get(receiver) ?? []), ...(own ? injectedBy(own) : [])]) {
+      recordTarget(target, caller, line, ctx);
+    }
+  }
+}
+
+/** Module-level `router = APIRouter(dependencies=[Depends(f)])` (or `FastAPI(...)`). */
+function readRouterDependencies(root: SyntaxNode): Map<string, SyntaxNode[]> {
+  const found = new Map<string, SyntaxNode[]>();
+  for (const statement of namedChildren(root)) {
+    const assignment = statement.type === 'expression_statement' ? namedChildren(statement)[0] : undefined;
+    if (assignment?.type !== 'assignment') continue;
+    const left = assignment.childForFieldName('left');
+    const right = assignment.childForFieldName('right');
+    const args = right?.type === 'call' ? right.childForFieldName('arguments') : null;
+    const dependencies = args ? keywordArgument(args, 'dependencies') : undefined;
+    const targets = dependencies ? injectedBy(dependencies) : [];
+    if (left?.type === 'identifier' && targets.length) found.set(left.text, targets);
+  }
+  return found;
+}
+
+/**
+ * Names passed to `Depends(...)`/`Security(...)` under `node`. `Depends(Checker('admin'))` gives
+ * `Checker`; `Depends()` gives the annotated type, which is then the dependency.
+ */
+function injectedBy(node: SyntaxNode, annotated?: SyntaxNode): SyntaxNode[] {
+  const type = isAnnotated(node) ? annotatedType(node) : annotated;
+  if (node.type !== 'call' || !INJECTORS.has(lastSegment(node.childForFieldName('function')?.text ?? ''))) {
+    return namedChildren(node).flatMap((child) => injectedBy(child, type));
+  }
+  const args = node.childForFieldName('arguments');
+  if (!args) return [];
+  const positional = namedChildren(args).find((a) => a.type !== 'keyword_argument' && a.type !== 'comment');
+  const given = positional ?? keywordArgument(args, 'dependency');
+  const target = given?.type === 'call' ? given.childForFieldName('function') : (given ?? (type && unwrapType(type)));
+  return target ? [target] : [];
+}
+
+/** `Annotated[...]`, which the grammar reads as a subscript in code and as a generic type in annotations. */
+function isAnnotated(node: SyntaxNode): boolean {
+  const inner = unwrapType(node);
+  if (inner.type !== 'subscript' && inner.type !== 'generic_type') return false;
+  return lastSegment(namedChildren(inner)[0]?.text ?? '') === 'Annotated';
+}
+
+/** `Session` in `Annotated[Session, ...]`. */
+function annotatedType(node: SyntaxNode): SyntaxNode | undefined {
+  const second = namedChildren(unwrapType(node))[1];
+  return second?.type === 'type_parameter' ? namedChildren(second)[0] : second;
+}
+
+/** The expression inside a `type` node. */
+function unwrapType(node: SyntaxNode): SyntaxNode {
+  const inner = node.type === 'type' ? namedChildren(node)[0] : undefined;
+  return inner ? unwrapType(inner) : node;
+}
+
+/** Names an annotation mentions: `deps.SessionDep | None` → `deps.SessionDep`. */
+function typeNames(node: SyntaxNode): SyntaxNode[] {
+  if (node.type === 'identifier' || node.type === 'attribute') return [node];
+  if (node.type === 'call') return [];
+  return namedChildren(node).flatMap(typeNames);
 }
 
 function referenceDottedStrings(node: SyntaxNode, caller: string, ctx: Context, seen = new Set<string>()): void {
@@ -275,7 +400,8 @@ function baseNames(classDef: SyntaxNode): string[] {
 
 /**
  * Records calls under `node` for `caller`. Reported definitions are skipped (they
- * collect their own calls), and so are decorators, default arguments and bases.
+ * collect their own calls), and so are decorators, default arguments and bases
+ * (except for what `Depends` injects in them).
  */
 function walkCalls(node: SyntaxNode, caller: string, ctx: Context): void {
   if (node.type === 'ERROR' || ctx.reported.has(node.id)) return;
@@ -285,6 +411,7 @@ function walkCalls(node: SyntaxNode, caller: string, ctx: Context): void {
     return;
   }
   if (node.type === 'function_definition' || node.type === 'class_definition') {
+    if (node.type === 'function_definition') recordParameterDependencies(node, caller, ctx);
     const body = node.childForFieldName('body');
     if (body) walkCalls(body, caller, ctx);
     return;
@@ -375,11 +502,16 @@ function isUrlLike(url: string): boolean {
 
 function recordCall(call: SyntaxNode, caller: string, ctx: Context): void {
   const fn = call.childForFieldName('function');
+  if (fn) recordTarget(fn, caller, call.startPosition.row + 1, ctx);
+}
+
+/** Records that `caller` runs `fn` (`f` or `obj.f`). `alias`: only if it names a dependency alias. */
+function recordTarget(fn: SyntaxNode, caller: string, line: number, ctx: Context, alias = false): void {
   let callee: string | undefined;
   let object: string | undefined;
-  if (fn?.type === 'identifier') {
+  if (fn.type === 'identifier') {
     callee = fn.text;
-  } else if (fn?.type === 'attribute') {
+  } else if (fn.type === 'attribute') {
     const receiver = fn.childForFieldName('object');
     if (receiver?.type !== 'identifier') return; // a.b.c(), f().g(), super().m()
     callee = fn.childForFieldName('attribute')?.text;
@@ -387,11 +519,10 @@ function recordCall(call: SyntaxNode, caller: string, ctx: Context): void {
   }
   if (!callee || callee === 'super') return;
 
-  const key = `${caller}\0${callee}\0${object ?? ''}`;
+  const key = `${caller}\0${callee}\0${object ?? ''}${alias ? '\0alias' : ''}`;
   if (ctx.callKeys.has(key)) return;
   ctx.callKeys.add(key);
-  const line = call.startPosition.row + 1;
-  ctx.out.calls.push(object ? { caller, callee, object, line } : { caller, callee, line });
+  ctx.out.calls.push({ caller, callee, ...(object && { object }), ...(alias && { alias }), line });
 }
 
 /** String literals of a module-level `__all__ = [...]` (or `+=`), or null if absent. */

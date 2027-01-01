@@ -230,6 +230,11 @@ export function assembleGraph(scanned: readonly ScannedFile[], options: Assemble
     }
   }
 
+  const injecting = new Set<string>();
+  for (const { file } of scopes.values()) {
+    for (const s of file.extraction.symbols) if (s.injects) injecting.add(symbolId(file.path, s.name));
+  }
+
   for (const scope of scopes.values()) {
     const path = scope.file.path;
     for (const call of scope.file.extraction.calls) {
@@ -248,6 +253,7 @@ export function assembleGraph(scanned: readonly ScannedFile[], options: Assemble
       for (const to of targets) {
         // `line` records where the first call happens, so callees can be listed in execution order.
         if (!to || to === from || graph.hasEdge(from, 'calls', to)) continue;
+        if (call.alias && !injecting.has(to)) continue;
         graph.addEdge({ from, to, type: 'calls', props: { line: call.line } });
         if (resolver) reference(path, to);
       }
