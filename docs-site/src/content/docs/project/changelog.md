@@ -5,6 +5,19 @@ description: What changed in each Neuroplex release.
 
 Releases are published on [npm](https://www.npmjs.com/package/neuroplex) and [GitHub](https://github.com/MurilloY/Neuroplex/releases). Upgrade with `npm install -g neuroplex@latest`.
 
+## 0.11.0 · January 2027
+
+**Kotlin, Ruby, C and C++.** See [supported languages](/reference/languages/) for what each one covers.
+
+- **Kotlin:** Spring, JAX-RS and Ktor routes, and the usual HTTP clients. Calls and inheritance work across Kotlin and Java.
+- **Ruby:** Rails routes linked to their controller actions, Sinatra and Grape.
+- **C and C++:** includes, and a header's declaration joined with its definition. Crow, Drogon and cpp-httplib routes.
+- **Large brains use much less memory:** a 42 MB brain that needed about 300 MB to load now needs about 70 MB. Answers do not change.
+- **`neuroplex/serve`:** `brainFromStream` and `readBundle` load a brain while it is being downloaded.
+- **Clearer error:** commands run on a folder with no brain say how to create one.
+
+Brains from earlier versions keep working. Run `neuroplex update` to pick up files in the new languages.
+
 ## 0.10.0 · December 27, 2026
 
 **Neuroplex Cloud, in beta.** Push a brain once and every teammate's AI connects to it, without running a server. The CLI stays free and local; the Cloud is optional. [Guide](/team/cloud/) · [Start free](https://neuroplex.dev/app/)

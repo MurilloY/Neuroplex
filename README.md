@@ -42,7 +42,7 @@
 </p>
 
 > [!NOTE]
-> **0.10.0 is out**: share a brain with your team on [Neuroplex Cloud](https://docs.neuroplex.dev/team/cloud/), free to start. Neuroplex is still young, so expect a few rough edges. [Changelog](https://docs.neuroplex.dev/project/changelog/) · [Documentation](https://docs.neuroplex.dev)
+> **0.11.0 is out**: Kotlin, Ruby, C and C++, and large brains load with a quarter of the memory. Neuroplex is still young, so expect a few rough edges. [Changelog](https://docs.neuroplex.dev/project/changelog/) · [Documentation](https://docs.neuroplex.dev)
 
 ## Why Neuroplex
 
