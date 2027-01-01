@@ -5,7 +5,7 @@ description: What changed in each Neuroplex release.
 
 Releases are published on [npm](https://www.npmjs.com/package/neuroplex) and [GitHub](https://github.com/MurilloY/Neuroplex/releases). Upgrade with `npm install -g neuroplex@latest`.
 
-## Unreleased
+## 0.12.0 · January 2027
 
 - **Impact on every pull request:** a GitHub Action comments which endpoints, code and tests a change can affect, and what was removed but is still used. No AI, no keys. [Guide](/guides/pull-requests/)
 - **`neuroplex diff`:** the same report in the terminal, before you commit. It needs no brain.
