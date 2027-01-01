@@ -13,7 +13,7 @@ import type { SymbolKind } from '../graph/schema.js';
  * tree-sitter grammar; markdown files become file nodes (for docs such as the
  * README) without symbols.
  */
-export const LANGUAGE_IDS = ['typescript', 'tsx', 'javascript', 'python', 'csharp', 'java', 'go', 'rust', 'php', 'markdown'] as const;
+export const LANGUAGE_IDS = ['typescript', 'tsx', 'javascript', 'python', 'csharp', 'java', 'go', 'rust', 'php', 'kotlin', 'ruby', 'c', 'cpp', 'markdown'] as const;
 export type LanguageId = (typeof LANGUAGE_IDS)[number];
 /** Languages with a tree-sitter grammar. */
 export type ParsedLanguage = Exclude<LanguageId, 'markdown'>;
@@ -43,6 +43,15 @@ export interface ExtractedSymbol {
    * and the assembler normalizes them.
    */
   http?: HttpEndpoint;
+  /**
+   * C/C++: a prototype or a member declared without a body. When another file defines it,
+   * `declarations.ts` drops this symbol so the definition is the only one.
+   */
+  declaration?: boolean;
+  /** C/C++: headers declaring this definition. Set by `declarations.ts`; including one of them makes the symbol visible. */
+  declaredIn?: string[];
+  /** Kotlin: an extension function (`fun User.toDto()`), callable on any receiver. */
+  extension?: boolean;
 }
 
 export interface HttpEndpoint {
@@ -133,8 +142,11 @@ export interface ExtractedCall {
   /**
    * Declared type of `object` when the extractor knows it, without generics or nullability:
    * C# `private readonly IChamadoService _service;` → calls on `_service` get `objectType: 'IChamadoService'`.
+   * Kotlin, Ruby and C++: `''` for a local of unknown type, which must not be confused with a field of the same name.
    */
   objectType?: string;
+  /** C++: `object` is a scope (`ns::f()`, `Type::f()`), not a variable. */
+  qualified?: boolean;
   line: number;
 }
 
@@ -155,6 +167,13 @@ export interface FileExtraction {
   requests: ExtractedRequest[];
   /** Route groups handed to other methods (C# minimal APIs). */
   mounts?: RouteMount[];
+  /** Package declared by the file (Kotlin), which need not match its folder. */
+  namespace?: string;
+  /**
+   * Declared types of fields, by qualified type name and field name (Kotlin, Ruby, C++). They type
+   * receivers used in another file: a C++ member declared in the header, an inherited property.
+   */
+  fields?: Record<string, Record<string, string>>;
   /** File-level documentation: a Markdown file's title, intro and sections, or a header comment/module docstring. */
   fileDoc?: string;
 }

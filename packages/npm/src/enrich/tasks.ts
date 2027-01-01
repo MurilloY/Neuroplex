@@ -260,7 +260,7 @@ function symbolsIn(graph: Graph, file: GraphNode): GraphNode[] {
   const visit = (id: string) => {
     for (const e of graph.outgoing(id, ['contains'])) {
       const n = graph.getNode(e.to);
-      if (n?.type !== 'symbol') continue;
+      if (n?.type !== 'symbol' || n.path !== file.path) continue; // C++ classes also contain members defined in other files
       out.push(n);
       visit(n.id);
     }

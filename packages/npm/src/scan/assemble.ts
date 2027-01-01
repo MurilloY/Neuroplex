@@ -3,9 +3,12 @@ import { Graph } from '../graph/graph.js';
 import { sha256 } from '../hash.js';
 import { fileId, moduleId, packageId, parseId, PROJECT_ID, symbolId } from '../graph/ids.js';
 import type { GraphNodeInput } from '../graph/schema.js';
+import { mergeDeclarations } from './declarations.js';
+import { linkFiles } from './file-links.js';
+import { LinkedResolver } from './resolve-linked.js';
 import { ImportResolver, type ImportTarget } from './resolve.js';
 import { applyRouteMounts } from './route-mounts.js';
-import { externalPackage, NAMED_LANGUAGES, NamedResolver, projectRoots } from './resolve-named.js';
+import { type CrossFileResolver, externalPackage, jvmPackages, NAMED_LANGUAGES, NamedResolver, projectRoots } from './resolve-named.js';
 import type { FileExtraction, LanguageId } from './types.js';
 
 /** One parsed source file, ready to be turned into graph nodes. */
@@ -35,6 +38,10 @@ const LANGUAGE_LABEL: Record<LanguageId, string> = {
   go: 'go',
   rust: 'rust',
   php: 'php',
+  kotlin: 'kotlin',
+  ruby: 'ruby',
+  c: 'c',
+  cpp: 'cpp',
   markdown: 'markdown',
 };
 
@@ -57,7 +64,8 @@ interface FileScope {
  * symbols, plus imports, packages, module dependencies, calls and heritage.
  */
 export function assembleGraph(scanned: readonly ScannedFile[], options: AssembleOptions): Graph {
-  const files = applyRouteMounts(scanned);
+  const links = linkFiles(scanned);
+  const files = mergeDeclarations(applyRouteMounts(scanned), links);
   const graph = new Graph();
   const resolver = new ImportResolver(files.map((f) => f.path));
   const scopes = new Map<string, FileScope>();
@@ -126,12 +134,19 @@ export function assembleGraph(scanned: readonly ScannedFile[], options: Assemble
   for (const lang of NAMED_LANGUAGES) {
     roots.set(lang, projectRoots(files.filter((f) => f.language === lang).map((f) => f.path)));
   }
+  roots.set('kotlin', jvmPackages(files));
   for (const scope of scopes.values()) {
     const { file } = scope;
     for (const imp of file.extraction.imports) {
       if (NAMED_LANGUAGES.has(file.language)) {
         // C#/Java/PHP namespaces, Go packages and Rust modules don't name files: the project's own
         // code is resolved through type and module references below; libraries become packages.
+        // C/C++ includes, Ruby requires and Kotlin imports of a declaration do name a project file.
+        const linked = links.get(file.path)?.get(imp.specifier);
+        if (linked) {
+          linkImport(graph, file.path, { kind: 'file', path: linked }, moduleDeps);
+          continue;
+        }
         const pkg = externalPackage(file.language, imp.specifier, roots.get(file.language)!);
         if (pkg) linkImport(graph, file.path, { kind: 'package', name: pkg }, moduleDeps);
         continue;
@@ -172,8 +187,12 @@ export function assembleGraph(scanned: readonly ScannedFile[], options: Assemble
   }
   // ── Calls and heritage ───────────────────────────────────────────────
   const lookup = new SymbolLookup(scopes);
-  const named = new Map<LanguageId, NamedResolver>();
-  for (const lang of NAMED_LANGUAGES) named.set(lang, new NamedResolver(scopes.values(), lang));
+  const named = new Map<LanguageId, CrossFileResolver>();
+  for (const lang of ['csharp', 'java', 'php', 'go', 'rust'] as const) named.set(lang, new NamedResolver(scopes.values(), lang));
+  named.set('kotlin', new LinkedResolver(scopes.values(), ['kotlin', 'java'], links));
+  named.set('ruby', new LinkedResolver(scopes.values(), ['ruby'], links));
+  const cFamily = new LinkedResolver(scopes.values(), ['c', 'cpp'], links);
+  named.set('c', cFamily).set('cpp', cFamily);
   /** These languages have no file imports: a reference to code in another file counts as one. */
   const reference = (fromPath: string, toId: string) => {
     const toPath = parseId(toId).key;
@@ -187,13 +206,27 @@ export function assembleGraph(scanned: readonly ScannedFile[], options: Assemble
     for (const h of scope.file.extraction.heritage) {
       if (!scope.symbols.has(h.symbol)) continue;
       const from = symbolId(path, h.symbol);
-      const to = resolver ? resolver.type(h.target) : lookup.resolveDotted(scope, h.target);
+      const to = resolver ? resolver.type(h.target, scope, h.symbol) : lookup.resolveDotted(scope, h.target);
       if (!to || to === from) continue;
       graph.addEdge({ from, to, type: h.relation });
       if (resolver) {
         resolver.addImplementation(to, from);
+        // Java and Kotlin classes implement each other's interfaces.
+        if (scope.file.language === 'java') named.get('kotlin')!.addImplementation(to, from);
+        if (scope.file.language === 'kotlin') named.get('java')!.addImplementation(to, from);
         reference(path, to);
       }
+    }
+  }
+
+  // C++ members defined outside their class (`Status DB::Get() {}`): the class, often in a header, contains them too.
+  for (const scope of scopes.values()) {
+    if (scope.file.language !== 'cpp') continue;
+    for (const name of scope.symbols) {
+      const owner = name.includes('.') ? name.slice(0, name.lastIndexOf('.')) : undefined;
+      if (!owner || scope.symbols.has(owner)) continue;
+      const type = cFamily.type(owner, scope);
+      if (type && parseId(type).symbol === owner) graph.addEdge({ from: type, to: symbolId(scope.file.path, name), type: 'contains' });
     }
   }
 

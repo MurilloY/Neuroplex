@@ -21,7 +21,7 @@ export const MAX_SOURCE_LINES = 400;
 const SENSITIVE = /^\.env(\..*)?$|\.pem$|\.key$|\.pfx$|\.p12$|^id_(rsa|ed25519|ecdsa)|^(secrets?|credentials?)\.\w+$/i;
 const SECRET_WORDS = /secret|credential|password/i;
 /** Code files may be named after what they handle (`recover-password.tsx`, `ClientSecretForm.cs`). */
-const CODE = /\.(ts|tsx|js|jsx|mjs|cjs|py|cs|java|go|rs|php|rb|kt|swift|md)$/i;
+const CODE = /\.(ts|tsx|js|jsx|mjs|cjs|py|cs|java|go|rs|php|rb|kts?|c|cc|cpp|cxx|hh?|hpp|swift|md)$/i;
 export const isSensitive = (name: string): boolean => SENSITIVE.test(name) || (SECRET_WORDS.test(name) && !CODE.test(name));
 
 export interface SourceResult {
