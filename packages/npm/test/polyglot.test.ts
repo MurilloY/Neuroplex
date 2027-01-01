@@ -9,8 +9,8 @@ import { impact } from '../src/query/queries.js';
 import { addRepo, scanRepos } from '../src/scan/repos.js';
 
 /**
- * One system, five repositories: a Java (Spring), Go (gin), Rust (axum) and
- * PHP (Laravel) service, plus a TypeScript frontend calling all of them.
+ * One system: a Java (Spring), Go (gin), Rust (axum), PHP (Laravel), Kotlin (Ktor),
+ * Ruby (Rails) and C++ (Crow) service, plus a TypeScript frontend calling all of them.
  */
 const REPOS: Record<string, Record<string, string>> = {
   orders: {
@@ -90,12 +90,37 @@ const REPOS: Record<string, Record<string, string>> = {
       '}',
     ].join('\n'),
   },
+  mail: {
+    'src/Mail.kt': [
+      'package com.shop.mail',
+      'fun Application.module(mailer: Mailer) {',
+      '    routing {',
+      '        route("/api") { post("/mails/{id}") { mailer.send() } }',
+      '    }',
+      '}',
+      'class Mailer {',
+      '    fun send() {}',
+      '}',
+    ].join('\n'),
+  },
+  reviews: {
+    'config/routes.rb': "Rails.application.routes.draw do\n  scope '/api' do\n    resources :reviews, only: [:show]\n  end\nend\n",
+    'app/controllers/reviews_controller.rb': 'class ReviewsController\n  def show; end\nend\n',
+  },
+  prices: {
+    'main.cpp': '#include "price.h"\nint main() {\n  CROW_ROUTE(app, "/api/prices/<int>")([](int id) { return price(id); });\n}\n',
+    'price.h': 'int price(int id);\n',
+    'price.cpp': '#include "price.h"\nint price(int id) { return id; }\n',
+  },
   web: {
     'src/api.ts': [
       "import axios from 'axios';",
       'export async function loadOrder(id: number) { return axios.get(`/api/orders/${id}`); }',
       'export async function loadUser(id: string) { return axios.get(`/api/users/${id}`); }',
       'export async function loadStock(sku: string) { return fetch(`/api/stock/${sku}`); }',
+      'export async function sendMail(id: number) { return axios.post(`/api/mails/${id}`); }',
+      'export async function loadReview(id: number) { return axios.get(`/api/reviews/${id}`); }',
+      'export async function loadPrice(id: number) { return axios.get(`/api/prices/${id}`); }',
       'export async function loadInvoice(id: number) { return axios.get(`/api/invoices/${id}`); }',
     ].join('\n'),
   },
@@ -116,7 +141,7 @@ beforeAll(async () => {
   }
   const result = await scanRepos({ brainDir: brain });
   expect(result.failed).toEqual([]);
-  expect(result.filesByLanguage).toMatchObject({ java: 4, go: 2, rust: 2, php: 3, typescript: 1 });
+  expect(result.filesByLanguage).toMatchObject({ java: 4, go: 2, rust: 2, php: 3, kotlin: 1, ruby: 2, cpp: 3, typescript: 1 });
   graph = await readGraph(brain);
 }, 60_000);
 
@@ -135,6 +160,9 @@ describe('a polyglot system', () => {
     expect(requestTargets(web('loadUser'))).toEqual([symbolId('users/main.go', 'GET /api/users/:id')]);
     expect(requestTargets(web('loadStock'))).toEqual([symbolId('stock/src/main.rs', 'GET /api/stock/:sku')]);
     expect(requestTargets(web('loadInvoice'))).toEqual([symbolId('billing/routes/api.php', 'GET /api/invoices/{id}')]);
+    expect(requestTargets(web('sendMail'))).toEqual([symbolId('mail/src/Mail.kt', 'POST /api/mails/{id}')]);
+    expect(requestTargets(web('loadReview'))).toEqual([symbolId('reviews/config/routes.rb', 'GET /api/reviews/:id')]);
+    expect(requestTargets(web('loadPrice'))).toEqual([symbolId('prices/main.cpp', 'GET /api/prices/<int>')]);
   });
 
   it('resolves calls inside each language', () => {
@@ -150,6 +178,13 @@ describe('a polyglot system', () => {
     const show = symbolId('billing/app/Http/Controllers/InvoiceController.php', 'InvoiceController.show');
     expect(graph.hasEdge(route, 'calls', show)).toBe(true);
     expect(graph.hasEdge(show, 'calls', symbolId('billing/app/Services/InvoiceService.php', 'InvoiceService.find'))).toBe(true);
+    // Kotlin: a Ktor handler calls a typed parameter.
+    expect(graph.hasEdge(symbolId('mail/src/Mail.kt', 'POST /api/mails/{id}'), 'calls', symbolId('mail/src/Mail.kt', 'Mailer.send'))).toBe(true);
+    // Ruby: Rails route → controller action.
+    const review = symbolId('reviews/config/routes.rb', 'GET /api/reviews/:id');
+    expect(graph.hasEdge(review, 'calls', symbolId('reviews/app/controllers/reviews_controller.rb', 'ReviewsController.show'))).toBe(true);
+    // C++: declared in a header, defined in another file.
+    expect(graph.hasEdge(symbolId('prices/main.cpp', 'GET /api/prices/<int>'), 'calls', symbolId('prices/price.cpp', 'price'))).toBe(true);
   });
 
   it('impact crosses from a backend service to the frontend', () => {
