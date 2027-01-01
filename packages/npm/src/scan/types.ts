@@ -52,6 +52,8 @@ export interface ExtractedSymbol {
   declaredIn?: string[];
   /** Kotlin: an extension function (`fun User.toDto()`), callable on any receiver. */
   extension?: boolean;
+  /** Python: an alias carrying a FastAPI dependency (`SessionDep = Annotated[Session, Depends(get_db)]`). */
+  injects?: boolean;
 }
 
 export interface HttpEndpoint {
@@ -147,6 +149,8 @@ export interface ExtractedCall {
   objectType?: string;
   /** C++: `object` is a scope (`ns::f()`, `Type::f()`), not a variable. */
   qualified?: boolean;
+  /** Python: a name in a parameter annotation, which runs code only when it is an alias with `injects`; dropped otherwise. */
+  alias?: boolean;
   line: number;
 }
 

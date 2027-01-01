@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Graph } from '../src/graph/graph.js';
 import { conceptId, fileId, moduleId, packageId, PROJECT_ID, symbolId } from '../src/graph/ids.js';
+import { impact } from '../src/query/queries.js';
 import { assembleGraph, type ScannedFile } from '../src/scan/assemble.js';
 import { extractSource } from '../src/scan/extract.js';
 import { mergeSemantic } from '../src/scan/merge.js';
@@ -231,5 +232,32 @@ describe('assembleGraph: C# minimal API mounts', () => {
       'OrderEndpoints.cs': ENDPOINTS,
     });
     expect(g.getNode(symbolId('OrderEndpoints.cs', 'GET /orders'))).toBeDefined();
+  });
+});
+
+describe('assembleGraph: FastAPI dependencies', () => {
+  it('reaches the routes behind an Annotated alias, without linking plain type annotations', async () => {
+    const g = await assemble({
+      'app/models.py': 'class User: ...\n',
+      'app/deps.py': [
+        'from app.models import User',
+        'def get_db(): ...',
+        'SessionDep = Annotated[Session, Depends(get_db)]',
+        'def get_user(db: SessionDep) -> User: ...',
+        'CurrentUser = Annotated[User, Depends(get_user)]',
+      ].join('\n'),
+      'app/routes.py': [
+        'from app import deps',
+        'from app.deps import CurrentUser',
+        'from app.models import User',
+        '@router.get("/me")',
+        'def me(user: CurrentUser): ...',
+        '@router.post("/users")',
+        'def create(db: deps.SessionDep, body: User): ...',
+      ].join('\n'),
+    });
+    const db = g.getNode(symbolId('app/deps.py', 'get_db'))!;
+    expect(impact(g, db, 5).affected.map((a) => a.name)).toEqual(['SessionDep', 'get_user', 'create', 'CurrentUser', 'me']);
+    expect(g.incoming(symbolId('app/models.py', 'User'), ['calls'])).toEqual([]);
   });
 });
