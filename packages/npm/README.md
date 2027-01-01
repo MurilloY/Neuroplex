@@ -31,6 +31,7 @@ Every command also works without installing, through `npx neuroplex …`.
 - **Understands it:** your AI writes summaries, domain concepts and end-to-end flows into the graph, so the *why* survives between sessions.
 - **Serves it over MCP:** `ask`, `overview`, `search`, `explain`, `impact`, `path`, `neighbors`, `flow`, `source` and `status`, with compact answers that keep sessions cheap.
 - **Links your repos:** a frontend HTTP call is linked to the backend route that serves it, so `impact` crosses repositories.
+- **Reviews pull requests:** `neuroplex diff main` shows which endpoints, code and tests a change can affect, in the terminal or [as a comment on the pull request](https://docs.neuroplex.dev/guides/pull-requests/). No AI, no brain needed.
 - **Stays fresh:** `neuroplex update` refreshes what changed, and auto-sync follows `main` while the server runs.
 - **Opens in Obsidian:** every build writes an Obsidian vault with a colored graph view.
 - **Scales to your team:** serve one brain over HTTP with a token, on a VM or in Docker.

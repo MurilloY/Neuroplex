@@ -31,9 +31,9 @@
 
 <p align="center">
   <a href="https://neuroplex.dev"><b>Website</b></a> ·
-  <a href="https://docs.neuroplex.dev"><b>Documentation</b></a> ·
+  <a href="https://docs.neuroplex.dev"><b>Documentation</b></a> (<a href="https://docs.neuroplex.dev/pt/">português</a>) ·
   <a href="#get-started-in-30-seconds">Get started</a> ·
-  <a href="#see-it-in-action">Demo</a> ·
+  <a href="https://neuroplex.dev/demo/">Live demo</a> ·
   <a href="#what-it-does">Features</a> ·
   <a href="#benchmark">Benchmark</a> ·
   <a href="#one-brain-for-the-whole-system">Languages</a> ·
@@ -132,6 +132,7 @@ Add `--scope project` to `install` or `connect` to set it up for this project on
 | **Understands it** | Your AI writes summaries, domain concepts and end-to-end flows into the graph, so the *why* survives between sessions. |
 | **Serves it over MCP** | `ask`, `overview`, `search`, `explain`, `impact`, `path`, `neighbors`, `flow`, `source` and `status`, with compact answers that keep sessions cheap. |
 | **Links your repos** | One brain for frontend and backend. A frontend HTTP call is linked to the backend route that serves it, so `impact` crosses repositories. |
+| **Reviews pull requests** | `neuroplex diff` shows which endpoints, code and tests a change can affect, in the terminal or as a [comment on every pull request](#see-the-impact-of-every-pull-request). No AI, no brain needed. |
 | **Stays fresh** | `neuroplex update` refreshes what changed and flags outdated AI knowledge. Auto-sync follows `main` while the server runs. |
 | **Opens in Obsidian** | Every build writes an Obsidian vault. Turn on graph view to browse modules, symbols, concepts and flows. |
 | **Scales to your team** | Serve one brain over HTTP with a token, on a VM or in Docker. Every teammate's AI connects to the same brain. |
@@ -184,7 +185,7 @@ We built a brain of [fastapi/full-stack-fastapi-template](examples/full-stack-fa
 - **Accuracy is the big win.** Cross-stack and impact questions improve the most, because the graph links frontend calls to backend routes that grep can't connect.
 - **One call is usually enough.** `ask` returns the relevant code, its callers and dependents, and the matching flows at once.
 - **Guidance matters.** With the server merely available, Claude often ignored it. The one-line note is what turns it into the first stop.
-- **Tokens aren't saved on a project this small** (about 135 files): each turn rereads Claude Code's own context. Larger codebases are next to measure.
+- **Tokens aren't saved on a project this small** (about 135 files): each turn rereads Claude Code's own context. For a large codebase, see ERPNext below.
 
 Full numbers and method: [benchmarks/fastapi/RESULTS.md](benchmarks/fastapi/RESULTS.md).
 
@@ -240,6 +241,35 @@ npx neuroplex source TicketService.getById --brain ../your-project-brain   # cod
 
 Every command and option: [CLI reference](https://docs.neuroplex.dev/reference/cli/).
 
+## See the impact of every pull request
+
+Before you commit, compare your changes with a branch:
+
+```bash
+npx neuroplex diff main
+```
+
+It lists the endpoints, code and tests that depend on what you changed, and warns about code that was removed but is still used. It needs no brain, no AI and no keys.
+
+To get the same report as a comment on every pull request, add `.github/workflows/impact.yml`:
+
+```yaml
+name: Impact
+on: pull_request
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  impact:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: MurilloY/Neuroplex@v0.12.0
+```
+
+It runs inside your own workflow and keeps a single comment up to date. Options, and how it works with forks: [Impact on pull requests](https://docs.neuroplex.dev/guides/pull-requests/).
+
 ## One brain for the whole system
 
 Real systems live in several repositories. Put them all in one brain:
@@ -278,7 +308,7 @@ claude mcp add --transport http your-project https://brain.your-company.com/mcp 
 
 It's read-only by default, requires a token, and can follow `main` with auto-sync. See [Shared brain for a team](https://docs.neuroplex.dev/team/shared-brain/) for Docker, docker-compose, HTTPS and security.
 
-Rather not run the server yourself? **Neuroplex Cloud**, a hosted shared brain for teams, is in beta and free to start: `neuroplex push` uploads the graph and notes, never your code unless you ask. [Start free](https://neuroplex.dev/app/) or read the [guide](https://docs.neuroplex.dev/team/cloud/).
+Rather not run the server yourself? **Neuroplex Cloud**, a hosted shared brain for teams, is free to start: `neuroplex push` uploads the graph and notes, never your code unless you ask. [Start free](https://neuroplex.dev/app/) or read the [guide](https://docs.neuroplex.dev/team/cloud/).
 
 ## Principles
 
@@ -290,7 +320,7 @@ Rather not run the server yourself? **Neuroplex Cloud**, a hosted shared brain f
 
 ## Roadmap
 
-**Next:** benchmarks on larger codebases. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design and [How the brain works](https://docs.neuroplex.dev/start/how-it-works/) for the short version.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design and [How the brain works](https://docs.neuroplex.dev/start/how-it-works/) for the short version.
 
 <details>
 <summary><b>Shipped so far</b></summary>
@@ -313,6 +343,8 @@ Rather not run the server yourself? **Neuroplex Cloud**, a hosted shared brain f
 - [x] `source` tool: read code from any repository of the brain
 - [x] `ask` tool: one call for most questions (0.8.0)
 - [x] `ask` keeps the code in view with AI-enriched brains (0.9.0)
+- [x] Neuroplex Cloud: `login`, `push` and `connect --cloud` (0.10.0)
+- [x] Impact of a pull request: `neuroplex diff` and a GitHub Action (0.12.0)
 
 </details>
 
