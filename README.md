@@ -260,6 +260,9 @@ Neuroplex links the frontend's HTTP calls to the backend routes that serve them.
 | **Go** | net/http, gin, echo, chi, fiber | net/http, resty |
 | **Rust** | actix, Rocket, axum | reqwest |
 | **PHP** | Laravel, Symfony | Laravel `Http`, Guzzle |
+| **Kotlin** | Spring, JAX-RS, Ktor | Retrofit, Ktor client, OkHttp, RestTemplate, WebClient |
+| **Ruby** | Rails, Sinatra, Grape | Faraday, HTTParty, `Net::HTTP` and similar |
+| **C / C++** | Crow, Drogon, cpp-httplib | cpp-httplib |
 
 Markdown docs are indexed too, so your READMEs show up in search alongside the code.
 
@@ -286,7 +289,7 @@ Rather not run the server yourself? **Neuroplex Cloud**, a hosted shared brain f
 
 ## Roadmap
 
-**Next:** more languages (Kotlin, Ruby, C++…) and benchmarks on larger codebases. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design and [How the brain works](https://docs.neuroplex.dev/start/how-it-works/) for the short version.
+**Next:** benchmarks on larger codebases. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design and [How the brain works](https://docs.neuroplex.dev/start/how-it-works/) for the short version.
 
 <details>
 <summary><b>Shipped so far</b></summary>
@@ -304,6 +307,7 @@ Rather not run the server yourself? **Neuroplex Cloud**, a hosted shared brain f
 - [x] Shared team brain over HTTP, with Docker ([docs/DEPLOY.md](docs/DEPLOY.md))
 - [x] One brain for several repositories, with HTTP calls linked to the routes that serve them
 - [x] C# / ASP.NET, Java, Go, Rust and PHP
+- [x] Kotlin, Ruby, C and C++
 - [x] Searchable before any AI work: doc comments, docstrings and Markdown intros
 - [x] `source` tool: read code from any repository of the brain
 - [x] `ask` tool: one call for most questions (0.8.0)
