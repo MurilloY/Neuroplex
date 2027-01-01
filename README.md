@@ -42,7 +42,7 @@
 </p>
 
 > [!NOTE]
-> **0.11.0 is out**: Kotlin, Ruby, C and C++, and large brains load with a quarter of the memory. Neuroplex is still young, so expect a few rough edges. [Changelog](https://docs.neuroplex.dev/project/changelog/) · [Documentation](https://docs.neuroplex.dev)
+> **0.12.0 is out**: see what a pull request can affect, with [`neuroplex diff` and a GitHub Action](https://docs.neuroplex.dev/guides/pull-requests/). Neuroplex is still young, so expect a few rough edges. [Changelog](https://docs.neuroplex.dev/project/changelog/) · [Documentation](https://docs.neuroplex.dev)
 
 ## Why Neuroplex
 
