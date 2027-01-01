@@ -231,6 +231,7 @@ npx neuroplex overview --brain ../your-project-brain
 npx neuroplex search "authentication" --brain ../your-project-brain
 npx neuroplex explain src/auth/login.ts --brain ../your-project-brain
 npx neuroplex impact validateToken --brain ../your-project-brain
+npx neuroplex diff main                     # what your changes can affect; also a GitHub Action
 npx neuroplex path handleLogin Session --brain ../your-project-brain
 npx neuroplex source TicketService.getById --brain ../your-project-brain   # code from any repo of the brain
 ```

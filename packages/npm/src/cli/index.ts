@@ -17,6 +17,8 @@ import {
   sourceQuery,
   type QueryOutput,
 } from '../query/cli.js';
+import { diffImpact } from '../diff/diff.js';
+import { diffMarkdown, diffText } from '../diff/report.js';
 import { loadConfig } from '../config/config.js';
 import { EDITABLE_KEYS, getConfigValue, setConfigValue } from '../config/edit.js';
 import { addRepo, isMultiRepo, removeRepo, scanRepos } from '../scan/repos.js';
@@ -148,6 +150,21 @@ brainOpt(program.command('neighbors').description('Nodes connected to a node').a
   .action(async (r: string, opts: { brain: string; json?: boolean; depth: number }) =>
     print(await neighborsQuery(opts.brain, r, opts.depth), opts.json),
   );
+
+program
+  .command('diff')
+  .description('What your changes can affect, compared with a branch or commit (needs no brain)')
+  .argument('[base]', 'branch or commit to compare with (default: the default branch of origin)')
+  .option('-p, --project <dir>', 'project folder', '.')
+  .option('-d, --depth <n>', 'levels to follow', (v) => Number.parseInt(v, 10), 3)
+  .option('--markdown', 'print Markdown, as the GitHub Action comments it')
+  .option('--link-base <url>', 'with --markdown: link code to this address, e.g. https://github.com/owner/repo/blob/main')
+  .option('--json', 'print JSON')
+  .action(async (base: string | undefined, opts: { project: string; depth: number; markdown?: boolean; linkBase?: string; json?: boolean }) => {
+    const report = await diffImpact({ projectDir: opts.project, base: base ?? 'origin/HEAD', depth: opts.depth });
+    if (opts.json) console.log(JSON.stringify(report, null, 2));
+    else console.log(opts.markdown ? diffMarkdown(report, { ...(opts.linkBase && { linkBase: opts.linkBase }) }) : diffText(report));
+  });
 
 // ── Multi-repo brains ───────────────────────────────────────────────
 const repoCmd = program

@@ -121,13 +121,14 @@ export function allowedLanguages(setting: NeuroplexConfig['scan']['languages']):
  *
  * Inside a git repository this is every tracked or untracked-but-not-ignored
  * file (`git ls-files -co --exclude-standard`). Elsewhere the directory is
- * walked and the root `.gitignore` is honored.
+ * walked and the root `.gitignore` is honored. `listed` replaces both with known paths.
  */
 export async function discoverFiles(
   projectDir: string,
   scan: NeuroplexConfig['scan'],
+  listed?: string[],
 ): Promise<DiscoveredFile[]> {
-  const candidates = (await listGitFiles(projectDir)) ?? (await walk(projectDir));
+  const candidates = listed ?? (await listGitFiles(projectDir)) ?? (await walk(projectDir));
   const include = picomatch(scan.include, { dot: true });
   const exclude = picomatch([...ALWAYS_EXCLUDE, ...scan.exclude], { dot: true });
   const languages = allowedLanguages(scan.languages);

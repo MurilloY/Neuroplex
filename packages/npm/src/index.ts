@@ -60,4 +60,6 @@ export { brainFromStream, readBundle, type BundleContents, type ReadBundleOption
 export { parseBundle, brainFromBundle, BundleError, BUNDLE_FORMAT, BUNDLE_VERSION, type BrainBundle } from './cloud/bundle.js';
 export { packBrain, type PackOptions, type PackResult } from './cloud/pack.js';
 export { serveStdio } from './mcp/serve.js';
+export { diffImpact, type DiffOptions, type DiffReport } from './diff/diff.js';
+export { diffMarkdown, diffText } from './diff/report.js';
 export { VERSION } from './version.js';
