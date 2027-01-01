@@ -134,10 +134,10 @@ function fieldTokens(node: GraphNode): string[][] {
   ];
 }
 
+/** Where a term's entries are in the index's flat arrays. */
 interface Postings {
-  docs: number[];
-  /** Per-field term frequencies of each entry in `docs`, TF_BITS bits per field. */
-  tfs: number[];
+  start: number;
+  end: number;
 }
 
 /** Score desc, then id asc. */
@@ -165,10 +165,31 @@ function addTo(map: Map<string, number[]>, key: string, doc: number): void {
   else map.set(key, [doc]);
 }
 
+/** A typed array that doubles when full. */
+class GrowingArray {
+  values = new Uint32Array(3 * 1024);
+  length = 0;
+
+  push(a: number, b: number, c: number): void {
+    if (this.length + 3 > this.values.length) {
+      const bigger = new Uint32Array(this.values.length * 2);
+      bigger.set(this.values);
+      this.values = bigger;
+    }
+    this.values[this.length++] = a;
+    this.values[this.length++] = b;
+    this.values[this.length++] = c;
+  }
+}
+
 export class SearchIndex {
   private readonly ids: string[] = [];
   private readonly types: NodeType[] = [];
   private readonly postings = new Map<string, Postings>();
+  /** Every term's documents, one term after the other: two flat arrays take a fraction of two arrays per term. */
+  private readonly docs: Uint32Array;
+  /** Per-field term frequencies of each entry in `docs`, TF_BITS bits per field. */
+  private readonly tfs: Uint32Array;
   /** Sorted index terms, for prefix lookups. */
   private readonly terms: string[];
   /** Precomputed BM25 length normalization, K1 * (1 - B + B * len / avgLen), per doc and field. */
@@ -180,6 +201,10 @@ export class SearchIndex {
   constructor(nodes: Iterable<GraphNode>) {
     const lengths: number[] = [];
     const totals = new Array<number>(FIELD_COUNT).fill(0);
+    // Entries in document order: term number, document and frequencies. Grouped by term below.
+    const entries = new GrowingArray();
+    const termIds = new Map<string, number>();
+    const sizes: number[] = [];
 
     for (const node of nodes) {
       const doc = this.ids.length;
@@ -200,11 +225,25 @@ export class SearchIndex {
         }
       }
       for (const [term, packed] of counts) {
-        let p = this.postings.get(term);
-        if (!p) this.postings.set(term, (p = { docs: [], tfs: [] }));
-        p.docs.push(doc);
-        p.tfs.push(packed);
+        let id = termIds.get(term);
+        if (id === undefined) termIds.set(term, (id = sizes.push(0) - 1));
+        sizes[id]!++;
+        entries.push(id, doc, packed);
       }
+    }
+
+    const next = new Uint32Array(sizes.length);
+    let at = 0;
+    for (const [term, id] of termIds) {
+      next[id] = at;
+      this.postings.set(term, { start: at, end: (at += sizes[id]!) });
+    }
+    this.docs = new Uint32Array(at);
+    this.tfs = new Uint32Array(at);
+    for (let i = 0; i < entries.length; i += 3) {
+      const slot = next[entries.values[i]!]!++;
+      this.docs[slot] = entries.values[i + 1]!;
+      this.tfs[slot] = entries.values[i + 2]!;
     }
 
     const n = this.ids.length;
@@ -296,12 +335,13 @@ export class SearchIndex {
   }
 
   private idf(lists: [Postings, number][]): number {
-    let df = lists[0]?.[0].docs.length ?? 0;
+    let df = lists[0] ? lists[0][0].end - lists[0][0].start : 0;
     if (lists.length > 1) {
       const seen = new Uint8Array(this.ids.length);
       df = 0;
       for (const [p] of lists) {
-        for (const doc of p.docs) {
+        for (let i = p.start; i < p.end; i++) {
+          const doc = this.docs[i]!;
           if (seen[doc] === 0) {
             seen[doc] = 1;
             df++;
@@ -319,10 +359,10 @@ export class SearchIndex {
     touched: number[],
     accepts: (doc: number) => boolean,
   ): void {
-    for (let i = 0; i < p.docs.length; i++) {
-      const doc = p.docs[i] as number;
+    for (let i = p.start; i < p.end; i++) {
+      const doc = this.docs[i] as number;
       if (!accepts(doc)) continue;
-      const packed = p.tfs[i] as number;
+      const packed = this.tfs[i] as number;
       let s = 0;
       for (let f = 0; f < FIELD_COUNT; f++) {
         const tf = (packed >>> (f * TF_BITS)) & TF_MAX;

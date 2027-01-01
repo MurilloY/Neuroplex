@@ -10,7 +10,7 @@ import { BUNDLE_FORMAT, BUNDLE_VERSION, type BrainBundle } from './bundle.js';
 
 /** Files larger than this are left out of `--with-source` (generated code, data dumps). */
 export const MAX_SOURCE_FILE_BYTES = 1024 * 1024;
-/** Total code a bundle may carry with `--with-source`: Neuroplex Cloud takes brains of up to 40 MB, graph included. */
+/** Total code a bundle may carry with `--with-source`: Neuroplex Cloud takes brains of up to 60 MB (on Team), graph included. */
 export const MAX_SOURCE_TOTAL_BYTES = 35 * 1024 * 1024;
 
 export interface PackOptions {
