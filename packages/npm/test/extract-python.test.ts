@@ -525,3 +525,69 @@ describe('extractPython outgoing requests', () => {
     ]);
   });
 });
+
+describe('extractPython FastAPI dependencies', () => {
+  const pairs = async (lines: string[]) =>
+    (await extract(py(lines))).calls.filter((c) => !c.alias).map((c) => `${c.caller} > ${c.object ? `${c.object}.` : ''}${c.callee}`);
+
+  it('links a signature to what Depends and Security inject', async () => {
+    expect(
+      await pairs([
+        'def a(db: Session = Depends(get_db)): ...',
+        'def b(db: Annotated[Session, Depends(get_db)]): ...',
+        'def c(user=Security(auth.current_user, scopes=["me"])): ...',
+        'def d(_=fastapi.Depends(RoleChecker("admin"))): ...',
+        'def e(page: Pagination = Depends()): ...',
+        'def f(page: Annotated[Pagination, Depends()]): ...',
+        'def g(x=Depends(dependency=get_x, use_cache=False)): ...',
+        'def h(x: int = Query(default=1), y=other(get_db)): ...',
+        'class Service:',
+        '    def __init__(self, db: Session = Depends(get_db)): ...',
+      ]),
+    ).toEqual([
+      'a > get_db',
+      'b > get_db',
+      'c > auth.current_user',
+      'd > RoleChecker',
+      'e > Pagination',
+      'f > Pagination',
+      'g > get_x',
+      'Service > get_db',
+    ]);
+  });
+
+  it('links routes to the dependencies of their decorator and router', async () => {
+    expect(
+      await pairs([
+        'router = APIRouter(prefix="/a", dependencies=[Depends(check_key)])',
+        '@router.get("/", dependencies=[Depends(superuser)])',
+        'def read(): ...',
+        '@other.get("/")',
+        'def free(): ...',
+      ]),
+    ).toEqual(['read > check_key', 'read > superuser']);
+  });
+
+  it('reports aliases that carry a dependency, and only those', async () => {
+    const { symbols, calls } = await extract(
+      py([
+        'SessionDep = Annotated[Session, Depends(get_db)]',
+        'type UserDep = Annotated[User, Depends(get_user)]',
+        'Name = Annotated[str, Field(max_length=3)]',
+        'Ids = list[int]',
+        'def read(db: SessionDep, user: deps.UserDep | None): ...',
+      ]),
+    );
+    expect(symbols.map((s) => [s.name, s.injects])).toEqual([
+      ['SessionDep', true],
+      ['UserDep', true],
+      ['read', undefined],
+    ]);
+    expect(calls).toEqual([
+      { caller: 'SessionDep', callee: 'get_db', line: 1 },
+      { caller: 'UserDep', callee: 'get_user', line: 2 },
+      { caller: 'read', callee: 'SessionDep', alias: true, line: 5 },
+      { caller: 'read', callee: 'UserDep', object: 'deps', alias: true, line: 5 },
+    ]);
+  });
+});

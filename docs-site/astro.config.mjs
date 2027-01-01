@@ -58,7 +58,7 @@ export default defineConfig({
         {
           label: 'Guides',
           translations: { 'pt-BR': 'Guias' },
-          items: ['guides/why-a-graph', 'guides/ask', 'guides/impact', 'guides/multi-repo', 'guides/keep-fresh', 'guides/obsidian'],
+          items: ['guides/why-a-graph', 'guides/ask', 'guides/impact', 'guides/pull-requests', 'guides/multi-repo', 'guides/keep-fresh', 'guides/obsidian'],
         },
         {
           label: 'Reference',
