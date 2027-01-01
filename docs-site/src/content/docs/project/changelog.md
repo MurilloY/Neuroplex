@@ -7,6 +7,8 @@ Releases are published on [npm](https://www.npmjs.com/package/neuroplex) and [Gi
 
 ## Unreleased
 
+- **Impact on every pull request:** a GitHub Action comments which endpoints, code and tests a change can affect, and what was removed but is still used. No AI, no keys. [Guide](/guides/pull-requests/)
+- **`neuroplex diff`:** the same report in the terminal, before you commit. It needs no brain.
 - **FastAPI dependencies:** `Depends(f)` and `Security(f)` now link the function or route to `f`, in parameters, in `dependencies=[...]` of a route or router, and through aliases such as `SessionDep = Annotated[Session, Depends(get_db)]`. Before, `impact get_db` could answer that nothing depends on it. Run `neuroplex update` to add these links to an existing brain.
 
 ## 0.11.0 · January 2027

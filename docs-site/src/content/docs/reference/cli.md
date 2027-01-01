@@ -48,6 +48,14 @@ All take `--brain` and `--json`.
 | `neuroplex neighbors <ref>` | Nodes connected to a node. | `-d, --depth <n>` (default 1) |
 | `neuroplex source <ref>` | The code of a file or symbol. | `--start <n>`, `--end <n>` |
 
+## Review changes
+
+Needs no brain: it reads the project folder.
+
+| Command | What it does | Options |
+|---|---|---|
+| `neuroplex diff [base]` | What your changes, committed or not, can affect. `base` is the branch or commit to compare with (default: the default branch of `origin`). [Guide](/guides/pull-requests/) | `-p, --project <dir>`, `-d, --depth <n>` (default 3), `--markdown`, `--link-base <url>`, `--json` |
+
 ## Serve
 
 | Command | What it does | Options |
