@@ -1,7 +1,7 @@
 import { basename, resolve } from 'node:path';
 import { readLocalState, writeLocalState } from '../brain/local.js';
 import {
-  CONFIG_FILE,
+  NoBrainError,
   ConfigError,
   createConfig,
   loadConfig,
@@ -160,7 +160,7 @@ async function loadOrCreateMulti(dir: string, systemName?: string): Promise<Neur
   try {
     return await loadConfig(dir);
   } catch (err) {
-    if (!(err as Error).message.startsWith(`No ${CONFIG_FILE}`)) throw err;
+    if (!(err instanceof NoBrainError)) throw err;
   }
   const name = systemName ?? (basename(dir).replace(/-brain$/i, '') || 'system');
   return { ...createConfig({ source: { name } }), repos: [] };
