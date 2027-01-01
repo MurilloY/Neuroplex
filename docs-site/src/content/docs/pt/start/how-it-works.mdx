@@ -1,0 +1,64 @@
+---
+title: Como o cérebro funciona
+description: Duas camadas de conhecimento, um repositório separado para o cérebro e MCP.
+---
+
+<div class="nx-frame">
+  <img class="light:sl-hidden" src="/assets/neuroplex-idea-dark.svg" alt="Sua IA roda /neuroplex para mapear o projeto em um repositório do cérebro e depois o consulta por MCP" />
+  <img class="dark:sl-hidden" src="/assets/neuroplex-idea-light.svg" alt="" />
+</div>
+
+## Duas camadas de conhecimento
+
+O Neuroplex divide o trabalho entre uma ferramenta determinística e a sua própria IA.
+
+| Camada | O que registra | Quem produz | Custo |
+|---|---|---|---|
+| **Estrutural** | Arquivos, módulos, símbolos, imports, chamadas, herança, rotas e clientes HTTP | A CLI `neuroplex`, que analisa o código com o tree-sitter | Nenhum token de LLM, de segundos a minutos |
+| **Semântica** | O que um módulo faz e por quê, conceitos do domínio, fluxos de ponta a ponta | Sua IA, guiada pela skill `/neuroplex` | Roda no assistente que você já usa |
+
+A CLI entrega à sua IA **tarefas de enriquecimento** bem delimitadas (`neuroplex tasks`). A IA lê o código e grava os resultados (`neuroplex write`). Cada nó registra se seus dados são estruturais ou semânticos e o hash do conteúdo de onde vieram, então o Neuroplex sempre sabe o que está desatualizado.
+
+## O ciclo
+
+1. **Escanear.** O `neuroplex scan` analisa o projeto e grava `graph/nodes.jsonl` e `graph/edges.jsonl`.
+2. **Enriquecer.** Sua IA cumpre as tarefas: resumos dos módulos, visão geral do projeto, conceitos e depois fluxos.
+3. **Montar.** O `neuroplex build` escreve as notas em Markdown, um vault do Obsidian e o README do cérebro. Com `--git`, faz o commit.
+4. **Servir.** O `neuroplex serve` responde às chamadas MCP a partir do grafo, por stdio ou HTTP.
+5. **Atualizar.** O `neuroplex update` escaneia de novo o que mudou e marca o conhecimento da IA que depende disso.
+
+## O repositório do cérebro
+
+O cérebro fica ao lado do projeto, nunca dentro dele, e tem versões próprias no git.
+
+```text
+seu-projeto-brain/
+├── neuroplex.json      # configuração do cérebro (vai no commit)
+├── graph/
+│   ├── nodes.jsonl
+│   └── edges.jsonl
+├── notes/              # Markdown escrito pela IA: visão geral, módulos, conceitos, fluxos
+├── vault/              # vault do Obsidian, gerado
+├── .neuroplex/         # estado local fora do git: índice, cache, caminhos da máquina
+└── README.md           # gerado
+```
+
+## O grafo
+
+| Tipo de nó | Formato do ID | Exemplo |
+|---|---|---|
+| `project` | `project` | a raiz |
+| `module` | `module:<path>` | `module:src/auth` |
+| `file` | `file:<path>` | `file:src/auth/login.ts` |
+| `symbol` | `symbol:<path>#<name>` | `symbol:src/auth/login.ts#login` |
+| `package` | `package:<name>` | `package:react` |
+| `concept` | `concept:<slug>` | `concept:authentication` |
+| `flow` | `flow:<slug>` | `flow:checkout` |
+
+Símbolos são funções, classes, métodos, interfaces, tipos, variáveis, componentes e rotas. As ligações são `contains`, `imports`, `calls`, `extends`, `implements`, `depends_on` e `requests` (estruturais), além de `implements_concept`, `step_of` e `related_to` (semânticas).
+
+As ferramentas aceitam um ID de nó, o caminho de um arquivo ou módulo, ou o nome de um símbolo.
+
+## O que está em dia
+
+Toda resposta MCP traz o `indexedCommit`, o commit do código que o cérebro reflete. Nós cujo código mudou depois que o resumo foi escrito vêm com `stale: true`, e assim o assistente sabe que precisa conferir o código.

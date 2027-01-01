@@ -7,6 +7,11 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'Neuroplex',
+      // Portuguese covers the first pages; the others show the English text with a notice.
+      locales: {
+        root: { label: 'English', lang: 'en' },
+        pt: { label: 'Português', lang: 'pt-BR' },
+      },
       description: 'Turn any codebase into a living knowledge graph and let your AI query it over MCP.',
       logo: {
         dark: './src/assets/neuroplex-logo-dark.svg',
@@ -41,8 +46,9 @@ export default defineConfig({
       sidebar: [
         {
           label: 'Get started',
+          translations: { 'pt-BR': 'Comece aqui' },
           items: [
-            { label: 'Overview', link: '/' },
+            { label: 'Overview', translations: { 'pt-BR': 'Visão geral' }, link: '/' },
             'start/quickstart',
             'start/install',
             'start/connect',
@@ -51,16 +57,19 @@ export default defineConfig({
         },
         {
           label: 'Guides',
+          translations: { 'pt-BR': 'Guias' },
           items: ['guides/why-a-graph', 'guides/ask', 'guides/impact', 'guides/multi-repo', 'guides/keep-fresh', 'guides/obsidian'],
         },
         {
           label: 'Reference',
+          translations: { 'pt-BR': 'Referência' },
           items: ['reference/mcp-tools', 'reference/cli', 'reference/config', 'reference/languages'],
         },
-        { label: 'Team', items: ['team/shared-brain', 'team/cloud'] },
+        { label: 'Team', translations: { 'pt-BR': 'Time' }, items: ['team/shared-brain', 'team/cloud'] },
         { label: 'Benchmarks', items: ['benchmarks'] },
         {
           label: 'Project',
+          translations: { 'pt-BR': 'Projeto' },
           items: [
             'project/faq',
             'project/troubleshooting',
