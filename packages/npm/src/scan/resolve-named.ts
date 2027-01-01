@@ -13,7 +13,17 @@ import type { ExtractedCall, FileExtraction, LanguageId } from './types.js';
  * to files whose folder or file name matches.
  */
 
-export const NAMED_LANGUAGES: ReadonlySet<LanguageId> = new Set(['csharp', 'java', 'php', 'go', 'rust']);
+export const NAMED_LANGUAGES: ReadonlySet<LanguageId> = new Set([
+  'csharp', 'java', 'php', 'go', 'rust', 'kotlin', 'ruby', 'c', 'cpp',
+]);
+
+/** Resolves type names and calls to symbol IDs. Kotlin, Ruby and C/C++ use `LinkedResolver`, the others `NamedResolver`. */
+export interface CrossFileResolver {
+  /** Symbol ID of the type `name` as written in `scope`, inside the symbol `owner`. */
+  type(name: string, scope?: NamedScope, owner?: string): string | undefined;
+  addImplementation(base: string, derived: string): void;
+  resolveCall(scope: NamedScope, call: ExtractedCall): string[];
+}
 
 export interface NamedScope {
   file: { path: string; language: LanguageId; extraction: FileExtraction };
@@ -29,7 +39,7 @@ export function bareType(name: string): string {
   return lastSegment(noGenerics.replace(/^[&*?\s]+|mut\s+|dyn\s+|impl\s+/g, '').trim());
 }
 
-export class NamedResolver {
+export class NamedResolver implements CrossFileResolver {
   readonly #types = new Map<string, string[]>();
   readonly #functions = new Map<string, string[]>();
   readonly #implementations = new Map<string, string[]>();
@@ -44,7 +54,9 @@ export class NamedResolver {
     readonly language: LanguageId,
   ) {
     for (const scope of scopes) {
-      if (scope.file.language !== language) continue;
+      // Kotlin and Java see each other's types; Kotlin's top-level functions are not callable by name from Java.
+      const interop = language === 'java' && scope.file.language === 'kotlin';
+      if (scope.file.language !== language && !interop) continue;
       const path = scope.file.path;
       this.#symbols.set(path, scope.symbols);
       const dir = posix.dirname(path);
@@ -58,7 +70,7 @@ export class NamedResolver {
         const id = symbolId(path, s.name);
         if (TYPE_KINDS.has(s.kind)) {
           for (const key of new Set([s.name, lastSegment(s.name)])) push(this.#types, key, id);
-        } else if ((s.kind === 'function' || s.kind === 'variable') && !s.name.includes('.')) {
+        } else if (!interop && (s.kind === 'function' || s.kind === 'variable') && !s.name.includes('.')) {
           push(this.#functions, s.name, id);
         }
       }
@@ -140,7 +152,9 @@ export class NamedResolver {
     // Rust module paths on `::`.
     const name = spec
       ? (spec.includes('/') ? spec.split('/').filter((s) => !/^v\d+$/.test(s)).pop()! : lastSegment(spec))
-      : object;
+      : this.language === 'java'
+        ? object.replace(/Kt$/, '') // top-level functions of `Utils.kt` are static methods of `UtilsKt`
+        : object;
     const files: string[] = [];
     for (const [dir, list] of this.#dirs) {
       if (posix.basename(dir) === name) files.push(...list);
@@ -165,10 +179,28 @@ export function projectRoots(paths: Iterable<string>): Set<string> {
   return roots;
 }
 
+/** Packages declared by the project's Kotlin files, and those its Java folders stand for (`com.acme.app`). */
+export function jvmPackages(files: Iterable<NamedScope['file']>): Set<string> {
+  const packages = new Set<string>();
+  for (const { path, language, extraction } of files) {
+    if (language === 'kotlin' && extraction.namespace) packages.add(extraction.namespace);
+    if (language !== 'java') continue;
+    const dirs = posix.dirname(path).split('/');
+    for (let i = 0; i < dirs.length - 1; i++) packages.add(dirs.slice(i).join('.'));
+  }
+  return packages;
+}
+
+const C_STANDARD =
+  /^(assert|complex|ctype|errno|fenv|float|inttypes|iso646|limits|locale|math|setjmp|signal|stdalign|stdarg|stdatomic|stdbool|stddef|stdint|stdio|stdlib|stdnoreturn|string|tgmath|threads|time|uchar|wchar|wctype)\.h$/;
+const POSIX = /^(arpa|net|netinet|sys)\/|^(dirent|dlfcn|fcntl|grp|netdb|poll|pthread|pwd|sched|semaphore|strings|syslog|termios|unistd)\.h$/;
+
 /**
  * The external package an import refers to, or undefined for the project's own code:
  * C# `Microsoft.EntityFrameworkCore`, Java `org.springframework.web`, PHP `Illuminate\Support`,
- * Go `net/http` / `github.com/gin-gonic/gin`, Rust `tokio`.
+ * Go `net/http` / `github.com/gin-gonic/gin`, Rust `tokio`, Kotlin `io.ktor.server`, Ruby `faraday`,
+ * C/C++ `std`, `posix` or the library's include folder (`boost`). `roots` are the project's folder
+ * names, or its packages for Kotlin.
  */
 export function externalPackage(language: LanguageId, specifier: string, roots: Set<string>): string | undefined {
   switch (language) {
@@ -196,6 +228,27 @@ export function externalPackage(language: LanguageId, specifier: string, roots: 
       const first = specifier.split('::')[0]!;
       if (['crate', 'self', 'super'].includes(first)) return undefined;
       return ['core', 'alloc'].includes(first) ? 'std' : first;
+    }
+    case 'kotlin': {
+      const parts = specifier.split('.');
+      if (parts.some((_, i) => roots.has(parts.slice(0, i + 1).join('.')))) return undefined;
+      const type = parts.findIndex((p) => /^[A-Z]/.test(p));
+      const depth = ['java', 'javax', 'jakarta', 'kotlin', 'kotlinx'].includes(parts[0]!) ? 2 : 3;
+      return parts.slice(0, type > 0 ? Math.min(type, depth) : depth).join('.');
+    }
+    case 'ruby': {
+      if (/^[./]/.test(specifier)) return undefined;
+      return specifier.startsWith('net/') ? specifier : specifier.split('/')[0]!.replace(/\.rb$/, '');
+    }
+    case 'c':
+    case 'cpp': {
+      const header = specifier.replace(/^<|>$/g, '');
+      if (C_STANDARD.test(header) || (specifier !== header && /^[a-z_]+$/.test(header))) return 'std';
+      if (POSIX.test(header)) return 'posix';
+      // A quoted include that is not in the project is usually generated by its build.
+      if (!header.includes('/')) return specifier === header ? undefined : header.replace(/\.\w+$/, '');
+      const first = header.split('/')[0]!;
+      return first.startsWith('.') || roots.has(first.toLowerCase()) ? undefined : first;
     }
     default:
       return undefined;

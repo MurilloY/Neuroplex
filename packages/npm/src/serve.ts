@@ -6,4 +6,5 @@
 export { BrainHandle, createServer, type ServerOptions } from './mcp/server.js';
 export { Brain } from './query/brain.js';
 export { BUNDLE_FORMAT, BUNDLE_VERSION, BundleError, brainFromBundle, parseBundle, type BrainBundle } from './cloud/bundle.js';
+export { brainFromStream, readBundle, type BundleContents, type ReadBundleOptions } from './cloud/read.js';
 export { VERSION } from './version.js';

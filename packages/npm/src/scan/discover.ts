@@ -32,6 +32,21 @@ const EXTENSIONS: Record<string, LanguageId> = {
   '.go': 'go',
   '.rs': 'rust',
   '.php': 'php',
+  '.kt': 'kotlin',
+  '.kts': 'kotlin',
+  '.rb': 'ruby',
+  '.rake': 'ruby',
+  '.ru': 'ruby',
+  '.c': 'c',
+  '.cc': 'cpp',
+  '.cpp': 'cpp',
+  '.cxx': 'cpp',
+  '.h': 'cpp', // C in a project without C++ sources, see `discoverFiles`
+  '.hh': 'cpp',
+  '.hpp': 'cpp',
+  '.hxx': 'cpp',
+  '.inl': 'cpp',
+  '.ipp': 'cpp',
   '.md': 'markdown',
   '.mdx': 'markdown',
 };
@@ -48,6 +63,11 @@ const LANGUAGE_GROUPS: Record<string, readonly LanguageId[]> = {
   golang: ['go'],
   rust: ['rust'],
   php: ['php'],
+  kotlin: ['kotlin'],
+  ruby: ['ruby'],
+  c: ['c'],
+  cpp: ['cpp'],
+  'c++': ['cpp'],
   markdown: ['markdown'],
 };
 
@@ -112,12 +132,15 @@ export async function discoverFiles(
   const exclude = picomatch([...ALWAYS_EXCLUDE, ...scan.exclude], { dot: true });
   const languages = allowedLanguages(scan.languages);
 
+  const paths = candidates.map(normalizePath).filter((p) => include(p) && !exclude(p));
+  // A `.h` file does not say whether it is C or C++: it follows the sources around it.
+  const isHeader = (path: string): boolean => /\.h$/i.test(path);
+  const cHeaders = !languages.has('cpp') || !paths.some((p) => detectLanguage(p) === 'cpp' && !isHeader(p));
+
   const files: DiscoveredFile[] = [];
-  for (const raw of candidates) {
-    const path = normalizePath(raw);
-    const language = detectLanguage(path);
+  for (const path of paths) {
+    const language = cHeaders && isHeader(path) ? 'c' : detectLanguage(path);
     if (!language || !languages.has(language)) continue;
-    if (!include(path) || exclude(path)) continue;
     const info = await stat(join(projectDir, path)).catch(() => undefined);
     if (!info?.isFile() || info.size > MAX_FILE_BYTES) continue;
     files.push({ path, language });

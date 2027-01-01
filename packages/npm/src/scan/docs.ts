@@ -3,7 +3,7 @@ import type { FileExtraction, LanguageId } from './types.js';
 /**
  * Documentation already written in the code, attached to symbols and files as
  * the structural `doc` field: C# XML comments (`/// <summary>`), JSDoc/TSDoc,
- * `//` and `#` comment blocks right above a declaration, Python docstrings, and
+ * KDoc, Doxygen, `//` and `#` comment blocks right above a declaration, Python docstrings, and
  * for Markdown files their title, opening paragraph and section headings.
  *
  * This makes a freshly scanned brain searchable by meaning before any AI
@@ -20,7 +20,7 @@ export function attachDocs(source: string, extraction: FileExtraction, lang: Lan
     if (doc) extraction.fileDoc = doc;
     return extraction;
   }
-  const lines = source.split(/\r?\n/);
+  const lines = docLines(source.split(/\r?\n/), lang);
   for (const symbol of extraction.symbols) {
     const doc =
       (lang === 'python' ? pythonDocstring(lines, symbol.range.start, symbol.range.end) : undefined) ??
@@ -32,6 +32,29 @@ export function attachDocs(source: string, extraction: FileExtraction, lang: Lan
   const header = fileHeaderComment(lines, lang);
   if (header) extraction.fileDoc = header;
   return extraction;
+}
+
+/** Languages whose comments start with `#`. */
+const HASH_COMMENTS: ReadonlySet<LanguageId> = new Set(['python', 'ruby']);
+
+/** Rewrites comment styles the rules below don't know into ones they do, line by line. */
+function docLines(lines: string[], lang: LanguageId): string[] {
+  // Ruby directives (`# frozen_string_literal: true`, `# rubocop:disable X`) are not documentation.
+  if (lang === 'ruby') return lines.map((l) => l.replace(/^\s*#\s*(-\*-|(frozen_string_literal|encoding|typed|warn_indent|rubocop:\w+):?\s).*$|:nodoc:.*$/, ''));
+  if (lang !== 'c' && lang !== 'cpp') return lines;
+  let inBlock = false;
+  return lines.map((line) => {
+    let l = line;
+    // Block comments without a leading `*` on each line.
+    if (inBlock && !/^\s*\*/.test(l)) l = ` * ${l}`;
+    if (/^\s*\/\*/.test(line)) inBlock = true;
+    if (line.includes('*/')) inBlock = false;
+    // Doxygen: `//!`, `/*!`, `///<`, and commands written `\brief` or `@brief`.
+    return l
+      .replace(/^(\s*)(\/\/[/!]|\/\*[*!])<?/, (_, indent: string, mark: string) => indent + (mark.startsWith('//') ? '///' : '/**'))
+      .replace(/^(\s*(?:\/\/\/|\/\*\*|\*)\s*)[\\@](?:brief|details|short)\b\s*/, '$1')
+      .replace(/^(\s*(?:\/\/\/|\/\*\*|\*)\s*)\\(?=[a-z]+\b)/, '$1@');
+  });
 }
 
 // ── Comments above a declaration ─────────────────────────────────────
@@ -47,8 +70,7 @@ export function commentAbove(lines: string[], startLine: number, lang: LanguageI
   for (; i >= 0; i--) {
     const line = lines[i]!;
     if (!COMMENT_LINE.test(line)) break;
-    if (lang !== 'python' && /^\s*#/.test(line)) break; // `#` is only a comment in Python
-    if (lang === 'python' && !/^\s*#/.test(line)) break;
+    if (HASH_COMMENTS.has(lang) !== /^\s*#/.test(line)) break; // `#` is only a comment in Python and Ruby
     block.unshift(line);
   }
   return block.length ? clean(block.join('\n'), MAX_DOC) : undefined;
@@ -59,7 +81,7 @@ export function commentAbove(lines: string[], startLine: number, lang: LanguageI
  * ranges include doc comments (Rust `///` before `#[attr]` and the item).
  */
 function leadingComment(lines: string[], start: number, end: number, lang: LanguageId): string | undefined {
-  if (lang === 'python') return undefined;
+  if (HASH_COMMENTS.has(lang)) return undefined;
   const block: string[] = [];
   for (let i = start - 1; i < Math.min(end, lines.length); i++) {
     const line = lines[i]!;
@@ -80,7 +102,7 @@ function fileHeaderComment(lines: string[], lang: LanguageId): string | undefine
   }
   const block: string[] = [];
   for (; i < lines.length && COMMENT_LINE.test(lines[i]!); i++) {
-    if (lang !== 'python' && /^\s*#/.test(lines[i]!)) break;
+    if (!HASH_COMMENTS.has(lang) && /^\s*#/.test(lines[i]!)) break;
     block.push(lines[i]!);
   }
   const text = block.length ? clean(block.join('\n'), MAX_FILE_DOC) : undefined;

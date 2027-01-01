@@ -35,7 +35,7 @@ Every command also works without installing, through `npx neuroplex …`.
 - **Opens in Obsidian:** every build writes an Obsidian vault with a colored graph view.
 - **Scales to your team:** serve one brain over HTTP with a token, on a VM or in Docker.
 
-**Languages:** TypeScript/JavaScript, Python, C#, Java, Go, Rust and PHP, plus Markdown docs. HTTP routes and client calls are recognized for the major frameworks of each.
+**Languages:** TypeScript/JavaScript, Python, C#, Java, Kotlin, Go, Rust, PHP, Ruby and C/C++, plus Markdown docs. HTTP routes and client calls are recognized for the major frameworks of each.
 
 ## Ask it from the terminal
 

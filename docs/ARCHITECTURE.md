@@ -443,12 +443,12 @@ The PyPI package stays a thin wrapper for now (it can shell out to the npm packa
 
 ### Initial language support
 
-Supported now: TypeScript, JavaScript (including JSX/TSX), Python, C#, Java, Go, Rust and PHP, plus Markdown files.
+Supported now: TypeScript, JavaScript (including JSX/TSX), Python, C#, Java, Kotlin, Go, Rust, PHP, Ruby, C and C++, plus Markdown files.
 
 **Documentation already in the code** becomes the structural `doc` field. It is rewritten on every scan and kept separate from the AI `summary`. Sources:
 - C# XML comments (`<summary>`);
-- JSDoc/TSDoc and `//` blocks above a declaration;
-- Python docstrings and `#` comments;
+- JSDoc/TSDoc, KDoc, Doxygen and `//` blocks above a declaration;
+- Python docstrings, and `#` comments in Python and Ruby;
 - for Markdown files: the title, opening paragraph and section headings.
 
 Search indexes the `doc` like a summary, and responses show it when a node has no summary yet, so a freshly scanned brain answers questions by meaning before any enrichment.
@@ -460,12 +460,20 @@ C#, Java, PHP, Go and Rust have no file imports, so the assembler resolves them 
 - **Imports:** namespaces, packages and modules of the project are recognized by their folder names. Library imports become package nodes, e.g. `Microsoft.EntityFrameworkCore`, `org.springframework.web`, `IlluminateSupport`, `net/http`, `github.com/gin-gonic/gin`, `tokio`.
 - **Go and Rust:** package- and module-qualified calls (`store.Find()`, `inventory::count()`) resolve to the files whose folder or file name matches. Go functions in the same folder (one package) resolve too.
 
-The C# rules below apply to all five languages:
+The C# rules below apply to all of these languages:
 - **Type lookup:** types are found by name across all C# files; ambiguous names are skipped.
 - **Typed receivers:** calls on dependency-injected fields, parameters and locals are resolved through their declared type (`objectType`).
 - **Interfaces:** a call to an interface method also reaches the implementing classes.
 - **References:** a reference to a type in another file counts as an import, which feeds `depends_on`.
 - **Namespaces:** `using` directives for non-project namespaces become package nodes.
+
+Kotlin, Ruby, C and C++ say more about where a name comes from, so they use a second resolver (`src/scan/resolve-linked.ts`), which only considers names a file can see:
+- **File links** (`src/scan/file-links.ts`): `#include`, `require`/`require_relative` and Kotlin imports resolve to project files. In C and C++ a name is visible only through the (transitive) includes.
+- **Kotlin and Java** share packages: each side resolves calls and supertypes to the other's types.
+- **Headers** (`src/scan/declarations.ts`): a C or C++ declaration and its definition become one symbol, at the definition. An out-of-line `Store::Get` stays a member of `Store`. Namespaces are not part of symbol names.
+- **Macros:** the preprocessor does not run. Macros that would hide a declaration from the grammar (export macros, namespace macros, thread annotations) are replaced by spaces before parsing, so positions do not move.
+- **`.h` files** are C++, or C in projects without C++ sources.
+- **Ruby:** receivers are typed from `Model.new`, `Model.find` and associations; calls on other variables are left out. Rails routes call their controller action.
 
 ### Multi-repo brains and HTTP links
 
@@ -478,7 +486,7 @@ Extractors report HTTP endpoints (`http` on route symbols) and outgoing client r
 - **Normalizing:** parameters become wildcards, hosts and query strings are dropped, and leading base-URL placeholders are dropped too.
 - **Base URLs:** a request may omit a prefix of the route (a client `baseURL` such as `/api`).
 - **Ambiguity:** a request placeholder only matches a route parameter, and more than three equally good matches are skipped.
-- **Downstream:** `requests` edges feed `depends_on` (`props.requests`), `impact` and `path`, so changing a backend endpoint shows the frontend code that calls it. Grammars come pre-built from `@vscode/tree-sitter-wasm`, which ships the runtime plus Java, C#, Go, Rust, PHP, Ruby, C++ and more, so adding a language means writing one extractor in `src/scan/extractors/` against the contract in `src/scan/types.ts`.
+- **Downstream:** `requests` edges feed `depends_on` (`props.requests`), `impact` and `path`, so changing a backend endpoint shows the frontend code that calls it. Grammars come pre-built from `@vscode/tree-sitter-wasm`, which ships the runtime plus Java, C#, Go, Rust, PHP, Ruby, C++ and more. Kotlin is not in it: its grammar comes from `@binclusive/tree-sitter-kotlin-wasm` (MIT), pinned to an exact version, and a test checks that the file is the one published by the grammar project. Adding a language means writing one extractor in `src/scan/extractors/` against the contract in `src/scan/types.ts`.
 
 ---
 

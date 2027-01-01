@@ -29,7 +29,7 @@ Grep finds text and vector search finds similar chunks. Neither knows that this 
 
 ## Which languages are supported?
 
-TypeScript and JavaScript, Python, C#, Java, Go, Rust and PHP, with HTTP routes and clients for their main frameworks. Markdown docs are indexed too. See [Supported languages](/reference/languages/).
+TypeScript and JavaScript, Python, C#, Java, Kotlin, Go, Rust, PHP, Ruby and C/C++, with HTTP routes and clients for their main frameworks. Markdown docs are indexed too. See [Supported languages](/reference/languages/).
 
 ## Does it stay up to date as the code changes?
 
